@@ -1,0 +1,20 @@
+import type { ComponentType } from "react";
+import type { RoleManifest, RoleMeta, ToolPane } from "../machine.ts";
+
+/** A role view or tool pane. It gets the session uuid and nothing from the shell. */
+export type DemoView = ComponentType<{ uuid: string }>;
+
+export interface DemoRole extends RoleMeta {
+  view: DemoView;
+}
+
+/**
+ * The app's roles and tool panes with the views that render them. A role with
+ * no view can't be declared, and the machine reads this as its `RoleManifest`.
+ */
+export interface DemoManifest extends RoleManifest {
+  front?: DemoRole;
+  participate?: DemoRole;
+  emcee?: DemoRole;
+  toolPanes: Array<ToolPane & { view: DemoView }>;
+}

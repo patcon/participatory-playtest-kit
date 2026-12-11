@@ -1,0 +1,21 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { DemoApp } from "demo-shell/react";
+import type { DemoManifest } from "demo-shell/react";
+
+import "@workspace/ui/globals.css";
+import { Emcee, Front, Participate, Simulator } from "./views.tsx";
+
+const manifest: DemoManifest = {
+  name: "Counter",
+  front: { view: Front },
+  participate: { view: Participate },
+  emcee: { view: Emcee, demo: true },
+  toolPanes: [{ id: "sim", label: "Simulator", view: Simulator }],
+};
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <DemoApp manifest={manifest} />
+  </StrictMode>,
+);

@@ -30,6 +30,7 @@ async function main() {
   // Add CLI entries here when adding options to src/template.ts.
   const { values } = parseArgs({
     options: {
+      demo: { type: "boolean" },
       directory: { type: "string" },
       name: { type: "string" },
       offline: { type: "boolean" },
@@ -46,7 +47,7 @@ async function main() {
     throw new Error(`Directory already exists: apps/${appDir}`);
   }
 
-  await runTemplate(template, {
+  const { suggestions = [] } = await runTemplate(template, {
     directory,
     mode: "setup",
     options,
@@ -57,6 +58,7 @@ async function main() {
       scripts: values["skip-scripts"],
     },
   });
+  process.stdout.write(suggestions.map((line) => `${line}\n`).join(""));
   return 0;
 }
 

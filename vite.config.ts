@@ -6,7 +6,8 @@ export default defineConfig({
     templates: [
       {
         name: "cf-agent-app",
-        description: "Cloudflare Agents SDK app (React + @workspace/ui), from apps/counter",
+        description:
+          "Cloudflare Agents SDK app (React + @workspace/ui), from apps/counter; --demo: from apps/counter-demo",
         template: "./tools/cf-agent-app",
       },
     ],
@@ -34,7 +35,7 @@ export default defineConfig({
       },
       {
         // cf/config infers types from the Worker's module namespace (`import * as entrypoint ... with { type: "cf-worker" }`).
-        files: ["apps/*/cloudflare.config.ts"],
+        files: ["apps/*/cloudflare.config.ts", "packages/*/tests/worker/cloudflare.config.ts"],
         rules: { "import/no-namespace": "off" },
       },
     ],
