@@ -5,7 +5,6 @@ export type CounterState = { count: number };
 export interface CounterApi {
   readonly state: CounterState;
   increment(): number;
-  decrement(): number;
   reset(): number;
 }
 

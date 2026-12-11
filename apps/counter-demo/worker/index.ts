@@ -19,7 +19,7 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
    */
   override validateStateChange(next: CounterState, source: Connection | "server"): void {
     if (source !== "server") {
-      throw new Error("Counter state is read-only for clients; call increment/decrement/reset.");
+      throw new Error("Counter state is read-only for clients; call increment/reset.");
     }
     if (!Number.isSafeInteger(next.count)) {
       throw new Error(`Invalid count: ${String(next.count)}`);
@@ -29,11 +29,6 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
   @callable()
   increment(): number {
     return this.#set(this.state.count + 1);
-  }
-
-  @callable()
-  decrement(): number {
-    return this.#set(this.state.count - 1);
   }
 
   @callable()

@@ -37,14 +37,9 @@ export function Participate({ uuid }: { uuid: string }) {
   return (
     <div className="flex flex-col items-center gap-4 p-6">
       <Count count={count} className="text-5xl" />
-      <div className="flex gap-2">
-        <Button variant="outline" disabled={disabled} onClick={() => void stub.decrement()}>
-          −1
-        </Button>
-        <Button disabled={disabled} onClick={() => void stub.increment()}>
-          +1
-        </Button>
-      </div>
+      <Button disabled={disabled} onClick={() => void stub.increment()}>
+        +1
+      </Button>
     </div>
   );
 }
