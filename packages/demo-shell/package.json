@@ -11,6 +11,7 @@
     ".": "./dist/index.mjs",
     "./client": "./dist/client.mjs",
     "./protocol": "./dist/protocol.mjs",
+    "./react": "./dist/react.mjs",
     "./room": "./dist/room.mjs",
     "./package.json": "./package.json"
   },
@@ -21,7 +22,10 @@
     "check": "vp check"
   },
   "dependencies": {
+    "@workspace/ui": "workspace:*",
     "agents": "catalog:",
+    "lucide-react": "catalog:",
+    "qrcode": "catalog:",
     "xstate": "catalog:",
     "zod": "catalog:"
   },
@@ -30,9 +34,15 @@
     "@cloudflare/vite-plugin": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
+    "@types/qrcode": "catalog:",
+    "@types/react": "catalog:",
     "cf": "catalog:",
+    "react": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
   }
 }
