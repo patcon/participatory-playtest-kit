@@ -1,0 +1,584 @@
+{
+  "live": [
+    {
+      "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+      "ff": "desktop",
+      "inv": "",
+      "since": 1796983569702
+    },
+    {
+      "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+      "ff": "phone",
+      "inv": "",
+      "since": 1796983565683
+    }
+  ],
+  "log": [
+    {
+      "src": "server",
+      "t": 1796983403766,
+      "kind": "connect",
+      "peer": {
+        "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+        "ff": "desktop",
+        "inv": "",
+        "since": 1796983403765
+      },
+      "live": 1
+    },
+    {
+      "t": 1796983403533,
+      "dev": "desktop",
+      "kind": "page.load",
+      "uuid": "bd044b04-c5e7-4901-8434-54d6f709b776",
+      "ff": "desktop",
+      "inv": null,
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "openedRootAt": null,
+      "navStart": 1796983403329
+    },
+    {
+      "t": 1796983403536,
+      "dev": "desktop",
+      "kind": "state",
+      "value": { "desktop": "awaitingPhone" },
+      "layout": "qrInvite"
+    },
+    { "t": 1796983403536, "dev": "desktop", "kind": "ws.create" },
+    {
+      "t": 1796983403821,
+      "dev": "desktop",
+      "kind": "page.pageshow",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983403829,
+      "dev": "desktop",
+      "kind": "ws.open",
+      "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+      "n": 1
+    },
+    {
+      "t": 1796983403831,
+      "dev": "desktop",
+      "kind": "p.roster",
+      "self": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+      "peers": [],
+      "lag": 66
+    },
+    {
+      "t": 1796983404443,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983405150,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983405569,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983406463,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983407045,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983408350,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983408798,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983411063,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983542742,
+      "dev": "desktop",
+      "kind": "page.pagehide",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983542743,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983542752,
+      "dev": "desktop",
+      "kind": "page.freeze",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983543040,
+      "kind": "connect",
+      "peer": {
+        "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+        "ff": "phone",
+        "inv": "",
+        "since": 1796983543039
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983542860,
+      "dev": "phone",
+      "kind": "page.load",
+      "uuid": "bd044b04-c5e7-4901-8434-54d6f709b776",
+      "ff": "phone",
+      "inv": null,
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "openedRootAt": null,
+      "navStart": 1796983542661
+    },
+    {
+      "t": 1796983542861,
+      "dev": "phone",
+      "kind": "state",
+      "value": { "phone": "awaitingDesktop" },
+      "layout": "shareInvite"
+    },
+    { "t": 1796983542861, "dev": "phone", "kind": "ws.create" },
+    {
+      "t": 1796983542970,
+      "dev": "phone",
+      "kind": "webshare.api",
+      "secure": true,
+      "share": true,
+      "canShare": true
+    },
+    {
+      "t": 1796983542970,
+      "dev": "phone",
+      "kind": "webshare.api",
+      "secure": true,
+      "share": true,
+      "canShare": true
+    },
+    {
+      "t": 1796983542973,
+      "dev": "phone",
+      "kind": "page.pageshow",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983543044,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+      "n": 1
+    },
+    {
+      "t": 1796983543045,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+      "peers": [
+        {
+          "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796983403765
+        }
+      ],
+      "lag": 6
+    },
+    {
+      "t": 1796983543045,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796983543046,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983543046,
+      "dev": "phone",
+      "kind": "time.paired",
+      "sinceNavStart": 385,
+      "sinceRoot": null
+    },
+    {
+      "t": 1796983548741,
+      "dev": "desktop",
+      "kind": "page.resume",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983548741,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983548745,
+      "dev": "phone",
+      "kind": "page.pagehide",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983548742,
+      "dev": "desktop",
+      "kind": "page.pageshow",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983548745,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983548781,
+      "kind": "close",
+      "peer": {
+        "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+        "ff": "desktop",
+        "inv": "",
+        "since": 1796983403765
+      },
+      "code": 1001,
+      "reason": "",
+      "wasClean": true,
+      "live": 1
+    },
+    { "t": 1796983548745, "dev": "phone", "kind": "page.freeze", "vis": "hidden", "online": true },
+    {
+      "src": "server",
+      "t": 1796983552579,
+      "kind": "connect",
+      "peer": {
+        "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+        "ff": "desktop",
+        "inv": "",
+        "since": 1796983552579
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983548743,
+      "dev": "desktop",
+      "kind": "ws.close",
+      "code": 1000,
+      "reason": "",
+      "wasClean": true,
+      "willReconnect": true
+    },
+    { "t": 1796983548743, "dev": "desktop", "kind": "ws.error" },
+    {
+      "t": 1796983552582,
+      "dev": "desktop",
+      "kind": "ws.open",
+      "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+      "n": 2
+    },
+    {
+      "t": 1796983552582,
+      "dev": "desktop",
+      "kind": "p.roster",
+      "self": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+      "peers": [
+        {
+          "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+          "ff": "phone",
+          "inv": "",
+          "since": 1796983543039
+        }
+      ],
+      "lag": 3
+    },
+    {
+      "t": 1796983552583,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "roster"
+    },
+    {
+      "t": 1796983552583,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983552583,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 149262,
+      "sinceRoot": null
+    },
+    { "t": 1796983562907, "dev": "phone", "kind": "page.resume", "vis": "hidden", "online": true },
+    {
+      "t": 1796983562909,
+      "dev": "desktop",
+      "kind": "page.pagehide",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983562907,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983562909,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983562907,
+      "dev": "phone",
+      "kind": "page.pageshow",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983562909,
+      "dev": "desktop",
+      "kind": "page.freeze",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983562959,
+      "kind": "close",
+      "peer": {
+        "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+        "ff": "phone",
+        "inv": "",
+        "since": 1796983543039
+      },
+      "code": 1001,
+      "reason": "",
+      "wasClean": true,
+      "live": 1
+    },
+    {
+      "src": "server",
+      "t": 1796983565684,
+      "kind": "connect",
+      "peer": {
+        "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+        "ff": "phone",
+        "inv": "",
+        "since": 1796983565683
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983562909,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1000,
+      "reason": "",
+      "wasClean": true,
+      "willReconnect": true
+    },
+    { "t": 1796983562909, "dev": "phone", "kind": "ws.error" },
+    {
+      "t": 1796983565688,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+      "n": 2
+    },
+    {
+      "t": 1796983565688,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+      "peers": [
+        {
+          "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796983552579
+        }
+      ],
+      "lag": 5
+    },
+    {
+      "t": 1796983565688,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796983565860,
+      "dev": "desktop",
+      "kind": "page.resume",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983565860,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983565863,
+      "dev": "phone",
+      "kind": "page.pagehide",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983565860,
+      "dev": "desktop",
+      "kind": "page.pageshow",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983565863,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983565891,
+      "kind": "close",
+      "peer": {
+        "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+        "ff": "desktop",
+        "inv": "",
+        "since": 1796983552579
+      },
+      "code": 1001,
+      "reason": "",
+      "wasClean": true,
+      "live": 1
+    },
+    { "t": 1796983565863, "dev": "phone", "kind": "page.freeze", "vis": "hidden", "online": true },
+    {
+      "src": "server",
+      "t": 1796983569702,
+      "kind": "connect",
+      "peer": {
+        "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+        "ff": "desktop",
+        "inv": "",
+        "since": 1796983569702
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983565861,
+      "dev": "desktop",
+      "kind": "ws.close",
+      "code": 1000,
+      "reason": "",
+      "wasClean": true,
+      "willReconnect": true
+    },
+    { "t": 1796983565861, "dev": "desktop", "kind": "ws.error" },
+    {
+      "t": 1796983569705,
+      "dev": "desktop",
+      "kind": "ws.open",
+      "id": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+      "n": 3
+    },
+    {
+      "t": 1796983569705,
+      "dev": "desktop",
+      "kind": "p.roster",
+      "self": "a192bc22-0bff-4158-8ece-4b99ee4c6960",
+      "peers": [
+        {
+          "id": "4afcc0a3-2380-444a-b8d2-6cf42b5edf37",
+          "ff": "phone",
+          "inv": "",
+          "since": 1796983565683
+        }
+      ],
+      "lag": 3
+    },
+    {
+      "t": 1796983569705,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "roster"
+    },
+    {
+      "t": 1796983624034,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    }
+  ]
+}

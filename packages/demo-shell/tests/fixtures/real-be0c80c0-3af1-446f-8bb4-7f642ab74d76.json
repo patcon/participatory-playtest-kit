@@ -1,0 +1,3608 @@
+{
+  "live": [
+    {
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "ff": "phone",
+      "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "since": 1796983777209
+    },
+    {
+      "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "ff": "desktop",
+      "inv": "",
+      "since": 1796982772939
+    }
+  ],
+  "log": [
+    {
+      "src": "server",
+      "t": 1796982772939,
+      "kind": "connect",
+      "peer": {
+        "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "ff": "desktop",
+        "inv": "",
+        "since": 1796982772939
+      },
+      "live": 1
+    },
+    {
+      "t": 1796982772852,
+      "dev": "desktop",
+      "kind": "page.load",
+      "uuid": "be0c80c0-3af1-446f-8bb4-7f642ab74d76",
+      "ff": "desktop",
+      "inv": null,
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "openedRootAt": 1796982772695,
+      "navStart": 1796982772696
+    },
+    {
+      "t": 1796982772853,
+      "dev": "desktop",
+      "kind": "state",
+      "value": { "desktop": "awaitingPhone" },
+      "layout": "qrInvite"
+    },
+    { "t": 1796982772853, "dev": "desktop", "kind": "ws.create" },
+    {
+      "t": 1796982772968,
+      "dev": "desktop",
+      "kind": "ws.open",
+      "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "n": 1
+    },
+    {
+      "t": 1796982772969,
+      "dev": "desktop",
+      "kind": "p.roster",
+      "self": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "peers": [],
+      "lag": 30
+    },
+    {
+      "t": 1796982772971,
+      "dev": "desktop",
+      "kind": "page.pageshow",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796982781943,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982781942
+      },
+      "live": 2
+    },
+    {
+      "t": 1796982781944,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982781942
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796982781944,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982781944,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    { "t": 1796982781932, "dev": "?", "kind": "page.pageshow", "vis": "visible", "online": true },
+    {
+      "t": 1796982781941,
+      "dev": "phone",
+      "kind": "page.load",
+      "uuid": "be0c80c0-3af1-446f-8bb4-7f642ab74d76",
+      "ff": "phone",
+      "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "invitedBy": "desktop",
+      "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+      "openedRootAt": null,
+      "navStart": 1796982779171
+    },
+    {
+      "t": 1796982781947,
+      "dev": "phone",
+      "kind": "state",
+      "value": { "phone": "joining" },
+      "layout": "connecting"
+    },
+    { "t": 1796982781947, "dev": "phone", "kind": "ws.create" },
+    {
+      "t": 1796982784163,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 1
+    },
+    {
+      "t": 1796982781944,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 9249,
+      "sinceRoot": 9249
+    },
+    {
+      "t": 1796982784165,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2223
+    },
+    {
+      "t": 1796982784165,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796982784168,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982784169,
+      "dev": "phone",
+      "kind": "time.paired",
+      "sinceNavStart": 4998,
+      "sinceRoot": null
+    },
+    {
+      "t": 1796982799835,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982799836, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982799854,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982799836,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982802142,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2288
+    },
+    {
+      "t": 1796982802144,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982802147,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982809119,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796982811980,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982781942
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796982811982,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982781942
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 2,
+      "connectedFor": 30038
+    },
+    {
+      "t": 1796982811982,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982811982,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "src": "server",
+      "t": 1796982820497,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982820497
+      },
+      "live": 2
+    },
+    {
+      "t": 1796982820498,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982820497
+      },
+      "lag": 1,
+      "connectToArrival": 1
+    },
+    {
+      "t": 1796982820498,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982820498,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982820499,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 47803,
+      "sinceRoot": 47804
+    },
+    {
+      "t": 1796982814210,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796982821228,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796982822860,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 2
+    },
+    {
+      "t": 1796982822868,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2371
+    },
+    {
+      "t": 1796982822870,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796982848092,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796982851215,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982820497
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796982851217,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982820497
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 2,
+      "connectedFor": 30718
+    },
+    {
+      "t": 1796982851217,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982851217,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982852214,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982865217,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796982873325,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982873325
+      },
+      "live": 2
+    },
+    {
+      "t": 1796982873327,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982873325
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796982873327,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982873328,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982873328,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 100632,
+      "sinceRoot": 100633
+    },
+    {
+      "t": 1796982853259,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796982871390,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1000,
+      "reason": "timeout",
+      "wasClean": true,
+      "willReconnect": true
+    },
+    { "t": 1796982871400, "dev": "phone", "kind": "ws.error" },
+    {
+      "t": 1796982875561,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 3
+    },
+    {
+      "t": 1796982875569,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2244
+    },
+    {
+      "t": 1796982875572,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "src": "server",
+      "t": 1796982877383,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982873325
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796982877384,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982873325
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 2,
+      "connectedFor": 4057
+    },
+    {
+      "t": 1796982877384,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982877384,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982879472,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982889642,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796982889797,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982889797
+      },
+      "live": 2
+    },
+    {
+      "t": 1796982889798,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982889797
+      },
+      "lag": 1,
+      "connectToArrival": 1
+    },
+    {
+      "t": 1796982889799,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982889799,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982889799,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 117103,
+      "sinceRoot": 117104
+    },
+    {
+      "t": 1796982879484,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796982889649,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796982892125,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 4
+    },
+    {
+      "t": 1796982892131,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2333
+    },
+    {
+      "t": 1796982892132,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796982902155,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982902156, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982902176,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982902156,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982904540,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2364
+    },
+    {
+      "t": 1796982904542,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982904547,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982902767,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982902768, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982902794,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982902768,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982905193,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2398
+    },
+    {
+      "t": 1796982905195,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982905200,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982905308,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982905309, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982905320,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982905309,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982907670,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2350
+    },
+    {
+      "t": 1796982907673,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982907678,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982911354,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982911354, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982911367,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982911354,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982913591,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2224
+    },
+    {
+      "t": 1796982913594,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982913600,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982915362,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982919792,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796982923470,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982924344,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796982928943,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982928943, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982928958,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982928943,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982931185,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2226
+    },
+    {
+      "t": 1796982931187,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982931193,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982930234,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982930235, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982930247,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982930235,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982932487,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2240
+    },
+    {
+      "t": 1796982932489,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982932494,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982932134,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796982932135, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796982932146,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796982932135,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796982934394,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2248
+    },
+    {
+      "t": 1796982934396,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982934397,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796982942684,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982954572,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796982955972,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982960191,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796982978261,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982976714,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796982980774,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796982983862,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982889797
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796982983865,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796982889797
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 3,
+      "connectedFor": 94065
+    },
+    {
+      "t": 1796982983865,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796982983865,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983007409,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983011530,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983014948,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983014948
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983014949,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983014948
+      },
+      "lag": 1,
+      "connectToArrival": 1
+    },
+    {
+      "t": 1796983014949,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983014949,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983014949,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 242253,
+      "sinceRoot": 242254
+    },
+    {
+      "t": 1796982986075,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796983002440,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1000,
+      "reason": "",
+      "wasClean": true,
+      "willReconnect": true
+    },
+    { "t": 1796983002442, "dev": "phone", "kind": "ws.error" },
+    {
+      "t": 1796983016426,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983017183,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 5
+    },
+    {
+      "t": 1796983017186,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2238
+    },
+    {
+      "t": 1796983017186,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796983040396,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983040396, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983040416,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983040396,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983042653,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2236
+    },
+    {
+      "t": 1796983042655,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983042660,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983047079,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983047079, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983047091,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983047079,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983049427,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2336
+    },
+    {
+      "t": 1796983049429,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983049431,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983050914,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983062757,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983062430,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983065725,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983014948
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983065726,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983014948
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 2,
+      "connectedFor": 50776
+    },
+    {
+      "t": 1796983065726,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983065726,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "src": "server",
+      "t": 1796983071676,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983071675
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983071677,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983071675
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796983071677,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983071678,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983071678,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 298981,
+      "sinceRoot": 298983
+    },
+    {
+      "t": 1796983067897,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796983073918,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 6
+    },
+    {
+      "t": 1796983073927,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2252
+    },
+    {
+      "t": 1796983073928,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "src": "server",
+      "t": 1796983074430,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983071675
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983074431,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983071675
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 1,
+      "connectedFor": 2755
+    },
+    {
+      "t": 1796983074431,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983074431,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "src": "server",
+      "t": 1796983084934,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983084934
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983084936,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983084934
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796983084936,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983084936,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983084936,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 312239,
+      "sinceRoot": 312241
+    },
+    {
+      "t": 1796983076546,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796983087179,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 7
+    },
+    {
+      "t": 1796983087189,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2255
+    },
+    {
+      "t": 1796983087190,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "src": "server",
+      "t": 1796983088554,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983084934
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983088555,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983084934
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 1,
+      "connectedFor": 3620
+    },
+    {
+      "t": 1796983088555,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983088555,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "src": "server",
+      "t": 1796983099688,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983099688
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983099690,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983099688
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796983099690,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983099691,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983099691,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 326994,
+      "sinceRoot": 326996
+    },
+    {
+      "t": 1796983090695,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796983101933,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 8
+    },
+    {
+      "t": 1796983101938,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2250
+    },
+    {
+      "t": 1796983101939,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "src": "server",
+      "t": 1796983104531,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983099688
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983104532,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983099688
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 1,
+      "connectedFor": 4843
+    },
+    {
+      "t": 1796983104532,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983104532,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "src": "server",
+      "t": 1796983116997,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983116996
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983117004,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983116996
+      },
+      "lag": 8,
+      "connectToArrival": 8
+    },
+    {
+      "t": 1796983117004,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983117005,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983117005,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 344308,
+      "sinceRoot": 344310
+    },
+    {
+      "t": 1796983106706,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796983119254,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 9
+    },
+    {
+      "t": 1796983119261,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2265
+    },
+    {
+      "t": 1796983119263,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "src": "server",
+      "t": 1796983120555,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983116996
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983120556,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983116996
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 2,
+      "connectedFor": 3558
+    },
+    {
+      "t": 1796983120556,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983120556,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983150483,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983151589,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983156478,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983157547,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983181932,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983185214,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983188166,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983188166
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983188167,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983188166
+      },
+      "lag": 1,
+      "connectToArrival": 1
+    },
+    {
+      "t": 1796983188168,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983188168,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983188168,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 415470,
+      "sinceRoot": 415473
+    },
+    {
+      "t": 1796983122772,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    { "t": 1796983122808, "dev": "phone", "kind": "page.freeze", "vis": "hidden", "online": true },
+    {
+      "t": 1796983189769,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    { "t": 1796983189778, "dev": "phone", "kind": "page.resume", "vis": "visible", "online": true },
+    {
+      "t": 1796983190401,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 10
+    },
+    {
+      "t": 1796983190402,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2236
+    },
+    {
+      "t": 1796983190403,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796983196594,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983196594, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983196610,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983196595,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983198850,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2240
+    },
+    {
+      "t": 1796983198851,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983198854,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983197768,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983197769, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983197781,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983197769,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983200105,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2325
+    },
+    {
+      "t": 1796983200105,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983200107,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983199281,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983199281, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983199290,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983199281,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983201619,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2329
+    },
+    {
+      "t": 1796983201619,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983201620,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983200147,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983200147, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983200156,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983200147,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983202507,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2352
+    },
+    {
+      "t": 1796983202508,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983202510,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983204604,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983202784,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983202784, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983202792,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983202784,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983205137,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2345
+    },
+    {
+      "t": 1796983205139,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983205142,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "src": "server",
+      "t": 1796983207449,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983188166
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983207450,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983188166
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 1,
+      "connectedFor": 19283
+    },
+    {
+      "t": 1796983207450,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983207450,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983210721,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    {
+      "t": 1796983210721,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983212200,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    {
+      "t": 1796983212201,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983219101,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983223387,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983236688,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983236688
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983236690,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983236688
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796983236690,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983236690,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983236690,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 463993,
+      "sinceRoot": 463995
+    },
+    {
+      "t": 1796983209715,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796983228477,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1000,
+      "reason": "timeout",
+      "wasClean": true,
+      "willReconnect": true
+    },
+    { "t": 1796983228479, "dev": "phone", "kind": "ws.error" },
+    {
+      "t": 1796983238941,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 11
+    },
+    {
+      "t": 1796983238947,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2259
+    },
+    {
+      "t": 1796983238948,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "src": "server",
+      "t": 1796983241330,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983236688
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983241331,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983236688
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 1,
+      "connectedFor": 4642
+    },
+    {
+      "t": 1796983241331,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983241331,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983243158,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983244432,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983252655,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983252655
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983252657,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983252655
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796983252657,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983252657,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983252657,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 479959,
+      "sinceRoot": 479962
+    },
+    {
+      "t": 1796983243450,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    {
+      "t": 1796983254946,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 12
+    },
+    {
+      "t": 1796983254953,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2298
+    },
+    {
+      "t": 1796983254955,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "src": "server",
+      "t": 1796983256967,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983252655
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983256968,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983252655
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 1,
+      "connectedFor": 4312
+    },
+    {
+      "t": 1796983256968,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983256968,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "src": "server",
+      "t": 1796983268628,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983268628
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983268633,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983268628
+      },
+      "lag": 5,
+      "connectToArrival": 5
+    },
+    {
+      "t": 1796983268634,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983268634,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983268634,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 495936,
+      "sinceRoot": 495939
+    },
+    {
+      "src": "server",
+      "t": 1796983273270,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983268628
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "t": 1796983273271,
+      "dev": "desktop",
+      "kind": "p.left",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983268628
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "lag": 1,
+      "connectedFor": 4642
+    },
+    {
+      "t": 1796983273271,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.left", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983273271,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "solo",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983310593,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983314465,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983321871,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983321871
+      },
+      "live": 2
+    },
+    {
+      "t": 1796983321873,
+      "dev": "desktop",
+      "kind": "p.joined",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983321871
+      },
+      "lag": 2,
+      "connectToArrival": 2
+    },
+    {
+      "t": 1796983321873,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "phone" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983321874,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983321874,
+      "dev": "desktop",
+      "kind": "time.paired",
+      "sinceNavStart": 549176,
+      "sinceRoot": 549179
+    },
+    {
+      "t": 1796983259213,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1006,
+      "reason": "",
+      "wasClean": false,
+      "willReconnect": true
+    },
+    { "t": 1796983264680, "dev": "phone", "kind": "page.freeze", "vis": "hidden", "online": true },
+    {
+      "t": 1796983318554,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    { "t": 1796983318560, "dev": "phone", "kind": "page.resume", "vis": "visible", "online": true },
+    {
+      "t": 1796983318569,
+      "dev": "phone",
+      "kind": "ws.close",
+      "code": 1000,
+      "reason": "",
+      "wasClean": true,
+      "willReconnect": true
+    },
+    { "t": 1796983318570, "dev": "phone", "kind": "ws.error" },
+    {
+      "t": 1796983324125,
+      "dev": "phone",
+      "kind": "ws.open",
+      "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "n": 13
+    },
+    {
+      "t": 1796983324133,
+      "dev": "phone",
+      "kind": "p.roster",
+      "self": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+      "peers": [
+        {
+          "id": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+          "ff": "desktop",
+          "inv": "",
+          "since": 1796982772939
+        }
+      ],
+      "lag": 2262
+    },
+    {
+      "t": 1796983324134,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.joined", "formFactor": "desktop" },
+      "why": "roster"
+    },
+    {
+      "t": 1796983327287,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983327287, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983327298,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983327287,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983329657,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2359
+    },
+    {
+      "t": 1796983329658,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983329664,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983328796,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983328797, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983328809,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983328797,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983331054,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2245
+    },
+    {
+      "t": 1796983331055,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983331056,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983334810,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983334810, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983334823,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983334810,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "swapped",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983337082,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2259
+    },
+    {
+      "t": 1796983337084,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983337087,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "normal", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983336411,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.swapped" },
+      "why": "ui"
+    },
+    { "t": 1796983336411, "dev": "desktop", "kind": "swap.request", "open": true },
+    {
+      "src": "server",
+      "t": 1796983336421,
+      "kind": "swap",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522"
+    },
+    {
+      "t": 1796983336411,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983338663,
+      "dev": "phone",
+      "kind": "p.swapped",
+      "from": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+      "lag": 2241
+    },
+    {
+      "t": 1796983338665,
+      "dev": "phone",
+      "kind": "event",
+      "e": { "type": "peer.swapped" },
+      "why": "presence"
+    },
+    {
+      "t": 1796983338669,
+      "dev": "phone",
+      "kind": "state",
+      "value": {
+        "phone": { "session": { "link": "paired", "assignment": "swapped", "panes": "open" } }
+      },
+      "layout": "phoneRole"
+    },
+    {
+      "t": 1796983343260,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983345589,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983353326,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.minimized" },
+      "why": "ui"
+    },
+    {
+      "t": 1796983353326,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "minimized",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983354544,
+      "dev": "desktop",
+      "kind": "event",
+      "e": { "type": "frame.restored" },
+      "why": "ui"
+    },
+    {
+      "t": 1796983354544,
+      "dev": "desktop",
+      "kind": "state",
+      "value": {
+        "desktop": {
+          "session": {
+            "link": "paired",
+            "assignment": "normal",
+            "frame": "shown",
+            "qr": "closed",
+            "panes": "open"
+          }
+        }
+      },
+      "layout": "stage"
+    },
+    {
+      "t": 1796983403418,
+      "dev": "desktop",
+      "kind": "page.pagehide",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983403418,
+      "dev": "desktop",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983403418,
+      "dev": "desktop",
+      "kind": "page.freeze",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983631707,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "t": 1796983633425,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "visible",
+      "online": true
+    },
+    {
+      "t": 1796983633452,
+      "dev": "phone",
+      "kind": "page.visibilitychange",
+      "vis": "hidden",
+      "online": true
+    },
+    {
+      "src": "server",
+      "t": 1796983647150,
+      "kind": "close",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983321871
+      },
+      "code": 1006,
+      "reason": "WebSocket disconnected without sending Close frame.",
+      "wasClean": false,
+      "live": 1
+    },
+    {
+      "src": "server",
+      "t": 1796983777209,
+      "kind": "connect",
+      "peer": {
+        "id": "fe87d24b-8b71-43ab-83ab-2be21cc36497",
+        "ff": "phone",
+        "inv": "3840e95f-40ed-4bc9-992c-b3943c17a522",
+        "since": 1796983777209
+      },
+      "live": 2
+    }
+  ]
+}
