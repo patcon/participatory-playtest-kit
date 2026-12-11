@@ -141,7 +141,8 @@ function ShareInvite({ page }: { page: Page }) {
               {COPY.share}
             </Button>
           )}
-          <CopyLink url={page.inviteUrl} />
+          {/* The clipboard API, like Web Share, needs https or localhost. */}
+          {isSecureContext && <CopyLink url={page.inviteUrl} />}
           <p className="text-xs break-all text-muted-foreground">{page.inviteUrl}</p>
         </CardContent>
         <CardFooter>
