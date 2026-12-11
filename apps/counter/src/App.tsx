@@ -24,16 +24,21 @@ function ConnectionIndicator({ status }: { status: ConnectionStatus }) {
 }
 
 export function App() {
-  const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [error, setError] = useState<string | null>(null);
   const agent = useAgent<CounterApi, CounterState>({
     agent: COUNTER_AGENT,
     name: COUNTER_INSTANCE,
-    onOpen: () => setStatus("connected"),
-    onClose: () => setStatus("disconnected"),
   });
-  const count = agent.state?.count;
-  const disabled = status !== "connected" || count === undefined;
+  // `identified` and `connectionError` are React state in useAgent, so these re-render.
+  // connectionError is only set once the hook stops reconnecting.
+  const status: ConnectionStatus = agent.identified
+    ? "connected"
+    : agent.connectionError
+      ? "disconnected"
+      : "connecting";
+  // Like the agents examples: render a default until the first state arrives.
+  const count = agent.state?.count ?? 0;
+  const disabled = status !== "connected" || agent.state === undefined;
 
   const run = async (action: Action) => {
     setError(null);
@@ -51,7 +56,7 @@ export function App() {
         <ConnectionIndicator status={status} />
       </header>
       <output className="text-6xl font-semibold tabular-nums" aria-live="polite">
-        {count ?? "…"}
+        {count}
       </output>
       <div className="flex gap-2">
         <Button variant="outline" disabled={disabled} onClick={() => void run("decrement")}>
