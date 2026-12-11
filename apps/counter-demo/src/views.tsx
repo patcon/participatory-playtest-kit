@@ -40,11 +40,18 @@ export function Front({ uuid }: { uuid: string }) {
 }
 
 export function Participate({ uuid }: { uuid: string }) {
-  const { count, stub, disabled } = useCounter(uuid, { query: PARTICIPANT_QUERY });
+  const { stub, disabled } = useCounter(uuid, { query: PARTICIPANT_QUERY });
+  // This page's own taps, counted once the agent confirms each one.
+  const [mine, setMine] = useState(0);
+  const tap = async () => {
+    await stub.increment();
+    setMine((n) => n + 1);
+  };
   return (
     <div className="flex flex-col items-center gap-4 p-6">
-      <Count count={count} className="text-5xl" />
-      <Button disabled={disabled} onClick={() => void stub.increment()}>
+      <h1 className="text-sm font-medium text-muted-foreground">Your counter</h1>
+      <Count count={mine} className="text-5xl" />
+      <Button disabled={disabled} onClick={() => void tap()}>
         +1
       </Button>
     </div>
