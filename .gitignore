@@ -29,5 +29,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# AI agent worktrees
+# AI agent worktrees and session evidence
 .claude/worktrees/
+.audit/
