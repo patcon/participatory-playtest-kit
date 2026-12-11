@@ -294,7 +294,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
               <RoleLabel role={frame.role} demo={frame.demo} />
             </div>
             <Separator />
-            <div className="flex-1 cursor-auto touch-auto overflow-auto select-text">
+            <div className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text">
               <RoleView role={frame.role} page={page} />
             </div>
           </Card>
@@ -340,7 +340,9 @@ function PhoneRoleScreen({
   return (
     <main className="flex min-h-svh flex-col gap-4 pb-6" data-testid={`role-${layout.role}`}>
       <RoleLabel role={layout.role} demo={layout.demo} />
-      <RoleView role={layout.role} page={page} />
+      <div className="grid flex-1 place-items-center-safe">
+        <RoleView role={layout.role} page={page} />
+      </div>
       {panes && embedded.length > 0 && (
         <section className="flex flex-col gap-3 px-4">
           <Separator />
