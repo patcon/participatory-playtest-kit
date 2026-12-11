@@ -1,11 +1,11 @@
-import { and, assign, emit, setup, stateIn } from "xstate";
+import { assign, emit, setup, stateIn } from "xstate";
 import type { SnapshotFrom } from "xstate";
 
 /**
  * Statechart for `/:uuid/demo`. See docs/intent/demo-shell.md.
  *
  * One instance runs on each device that has `/demo` open. It holds *modes*
- * only (where am I, is the frame minimized, are the roles swapped); what
+ * only (where am I, is the frame minimized) plus the room's role assignment; what
  * each surface actually renders is derived by `deriveLayout()` from the
  * snapshot plus the app's role manifest.
  */
@@ -42,11 +42,21 @@ export interface DemoShellInput {
   invitedBy?: FormFactor;
 }
 
+/**
+ * Which phone role the real phone holds. The room owns it, so every device
+ * agrees and a returning phone resumes its last role.
+ * normal: phone participates, frame shows emcee. swapped: the reverse.
+ */
+export type Assignment = "normal" | "swapped";
+
 export type DemoShellEvent =
-  // presence, fed from the session websocket
-  | { type: "peer.joined"; formFactor: FormFactor }
-  | { type: "peer.left"; formFactor: FormFactor }
-  | { type: "peer.swapped" }
+  // presence, fed from the session websocket; one event per connection
+  | { type: "peer.joined"; formFactor: FormFactor; connectionId: string }
+  | { type: "peer.left"; formFactor: FormFactor; connectionId: string }
+  /** This device's own socket closed; presence is unknown until the roster replays. */
+  | { type: "self.disconnected" }
+  /** The room's current assignment: sent on connect and whenever another device swaps. */
+  | { type: "session.assigned"; assignment: Assignment }
   // user intent
   | { type: "solo.chosen" }
   | { type: "frame.swapped" }
@@ -63,12 +73,16 @@ export interface DemoShellContext {
   manifest: RoleManifest;
   invitedBy: FormFactor | null;
   activePaneId: string | null;
+  assignment: Assignment;
+  /** Live connection ids of the other form factor. Paired while non-empty. */
+  counterparts: Array<string>;
 }
 
-/** Emitted for the socket layer to forward to the paired device. */
-export type DemoShellEmitted = { type: "session.swapRequested" };
+/** Emitted for the socket layer to store in the room and forward to the other devices. */
+export type DemoShellEmitted = { type: "session.swapRequested"; assignment: Assignment };
 
 const other = (f: FormFactor): FormFactor => (f === "desktop" ? "phone" : "desktop");
+const flip = (a: Assignment): Assignment => (a === "normal" ? "swapped" : "normal");
 
 export const demoShellMachine = setup({
   // XState v5 types phantom values with `{} as T`; there is no value to narrow.
@@ -87,18 +101,45 @@ export const demoShellMachine = setup({
     peerIsCounterpart: ({ context, event }) =>
       (event.type === "peer.joined" || event.type === "peer.left") &&
       event.formFactor === other(context.formFactor),
+    /** A counterpart left and no other counterpart connection is still live. */
+    lastCounterpartLeft: ({ context, event }) =>
+      event.type === "peer.left" &&
+      event.formFactor === other(context.formFactor) &&
+      context.counterparts.every((id) => id === event.connectionId),
     canSwap: ({ context }) => Boolean(context.manifest.participate && context.manifest.emcee),
-    isPaired: stateIn("#demo.desktop.session.link.paired"),
   },
   actions: {
+    addCounterpart: assign({
+      counterparts: ({ context, event }) =>
+        event.type === "peer.joined" && !context.counterparts.includes(event.connectionId)
+          ? [...context.counterparts, event.connectionId]
+          : context.counterparts,
+    }),
+    removeCounterpart: assign({
+      counterparts: ({ context, event }) =>
+        event.type === "peer.left"
+          ? context.counterparts.filter((id) => id !== event.connectionId)
+          : context.counterparts,
+    }),
+    clearCounterparts: assign({ counterparts: [] }),
     selectPane: assign({
       activePaneId: (_, params: { paneId: string }) => params.paneId,
     }),
-    requestPeerSwap: emit({ type: "session.swapRequested" } as const),
+    setAssignment: assign({
+      assignment: (_, params: { assignment: Assignment }) => params.assignment,
+    }),
+    swap: assign({ assignment: ({ context }) => flip(context.assignment) }),
+    requestSwap: emit(({ context }) => ({
+      type: "session.swapRequested" as const,
+      assignment: context.assignment,
+    })),
   },
   delays: {
-    /** How long to wait for the inviting device to show up in presence. */
-    joinTimeout: 5000,
+    /**
+     * How long to wait for the inviting device to show up in presence.
+     * A real Android phone took 0.3–8.1 s from scan to open socket.
+     */
+    joinTimeout: 10_000,
   },
 }).createMachine({
   id: "demo",
@@ -107,11 +148,18 @@ export const demoShellMachine = setup({
     manifest: input.manifest,
     invitedBy: input.invitedBy ?? null,
     activePaneId: input.manifest.toolPanes[0]?.id ?? null,
+    assignment: "normal",
+    counterparts: [],
   }),
   initial: "boot",
   on: {
     "panes.tabSelected": {
       actions: [{ type: "selectPane", params: ({ event }) => ({ paneId: event.paneId }) }],
+    },
+    "session.assigned": {
+      actions: [
+        { type: "setAssignment", params: ({ event }) => ({ assignment: event.assignment }) },
+      ],
     },
   },
   states: {
@@ -129,51 +177,24 @@ export const demoShellMachine = setup({
         joining: {
           tags: ["connecting"],
           after: { joinTimeout: { target: "awaitingPhone" } },
-          on: {
-            "peer.joined": { guard: "peerIsCounterpart", target: "session.link.paired" },
-          },
+          on: { "peer.joined": pairWith() },
         },
         /** Full-screen QR + "I can't use a phone right now". */
         awaitingPhone: {
           on: {
-            "peer.joined": { guard: "peerIsCounterpart", target: "session.link.paired" },
+            "peer.joined": pairWith(),
             "solo.chosen": { target: "session.link.solo" },
           },
         },
         /** Front view + one floating phone frame + tool panes. */
         session: {
           type: "parallel",
+          on: {
+            /** Absolute and stored by the room, paired or not, so a returning phone resumes the same roles. */
+            "frame.swapped": { guard: "canSwap", actions: ["swap", "requestSwap"] },
+          },
           states: {
-            link: {
-              initial: "solo",
-              states: {
-                solo: {
-                  on: {
-                    "peer.joined": { guard: "peerIsCounterpart", target: "paired" },
-                  },
-                },
-                paired: {
-                  on: {
-                    "peer.left": { guard: "peerIsCounterpart", target: "solo" },
-                  },
-                },
-              },
-            },
-            /**
-             * normal: frame shows emcee, real phone (if any) shows participate.
-             * swapped: the reverse. A newly joined phone always starts as
-             * participate, so pairing resets to normal.
-             */
-            assignment: {
-              initial: "normal",
-              on: {
-                "peer.joined": { guard: "peerIsCounterpart", target: ".normal" },
-              },
-              states: {
-                normal: { on: { "frame.swapped": swapTo("swapped") } },
-                swapped: { on: { "frame.swapped": swapTo("normal") } },
-              },
-            },
+            link: linkRegion(),
             frame: {
               initial: "shown",
               states: {
@@ -217,44 +238,24 @@ export const demoShellMachine = setup({
         joining: {
           tags: ["connecting"],
           after: { joinTimeout: { target: "awaitingDesktop" } },
-          on: {
-            "peer.joined": { guard: "peerIsCounterpart", target: "session.link.paired" },
-          },
+          on: { "peer.joined": pairWith() },
         },
         /** "Desktop is better" + Web Share + "I can't use a desktop right now". */
         awaitingDesktop: {
           on: {
-            "peer.joined": { guard: "peerIsCounterpart", target: "session.link.paired" },
+            "peer.joined": pairWith(),
             "solo.chosen": { target: "session.link.solo" },
           },
         },
         session: {
           type: "parallel",
           states: {
-            link: {
-              initial: "solo",
-              states: {
-                /** Emcee view with embedded front/participate and tool panes. */
-                solo: {
-                  on: {
-                    "peer.joined": { guard: "peerIsCounterpart", target: "paired" },
-                  },
-                },
-                /** Shows whichever phone role the assignment gives us. */
-                paired: {
-                  on: {
-                    "peer.left": { guard: "peerIsCounterpart", target: "solo" },
-                  },
-                },
-              },
-            },
-            assignment: {
-              initial: "normal",
-              states: {
-                normal: { on: { "peer.swapped": { target: "swapped" } } },
-                swapped: { on: { "peer.swapped": { target: "normal" } } },
-              },
-            },
+            /**
+             * solo: emcee view with embedded front/participate and tool panes,
+             * also where a paired phone lands when it loses the desktop.
+             * paired: shows whichever phone role the assignment gives us.
+             */
+            link: linkRegion(),
             panes: panesRegion(),
           },
         },
@@ -263,16 +264,51 @@ export const demoShellMachine = setup({
   },
 });
 
-/** Swap is local when solo; when paired it also asks the phone to flip. */
-function swapTo(target: "normal" | "swapped") {
-  return [
-    {
-      guard: and(["canSwap", "isPaired"]),
-      target,
-      actions: ["requestPeerSwap" as const],
+function pairWith() {
+  return {
+    guard: "peerIsCounterpart" as const,
+    target: "session.link.paired" as const,
+    actions: ["addCounterpart" as const],
+  };
+}
+
+/** Paired while any counterpart connection is live, so a late close from a replaced connection can't unpair. */
+function linkRegion() {
+  return {
+    initial: "solo" as const,
+    states: {
+      solo: {
+        on: {
+          "peer.joined": {
+            guard: "peerIsCounterpart" as const,
+            target: "paired" as const,
+            actions: ["addCounterpart" as const],
+          },
+          "peer.left": { actions: ["removeCounterpart" as const] },
+        },
+      },
+      paired: {
+        on: {
+          "peer.joined": {
+            guard: "peerIsCounterpart" as const,
+            actions: ["addCounterpart" as const],
+          },
+          "peer.left": [
+            {
+              guard: "lastCounterpartLeft" as const,
+              target: "solo" as const,
+              actions: ["removeCounterpart" as const],
+            },
+            { actions: ["removeCounterpart" as const] },
+          ],
+          "self.disconnected": {
+            target: "solo" as const,
+            actions: ["clearCounterparts" as const],
+          },
+        },
+      },
     },
-    { guard: "canSwap" as const, target },
-  ];
+  };
 }
 
 function panesRegion() {
@@ -367,7 +403,7 @@ export function deriveLayout(snapshot: DemoShellSnapshot): Screen {
 
   if (snapshot.matches({ desktop: "session" })) {
     const paired = snapshot.matches({ desktop: { session: { link: "paired" } } });
-    const swapped = snapshot.matches({ desktop: { session: { assignment: "swapped" } } });
+    const swapped = snapshot.context.assignment === "swapped";
     const { frame } = assignRoles(manifest, swapped, paired);
     return {
       kind: "stage",
@@ -405,7 +441,7 @@ export function deriveLayout(snapshot: DemoShellSnapshot): Screen {
       panes: panesLayout(snapshot),
     };
   }
-  const swapped = snapshot.matches({ phone: { session: { assignment: "swapped" } } });
+  const swapped = snapshot.context.assignment === "swapped";
   const role = assignRoles(manifest, swapped, true).phone ?? "participate";
   return { kind: "phoneRole", role, demo: Boolean(manifest[role]?.demo), panes: null };
 }
