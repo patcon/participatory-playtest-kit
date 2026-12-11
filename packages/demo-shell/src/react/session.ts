@@ -34,9 +34,21 @@ function sessionStore(options: SessionOptions) {
         view = { snapshot: session.actor.getSnapshot(), send, inviteUrl };
         onChange();
       };
+      // A page kept in the back-forward cache must not hold its socket open:
+      // the room would keep it paired while nobody can see it.
+      const onPageHide = () => session.socket.close();
+      const onPageShow = (event: PageTransitionEvent) => {
+        if (event.persisted) {
+          session.socket.reconnect();
+        }
+      };
+      addEventListener("pagehide", onPageHide);
+      addEventListener("pageshow", onPageShow);
       const sub = session.actor.subscribe(update);
       update();
       return () => {
+        removeEventListener("pagehide", onPageHide);
+        removeEventListener("pageshow", onPageShow);
         sub.unsubscribe();
         session.dispose();
         view = null;
