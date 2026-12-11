@@ -10,12 +10,13 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./protocol": "./dist/protocol.mjs",
+    "./room": "./dist/room.mjs",
     "./package.json": "./package.json"
   },
   "scripts": {
     "build": "vp pack",
     "dev": "vp pack --watch",
-    "test": "vp test",
+    "test": "cd tests/worker && cf build -q && cd ../.. && vp test",
     "check": "vp check"
   },
   "dependencies": {
@@ -25,8 +26,12 @@
   },
   "devDependencies": {
     "@cloudflare/test-server": "catalog:",
+    "@cloudflare/vite-plugin": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
+    "cf": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   }
 }

@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - packages/demo-shell/tests/worker
   - tools/*
 
 catalogMode: prefer
@@ -8,6 +9,7 @@ catalogMode: prefer
 catalog:
   "@cloudflare/test-server": ^0.1.6
   "@cloudflare/vite-plugin": ^2.0.1
+  "@cloudflare/workers-types": ^5.20261207.1
   "@fontsource-variable/inter": ^5.3.1
   "@tailwindcss/vite": ^4.3.5
   "@types/node": ^26.6.5

@@ -34,7 +34,7 @@ export default defineConfig({
       },
       {
         // cf/config infers types from the Worker's module namespace (`import * as entrypoint ... with { type: "cf-worker" }`).
-        files: ["apps/*/cloudflare.config.ts"],
+        files: ["apps/*/cloudflare.config.ts", "packages/*/tests/worker/cloudflare.config.ts"],
         rules: { "import/no-namespace": "off" },
       },
     ],
