@@ -7,16 +7,19 @@
     "dev": "cf dev",
     "build": "cf workers types && tsc -b && cf build",
     "deploy": "cf deploy",
-    "typecheck": "cf workers types && tsc -b"
+    "typecheck": "cf workers types && tsc -b",
+    "test": "cf build -q && vp test --run -r tests"
   },
   "dependencies": {
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
     "demo-shell": "workspace:*",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "simulator": "workspace:*"
   },
   "devDependencies": {
+    "@cloudflare/test-server": "catalog:",
     "@cloudflare/vite-plugin": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",

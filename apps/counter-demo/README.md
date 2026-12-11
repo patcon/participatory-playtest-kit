@@ -4,6 +4,7 @@ A counter per demo session, built with the [Agents SDK](https://developers.cloud
 
 ```sh
 vp run counter-demo#dev     # local dev (cf dev)
+vp run counter-demo#test    # build, then unit tests and the workerd test in tests/
 vp run counter-demo#deploy  # build and deploy (needs `cf` login)
 ```
 
@@ -11,6 +12,7 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 - `worker/index.ts` — the `Counter` Agent, plus `DemoRoom` (the session room) exported and routed with `routeDemoRoom`. `@callable()` methods change the count with `setState`, which persists it and broadcasts it to every connected client. `validateStateChange` rejects state pushed directly by clients.
 - `src/main.tsx` — the demo manifest: which view plays each role, which is a stand-in (`demo: true`), and the tool panes.
-- `src/views.tsx` — the role views and the Simulator pane. Each `useAgent` connects to `/agents/counter/:uuid`, one counter per session.
+- `src/views.tsx` — the role views and the tool panes. Each `useAgent` connects to `/agents/counter/:uuid`, one counter per session. /participate connects with `?role=participant`; the agent sends the participants' connection ids to every other connection, and /emcee splits them into people and sims with `isSimId`.
+- `src/simulation/` — the Simulator pane's sims, built on [`simulator`](../../packages/simulator/README.md): each joins as a participant with a `sim-` id and taps +1 at random. Lint lets this folder import only `shared/counter.ts` and `simulator`. One tab runs at most 50 sims: past that, every tap fans out to every sim in the tab and the page lags.
 - `shared/counter.ts` — state type and callable surface shared by both sides, so the browser code never imports Worker code.
 - `cloudflare.config.ts` — Worker config (`cf/config`). The Worker routes `/agents/counter/:name` itself via `ctx.exports.Counter`, because the SDK's `routeAgentRequest` only finds Agents on `env`.

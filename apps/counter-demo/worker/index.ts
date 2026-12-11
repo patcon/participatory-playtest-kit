@@ -1,8 +1,8 @@
 import { Agent, callable } from "agents";
-import type { Connection } from "agents";
+import type { Connection, ConnectionContext } from "agents";
 import { DemoRoom, routeDemoRoom } from "demo-shell/room";
-import { COUNTER_AGENT } from "../shared/counter.ts";
-import type { CounterApi, CounterState } from "../shared/counter.ts";
+import { COUNTER_AGENT, PARTICIPANT_QUERY } from "../shared/counter.ts";
+import type { CounterApi, CounterState, ParticipantsMessage } from "../shared/counter.ts";
 
 export { DemoRoom };
 
@@ -24,6 +24,27 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
     if (!Number.isSafeInteger(next.count)) {
       throw new Error(`Invalid count: ${String(next.count)}`);
     }
+  }
+
+  override getConnectionTags(_connection: Connection, ctx: ConnectionContext): Array<string> {
+    const role = new URL(ctx.request.url).searchParams.get("role");
+    return role === PARTICIPANT_QUERY.role ? [role] : [];
+  }
+
+  override onConnect(): void {
+    this.#publishParticipants();
+  }
+
+  override onClose(): void {
+    this.#publishParticipants();
+  }
+
+  /** Kept out of `state`, so taps don't carry the list to every connection. */
+  #publishParticipants(): void {
+    // A reconnect can briefly hold two sockets with the same id.
+    const ids = [...new Set([...this.getConnections(PARTICIPANT_QUERY.role)].map((c) => c.id))];
+    const message: ParticipantsMessage = { type: "counter.participants", ids };
+    this.broadcast(JSON.stringify(message), ids);
   }
 
   @callable()

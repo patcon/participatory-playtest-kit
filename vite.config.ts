@@ -38,6 +38,23 @@ export default defineConfig({
         files: ["apps/*/cloudflare.config.ts", "packages/*/tests/worker/cloudflare.config.ts"],
         rules: { "import/no-namespace": "off" },
       },
+      {
+        // An app's sims act like a phone: they may import its shared/counter.ts and simulator, nothing else.
+        files: ["apps/*/src/simulation/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["*", "!simulator", "!simulator/*", "!./*", "!../../shared/counter.ts"],
+                  message: "src/simulation may only import ../../shared/counter.ts and simulator.",
+                },
+              ],
+            },
+          ],
+        },
+      },
     ],
   },
   run: {

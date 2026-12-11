@@ -1,14 +1,21 @@
+import { useState } from "react";
 import { useAgent } from "agents/react";
+import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
-import { COUNTER_AGENT } from "../shared/counter.ts";
+import { COUNTER_AGENT, PARTICIPANT_QUERY, parseParticipants } from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
+import { useCounterSims } from "./simulation/index.ts";
 
 /** One counter per demo session: the agent instance is named after the session uuid. */
-function useCounter(uuid: string) {
+function useCounter(
+  uuid: string,
+  options: { query?: Record<string, string>; onMessage?: (event: MessageEvent) => void } = {},
+) {
   const agent = useAgent<CounterApi, CounterState>({
     agent: COUNTER_AGENT,
     name: uuid,
     protocol: location.protocol === "https:" ? "wss" : "ws",
+    ...options,
   });
   const disabled = !agent.identified || agent.state === undefined;
   return { count: agent.state?.count ?? 0, stub: agent.stub, disabled };
@@ -33,7 +40,7 @@ export function Front({ uuid }: { uuid: string }) {
 }
 
 export function Participate({ uuid }: { uuid: string }) {
-  const { count, stub, disabled } = useCounter(uuid);
+  const { count, stub, disabled } = useCounter(uuid, { query: PARTICIPANT_QUERY });
   return (
     <div className="flex flex-col items-center gap-4 p-6">
       <Count count={count} className="text-5xl" />
@@ -45,10 +52,22 @@ export function Participate({ uuid }: { uuid: string }) {
 }
 
 export function Emcee({ uuid }: { uuid: string }) {
-  const { count, stub, disabled } = useCounter(uuid);
+  const [participants, setParticipants] = useState<Array<string>>([]);
+  const { count, stub, disabled } = useCounter(uuid, {
+    onMessage: (event) => {
+      const ids = parseParticipants(event.data);
+      if (ids) {
+        setParticipants(ids);
+      }
+    },
+  });
+  const sims = participants.filter(isSimId).length;
   return (
     <div className="flex flex-col items-center gap-4 p-6">
       <Count count={count} className="text-3xl" />
+      <p className="text-sm text-muted-foreground" data-testid="participants">
+        {`${participants.length - sims} people · ${sims} sims`}
+      </p>
       <Button variant="ghost" disabled={disabled} onClick={() => void stub.reset()}>
         Reset
       </Button>
@@ -56,12 +75,47 @@ export function Emcee({ uuid }: { uuid: string }) {
   );
 }
 
+/** The most sims one tab runs. Past this, every tap fans out to every sim in the tab and the page lags. */
+const MAX_SIMS = 50;
+
 export function Simulator({ uuid }: { uuid: string }) {
-  const { stub, disabled } = useCounter(uuid);
-  const tap = () => Promise.all(Array.from({ length: 10 }, () => stub.increment()));
+  const sims = useCounterSims(uuid);
+  const [size, setSize] = useState(10);
+  const valid = Number.isInteger(size) && size >= 1 && size <= MAX_SIMS;
   return (
-    <Button variant="outline" disabled={disabled} onClick={() => void tap()}>
-      10 participants tap +1
-    </Button>
+    <div className="flex flex-col gap-3 text-sm">
+      <div className="flex items-center gap-2">
+        <input
+          aria-label="Simulated people"
+          className="h-8 w-20 rounded-md border bg-transparent px-2 tabular-nums disabled:opacity-50"
+          disabled={sims.running}
+          max={MAX_SIMS}
+          min={1}
+          onChange={(event) => setSize(Number(event.target.value))}
+          type="number"
+          value={String(size)}
+        />
+        {sims.running ? (
+          <Button variant="outline" onClick={sims.stop}>
+            Stop
+          </Button>
+        ) : (
+          <Button disabled={!valid} onClick={() => sims.start(size)}>
+            Start
+          </Button>
+        )}
+      </div>
+      <p className="text-muted-foreground tabular-nums" data-testid="sim-status">
+        {sims.running
+          ? `${sims.open}/${sims.ids.length} connected · ${sims.actions} taps`
+          : valid
+            ? `${sims.actions} taps last run`
+            : `1 to ${MAX_SIMS}`}
+      </p>
+    </div>
   );
+}
+
+export function Notes() {
+  return <p className="text-sm text-muted-foreground">[Notes pane: placeholder]</p>;
 }
