@@ -9,6 +9,7 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.mjs",
+    "./client": "./dist/client.mjs",
     "./protocol": "./dist/protocol.mjs",
     "./room": "./dist/room.mjs",
     "./package.json": "./package.json"

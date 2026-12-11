@@ -89,7 +89,10 @@ export class DemoRoom extends Agent {
     const message = decode(ClientMessage, raw);
     if (message?.type === "demo.assign") {
       this.#assignment = message.assignment;
-      this.#broadcast({ type: "demo.assigned", assignment: message.assignment }, connection.id);
+      // Echoed to the sender too: with concurrent swaps, or a swap buffered while
+      // the sender was offline (its roster then carries the old value), every
+      // device still ends on the value the room stored last.
+      this.#broadcast({ type: "demo.assigned", assignment: message.assignment });
     }
   }
 
@@ -111,7 +114,7 @@ export class DemoRoom extends Agent {
     return [...peers.values()];
   }
 
-  #broadcast(message: ServerMessage, except: string): void {
+  #broadcast(message: ServerMessage, except?: string): void {
     const raw = encode(ServerMessage, message);
     for (const { connection } of this.#live()) {
       if (connection.id !== except) {

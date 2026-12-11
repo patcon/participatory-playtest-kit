@@ -62,8 +62,8 @@ test("a swap made while the phone is away applies when it returns", async () => 
   const back = await connect("p2", "phone");
   expect((await back.nth("demo.roster")).assignment).toBe("swapped");
   await settle(d);
-  // only the first phone reset it; the returning phone doesn't
-  expect(d.of("demo.assigned").map((m) => m.assignment)).toEqual(["normal"]);
+  // the first phone's reset, then the swap's echo; the returning phone resets nothing
+  expect(d.of("demo.assigned").map((m) => m.assignment)).toEqual(["normal", "swapped"]);
 });
 
 test("late close of a replaced socket with the SAME connection id announces nothing", async () => {
@@ -108,7 +108,7 @@ test("a second desktop tab sees the roster, swaps, and leaving it keeps the pair
   d2.send({ type: "demo.assign", assignment: "swapped" });
   expect((await p.nth("demo.assigned")).assignment).toBe("swapped");
   expect((await d1.nth("demo.assigned", 2)).assignment).toBe("swapped");
-  expect(d2.of("demo.assigned")).toEqual([]);
+  expect((await d2.nth("demo.assigned")).assignment).toBe("swapped"); // echoed to the sender
 
   await d2.close();
   expect((await p.nth("demo.left")).peer.id).toBe("d2");
@@ -122,14 +122,16 @@ test("the first phone of a session starts as participant; later phones keep the 
 
   const p = await connect("p", "phone");
   expect((await p.nth("demo.roster")).assignment).toBe("normal");
-  expect((await d.nth("demo.assigned")).assignment).toBe("normal");
+  expect((await d.nth("demo.assigned", 2)).assignment).toBe("normal");
 
   d.send({ type: "demo.assign", assignment: "swapped" });
   await p.nth("demo.assigned");
   await p.close();
   const again = await connect("p2", "phone");
   expect((await again.nth("demo.roster")).assignment).toBe("swapped");
-  expect(d.of("demo.assigned")).toHaveLength(1);
+  await settle(d);
+  // the solo swap's echo, the first phone's reset, the second swap's echo; no reset for p2
+  expect(d.of("demo.assigned").map((m) => m.assignment)).toEqual(["swapped", "normal", "swapped"]);
 });
 
 test("sleep/wake mid-session keeps the assignment, phoneSeen and each socket's form factor", async () => {
@@ -153,7 +155,7 @@ test("sleep/wake mid-session keeps the assignment, phoneSeen and each socket's f
     peers: [{ id: "d", formFactor: "desktop" }],
   });
   await settle(d);
-  expect(d.of("demo.assigned").map((m) => m.assignment)).toEqual(["normal"]);
+  expect(d.of("demo.assigned").map((m) => m.assignment)).toEqual(["normal", "swapped"]);
 
   // a swap after waking still reaches the phone
   await srv.evict(ROOM, "hibernate");
