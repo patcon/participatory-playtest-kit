@@ -2,6 +2,15 @@ import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  create: {
+    templates: [
+      {
+        name: "cf-agent-app",
+        description: "Cloudflare Agents SDK app (React + @workspace/ui), from apps/counter",
+        template: "./tools/cf-agent-app",
+      },
+    ],
+  },
   staged: {
     "*": "vp check --fix",
   },
