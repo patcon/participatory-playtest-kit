@@ -14,6 +14,7 @@ export default defineConfig({
     },
     exports: {
       Counter: exports.durableObject({ storage: "sqlite" }),
+      DemoRoom: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });

@@ -10,4 +10,3 @@ export interface CounterApi {
 }
 
 export const COUNTER_AGENT = "counter";
-export const COUNTER_INSTANCE = "global";

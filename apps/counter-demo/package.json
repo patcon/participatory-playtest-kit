@@ -12,6 +12,7 @@
   "dependencies": {
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
+    "demo-shell": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

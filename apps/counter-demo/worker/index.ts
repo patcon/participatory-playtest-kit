@@ -1,10 +1,13 @@
 import { Agent, callable } from "agents";
 import type { Connection } from "agents";
+import { DemoRoom, routeDemoRoom } from "demo-shell/room";
 import { COUNTER_AGENT } from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
 
+export { DemoRoom };
+
 /**
- * One counter shared by everyone. `setState` persists the value and broadcasts it
+ * One counter per demo session. `setState` persists the value and broadcasts it
  * over WebSocket to every connected client, so all open tabs stay in sync.
  */
 export class Counter extends Agent<Env, CounterState> implements CounterApi {
@@ -58,6 +61,8 @@ export default {
       );
       return counter.fetch(request);
     }
-    return new Response("Not Found", { status: 404 });
+    return (
+      routeDemoRoom(request, ctx.exports.DemoRoom) ?? new Response("Not Found", { status: 404 })
+    );
   },
 } satisfies ExportedHandler;
