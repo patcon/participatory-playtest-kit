@@ -219,13 +219,14 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
   const panes = panesProps(layout.panes, page);
   const drag = useDrag(frameStart);
   return (
-    <div className="relative min-h-svh bg-muted/40">
-      <main className="grid min-h-svh place-items-center p-6" data-testid="front">
+    <div className="relative flex min-h-svh flex-col bg-muted/40">
+      {/* Shell chrome, like the phone frame's label: the bare /front route has none. */}
+      <header className="border-b bg-background">
+        <RoleLabel role="front" demo={front.demo} />
+      </header>
+      <main className="grid flex-1 place-items-center-safe p-6" data-testid="front">
         {front.custom ? (
-          <div className="flex flex-col items-center gap-2">
-            {front.demo && <DemoBadge />}
-            <RoleView role="front" page={page} />
-          </div>
+          <RoleView role="front" page={page} />
         ) : (
           <h1 className="text-4xl font-semibold">{front.name}</h1>
         )}
