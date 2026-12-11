@@ -9,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { Dialog, DialogContent, DialogTitle } from "@workspace/ui/components/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
 import { COPY } from "./placeholders.tsx";
@@ -103,8 +102,8 @@ function useDrag() {
 
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), Math.max(max, 0));
 
-/** Experiment 4 (a): a Card with a custom drag handle. Not a dialog: no focus move, no Escape. */
-export function CardToolPanes(props: ToolPanesProps) {
+/** Desktop stage: a Card moved by its title. Not a dialog: it takes no focus and leaves Escape alone. */
+export function FloatingToolPanes(props: ToolPanesProps) {
   const { style, handle } = useDrag();
   return (
     <Card
@@ -130,51 +129,6 @@ export function CardToolPanes(props: ToolPanesProps) {
         </CardContent>
       )}
     </Card>
-  );
-}
-
-/** Experiment 4 (b): a non-modal Dialog kept open; Escape and dismissal minimize instead. */
-export function DialogToolPanes(props: ToolPanesProps) {
-  const { style, handle } = useDrag();
-  const { panes, send } = props;
-  // The stock DialogContent always renders its dimming backdrop, even with
-  // modal={false}; it would cover the front view, so it is hidden here.
-  return (
-    <div className="contents [&>[data-slot=dialog-backdrop]]:hidden">
-      <Dialog
-        open
-        modal={false}
-        closeOnOutsidePress={false}
-        onOpenChange={(open, details) => {
-          if (!open) {
-            details.cancel();
-            if (!panes.minimized) {
-              send({ type: "panes.minimized" });
-            }
-          }
-        }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          style={style}
-          data-testid="tool-panes"
-          data-minimized={panes.minimized}
-          className="fixed z-40 w-80 max-w-none translate-x-0 translate-y-0 gap-0 rounded-4xl p-0 sm:max-w-none"
-        >
-          <div className="flex items-center border-b px-4 py-2">
-            <DialogTitle {...handle} className={`${handle.className} flex-1 text-sm leading-8`}>
-              {title(panes)}
-            </DialogTitle>
-            <MinimizeButton panes={panes} send={send} />
-          </div>
-          {!panes.minimized && (
-            <div className="p-4">
-              <PaneBody {...props} />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
   );
 }
 

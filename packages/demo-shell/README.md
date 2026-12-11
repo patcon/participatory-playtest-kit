@@ -12,7 +12,7 @@ The machine does no networking. A socket layer feeds it presence events from the
 | `demo-shell/client`   | `connectDemoSession()`: the machine plus its socket layer                        | browser  |
 | `demo-shell/react`    | `<DemoApp manifest>`: the routes and every shell screen, from `@workspace/ui`    | browser  |
 
-`demo-shell/react` renders only from `deriveLayout(snapshot)`. The app hands it a `DemoManifest`: each role and tool pane with the component that renders it, given the session uuid. `/` opens a fresh `/:uuid/demo`; `/:uuid/{front,participate,emcee}` render the bare views. All shell copy and the demo badge are placeholders in `src/react/placeholders.tsx`. Two dev switches read the URL: `?ff=phone|desktop` overrides form-factor detection, and `?pane=dialog` swaps the tool-pane Card for a non-modal Dialog (experiment 4, undecided). Apps need `@source` for this package's `src` in their Tailwind CSS; `@workspace/ui`'s globals.css has it.
+`demo-shell/react` renders only from `deriveLayout(snapshot)`. The app hands it a `DemoManifest`: each role and tool pane with the component that renders it, given the session uuid. `/` opens a fresh `/:uuid/demo`; `/:uuid/{front,participate,emcee}` render the bare views. All shell copy and the demo badge are placeholders in `src/react/placeholders.tsx`. One dev switch reads the URL: `?ff=phone|desktop` overrides form-factor detection. Apps need `@source` for this package's `src` in their Tailwind CSS; `@workspace/ui`'s globals.css has it.
 
 `tests/room.test.ts`, `tests/client.test.ts` and `tests/replay.test.ts` run the room on real WebSockets through `@cloudflare/test-server`. The package's test script (`vp run test`) builds the fixture Worker in `tests/worker` first.
 

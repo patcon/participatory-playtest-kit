@@ -31,7 +31,7 @@ import type { DemoShellEvent, FormFactor, PanesLayout, PhoneRole, Screen } from 
 import { COPY, DemoBadge } from "./placeholders.tsx";
 import { Qr } from "./qr.tsx";
 import { useDemoSession } from "./session.ts";
-import { CardToolPanes, DialogToolPanes, InlineToolPanes } from "./tool-panes.tsx";
+import { FloatingToolPanes, InlineToolPanes } from "./tool-panes.tsx";
 import type { ToolPanesProps } from "./tool-panes.tsx";
 import type { DemoManifest } from "./types.ts";
 
@@ -46,8 +46,6 @@ interface Page {
 }
 
 const params = new URLSearchParams(location.search);
-// Experiment 4 switch: ?pane=dialog uses the non-modal Dialog.
-const FloatingToolPanes = params.get("pane") === "dialog" ? DialogToolPanes : CardToolPanes;
 
 function formFactor(): FormFactor {
   const ff = params.get("ff");
