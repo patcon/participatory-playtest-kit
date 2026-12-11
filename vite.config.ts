@@ -6,7 +6,8 @@ export default defineConfig({
     templates: [
       {
         name: "cf-agent-app",
-        description: "Cloudflare Agents SDK app (React + @workspace/ui), from apps/counter",
+        description:
+          "Cloudflare Agents SDK app (React + @workspace/ui), from apps/counter; --demo: from apps/counter-demo",
         template: "./tools/cf-agent-app",
       },
     ],
