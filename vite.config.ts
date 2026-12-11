@@ -17,6 +17,13 @@ export default defineConfig({
       "typescript/no-non-null-assertion": "off",
       "vite-plus/prefer-vite-plus-imports": "error",
     },
+    overrides: [
+      {
+        // shadcn CLI-generated components use `import * as React`; keep them editable via `shadcn add`.
+        files: ["packages/ui/src/components/**"],
+        rules: { "import/no-namespace": "off" },
+      },
+    ],
   },
   run: {
     cache: true,
