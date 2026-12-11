@@ -249,6 +249,9 @@ catalogs:
     vite-plus:
       specifier: 1.10.0
       version: 1.10.0
+    xstate:
+      specifier: ^5.33.5
+      version: 5.33.5
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
@@ -313,7 +316,7 @@ importers:
         specifier: 'catalog:'
         version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
 
-  apps/demo-app:
+  apps/my-cf-agent-app:
     dependencies:
       '@workspace/ui':
         specifier: workspace:*
@@ -401,6 +404,22 @@ importers:
       vite:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/demo-shell:
+    dependencies:
+      xstate:
+        specifier: 'catalog:'
+        version: 5.33.5
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
       vite-plus:
         specifier: 'catalog:'
         version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
@@ -3609,6 +3628,9 @@ packages:
     resolution: {integrity: sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ==}
     engines: {node: '>=20'}
 
+  xstate@5.33.5:
+    resolution: {integrity: sha512-i6lL5nZqAUo98TfvOsRETUJS9tlXfcmDuNuyZyNCIR8jIdVorqoMcce5pGyWwA6g2aagtWobCrMsNbd93xgjhg==}
+
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
 
@@ -6389,6 +6411,8 @@ snapshots:
     dependencies:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
+
+  xstate@5.33.5: {}
 
   yallist@3.1.1: {}
 
