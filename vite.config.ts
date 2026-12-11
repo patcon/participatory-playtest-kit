@@ -23,6 +23,11 @@ export default defineConfig({
         files: ["packages/ui/src/components/**"],
         rules: { "import/no-namespace": "off" },
       },
+      {
+        // cf/config infers types from the Worker's module namespace (`import * as entrypoint ... with { type: "cf-worker" }`).
+        files: ["apps/*/cloudflare.config.ts"],
+        rules: { "import/no-namespace": "off" },
+      },
     ],
   },
   run: {
