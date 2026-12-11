@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   CopyIcon,
+  GripVerticalIcon,
   Minimize2Icon,
   QrCodeIcon,
   Repeat2Icon,
@@ -28,6 +29,7 @@ import { Spinner } from "@workspace/ui/components/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { deriveLayout } from "../machine.ts";
 import type { DemoShellEvent, FormFactor, PanesLayout, PhoneRole, Screen } from "../machine.ts";
+import { useDrag } from "./drag.ts";
 import { COPY, DemoBadge } from "./placeholders.tsx";
 import { Qr } from "./qr.tsx";
 import { useDemoSession } from "./session.ts";
@@ -200,9 +202,22 @@ function panesProps(panes: PanesLayout, page: Page): ToolPanesProps | null {
   return { panes, views, uuid: page.uuid, send: page.send };
 }
 
+/** Bottom right, as the frame and its button group sat before they could move. */
+function frameStart() {
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const frame = { width: 17 * rem, height: 34 * rem };
+  const margin = 1.5 * rem;
+  const controls = 2.25 * rem + 0.75 * rem; // button row plus the gap below it
+  return {
+    x: Math.max(window.innerWidth - margin - frame.width, 0),
+    y: Math.max(window.innerHeight - margin - controls - frame.height, 0),
+  };
+}
+
 function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; page: Page }) {
   const { front, frame, controls } = layout;
   const panes = panesProps(layout.panes, page);
+  const drag = useDrag(frameStart);
   return (
     <div className="relative min-h-svh bg-muted/40">
       <main className="grid min-h-svh place-items-center p-6" data-testid="front">
@@ -215,8 +230,22 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
           <h1 className="text-4xl font-semibold">{front.name}</h1>
         )}
       </main>
-      <aside className="fixed right-6 bottom-6 z-30 flex flex-col items-end gap-3">
-        <ButtonGroup>
+      {/* One floating unit: the button group sits on top, so minimizing leaves it in place. */}
+      <aside
+        ref={drag.ref}
+        style={drag.style}
+        className="pointer-events-none fixed z-30 flex w-[17rem] flex-col items-end gap-3"
+      >
+        <ButtonGroup className="pointer-events-auto">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={COPY.move}
+            title={COPY.move}
+            {...drag.handle}
+          >
+            <GripVerticalIcon />
+          </Button>
           {controls.swap && (
             <IconButton label={COPY.swap} onClick={() => page.send({ type: "frame.swapped" })}>
               <Repeat2Icon />
@@ -252,11 +281,20 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
           <Card
             data-testid="phone-frame"
             data-role={frame.role}
-            className="h-[34rem] w-[17rem] gap-0 rounded-[2.75rem] border-[10px] border-foreground py-0 ring-0"
+            {...drag.handle}
+            onPointerDown={(event) => {
+              // The bezel itself; the label has its own handle, the screen none.
+              if (event.target === event.currentTarget) {
+                drag.handle.onPointerDown(event);
+              }
+            }}
+            className={`${drag.handle.className} pointer-events-auto h-[34rem] w-[17rem] gap-0 rounded-[2.75rem] border-[10px] border-foreground py-0 ring-0`}
           >
-            <RoleLabel role={frame.role} demo={frame.demo} />
+            <div {...drag.handle}>
+              <RoleLabel role={frame.role} demo={frame.demo} />
+            </div>
             <Separator />
-            <div className="flex-1 overflow-auto">
+            <div className="flex-1 cursor-auto touch-auto overflow-auto select-text">
               <RoleView role={frame.role} page={page} />
             </div>
           </Card>

@@ -1,5 +1,3 @@
-import { useRef, useState } from "react";
-import type { CSSProperties, PointerEvent } from "react";
 import { MaximizeIcon, MinusIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -11,6 +9,7 @@ import {
 } from "@workspace/ui/components/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
+import { useDrag } from "./drag.ts";
 import { COPY } from "./placeholders.tsx";
 import type { DemoView } from "./types.ts";
 
@@ -74,39 +73,12 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
   );
 }
 
-/** Drag by a handle that holds no buttons; the position is view state, not shell state. */
-function useDrag() {
-  const [position, setPosition] = useState({ x: 16, y: 16 });
-  const grab = useRef<{ dx: number; dy: number } | null>(null);
-  const style: CSSProperties = { left: position.x, top: position.y };
-  const handle = {
-    className: "cursor-move touch-none select-none",
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      grab.current = { dx: event.clientX - position.x, dy: event.clientY - position.y };
-      event.currentTarget.setPointerCapture(event.pointerId);
-    },
-    onPointerMove: (event: PointerEvent<HTMLElement>) => {
-      if (grab.current) {
-        setPosition({
-          x: clamp(event.clientX - grab.current.dx, window.innerWidth - 80),
-          y: clamp(event.clientY - grab.current.dy, window.innerHeight - 40),
-        });
-      }
-    },
-    onPointerUp: () => {
-      grab.current = null;
-    },
-  };
-  return { style, handle };
-}
-
-const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), Math.max(max, 0));
-
 /** Desktop stage: a Card moved by its title. Not a dialog: it takes no focus and leaves Escape alone. */
 export function FloatingToolPanes(props: ToolPanesProps) {
-  const { style, handle } = useDrag();
+  const { ref, style, handle } = useDrag();
   return (
     <Card
+      ref={ref}
       size="sm"
       style={style}
       data-testid="tool-panes"
