@@ -5,7 +5,7 @@ import { COUNTER_AGENT, COUNTER_INSTANCE } from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
 
 type ConnectionStatus = "connecting" | "connected" | "disconnected";
-type Action = "increment" | "decrement" | "reset";
+type Action = "increment" | "reset";
 
 const STATUS: Record<ConnectionStatus, { dot: string; label: string }> = {
   connecting: { dot: "bg-yellow-500", label: "Connecting…" },
@@ -59,9 +59,6 @@ export function App() {
         {count}
       </output>
       <div className="flex gap-2">
-        <Button variant="outline" disabled={disabled} onClick={() => void run("decrement")}>
-          −1
-        </Button>
         <Button disabled={disabled} onClick={() => void run("increment")}>
           +1
         </Button>
