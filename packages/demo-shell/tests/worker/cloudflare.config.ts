@@ -9,6 +9,7 @@ export default defineConfig({
     entrypoint,
     exports: {
       DemoRoom: exports.durableObject({ storage: "sqlite" }),
+      SleepProbe: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });
