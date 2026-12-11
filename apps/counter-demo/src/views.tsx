@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAgent } from "agents/react";
 import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
-import { COUNTER_AGENT, PARTICIPANT_QUERY, parseParticipants } from "../shared/counter.ts";
+import { COUNTER_AGENT, PERSON_QUERY, parseCounterMessage } from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
 import { useCounterSims } from "./simulation/index.ts";
 
@@ -40,18 +40,21 @@ export function Front({ uuid }: { uuid: string }) {
 }
 
 export function Participate({ uuid }: { uuid: string }) {
-  const { stub, disabled } = useCounter(uuid, { query: PARTICIPANT_QUERY });
-  // This page's own taps, counted once the agent confirms each one.
-  const [mine, setMine] = useState(0);
-  const tap = async () => {
-    await stub.increment();
-    setMine((n) => n + 1);
-  };
+  const [yours, setYours] = useState(0);
+  const { stub, disabled } = useCounter(uuid, {
+    query: PERSON_QUERY,
+    onMessage: (event) => {
+      const message = parseCounterMessage(event.data);
+      if (message?.type === "counter.yours") {
+        setYours(message.taps);
+      }
+    },
+  });
   return (
     <div className="flex flex-col items-center gap-4 p-6">
       <h1 className="text-sm font-medium text-muted-foreground">Your counter</h1>
-      <Count count={mine} className="text-5xl" />
-      <Button disabled={disabled} onClick={() => void tap()}>
+      <Count count={yours} className="text-5xl" />
+      <Button disabled={disabled} onClick={() => void stub.increment()}>
         +1
       </Button>
     </div>
@@ -62,9 +65,9 @@ export function Emcee({ uuid }: { uuid: string }) {
   const [participants, setParticipants] = useState<Array<string>>([]);
   const { count, stub, disabled } = useCounter(uuid, {
     onMessage: (event) => {
-      const ids = parseParticipants(event.data);
-      if (ids) {
-        setParticipants(ids);
+      const message = parseCounterMessage(event.data);
+      if (message?.type === "counter.participants") {
+        setParticipants(message.ids);
       }
     },
   });

@@ -2,8 +2,8 @@ import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
 import { isSimId } from "simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { COUNTER_AGENT, parseParticipants } from "../shared/counter.ts";
-import type { CounterState } from "../shared/counter.ts";
+import { COUNTER_AGENT, PERSON_QUERY, parseCounterMessage } from "../shared/counter.ts";
+import type { CounterApi, CounterState } from "../shared/counter.ts";
 import { connectCounter, counterCrowd } from "../src/simulation/index.ts";
 
 // Runs the app's own Worker, built by the package's test script.
@@ -46,7 +46,10 @@ function watch(uuid: string) {
     onStateUpdate: (state) => (seen.count = state.count),
   });
   client.addEventListener("message", (event: MessageEvent) => {
-    seen.participants = parseParticipants(event.data) ?? seen.participants;
+    const message = parseCounterMessage(event.data);
+    if (message?.type === "counter.participants") {
+      seen.participants = message.ids;
+    }
   });
   return { seen, close: () => client.close() };
 }
@@ -71,4 +74,47 @@ test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_00
   await sleep(500);
   expect(watcher.seen.count).toBe(sent);
   watcher.close();
+});
+
+/** /participate as the session's person, on some device. */
+interface Yours {
+  yours?: number;
+}
+
+function person(uuid: string) {
+  const seen: Yours = {};
+  const client = new AgentClient<CounterApi, CounterState>({
+    agent: COUNTER_AGENT,
+    name: uuid,
+    host,
+    protocol: "ws",
+    query: PERSON_QUERY,
+  });
+  client.addEventListener("message", (event: MessageEvent) => {
+    const message = parseCounterMessage(event.data);
+    if (message?.type === "counter.yours") {
+      seen.yours = message.taps;
+    }
+  });
+  return { client, seen };
+}
+
+test("your count follows the person across devices, and resets with the count", async () => {
+  const uuid = crypto.randomUUID();
+  const phone = person(uuid);
+  await phone.client.ready;
+  await phone.client.stub.increment();
+  await phone.client.stub.increment();
+  await until(() => phone.seen.yours === 2, "2 on the phone");
+  phone.client.close();
+
+  // A swap: /participate now on the desktop, a new connection id with the same seat.
+  const desktop = person(uuid);
+  await until(() => desktop.seen.yours === 2, "2 on the desktop");
+  await desktop.client.stub.increment();
+  await until(() => desktop.seen.yours === 3, "3 on the desktop");
+
+  await desktop.client.stub.reset();
+  await until(() => desktop.seen.yours === 0, "0 after reset");
+  desktop.client.close();
 });

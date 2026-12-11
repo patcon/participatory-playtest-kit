@@ -1,10 +1,12 @@
-import { Agent, callable } from "agents";
+import { Agent, callable, getCurrentAgent } from "agents";
 import type { Connection, ConnectionContext } from "agents";
 import { DemoRoom, routeDemoRoom } from "demo-shell/room";
 import { COUNTER_AGENT, PARTICIPANT_QUERY } from "../shared/counter.ts";
-import type { CounterApi, CounterState, ParticipantsMessage } from "../shared/counter.ts";
+import type { CounterApi, CounterMessage, CounterState } from "../shared/counter.ts";
 
 export { DemoRoom };
+
+const SEAT_TAG = "seat:";
 
 /**
  * One counter per demo session. `setState` persists the value and broadcasts it
@@ -27,11 +29,20 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
   }
 
   override getConnectionTags(_connection: Connection, ctx: ConnectionContext): Array<string> {
-    const role = new URL(ctx.request.url).searchParams.get("role");
-    return role === PARTICIPANT_QUERY.role ? [role] : [];
+    const query = new URL(ctx.request.url).searchParams;
+    const role = query.get("role");
+    const seat = query.get("seat");
+    return [
+      ...(role === PARTICIPANT_QUERY.role ? [role] : []),
+      ...(seat ? [`${SEAT_TAG}${seat}`] : []),
+    ];
   }
 
-  override onConnect(): void {
+  override onConnect(connection: Connection): void {
+    const seat = seatOf(connection);
+    if (seat !== undefined) {
+      send(connection, { type: "counter.yours", taps: this.#taps(seat) });
+    }
     this.#publishParticipants();
   }
 
@@ -43,17 +54,37 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
   #publishParticipants(): void {
     // A reconnect can briefly hold two sockets with the same id.
     const ids = [...new Set([...this.getConnections(PARTICIPANT_QUERY.role)].map((c) => c.id))];
-    const message: ParticipantsMessage = { type: "counter.participants", ids };
+    const message: CounterMessage = { type: "counter.participants", ids };
     this.broadcast(JSON.stringify(message), ids);
+  }
+
+  /** Each seat's taps, in storage so a seat's tally survives swaps, reloads and the agent sleeping. */
+  #taps(seat: string): number {
+    return this.ctx.storage.kv.get<number>(`${SEAT_TAG}${seat}`) ?? 0;
+  }
+
+  #setTaps(seat: string, taps: number): void {
+    this.ctx.storage.kv.put(`${SEAT_TAG}${seat}`, taps);
+    for (const connection of this.getConnections(`${SEAT_TAG}${seat}`)) {
+      send(connection, { type: "counter.yours", taps });
+    }
   }
 
   @callable()
   increment(): number {
+    const { connection } = getCurrentAgent();
+    const seat = connection && seatOf(connection);
+    if (seat !== undefined) {
+      this.#setTaps(seat, this.#taps(seat) + 1);
+    }
     return this.#set(this.state.count + 1);
   }
 
   @callable()
   reset(): number {
+    for (const [key] of this.ctx.storage.kv.list({ prefix: SEAT_TAG })) {
+      this.#setTaps(key.slice(SEAT_TAG.length), 0);
+    }
     return this.#set(0);
   }
 
@@ -61,6 +92,14 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
     this.setState({ count });
     return count;
   }
+}
+
+function seatOf(connection: Connection): string | undefined {
+  return connection.tags.find((tag) => tag.startsWith(SEAT_TAG))?.slice(SEAT_TAG.length);
+}
+
+function send(connection: Connection, message: CounterMessage): void {
+  connection.send(JSON.stringify(message));
 }
 
 /** `/agents/counter/:name[/...]`, the path `useAgent({ agent: "counter", name })` connects to. */
