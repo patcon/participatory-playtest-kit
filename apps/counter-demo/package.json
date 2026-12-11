@@ -27,7 +27,6 @@
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-mkcert": "catalog:",
     "vite-plus": "catalog:"
   }
 }
