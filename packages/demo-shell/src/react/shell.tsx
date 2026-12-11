@@ -47,13 +47,17 @@ interface Page {
 
 const params = new URLSearchParams(location.search);
 
-function formFactor(): FormFactor {
+function detectFormFactor(): FormFactor {
   const ff = params.get("ff");
   if (ff === "phone" || ff === "desktop") {
     return ff;
   }
   return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "phone" : "desktop";
 }
+
+// Read once per page: a change would start a new session with a new connection
+// id, and Chrome's device emulation drops its user agent while a page is hidden.
+const formFactor = detectFormFactor();
 
 function invitedBy(): FormFactor | undefined {
   const by = params.get("by");
@@ -65,7 +69,7 @@ export function DemoShell({ manifest, uuid }: { manifest: DemoManifest; uuid: st
   const session = useDemoSession({
     uuid,
     manifest,
-    formFactor: formFactor(),
+    formFactor,
     invitedBy: invitedBy(),
     inviteId: params.get("inv") ?? undefined,
   });
