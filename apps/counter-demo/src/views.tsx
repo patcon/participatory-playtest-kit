@@ -126,6 +126,6 @@ export function Simulator({ uuid }: { uuid: string }) {
   );
 }
 
-export function Notes() {
-  return <p className="text-sm text-muted-foreground">[Notes pane: placeholder]</p>;
+export function Placeholder() {
+  return <p className="text-sm text-muted-foreground">[Placeholder pane]</p>;
 }

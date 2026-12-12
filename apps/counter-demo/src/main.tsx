@@ -4,7 +4,7 @@ import { DemoApp } from "demo-shell/react";
 import type { DemoManifest } from "demo-shell/react";
 
 import "@workspace/ui/globals.css";
-import { Emcee, Front, Notes, Participate, Simulator } from "./views.tsx";
+import { Emcee, Front, Participate, Placeholder, Simulator } from "./views.tsx";
 
 const manifest: DemoManifest = {
   name: "Counter",
@@ -13,7 +13,7 @@ const manifest: DemoManifest = {
   emcee: { view: Emcee, demo: true },
   toolPanes: [
     { id: "sim", label: "Simulator", view: Simulator },
-    { id: "notes", label: "Notes", view: Notes },
+    { id: "placeholder", label: "Placeholder", view: Placeholder },
   ],
 };
 
