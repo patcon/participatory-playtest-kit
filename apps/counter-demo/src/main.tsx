@@ -13,7 +13,7 @@ const manifest: DemoManifest = {
   emcee: { view: Emcee },
   toolPanes: [
     { id: "sim", label: "Simulator", view: Simulator },
-    { id: "placeholder", label: "Placeholder", view: Placeholder },
+    { id: "demo-tool", label: "Demo Tool", view: Placeholder },
   ],
 };
 

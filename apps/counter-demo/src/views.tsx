@@ -102,7 +102,11 @@ export function Emcee({ uuid }: { uuid: string }) {
   });
   const sims = participants.filter(isSimId).length;
   return (
-    <EmceeLayout title="Emcee" status={identified ? "open" : "connecting"}>
+    <EmceeLayout
+      title="Emcee"
+      status={identified ? "open" : "connecting"}
+      tools={[{ id: "emcee-tool", label: "Emcee Tool", content: <Placeholder /> }]}
+    >
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
         <Count count={count} className="text-3xl" />
         <p className="text-sm text-muted-foreground" data-testid="participants">
