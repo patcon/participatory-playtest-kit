@@ -1,4 +1,4 @@
-import { MaximizeIcon, MinusIcon } from "lucide-react";
+import { GripVerticalIcon, MaximizeIcon, MinusIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Card,
@@ -75,7 +75,7 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
 
 /** Desktop stage: a Card moved by its title. Not a dialog: it takes no focus and leaves Escape alone. */
 export function FloatingToolPanes(props: ToolPanesProps) {
-  const { ref, style, handle } = useDrag();
+  const { ref, style, handle, keys } = useDrag();
   return (
     <Card
       ref={ref}
@@ -91,7 +91,17 @@ export function FloatingToolPanes(props: ToolPanesProps) {
         <CardTitle {...handle} className={`${handle.className} leading-8`}>
           {title(props.panes)}
         </CardTitle>
-        <CardAction>
+        <CardAction className="flex" {...keys}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={COPY.move}
+            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+            title={COPY.move}
+            {...handle}
+          >
+            <GripVerticalIcon />
+          </Button>
           <MinimizeButton panes={props.panes} send={props.send} />
         </CardAction>
       </CardHeader>
