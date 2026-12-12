@@ -6,7 +6,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Drawer, DrawerContent, DrawerTitle, IN_BOX } from "@workspace/ui/components/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 
-/** A demo-only screen in the tools drawer, such as a simulator. */
+/** A screen in the tools drawer: the emcee's own, such as a settings pane, or the demo's, such as a simulator. */
 export interface EmceeTool {
   id: string;
   label: string;
@@ -97,7 +97,7 @@ function ToolDrawerHeader({
       <span aria-hidden className="h-1 w-12 shrink-0 rounded-full bg-muted" />
       <div className="flex w-full items-center gap-1 pt-1">
         <DrawerTitle className="flex-1 px-2 text-xs font-normal text-muted-foreground">
-          Demo tools
+          Tools
           {label && (
             <>
               : <span className="font-medium text-foreground">{label}</span>
@@ -142,7 +142,7 @@ function ToolDrawerHeader({
 
 /**
  * A bottom sheet of `tools`, in tabs along its bottom edge, or for just one, no tabs, and its name in
- * the title ("Demo tools: Simulator"). Hidden until opened (by a page's gear); swiped down or its
+ * the title ("Tools: Simulator"). Hidden until opened (by a page's gear); swiped down or its
  * chevron pressed, it tucks away as a bar along the bottom, and swiped down from there (or its X
  * pressed) it hides. Non-modal, and not closed by pressing outside, so the page above keeps working.
  * Its tools stay mounted while it's hidden. It stays inside the positioned box it's rendered in.
