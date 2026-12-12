@@ -87,21 +87,22 @@ export function FloatingToolPanes(props: ToolPanesProps) {
       aria-label={title(props.panes)}
       role="region"
     >
-      <CardHeader className={props.panes.minimized ? "py-2" : "border-b py-2"}>
-        <CardTitle {...handle} className={`${handle.className} leading-8`}>
-          {title(props.panes)}
-        </CardTitle>
-        <CardAction className="flex" {...keys}>
+      <CardHeader className={props.panes.minimized ? "py-2" : "border-b py-2"} {...keys}>
+        {/* The grip sits in the title, so dragging it drags the title. */}
+        <CardTitle {...handle} className={`${handle.className} flex items-center gap-1 leading-8`}>
           <Button
             variant="ghost"
             size="icon-sm"
+            className="-ml-2 cursor-move"
             aria-label={COPY.move}
             aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
             title={COPY.move}
-            {...handle}
           >
             <GripVerticalIcon />
           </Button>
+          {title(props.panes)}
+        </CardTitle>
+        <CardAction>
           <MinimizeButton panes={props.panes} send={props.send} />
         </CardAction>
       </CardHeader>
