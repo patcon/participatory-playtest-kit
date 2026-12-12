@@ -19,10 +19,12 @@
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "lucide-react": "catalog:",
+    "qrcode": "catalog:",
     "shadcn": "catalog:",
     "tw-animate-css": "catalog:"
   },
   "devDependencies": {
+    "@types/qrcode": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "react": "catalog:",

@@ -22,7 +22,7 @@ import type { DemoShellEvent, FormFactor, PanesLayout, PhoneRole, Screen } from 
 import { useDrag } from "./drag.ts";
 import { FloatingBar, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
-import { Qr } from "./qr.tsx";
+import { Qr } from "@workspace/ui/components/qr";
 import { useDemoSession } from "./session.ts";
 import { FloatingToolPanes, InlineToolPanes } from "./tool-panes.tsx";
 import type { ToolPanesProps } from "./tool-panes.tsx";

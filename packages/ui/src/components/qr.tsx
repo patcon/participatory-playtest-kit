@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import QRCode from "qrcode";
 
-/** The invite link as an SVG QR code, drawn synchronously from its module matrix. */
+/** A URL as an SVG QR code, drawn synchronously from its module matrix. */
 export function Qr({ url, className }: { url: string; className?: string }) {
   const { size, path } = useMemo(() => {
     const { modules } = QRCode.create(url, { errorCorrectionLevel: "M" });
