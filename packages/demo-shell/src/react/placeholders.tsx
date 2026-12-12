@@ -25,7 +25,7 @@ export const COPY = {
   qrDisabled: "[A phone is already paired]",
   qrPopover: "[Scan to add a phone]",
   embedded: "[Also on this screen]",
-  panesTitle: "[Tools]",
+  panesTitle: "[Demo Tools]",
   minimizePanes: "[Minimize tools]",
   restorePanes: "[Show tools]",
   notFound: "[Not found]",
