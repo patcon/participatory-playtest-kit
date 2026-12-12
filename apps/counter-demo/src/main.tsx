@@ -10,7 +10,7 @@ const manifest: DemoManifest = {
   name: "Counter",
   front: { view: Front, demo: true },
   participate: { view: Participate },
-  emcee: { view: Emcee, demo: true },
+  emcee: { view: Emcee },
   toolPanes: [
     { id: "sim", label: "Simulator", view: Simulator },
     { id: "placeholder", label: "Placeholder", view: Placeholder },
