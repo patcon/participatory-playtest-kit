@@ -237,11 +237,12 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
         style={drag.style}
         className="pointer-events-none fixed z-30 flex w-[17rem] flex-col items-end gap-3"
       >
-        <ButtonGroup className="pointer-events-auto">
+        <ButtonGroup className="pointer-events-auto" {...drag.keys}>
           <Button
             variant="outline"
             size="icon"
             aria-label={COPY.move}
+            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
             title={COPY.move}
             {...drag.handle}
           >

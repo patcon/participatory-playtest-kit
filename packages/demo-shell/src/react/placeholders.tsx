@@ -16,7 +16,7 @@ export const COPY = {
   copyLink: "[Copy link]",
   copied: "[Copied]",
   noDesktop: "[I can't use a desktop right now]",
-  move: "[Drag to move]",
+  move: "[Drag or use arrow keys to move]",
   swap: "[Swap roles]",
   minimize: "[Minimize phone]",
   restore: "[Show phone]",
