@@ -9,12 +9,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
+import { EmceeToolsProvider } from "@workspace/ui/components/emcee-layout";
 import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
+import { Qr } from "@workspace/ui/components/qr";
 import { Separator } from "@workspace/ui/components/separator";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { deriveLayout } from "../machine.ts";
@@ -22,7 +24,6 @@ import type { DemoShellEvent, FormFactor, PanesLayout, PhoneRole, Screen } from 
 import { useDrag } from "./drag.ts";
 import { FloatingBar, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
-import { Qr } from "@workspace/ui/components/qr";
 import { useDemoSession } from "./session.ts";
 import { FloatingToolPanes, InlineToolPanes } from "./tool-panes.tsx";
 import type { ToolPanesProps } from "./tool-panes.tsx";
@@ -300,11 +301,21 @@ function PhoneRoleScreen({
   const embedded = (["front", "participate"] as const).filter(
     (role) => role !== layout.role && page.manifest[role],
   );
+  const emcee = layout.role === "emcee";
+  const view = <RoleView role={layout.role} page={page} />;
+  const tools = page.manifest.toolPanes.map(({ id, label, view: View }) => ({
+    id,
+    label,
+    content: <View uuid={page.uuid} />,
+  }));
   return (
     <main className="flex min-h-svh flex-col gap-4 pb-6" data-testid={`role-${layout.role}`}>
-      <RoleLabel role={layout.role} demo={layout.demo} />
-      <div className="grid flex-1 place-items-center-safe">
-        <RoleView role={layout.role} page={page} />
+      {/* The emcee's page takes the screen, with the panes in its tools drawer; the cards come after it. */}
+      <div className={emcee ? "flex h-svh flex-col" : "contents"}>
+        <RoleLabel role={layout.role} demo={layout.demo} />
+        <div className="grid flex-1 place-items-center-safe">
+          {emcee && panes ? <EmceeToolsProvider value={tools}>{view}</EmceeToolsProvider> : view}
+        </div>
       </div>
       {panes && embedded.length > 0 && (
         <section className="flex flex-col gap-3 px-4">
@@ -318,7 +329,7 @@ function PhoneRoleScreen({
           ))}
         </section>
       )}
-      {panes && (
+      {panes && !emcee && (
         <section className="px-4">
           <InlineToolPanes {...panes} />
         </section>
