@@ -75,7 +75,7 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
 }
 
 /**
- * Desktop stage: the bar on top, right-aligned, and the panes below it; the
+ * Desktop stage: the bar on top, left-aligned, and the panes below it; the
  * bar stays put when minimized. Not a dialog: it takes no focus and leaves
  * Escape alone.
  */
@@ -89,7 +89,7 @@ export function FloatingToolPanes(props: ToolPanesProps) {
       data-testid="tool-panes"
       data-minimized={panes.minimized}
       aria-label={title(panes)}
-      className="pointer-events-none fixed z-40 flex w-80 flex-col items-end gap-3"
+      className="pointer-events-none fixed z-40 flex w-80 flex-col items-start gap-3"
     >
       <FloatingBar
         drag={drag}
