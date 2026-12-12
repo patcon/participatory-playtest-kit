@@ -26,12 +26,12 @@ const STATUS_DOT: Record<RoomStatus, { label: string; className: string }> = {
 /** Connected, but only looking on: the room can't see this device. */
 const READ_ONLY_DOT = {
   className: "bg-neutral-400 dark:bg-neutral-500",
-  label: "Connected, lurking: no one can see you",
+  label: "Connected, observing: no one can see you",
 };
 
 /**
  * Whether this device's socket to the room is open, as a small coloured dot (green, amber or red),
- * named for screen readers and on hover. `readOnly` (only looking on; "lurking", to people) turns
+ * named for screen readers and on hover. `readOnly` (only looking on; "observing", to people) turns
  * connected's green grey.
  */
 export function RoomStatusDot({
@@ -108,7 +108,7 @@ export interface PhoneHeaderProps {
   actions?: ReactNode;
   /** Before the dot: the page's own controls, such as a gear opening a tools drawer. */
   controls?: ReactNode;
-  /** Only looking on ("lurking", to people): the dot is grey rather than green while connected. */
+  /** Only looking on ("observing", to people): the dot is grey rather than green while connected. */
   readOnly?: boolean;
   /** What the QR code opens, if not this page. */
   shareUrl?: string;
@@ -188,7 +188,10 @@ export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProp
     </Button>
   );
   return (
-    <div className="relative size-full overflow-hidden bg-background text-foreground" ref={ref}>
+    <div
+      className="@container relative size-full overflow-hidden bg-background text-foreground"
+      ref={ref}
+    >
       {/* Its bottom edge moves with the drawer, so what's centred in it glides rather than jumps. */}
       <div
         className="absolute inset-x-0 top-0 flex flex-col transition-[bottom] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
