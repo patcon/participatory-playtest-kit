@@ -54,7 +54,25 @@ describe("particleWorld", () => {
     const moving = only(run(leaving, 0.2));
     expect(start.y).toBeLessThan(start.x);
     expect(moving.y).toBeLessThan(start.y);
-    expect(moving.x).toBeCloseTo(start.x, 0);
+    // Straight up, give or take the sideways speed of its drift.
+    expect(Math.abs(moving.x - start.x)).toBeLessThan(2);
+    expect(run(leaving, 3).particles).toEqual([]);
+  });
+
+  it("keeps an arrival's speed when it leaves before it has settled", () => {
+    // Every random number 0.25: in from the right edge, heading left.
+    const arriving = only(
+      run(apply(createWorld(), { id: "a", type: "arrive" }, BOUNDS, always(0.25)), 0.2),
+    );
+    expect(arriving.vx).toBeLessThan(0);
+    const leaving = apply(
+      { particles: [arriving], rings: [], time: 0 },
+      { id: "a", type: "depart" },
+      BOUNDS,
+      always(0.25),
+    );
+    // Nearest the right edge, so pulled right, but still coasting left at first.
+    expect(only(run(leaving, 0.05)).x).toBeLessThan(arriving.x);
     expect(run(leaving, 3).particles).toEqual([]);
   });
 

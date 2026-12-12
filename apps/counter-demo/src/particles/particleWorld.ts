@@ -38,8 +38,11 @@ export interface World {
 export const RING_LIFE_S = 0.9;
 /** The share of each side kept clear of resting particles. */
 const PADDING = 0.08;
-/** How quickly a particle closes on where it rests: the share of the gap left after a second is e^-RATE. */
-const EASE_RATE = 2.5;
+/**
+ * The stiffness of the critically damped spring that pulls a particle to where it rests, in radians
+ * per second. A spring, not an ease, so a particle keeps its speed when it turns to leave or back.
+ */
+const SPRING_RATE = 4;
 /** How hard a departure speeds up, in pixels per second squared. */
 const DEPART_ACCELERATION = 1500;
 const DRIFT_PX = 6;
@@ -78,9 +81,9 @@ function arrive(
 ): World {
   const existing = world.particles.find((p) => p.id === event.id);
   if (existing) {
-    // Back before it had gone: turn it round. Already here: nothing to do.
+    // Back before it had gone: the spring turns it round. Already here: nothing to do.
     return existing.leaving
-      ? withParticle(world, event.id, (p) => ({ ...p, leaving: false, vx: 0, vy: 0 }))
+      ? withParticle(world, event.id, (p) => ({ ...p, leaving: false }))
       : world;
   }
   return { ...world, particles: [...world.particles, newParticle(event.id, bounds, rng, flyIn)] };
@@ -117,15 +120,23 @@ function depart(p: Particle, dt: number, bounds: Bounds): Particle {
   return { ...p, vx, vy, x: p.x + vx * dt, y: p.y + vy * dt };
 }
 
+/** The spring's acceleration, `gap` short of where it rests at speed `v`. */
+function pull(gap: number, v: number): number {
+  return SPRING_RATE ** 2 * gap - 2 * SPRING_RATE * v;
+}
+
 function settle(p: Particle, dt: number, bounds: Bounds, time: number): Particle {
   const targetX = p.homeX * bounds.width + DRIFT_PX * Math.sin(time * 0.7 + p.phase);
   const targetY = p.homeY * bounds.height + DRIFT_PX * Math.cos(time * 0.6 + p.phase * 1.3);
-  const closed = 1 - Math.exp(-EASE_RATE * dt);
+  const vx = p.vx + pull(targetX - p.x, p.vx) * dt;
+  const vy = p.vy + pull(targetY - p.y, p.vy) * dt;
   return {
     ...p,
     opacity: Math.min(1, p.opacity + dt / FADE_S),
-    x: p.x + (targetX - p.x) * closed,
-    y: p.y + (targetY - p.y) * closed,
+    vx,
+    vy,
+    x: p.x + vx * dt,
+    y: p.y + vy * dt,
   };
 }
 
