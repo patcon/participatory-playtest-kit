@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cf dev",
+    "dev": "vp run --filter {.}^... build && vp run -t --parallel watch",
+    "watch": "cf dev",
     "build": "cf workers types && tsc -b && cf build",
     "deploy": "cf deploy",
     "typecheck": "cf workers types && tsc -b",

@@ -17,7 +17,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "dev": "vp pack --watch",
+    "watch": "vp pack --watch",
     "test": "cd tests/worker && cf build -q && cd ../.. && vp test",
     "check": "vp check"
   },

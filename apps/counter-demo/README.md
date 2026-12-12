@@ -3,7 +3,7 @@
 A counter per demo session, built with the [Agents SDK](https://developers.cloudflare.com/agents/), inside the `/:uuid/demo` shell from [`demo-shell/react`](../../packages/demo-shell/README.md). `/` opens a fresh session; `/:uuid/{front,participate,emcee}` are the plain views.
 
 ```sh
-vp run counter-demo#dev     # local dev (cf dev)
+vp run counter-demo#dev     # local dev: cf dev, plus a watch build of each workspace package it uses
 vp run counter-demo#test    # build, then unit tests and the workerd test in tests/
 vp run counter-demo#deploy  # build and deploy (needs `cf` login)
 ```
