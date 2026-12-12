@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { EyeIcon, HandIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@workspace/ui/components/button";
-import { ButtonGroup } from "@workspace/ui/components/button-group";
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
 import {
   Drawer,
   DrawerClose,
@@ -27,6 +27,38 @@ const MODES: Record<PreviewMode, { label: string; icon: ReactNode; title: string
     title: "Participating: you take part, counted like anyone else.",
   },
 };
+
+/**
+ * Observe or participate, as a radio group (one tab stop, arrow keys to switch) drawn as one button
+ * showing the current mode. Both items share one spot: the other mode's sits on top, transparent,
+ * so a press lands on it and checks it. The spot is as wide as the longer label, so it doesn't jump.
+ */
+function ModeSwitch({ mode, onModeChange }: Pick<PreviewSheetProps, "mode" | "onModeChange">) {
+  return (
+    <SegmentedControl
+      aria-label="Join as"
+      className={cn(
+        buttonVariants({ size: "sm", variant: "outline" }),
+        "grid px-0 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
+      )}
+      onValueChange={(next) => next && onModeChange(next)}
+      title={`${MODES[mode].title} Press to switch.`}
+      value={mode}
+    >
+      {(["observe", "participate"] as const).map((each) => (
+        <SegmentedControlItem
+          aria-label={MODES[each].label}
+          className="col-start-1 row-start-1 flex h-full items-center justify-center gap-1 px-3 outline-none data-checked:pointer-events-none data-unchecked:z-10 data-unchecked:opacity-0 [&_svg]:size-4"
+          key={each}
+          value={each}
+        >
+          {MODES[each].icon}
+          <span className="hidden @xs:inline">{MODES[each].label}</span>
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  );
+}
 
 export interface PreviewSheetProps {
   /** What to preview, such as a participant's view: the view itself, not a page in a frame. It should follow `mode`. */
@@ -74,27 +106,7 @@ export function PreviewSheet({
             <DrawerTitle className="flex-1 truncate px-2 text-xs font-normal text-muted-foreground">
               {label}
             </DrawerTitle>
-            <ButtonGroup aria-label="Join as">
-              {(["observe", "participate"] as const).map((each) => (
-                <Button
-                  aria-label={MODES[each].label}
-                  aria-pressed={mode === each}
-                  className={cn(
-                    mode === each
-                      ? "text-foreground dark:bg-input/50"
-                      : "bg-transparent text-muted-foreground",
-                  )}
-                  key={each}
-                  onClick={() => onModeChange(each)}
-                  size="sm"
-                  title={MODES[each].title}
-                  variant="outline"
-                >
-                  {MODES[each].icon}
-                  <span className="hidden @xs:inline">{MODES[each].label}</span>
-                </Button>
-              ))}
-            </ButtonGroup>
+            <ModeSwitch mode={mode} onModeChange={onModeChange} />
             <DrawerClose
               render={
                 <Button
