@@ -21,6 +21,15 @@ const SIDES = {
   right: "right",
 } as const;
 
+/**
+ * For a div around a drawer, to keep it in the box the div sits in rather than the window. Its
+ * viewport goes into the top layer, which ancestors can't clip or position, so anchor positioning
+ * pins it to the div and it's clipped there, its bottom corners rounded by `--screen-radius` to sit
+ * inside a rounded screen (a phone frame's). Without anchor positioning it covers the window instead.
+ */
+export const IN_BOX =
+  "pointer-events-none absolute inset-0 [anchor-name:--drawer-box] [anchor-scope:--drawer-box] *:data-[slot=drawer-viewport]:[position-anchor:--drawer-box] *:data-[slot=drawer-viewport]:inset-[anchor(top)_anchor(right)_anchor(bottom)_anchor(left)]! *:data-[slot=drawer-viewport]:overflow-clip! *:data-[slot=drawer-viewport]:rounded-b-(--screen-radius)";
+
 function useDrawer() {
   const context = React.useContext(DrawerContext);
 

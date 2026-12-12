@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronDownIcon, ChevronUpIcon, FoldVerticalIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
-import { Drawer, DrawerContent, DrawerTitle } from "@workspace/ui/components/drawer";
+import { Drawer, DrawerContent, DrawerTitle, IN_BOX } from "@workspace/ui/components/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 
 /** A demo-only screen in the tools drawer, such as a simulator. */
@@ -58,15 +58,6 @@ function toolDrawerCover(state: ToolDrawerState, height: number): number {
   }
   return state === "peek" ? PEEK_HEIGHT : HEADER_HEIGHT + Math.round(Math.min(height * 0.5, 480));
 }
-
-/**
- * Keeps the drawer in the box this sits in rather than the window. Its viewport goes into the top
- * layer, which ancestors can't clip or position, so anchor positioning pins it to this box and it's
- * clipped there, its bottom corners rounded by `--tool-drawer-radius` to sit inside a rounded
- * screen (a phone frame's). Without anchor positioning it covers the window instead.
- */
-const CONTAIN =
-  "pointer-events-none absolute inset-0 [anchor-name:--tool-drawer] [anchor-scope:--tool-drawer] *:data-[slot=drawer-viewport]:[position-anchor:--tool-drawer] *:data-[slot=drawer-viewport]:inset-[anchor(top)_anchor(right)_anchor(bottom)_anchor(left)]! *:data-[slot=drawer-viewport]:overflow-clip! *:data-[slot=drawer-viewport]:rounded-b-(--tool-drawer-radius)";
 
 export interface ToolDrawerProps {
   tools: ReadonlyArray<EmceeTool>;
@@ -170,7 +161,7 @@ export function ToolDrawer({
   const only = tools.length === 1 ? tools[0] : undefined;
 
   return (
-    <div className={CONTAIN}>
+    <div className={IN_BOX}>
       <Drawer
         driver="pointer"
         modal={false}
