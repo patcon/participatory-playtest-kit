@@ -1,15 +1,6 @@
 import { useState } from "react";
-import {
-  CopyIcon,
-  GripVerticalIcon,
-  Minimize2Icon,
-  QrCodeIcon,
-  Repeat2Icon,
-  Share2Icon,
-  SmartphoneIcon,
-} from "lucide-react";
+import { CopyIcon, QrCodeIcon, Repeat2Icon, Share2Icon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { ButtonGroup } from "@workspace/ui/components/button-group";
 import {
   Card,
   CardContent,
@@ -26,10 +17,10 @@ import {
 } from "@workspace/ui/components/popover";
 import { Separator } from "@workspace/ui/components/separator";
 import { Spinner } from "@workspace/ui/components/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { deriveLayout } from "../machine.ts";
 import type { DemoShellEvent, FormFactor, PanesLayout, PhoneRole, Screen } from "../machine.ts";
 import { useDrag } from "./drag.ts";
+import { FloatingBar, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
 import { Qr } from "./qr.tsx";
 import { useDemoSession } from "./session.ts";
@@ -237,30 +228,21 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
         style={drag.style}
         className="pointer-events-none fixed z-30 flex w-[17rem] flex-col items-end gap-3"
       >
-        <ButtonGroup className="pointer-events-auto" {...drag.keys}>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={COPY.move}
-            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-            title={COPY.move}
-            {...drag.handle}
-          >
-            <GripVerticalIcon />
-          </Button>
+        <FloatingBar
+          drag={drag}
+          title={COPY.phone}
+          minimized={frame?.minimized ?? false}
+          minimizeLabel={COPY.minimize}
+          restoreLabel={COPY.restore}
+          onToggle={
+            frame
+              ? () => page.send({ type: frame.minimized ? "frame.restored" : "frame.minimized" })
+              : undefined
+          }
+        >
           {controls.swap && (
             <IconButton label={COPY.swap} onClick={() => page.send({ type: "frame.swapped" })}>
               <Repeat2Icon />
-            </IconButton>
-          )}
-          {frame && (
-            <IconButton
-              label={frame.minimized ? COPY.restore : COPY.minimize}
-              onClick={() =>
-                page.send({ type: frame.minimized ? "frame.restored" : "frame.minimized" })
-              }
-            >
-              {frame.minimized ? <SmartphoneIcon /> : <Minimize2Icon />}
             </IconButton>
           )}
           <Popover
@@ -278,7 +260,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
               <Qr url={page.inviteUrl} className="size-48" />
             </PopoverContent>
           </Popover>
-        </ButtonGroup>
+        </FloatingBar>
         {frame && !frame.minimized && (
           <Card
             data-testid="phone-frame"
@@ -304,27 +286,6 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
       </aside>
       {panes && <FloatingToolPanes {...panes} />}
     </div>
-  );
-}
-
-function IconButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<Button variant="outline" size="icon" aria-label={label} onClick={onClick} />}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
   );
 }
 

@@ -1,0 +1,76 @@
+import type { ReactNode } from "react";
+import { GripVerticalIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
+import { Button } from "@workspace/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@workspace/ui/components/button-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import type { useDrag } from "./drag.ts";
+import { COPY } from "./placeholders.tsx";
+
+/**
+ * The button group on top of a floating unit (the phone frame, the tool
+ * panes): grip, header text, any other controls, then minimize/restore. The
+ * grip and the text drag the unit; arrow keys move it while focus is in here.
+ */
+export function FloatingBar({
+  drag,
+  title,
+  minimized,
+  minimizeLabel,
+  restoreLabel,
+  onToggle,
+  children,
+}: {
+  drag: ReturnType<typeof useDrag>;
+  title: string;
+  minimized: boolean;
+  minimizeLabel: string;
+  restoreLabel: string;
+  /** Leave out to show no minimize/restore button. */
+  onToggle?: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <ButtonGroup className="pointer-events-auto" {...drag.keys}>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label={COPY.move}
+        aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+        title={COPY.move}
+        {...drag.handle}
+      >
+        <GripVerticalIcon />
+      </Button>
+      <ButtonGroupText {...drag.handle} className={`${drag.handle.className} bg-background`}>
+        {title}
+      </ButtonGroupText>
+      {children}
+      {onToggle && (
+        <IconButton label={minimized ? restoreLabel : minimizeLabel} onClick={onToggle}>
+          {minimized ? <Maximize2Icon /> : <Minimize2Icon />}
+        </IconButton>
+      )}
+    </ButtonGroup>
+  );
+}
+
+export function IconButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<Button variant="outline" size="icon" aria-label={label} onClick={onClick} />}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}

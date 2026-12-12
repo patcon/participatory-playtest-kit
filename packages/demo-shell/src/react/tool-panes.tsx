@@ -1,4 +1,4 @@
-import { GripVerticalIcon, MaximizeIcon, MinusIcon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Card,
@@ -10,6 +10,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
 import { useDrag } from "./drag.ts";
+import { FloatingBar } from "./floating-bar.tsx";
 import { COPY } from "./placeholders.tsx";
 import type { DemoView } from "./types.ts";
 
@@ -68,50 +69,44 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
       title={label}
       onClick={() => send({ type: panes.minimized ? "panes.restored" : "panes.minimized" })}
     >
-      {panes.minimized ? <MaximizeIcon /> : <MinusIcon />}
+      {panes.minimized ? <Maximize2Icon /> : <Minimize2Icon />}
     </Button>
   );
 }
 
-/** Desktop stage: a Card moved by its title. Not a dialog: it takes no focus and leaves Escape alone. */
+/**
+ * Desktop stage: the bar on top, right-aligned, and the panes below it; the
+ * bar stays put when minimized. Not a dialog: it takes no focus and leaves
+ * Escape alone.
+ */
 export function FloatingToolPanes(props: ToolPanesProps) {
-  const { ref, style, handle, keys } = useDrag();
+  const drag = useDrag();
+  const { panes, send } = props;
   return (
-    <Card
-      ref={ref}
-      size="sm"
-      style={style}
+    <aside
+      ref={drag.ref}
+      style={drag.style}
       data-testid="tool-panes"
-      data-minimized={props.panes.minimized}
-      className="fixed z-40 w-80 gap-0 py-0"
-      aria-label={title(props.panes)}
-      role="region"
+      data-minimized={panes.minimized}
+      aria-label={title(panes)}
+      className="pointer-events-none fixed z-40 flex w-80 flex-col items-end gap-3"
     >
-      <CardHeader className={props.panes.minimized ? "py-2" : "border-b py-2"} {...keys}>
-        {/* The grip sits in the title, so dragging it drags the title. */}
-        <CardTitle {...handle} className={`${handle.className} flex items-center gap-1 leading-8`}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="-ml-2 cursor-move"
-            aria-label={COPY.move}
-            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-            title={COPY.move}
-          >
-            <GripVerticalIcon />
-          </Button>
-          {title(props.panes)}
-        </CardTitle>
-        <CardAction>
-          <MinimizeButton panes={props.panes} send={props.send} />
-        </CardAction>
-      </CardHeader>
-      {!props.panes.minimized && (
-        <CardContent className="py-(--card-spacing)">
-          <PaneBody {...props} />
-        </CardContent>
+      <FloatingBar
+        drag={drag}
+        title={title(panes)}
+        minimized={panes.minimized}
+        minimizeLabel={COPY.minimizePanes}
+        restoreLabel={COPY.restorePanes}
+        onToggle={() => send({ type: panes.minimized ? "panes.restored" : "panes.minimized" })}
+      />
+      {!panes.minimized && (
+        <Card size="sm" className="pointer-events-auto w-full gap-0 py-0">
+          <CardContent className="py-(--card-spacing)">
+            <PaneBody {...props} />
+          </CardContent>
+        </Card>
       )}
-    </Card>
+    </aside>
   );
 }
 
