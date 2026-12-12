@@ -19,6 +19,12 @@ export const PARTICIPANT_QUERY = { role: "participant" };
  */
 export const PERSON_QUERY = { ...PARTICIPANT_QUERY, seat: "person" };
 
+/**
+ * The emcee taking part from their preview: a seat of its own, so it never shares a count with
+ * the session's person, who may be holding the participant's phone at the same time.
+ */
+export const EMCEE_SEAT_QUERY = { ...PARTICIPANT_QUERY, seat: "emcee" };
+
 /** A participant connection, and how many times it has tapped +1 since it connected or the last reset. */
 export interface Participant {
   id: string;

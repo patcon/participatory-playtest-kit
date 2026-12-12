@@ -3,7 +3,15 @@ import { useAgent } from "agents/react";
 import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
-import { COUNTER_AGENT, PERSON_QUERY, answerPing, parseCounterMessage } from "../shared/counter.ts";
+import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
+import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
+import {
+  COUNTER_AGENT,
+  EMCEE_SEAT_QUERY,
+  PERSON_QUERY,
+  answerPing,
+  parseCounterMessage,
+} from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
 import { ParticleField } from "./particles/ParticleField.tsx";
 import type { ParticleItem } from "./particles/particleEvents.ts";
@@ -69,9 +77,17 @@ export function Front({ uuid }: { uuid: string }) {
 }
 
 export function Participate({ uuid }: { uuid: string }) {
+  return <Participant query={PERSON_QUERY} uuid={uuid} />;
+}
+
+/**
+ * A participant's screen, as the room sees whoever holds `query`'s seat. With no query it only looks
+ * on: not counted, and +1 is disabled. The query is read once, at connect: key it to change seats.
+ */
+function Participant({ uuid, query }: { uuid: string; query?: Record<string, string> }) {
   const [yours, setYours] = useState(0);
   const { stub, disabled } = useCounter(uuid, {
-    query: PERSON_QUERY,
+    query,
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
       if (message?.type === "counter.yours") {
@@ -83,10 +99,24 @@ export function Participate({ uuid }: { uuid: string }) {
     <div className="flex flex-col items-center gap-4 p-6">
       <h1 className="text-sm font-medium text-muted-foreground">Your counter</h1>
       <Count count={yours} className="text-5xl" />
-      <Button disabled={disabled} onClick={() => void stub.increment()}>
+      <Button disabled={disabled || !query} onClick={() => void stub.increment()}>
         +1
       </Button>
     </div>
+  );
+}
+
+/** The emcee's look at a participant's screen. It opens observing; participating, the emcee takes their own seat. */
+function Preview({ uuid }: { uuid: string }) {
+  const [mode, setMode] = useState<PreviewMode>("observe");
+  return (
+    <PreviewSheet mode={mode} onModeChange={setMode}>
+      <Participant
+        key={mode}
+        query={mode === "participate" ? EMCEE_SEAT_QUERY : undefined}
+        uuid={uuid}
+      />
+    </PreviewSheet>
   );
 }
 
@@ -104,6 +134,7 @@ export function Emcee({ uuid }: { uuid: string }) {
   return (
     <EmceeLayout
       title="Emcee"
+      actions={<Preview uuid={uuid} />}
       status={identified ? "open" : "connecting"}
       tools={[{ id: "emcee-tool", label: "Emcee Tool", content: <Placeholder /> }]}
     >
