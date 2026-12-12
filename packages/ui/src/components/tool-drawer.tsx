@@ -188,7 +188,11 @@ export function ToolDrawer({
         snapPoint={peeking ? PEEK_HEIGHT : open}
         snapPoints={[PEEK_HEIGHT, open]}
       >
-        <DrawerContent className="rounded-b-none border-b-0" keepMounted style={{ height: open }}>
+        <DrawerContent
+          className="rounded-b-none border-border border-b-0 shadow-(--drawer-stacked-shadow)"
+          keepMounted
+          style={{ height: open }}
+        >
           <ToolDrawerHeader
             label={only?.label}
             onSqueezeChange={onSqueezeChange}
