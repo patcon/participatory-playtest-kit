@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAgent } from "agents/react";
 import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
+import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { COUNTER_AGENT, PERSON_QUERY, answerPing, parseCounterMessage } from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
 import { ParticleField } from "./particles/ParticleField.tsx";
@@ -24,7 +25,12 @@ function useCounter(
     },
   });
   const disabled = !agent.identified || agent.state === undefined;
-  return { count: agent.state?.count ?? 0, stub: agent.stub, disabled };
+  return {
+    count: agent.state?.count ?? 0,
+    stub: agent.stub,
+    disabled,
+    identified: agent.identified,
+  };
 }
 
 function Count({ count, className }: { count: number; className: string }) {
@@ -86,7 +92,7 @@ export function Participate({ uuid }: { uuid: string }) {
 
 export function Emcee({ uuid }: { uuid: string }) {
   const [participants, setParticipants] = useState<Array<string>>([]);
-  const { count, stub, disabled } = useCounter(uuid, {
+  const { count, stub, disabled, identified } = useCounter(uuid, {
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
       if (message?.type === "counter.participants") {
@@ -96,15 +102,17 @@ export function Emcee({ uuid }: { uuid: string }) {
   });
   const sims = participants.filter(isSimId).length;
   return (
-    <div className="flex flex-col items-center gap-4 p-6">
-      <Count count={count} className="text-3xl" />
-      <p className="text-sm text-muted-foreground" data-testid="participants">
-        {`${participants.length - sims} people · ${sims} sims`}
-      </p>
-      <Button variant="ghost" disabled={disabled} onClick={() => void stub.reset()}>
-        Reset
-      </Button>
-    </div>
+    <EmceeLayout title="Emcee" status={identified ? "open" : "connecting"}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
+        <Count count={count} className="text-3xl" />
+        <p className="text-sm text-muted-foreground" data-testid="participants">
+          {`${participants.length - sims} people · ${sims} sims`}
+        </p>
+        <Button variant="ghost" disabled={disabled} onClick={() => void stub.reset()}>
+          Reset
+        </Button>
+      </div>
+    </EmceeLayout>
   );
 }
 
