@@ -4,6 +4,8 @@ import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
 import { COUNTER_AGENT, PERSON_QUERY, parseCounterMessage } from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
+import { ParticleField } from "./particles/ParticleField.tsx";
+import type { ParticleItem } from "./particles/particleEvents.ts";
 import { useCounterSims } from "./simulation/index.ts";
 
 /** One counter per demo session: the agent instance is named after the session uuid. */
@@ -29,12 +31,29 @@ function Count({ count, className }: { count: number; className: string }) {
   );
 }
 
+/** The count over a particle per participant, each pulsing as they tap. Fills what holds it. */
 export function Front({ uuid }: { uuid: string }) {
-  const { count } = useCounter(uuid);
+  // Null until the first list, so the particles already here appear in place rather than fly in.
+  const [items, setItems] = useState<Array<ParticleItem> | null>(null);
+  const { count } = useCounter(uuid, {
+    onMessage: (event) => {
+      const message = parseCounterMessage(event.data);
+      if (message?.type === "counter.participants") {
+        setItems(message.participants.map(({ id, taps }) => ({ id, present: true, pulses: taps })));
+      }
+    },
+  });
   return (
-    <div className="flex flex-col items-center gap-2 p-6">
-      <h1 className="text-sm font-medium text-muted-foreground">Shared counter</h1>
-      <Count count={count} className="text-8xl" />
+    <div className="relative grid min-h-64 place-items-center place-self-stretch overflow-hidden">
+      {items && (
+        <div className="absolute inset-0">
+          <ParticleField items={items} label={`${items.length} participants`} />
+        </div>
+      )}
+      <div className="relative flex flex-col items-center gap-2 p-6">
+        <h1 className="text-sm font-medium text-muted-foreground">Shared counter</h1>
+        <Count count={count} className="text-8xl" />
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { Emcee, Front, Participate, Placeholder, Simulator } from "./views.tsx";
 
 const manifest: DemoManifest = {
   name: "Counter",
-  front: { view: Front },
+  front: { view: Front, demo: true },
   participate: { view: Participate },
   emcee: { view: Emcee, demo: true },
   toolPanes: [
