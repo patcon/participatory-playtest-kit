@@ -7,10 +7,17 @@ export interface SimSocket {
   close: () => void;
 }
 
-/** Opens a socket as connection `id`, calling back on each open (reconnects too) and close. */
+/**
+ * Opens a socket as connection `id`, calling back on each open (reconnects too) and close, and
+ * on each message with a way to answer it.
+ */
 export type ConnectSim = (
   id: string,
-  handlers: { onOpen: () => void; onClose: () => void },
+  handlers: {
+    onOpen: () => void;
+    onClose: () => void;
+    onMessage?: (data: unknown, reply: (message: string) => void) => void;
+  },
 ) => SimSocket;
 
 export interface AgentTarget {
@@ -24,7 +31,7 @@ export interface AgentTarget {
 
 /** Connects sims to an Agents SDK agent the way `useAgent` does, but headless. */
 export function connectAgent({ agent, name, query, host, protocol }: AgentTarget): ConnectSim {
-  return (id, { onOpen, onClose }) => {
+  return (id, { onOpen, onClose, onMessage }) => {
     const client = new AgentClient({
       agent,
       name,
@@ -35,6 +42,9 @@ export function connectAgent({ agent, name, query, host, protocol }: AgentTarget
       protocol: protocol ?? (location.protocol === "https:" ? "wss" : "ws"),
     });
     let open = false;
+    client.addEventListener("message", (event: MessageEvent) =>
+      onMessage?.(event.data, (message) => client.send(message)),
+    );
     client.addEventListener("open", () => {
       open = true;
       onOpen();
