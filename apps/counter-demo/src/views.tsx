@@ -67,7 +67,7 @@ export function Emcee({ uuid }: { uuid: string }) {
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
       if (message?.type === "counter.participants") {
-        setParticipants(message.ids);
+        setParticipants(message.participants.map((participant) => participant.id));
       }
     },
   });

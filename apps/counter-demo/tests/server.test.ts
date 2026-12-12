@@ -3,7 +3,7 @@ import { AgentClient } from "agents/client";
 import { isSimId } from "simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { COUNTER_AGENT, PERSON_QUERY, parseCounterMessage } from "../shared/counter.ts";
-import type { CounterApi, CounterState } from "../shared/counter.ts";
+import type { CounterApi, CounterState, Participant } from "../shared/counter.ts";
 import { connectCounter, counterCrowd } from "../src/simulation/index.ts";
 
 // Runs the app's own Worker, built by the package's test script.
@@ -32,10 +32,14 @@ async function until(done: () => boolean, what: string, ms = 5000): Promise<void
 
 interface Seen {
   count?: number;
-  participants?: Array<string>;
+  participants?: Array<Participant>;
 }
 
-/** An emcee-like connection: it hears the count and the participant ids. */
+function tapsSeen(seen: Seen): number {
+  return (seen.participants ?? []).reduce((sum, participant) => sum + participant.taps, 0);
+}
+
+/** An emcee-like connection: it hears the count and the participants. */
 function watch(uuid: string) {
   const seen: Seen = {};
   const client = new AgentClient<unknown, CounterState>({
@@ -48,7 +52,7 @@ function watch(uuid: string) {
   client.addEventListener("message", (event: MessageEvent) => {
     const message = parseCounterMessage(event.data);
     if (message?.type === "counter.participants") {
-      seen.participants = message.ids;
+      seen.participants = message.participants;
     }
   });
   return { seen, close: () => client.close() };
@@ -62,10 +66,12 @@ test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_00
 
   crowd.start(N);
   await until(() => watcher.seen.participants?.length === N, `${N} participants`);
-  expect(watcher.seen.participants!.every(isSimId)).toBe(true);
-  expect(watcher.seen.participants!.toSorted()).toEqual([...crowd.getState().ids].toSorted());
+  const ids = watcher.seen.participants!.map((participant) => participant.id);
+  expect(ids.every(isSimId)).toBe(true);
+  expect(ids.toSorted()).toEqual([...crowd.getState().ids].toSorted());
 
   await until(() => crowd.getState().actions >= 2 * N, "taps");
+  await until(() => tapsSeen(watcher.seen) >= 2 * N, "each participant's taps");
   crowd.stop();
   const sent = crowd.getState().actions;
 
@@ -109,12 +115,17 @@ test("your count follows the person across devices, and resets with the count", 
   phone.client.close();
 
   // A swap: /participate now on the desktop, a new connection id with the same seat.
+  const watcher = watch(uuid);
   const desktop = person(uuid);
   await until(() => desktop.seen.yours === 2, "2 on the desktop");
   await desktop.client.stub.increment();
   await until(() => desktop.seen.yours === 3, "3 on the desktop");
+  // The participant list counts this connection's taps, not the seat's.
+  await until(() => tapsSeen(watcher.seen) === 1, "1 tap from the desktop's connection");
 
   await desktop.client.stub.reset();
   await until(() => desktop.seen.yours === 0, "0 after reset");
+  await until(() => tapsSeen(watcher.seen) === 0, "no taps after reset");
   desktop.client.close();
+  watcher.close();
 });
