@@ -1,12 +1,22 @@
 import { Agent, callable, getCurrentAgent } from "agents";
-import type { Connection, ConnectionContext } from "agents";
+import type { Connection, ConnectionContext, WSMessage } from "agents";
 import { DemoRoom, routeDemoRoom } from "demo-shell/room";
-import { COUNTER_AGENT, PARTICIPANT_QUERY } from "../shared/counter.ts";
+import { COUNTER_AGENT, PARTICIPANT_QUERY, PONG } from "../shared/counter.ts";
 import type { CounterApi, CounterMessage, CounterState, Participant } from "../shared/counter.ts";
 
 export { DemoRoom };
 
 const SEAT_TAG = "seat:";
+/** How long after a reset's ping a participant has to answer before it's dropped. */
+const PONG_WINDOW_S = 3;
+
+/** What the agent keeps on each participant connection. */
+interface ConnectionState {
+  /** Taps since it connected or the last reset. */
+  taps: number;
+  /** Pinged by a reset and not yet answered. */
+  pinged: boolean;
+}
 
 /**
  * One counter per demo session. `setState` persists the value and broadcasts it
@@ -50,11 +60,30 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
     this.#publishParticipants();
   }
 
+  override onMessage(connection: Connection, message: WSMessage): void {
+    if (message === PONG) {
+      connection.setState({ ...stateOf(connection), pinged: false });
+    }
+  }
+
+  /**
+   * Drops the participants that didn't answer the last reset's ping: connections the runtime
+   * never saw close, which would otherwise stay listed. Live ones answered, so they stay.
+   */
+  sweep(): void {
+    for (const connection of this.getConnections(PARTICIPANT_QUERY.role)) {
+      if (stateOf(connection).pinged) {
+        connection.close(1001, "no answer to ping");
+      }
+    }
+    this.#publishParticipants();
+  }
+
   /** Kept out of `state`, so the list only reaches the connections that show it. */
   #publishParticipants(): void {
     // A reconnect can briefly hold two sockets with the same id.
     const byId = new Map(
-      [...this.getConnections(PARTICIPANT_QUERY.role)].map((c) => [c.id, tapsOf(c)]),
+      [...this.getConnections(PARTICIPANT_QUERY.role)].map((c) => [c.id, stateOf(c).taps]),
     );
     const participants: Array<Participant> = [...byId].map(([id, taps]) => ({ id, taps }));
     const message: CounterMessage = { type: "counter.participants", participants };
@@ -81,7 +110,8 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
       this.#setTaps(seat, this.#taps(seat) + 1);
     }
     if (connection) {
-      connection.setState({ taps: tapsOf(connection) + 1 });
+      const state = stateOf(connection);
+      connection.setState({ ...state, taps: state.taps + 1 });
       this.#publishParticipants();
     }
     return this.#set(this.state.count + 1);
@@ -93,8 +123,10 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
       this.#setTaps(key.slice(SEAT_TAG.length), 0);
     }
     for (const connection of this.getConnections(PARTICIPANT_QUERY.role)) {
-      connection.setState({ taps: 0 });
+      connection.setState({ taps: 0, pinged: true });
+      send(connection, { type: "counter.ping" });
     }
+    void this.schedule(PONG_WINDOW_S, "sweep");
     this.#publishParticipants();
     return this.#set(0);
   }
@@ -109,18 +141,16 @@ function seatOf(connection: Connection): string | undefined {
   return connection.tags.find((tag) => tag.startsWith(SEAT_TAG))?.slice(SEAT_TAG.length);
 }
 
-/**
- * A connection's taps since it connected or the last reset, kept in its own state
- * (`{ taps }`), which survives the agent hibernating.
- */
-function tapsOf(connection: Connection): number {
+/** A connection's state, as the agent keeps it; a new connection has none, so no taps and not pinged. */
+function stateOf(connection: Connection): ConnectionState {
   const state: unknown = connection.state;
-  return typeof state === "object" &&
-    state !== null &&
-    "taps" in state &&
-    typeof state.taps === "number"
-    ? state.taps
-    : 0;
+  if (typeof state !== "object" || state === null) {
+    return { taps: 0, pinged: false };
+  }
+  return {
+    taps: "taps" in state && typeof state.taps === "number" ? state.taps : 0,
+    pinged: "pinged" in state && state.pinged === true,
+  };
 }
 
 function send(connection: Connection, message: CounterMessage): void {

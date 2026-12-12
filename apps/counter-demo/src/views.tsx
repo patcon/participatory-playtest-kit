@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAgent } from "agents/react";
 import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
-import { COUNTER_AGENT, PERSON_QUERY, parseCounterMessage } from "../shared/counter.ts";
+import { COUNTER_AGENT, PERSON_QUERY, answerPing, parseCounterMessage } from "../shared/counter.ts";
 import type { CounterApi, CounterState } from "../shared/counter.ts";
 import { ParticleField } from "./particles/ParticleField.tsx";
 import type { ParticleItem } from "./particles/particleEvents.ts";
@@ -18,6 +18,10 @@ function useCounter(
     name: uuid,
     protocol: location.protocol === "https:" ? "wss" : "ws",
     ...options,
+    onMessage: (event) => {
+      answerPing(event.data, (message) => agent.send(message));
+      options.onMessage?.(event);
+    },
   });
   const disabled = !agent.identified || agent.state === undefined;
   return { count: agent.state?.count ?? 0, stub: agent.stub, disabled };

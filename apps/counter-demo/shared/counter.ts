@@ -30,7 +30,19 @@ export type CounterMessage =
   /** To every non-participant connection whenever a participant connects, leaves or taps. */
   | { type: "counter.participants"; participants: Array<Participant> }
   /** To a seat's connections on connect and whenever its count changes. */
-  | { type: "counter.yours"; taps: number };
+  | { type: "counter.yours"; taps: number }
+  /** To every participant on reset. One that doesn't answer with `PONG` soon after is dropped. */
+  | { type: "counter.ping" };
+
+/** A participant's answer to `counter.ping`. */
+export const PONG = JSON.stringify({ type: "counter.pong" });
+
+/** Answers `data` with `PONG` through `send` if it's a ping, so a participant isn't dropped on reset. */
+export function answerPing(data: unknown, send: (message: string) => void): void {
+  if (parseCounterMessage(data)?.type === "counter.ping") {
+    send(PONG);
+  }
+}
 
 /** A `CounterMessage`, or undefined for any other message. */
 export function parseCounterMessage(data: unknown): CounterMessage | undefined {
@@ -50,6 +62,9 @@ export function parseCounterMessage(data: unknown): CounterMessage | undefined {
   }
   if (message.type === "counter.yours" && "taps" in message && typeof message.taps === "number") {
     return { type: message.type, taps: message.taps };
+  }
+  if (message.type === "counter.ping") {
+    return { type: message.type };
   }
   return undefined;
 }

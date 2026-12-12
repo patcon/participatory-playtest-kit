@@ -2,7 +2,13 @@ import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
 import { isSimId } from "simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { COUNTER_AGENT, PERSON_QUERY, parseCounterMessage } from "../shared/counter.ts";
+import {
+  COUNTER_AGENT,
+  PARTICIPANT_QUERY,
+  PERSON_QUERY,
+  answerPing,
+  parseCounterMessage,
+} from "../shared/counter.ts";
 import type { CounterApi, CounterState, Participant } from "../shared/counter.ts";
 import { connectCounter, counterCrowd } from "../src/simulation/index.ts";
 
@@ -42,7 +48,7 @@ function tapsSeen(seen: Seen): number {
 /** An emcee-like connection: it hears the count and the participants. */
 function watch(uuid: string) {
   const seen: Seen = {};
-  const client = new AgentClient<unknown, CounterState>({
+  const client = new AgentClient<CounterApi, CounterState>({
     agent: COUNTER_AGENT,
     name: uuid,
     host,
@@ -55,7 +61,7 @@ function watch(uuid: string) {
       seen.participants = message.participants;
     }
   });
-  return { seen, close: () => client.close() };
+  return { seen, stub: client.stub, close: () => client.close() };
 }
 
 test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_000 }, async () => {
@@ -127,5 +133,34 @@ test("your count follows the person across devices, and resets with the count", 
   await until(() => desktop.seen.yours === 0, "0 after reset");
   await until(() => tapsSeen(watcher.seen) === 0, "no taps after reset");
   desktop.client.close();
+  watcher.close();
+});
+
+test("reset drops participants that don't answer its ping, and keeps those that do", async () => {
+  const uuid = crypto.randomUUID();
+  const watcher = watch(uuid);
+  const live = new AgentClient<CounterApi, CounterState>({
+    agent: COUNTER_AGENT,
+    name: uuid,
+    host,
+    protocol: "ws",
+    query: PARTICIPANT_QUERY,
+  });
+  live.addEventListener("message", (event: MessageEvent) =>
+    answerPing(event.data, (message) => live.send(message)),
+  );
+  let liveClosed = false;
+  live.addEventListener("close", () => (liveClosed = true));
+  // A connection that never answers, like one whose client is gone but the runtime never saw close.
+  const silent = new WebSocket(`ws://${host}/agents/${COUNTER_AGENT}/${uuid}?role=participant`);
+  const ids = () => watcher.seen.participants?.map((p) => p.id) ?? [];
+  await until(() => ids().length === 2 && ids().includes(live.id), "both participants");
+
+  await watcher.stub.reset();
+  await until(() => ids().length === 1, "the silent one dropped");
+  expect(ids()).toEqual([live.id]);
+  expect(liveClosed).toBe(false);
+  live.close();
+  silent.close();
   watcher.close();
 });
