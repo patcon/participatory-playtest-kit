@@ -273,7 +273,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
                 drag.handle.onPointerDown(event);
               }
             }}
-            className={`${drag.handle.className} pointer-events-auto h-[34rem] w-[17rem] gap-0 rounded-[2.75rem] border-[10px] border-foreground py-0 ring-0`}
+            className={`${drag.handle.className} pointer-events-auto h-[34rem] w-[17rem] gap-0 rounded-[2.75rem] border-[10px] [--tool-drawer-radius:calc(2.75rem-10px)] border-foreground py-0 ring-0`}
           >
             <div {...drag.handle}>
               <RoleLabel role={frame.role} demo={frame.demo} />

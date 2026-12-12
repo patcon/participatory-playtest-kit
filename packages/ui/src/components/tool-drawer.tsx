@@ -62,10 +62,11 @@ function toolDrawerCover(state: ToolDrawerState, height: number): number {
 /**
  * Keeps the drawer in the box this sits in rather than the window. Its viewport goes into the top
  * layer, which ancestors can't clip or position, so anchor positioning pins it to this box and it's
- * clipped there. Without anchor positioning it covers the window instead.
+ * clipped there, its bottom corners rounded by `--tool-drawer-radius` to sit inside a rounded
+ * screen (a phone frame's). Without anchor positioning it covers the window instead.
  */
 const CONTAIN =
-  "pointer-events-none absolute inset-0 [anchor-name:--tool-drawer] [anchor-scope:--tool-drawer] *:data-[slot=drawer-viewport]:[position-anchor:--tool-drawer] *:data-[slot=drawer-viewport]:inset-[anchor(top)_anchor(right)_anchor(bottom)_anchor(left)]! *:data-[slot=drawer-viewport]:overflow-clip!";
+  "pointer-events-none absolute inset-0 [anchor-name:--tool-drawer] [anchor-scope:--tool-drawer] *:data-[slot=drawer-viewport]:[position-anchor:--tool-drawer] *:data-[slot=drawer-viewport]:inset-[anchor(top)_anchor(right)_anchor(bottom)_anchor(left)]! *:data-[slot=drawer-viewport]:overflow-clip! *:data-[slot=drawer-viewport]:rounded-b-(--tool-drawer-radius)";
 
 export interface ToolDrawerProps {
   tools: ReadonlyArray<EmceeTool>;
