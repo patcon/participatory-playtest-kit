@@ -53,9 +53,9 @@ function DialogContent({
       <DialogPrimitive.DialogContent
         inline={inline}
         className={cn(
-          // Inline, the box sets the width, not the window: no breakpoint cap.
-          inline ? "absolute z-10" : "fixed sm:max-w-md",
-          "top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
+          // Capped by width, not by breakpoint: inline, the box it sits in can be narrower than the window.
+          inline ? "absolute z-10" : "fixed",
+          "top-1/2 left-1/2 grid w-full max-w-[min(calc(100%-2rem),28rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
           className,
         )}
         {...props}
