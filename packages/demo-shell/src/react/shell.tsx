@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import {
   CopyIcon,
   QrCodeIcon,
@@ -209,6 +210,12 @@ function panesProps(panes: PanesLayout, page: Page): ToolPanesProps | null {
  */
 const PHONE_ZOOM = (17 * 16 - 20) / 390;
 
+/** The zoomed screen. Zoom shrinks lengths in it, the screen's radius too, so it's scaled back up. */
+const ZOOMED_SCREEN = {
+  zoom: PHONE_ZOOM,
+  "--screen-radius": `calc((2.75rem - 10px) / ${PHONE_ZOOM})`,
+} as CSSProperties;
+
 /** Bottom right, as the frame and its button group sat before they could move. */
 function frameStart() {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -305,7 +312,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
             <Separator />
             <div
               className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text"
-              style={zoomed ? { zoom: PHONE_ZOOM } : undefined}
+              style={zoomed ? ZOOMED_SCREEN : undefined}
             >
               <RoleView role={frame.role} page={page} />
             </div>
