@@ -47,7 +47,8 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
   const place = (placement: FloatingQrState["placement"]) => onChange({ ...state, placement });
   const hide = () => onChange({ ...state, open: false });
   // Null follows the page. Set, it's this code's alone, for a code a phone won't read in the page's
-  // colours. It leaves the tile as it is: off, the page shows through whatever the colours.
+  // colours. Setting it puts the code on its tile, where its colours read; turned off again, the
+  // page shows through whatever the colours.
   const [scheme, setScheme] = useState<QrScheme | null>(null);
   const move = usePointerDrag({
     drag: (from, dx, dy) => place(moved(from, dx, dy, area)),
@@ -119,6 +120,9 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
           onClick={(event) => {
             const shown = scheme ?? (event.currentTarget.closest(".dark") ? "dark" : "light");
             setScheme(shown === "dark" ? "light" : "dark");
+            if (!state.background) {
+              onChange({ ...state, background: true });
+            }
           }}
           size="icon-sm"
           title="QR code colours"
