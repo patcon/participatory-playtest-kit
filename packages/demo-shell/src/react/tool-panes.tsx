@@ -76,12 +76,21 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
 }
 
 /**
+ * Top left, but below the front screen's header (the stage's header, the page's padding, and a
+ * phone-height header row), so a QR button there stays in reach.
+ */
+function panesStart() {
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return { x: rem, y: 8 * rem };
+}
+
+/**
  * Desktop stage: the bar on top, left-aligned, and the panes below it; the
  * bar stays put when minimized. Not a dialog: it takes no focus and leaves
  * Escape alone.
  */
 export function FloatingToolPanes(props: ToolPanesProps) {
-  const drag = useDrag();
+  const drag = useDrag(panesStart);
   const theme = useTheme();
   const { panes, send } = props;
   return (
