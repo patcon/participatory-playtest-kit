@@ -31,16 +31,22 @@ export function FloatingBar({
 }) {
   return (
     <ButtonGroup className="pointer-events-auto" {...drag.keys}>
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label={COPY.move}
-        aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-        title={COPY.move}
-        {...drag.handle}
-      >
-        <GripVerticalIcon />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={COPY.move}
+              aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+              {...drag.handle}
+            />
+          }
+        >
+          <GripVerticalIcon />
+        </TooltipTrigger>
+        <TooltipContent>{COPY.move}</TooltipContent>
+      </Tooltip>
       <ButtonGroupText {...drag.handle} className={`${drag.handle.className} bg-background`}>
         {title}
       </ButtonGroupText>
