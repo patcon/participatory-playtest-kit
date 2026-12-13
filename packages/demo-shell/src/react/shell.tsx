@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { CopyIcon, QrCodeIcon, Repeat2Icon, Share2Icon } from "lucide-react";
+import {
+  CopyIcon,
+  QrCodeIcon,
+  Repeat2Icon,
+  Share2Icon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Card,
@@ -194,7 +201,12 @@ function panesProps(panes: PanesLayout, page: Page): ToolPanesProps | null {
   return { panes, views, uuid: page.uuid, send: page.send };
 }
 
-/** A phone's width in CSS px, and the frame's screen's: 17rem less its 10px bezels, at a 16px rem. */
+/**
+ * A phone's width in CSS px, and the frame's screen's: 17rem less its 10px bezels, at a 16px rem.
+ * Zoomed, the screen lays out at a phone's width and shrinks to fit, like a phone at arm's length.
+ * Drawers in it then trail the pointer while swiped, at about this factor. Temporary: a toggle to
+ * compare both while the views are built.
+ */
 const PHONE_ZOOM = (17 * 16 - 20) / 390;
 
 /** Bottom right, as the frame and its button group sat before they could move. */
@@ -213,6 +225,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
   const { front, frame, controls } = layout;
   const panes = panesProps(layout.panes, page);
   const drag = useDrag(frameStart);
+  const [zoomed, setZoomed] = useState(true);
   return (
     <div className="relative flex min-h-svh flex-col bg-muted/40">
       {/* Shell chrome, like the phone frame's label: the bare /front route has none. */}
@@ -244,6 +257,14 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
               : undefined
           }
         >
+          {frame && (
+            <IconButton
+              label={zoomed ? COPY.fullSize : COPY.phoneSize}
+              onClick={() => setZoomed(!zoomed)}
+            >
+              {zoomed ? <ZoomInIcon /> : <ZoomOutIcon />}
+            </IconButton>
+          )}
           {controls.swap && (
             <IconButton label={COPY.swap} onClick={() => page.send({ type: "frame.swapped" })}>
               <Repeat2Icon />
@@ -284,7 +305,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
             <Separator />
             <div
               className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text"
-              style={page.manifest.phoneZoom ? { zoom: PHONE_ZOOM } : undefined}
+              style={zoomed ? { zoom: PHONE_ZOOM } : undefined}
             >
               <RoleView role={frame.role} page={page} />
             </div>
