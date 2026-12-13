@@ -2,6 +2,7 @@ import { z } from "zod";
 import type {
   Assignment as MachineAssignment,
   FormFactor as MachineFormFactor,
+  Theme as MachineTheme,
 } from "./machine.ts";
 
 /**
@@ -11,6 +12,7 @@ import type {
 
 export const FormFactor = z.enum(["desktop", "phone"]) satisfies z.ZodType<MachineFormFactor>;
 export const Assignment = z.enum(["normal", "swapped"]) satisfies z.ZodType<MachineAssignment>;
+export const Theme = z.enum(["light", "dark"]) satisfies z.ZodType<MachineTheme>;
 
 /** A live connection in the room. `id` is the agents client's connection id (`_pk`). */
 export const Peer = z.object({ id: z.string().min(1), formFactor: FormFactor });
@@ -23,17 +25,20 @@ export const ServerMessage = z.discriminatedUnion("type", [
     type: z.literal("demo.roster"),
     self: z.string().min(1),
     assignment: Assignment,
+    theme: Theme,
     peers: z.array(Peer),
   }),
   z.object({ type: z.literal("demo.assigned"), assignment: Assignment }),
+  z.object({ type: z.literal("demo.themed"), theme: Theme }),
   z.object({ type: z.literal("demo.joined"), peer: Peer }),
   z.object({ type: z.literal("demo.left"), peer: Peer }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
-/** Device to room. Assignments are absolute values, never toggles. */
+/** Device to room. Assignments and themes are absolute values, never toggles. */
 export const ClientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("demo.assign"), assignment: Assignment }),
+  z.object({ type: z.literal("demo.theme"), theme: Theme }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

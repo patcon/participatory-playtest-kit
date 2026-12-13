@@ -1,4 +1,4 @@
-import { Maximize2Icon, Minimize2Icon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon, MoonIcon, SunIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Card,
@@ -7,10 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
+import { useTheme } from "@workspace/ui/components/emcee-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
 import { useDrag } from "./drag.ts";
-import { FloatingBar } from "./floating-bar.tsx";
+import { FloatingBar, IconButton } from "./floating-bar.tsx";
 import { COPY } from "./placeholders.tsx";
 import type { DemoView } from "./types.ts";
 
@@ -81,6 +82,7 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
  */
 export function FloatingToolPanes(props: ToolPanesProps) {
   const drag = useDrag();
+  const theme = useTheme();
   const { panes, send } = props;
   return (
     <aside
@@ -98,7 +100,16 @@ export function FloatingToolPanes(props: ToolPanesProps) {
         minimizeLabel={COPY.minimizePanes}
         restoreLabel={COPY.restorePanes}
         onToggle={() => send({ type: panes.minimized ? "panes.restored" : "panes.minimized" })}
-      />
+      >
+        {theme && (
+          <IconButton
+            label={theme.theme === "dark" ? COPY.lightMode : COPY.darkMode}
+            onClick={() => theme.onThemeChange(theme.theme === "dark" ? "light" : "dark")}
+          >
+            {theme.theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </IconButton>
+        )}
+      </FloatingBar>
       {!panes.minimized && (
         <Card size="sm" className="pointer-events-auto w-full gap-0 py-0">
           <CardContent className="py-(--card-spacing)">

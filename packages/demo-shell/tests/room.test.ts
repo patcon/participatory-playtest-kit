@@ -25,6 +25,7 @@ test("roster on connect, joined to the others", async () => {
     type: "demo.roster",
     self: "d",
     assignment: "normal",
+    theme: "light",
     peers: [],
   });
   const p = await connect("p", "phone");
@@ -32,6 +33,7 @@ test("roster on connect, joined to the others", async () => {
     type: "demo.roster",
     self: "p",
     assignment: "normal",
+    theme: "light",
     peers: [{ id: "d", formFactor: "desktop" }],
   });
   expect((await d.nth("demo.joined")).peer).toEqual({ id: "p", formFactor: "phone" });
@@ -152,6 +154,7 @@ test("sleep/wake mid-session keeps the assignment, phoneSeen and each socket's f
     type: "demo.roster",
     self: "p2",
     assignment: "swapped",
+    theme: "light",
     peers: [{ id: "d", formFactor: "desktop" }],
   });
   await settle(d);
@@ -161,6 +164,19 @@ test("sleep/wake mid-session keeps the assignment, phoneSeen and each socket's f
   await srv.evict(ROOM, "hibernate");
   d.send({ type: "demo.assign", assignment: "normal" });
   expect((await back.nth("demo.assigned")).assignment).toBe("normal");
+});
+
+test("the theme reaches every device, the sender too, and survives sleep and reconnect", async () => {
+  const d = await connect("d", "desktop");
+  const p = await connect("p", "phone");
+  p.send({ type: "demo.theme", theme: "dark" });
+  expect((await d.nth("demo.themed")).theme).toBe("dark");
+  expect((await p.nth("demo.themed")).theme).toBe("dark");
+
+  await srv.evict(ROOM, "hibernate");
+  await p.close();
+  const back = await connect("p", "phone");
+  expect((await back.nth("demo.roster")).theme).toBe("dark");
 });
 
 test("a connection without a form factor is left open and untracked", async () => {

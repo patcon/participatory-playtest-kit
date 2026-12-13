@@ -49,6 +49,9 @@ export interface DemoShellInput {
  */
 export type Assignment = "normal" | "swapped";
 
+/** The session's colour scheme. The room owns it, so every device shows the same one. */
+export type Theme = "light" | "dark";
+
 export type DemoShellEvent =
   // presence, fed from the session websocket; one event per connection
   | { type: "peer.joined"; formFactor: FormFactor; connectionId: string }
@@ -57,7 +60,11 @@ export type DemoShellEvent =
   | { type: "self.disconnected" }
   /** The room's current assignment: sent on connect and whenever another device swaps. */
   | { type: "session.assigned"; assignment: Assignment }
+  /** The room's current theme: sent on connect and whenever any device sets it. */
+  | { type: "session.themed"; theme: Theme }
   // user intent
+  /** Absolute, like a swap's assignment, so a repeated or crossed message can't flip it back. */
+  | { type: "theme.chosen"; theme: Theme }
   | { type: "solo.chosen" }
   | { type: "frame.swapped" }
   | { type: "frame.minimized" }
@@ -74,12 +81,15 @@ export interface DemoShellContext {
   invitedBy: FormFactor | null;
   activePaneId: string | null;
   assignment: Assignment;
+  theme: Theme;
   /** Live connection ids of the other form factor. Paired while non-empty. */
   counterparts: Array<string>;
 }
 
 /** Emitted for the socket layer to store in the room and forward to the other devices. */
-export type DemoShellEmitted = { type: "session.swapRequested"; assignment: Assignment };
+export type DemoShellEmitted =
+  | { type: "session.swapRequested"; assignment: Assignment }
+  | { type: "session.themeRequested"; theme: Theme };
 
 const other = (f: FormFactor): FormFactor => (f === "desktop" ? "phone" : "desktop");
 const flip = (a: Assignment): Assignment => (a === "normal" ? "swapped" : "normal");
@@ -128,6 +138,13 @@ export const demoShellMachine = setup({
     setAssignment: assign({
       assignment: (_, params: { assignment: Assignment }) => params.assignment,
     }),
+    setTheme: assign({
+      theme: (_, params: { theme: Theme }) => params.theme,
+    }),
+    requestTheme: emit((_, params: { theme: Theme }) => ({
+      type: "session.themeRequested" as const,
+      theme: params.theme,
+    })),
     swap: assign({ assignment: ({ context }) => flip(context.assignment) }),
     requestSwap: emit(({ context }) => ({
       type: "session.swapRequested" as const,
@@ -149,6 +166,7 @@ export const demoShellMachine = setup({
     invitedBy: input.invitedBy ?? null,
     activePaneId: input.manifest.toolPanes[0]?.id ?? null,
     assignment: "normal",
+    theme: "light",
     counterparts: [],
   }),
   initial: "boot",
@@ -159,6 +177,16 @@ export const demoShellMachine = setup({
     "session.assigned": {
       actions: [
         { type: "setAssignment", params: ({ event }) => ({ assignment: event.assignment }) },
+      ],
+    },
+    "session.themed": {
+      actions: [{ type: "setTheme", params: ({ event }) => ({ theme: event.theme }) }],
+    },
+    /** Shown at once; the room stores it and sends it to every device, this one included. */
+    "theme.chosen": {
+      actions: [
+        { type: "setTheme", params: ({ event }) => ({ theme: event.theme }) },
+        { type: "requestTheme", params: ({ event }) => ({ theme: event.theme }) },
       ],
     },
   },

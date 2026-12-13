@@ -7,9 +7,11 @@ test("round-trips every server message", () => {
       type: "demo.roster",
       self: "a",
       assignment: "swapped",
+      theme: "dark",
       peers: [{ id: "b", formFactor: "phone" }],
     },
     { type: "demo.assigned", assignment: "normal" },
+    { type: "demo.themed", theme: "light" },
     { type: "demo.joined", peer: { id: "b", formFactor: "desktop" } },
     { type: "demo.left", peer: { id: "b", formFactor: "phone" } },
   ];

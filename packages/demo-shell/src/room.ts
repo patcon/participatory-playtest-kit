@@ -1,6 +1,6 @@
 import { Agent } from "agents";
 import type { Connection, ConnectionContext, WSMessage } from "agents";
-import type { Assignment, FormFactor } from "./machine.ts";
+import type { Assignment, FormFactor, Theme } from "./machine.ts";
 import {
   ClientMessage,
   ConnectQuery,
@@ -32,6 +32,15 @@ export class DemoRoom extends Agent {
     this.ctx.storage.kv.put("assignment", assignment);
   }
 
+  /** One theme for the whole session, so every device looks the same. */
+  get #theme(): Theme {
+    return this.ctx.storage.kv.get<Theme>("theme") ?? "light";
+  }
+
+  set #theme(theme: Theme) {
+    this.ctx.storage.kv.put("theme", theme);
+  }
+
   /** Devices speak only `demo.*`; skip the agents identity/state frames. */
   override shouldSendProtocolMessages(): boolean {
     return false;
@@ -58,6 +67,7 @@ export class DemoRoom extends Agent {
         type: "demo.roster",
         self: peer.id,
         assignment: this.#assignment,
+        theme: this.#theme,
         peers: this.#peers().filter((p) => p.id !== peer.id),
       }),
     );
@@ -93,6 +103,11 @@ export class DemoRoom extends Agent {
       // the sender was offline (its roster then carries the old value), every
       // device still ends on the value the room stored last.
       this.#broadcast({ type: "demo.assigned", assignment: message.assignment });
+    }
+    if (message?.type === "demo.theme") {
+      this.#theme = message.theme;
+      // Echoed to the sender too, for the same reason as the assignment.
+      this.#broadcast({ type: "demo.themed", theme: message.theme });
     }
   }
 

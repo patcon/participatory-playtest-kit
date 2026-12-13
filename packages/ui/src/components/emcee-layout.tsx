@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { announce } from "@ui-sdk/core";
-import { CheckIcon, CopyIcon, QrCodeIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, MoonIcon, QrCodeIcon, SettingsIcon, SunIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -162,6 +162,41 @@ const EmceeToolsContext = createContext<ReadonlyArray<EmceeTool>>([]);
 /** More tools for any `EmceeLayout` inside, after its own: such as the demo shell's, on a phone. */
 export const EmceeToolsProvider = EmceeToolsContext;
 
+export type Theme = "light" | "dark";
+
+/** A theme someone else keeps, such as the demo shell's, one for every device in the session. */
+export interface ThemeControl {
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
+}
+
+const ThemeContext = createContext<ThemeControl | null>(null);
+
+/** The theme for anything inside; an `EmceeLayout` in it gets a dark mode toggle in its header. */
+export const ThemeProvider = ThemeContext;
+
+/** The `ThemeProvider` around this, or null outside one. */
+export function useTheme(): ThemeControl | null {
+  return useContext(ThemeContext);
+}
+
+/** An icon button turning dark mode on or off, pressed while it's on. */
+function DarkModeToggle({ theme, onThemeChange }: ThemeControl) {
+  const dark = theme === "dark";
+  return (
+    <Button
+      aria-label="Dark mode"
+      aria-pressed={dark}
+      onClick={() => onThemeChange(dark ? "light" : "dark")}
+      size="icon-sm"
+      title="Dark mode"
+      variant="ghost"
+    >
+      {dark ? <MoonIcon /> : <SunIcon />}
+    </Button>
+  );
+}
+
 /** An element, set by its `ref`, and its height, kept up to date. */
 function useBox<T extends HTMLElement>(): [T | null, (el: T | null) => void, number] {
   const [el, setEl] = useState<T | null>(null);
@@ -185,12 +220,13 @@ export interface EmceeLayoutProps extends Omit<PhoneHeaderProps, "controls" | "f
 }
 
 /**
- * An emcee's phone page: its header (`PhoneHeader`) on top, the page under it, and, given any tools,
- * a gear opening them in a `ToolDrawer`, whose squeeze toggle has the page stop above it rather than
+ * An emcee's phone page: its header (`PhoneHeader`) on top, the page under it, a dark mode toggle
+ * inside a `ThemeProvider`, and, given any tools, a gear opening them in a `ToolDrawer`, whose squeeze toggle has the page stop above it rather than
  * go under it. It fills what holds it, and the drawer stays inside it.
  */
 export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProps) {
   const all = [...tools, ...useContext(EmceeToolsContext)];
+  const theme = useTheme();
   const [box, ref, height] = useBox<HTMLDivElement>();
   const drawer = useToolDrawer(height);
   const gear = all.length > 0 && (
@@ -215,7 +251,18 @@ export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProp
         className="absolute inset-x-0 top-0 flex flex-col transition-[bottom] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{ bottom: drawer.room }}
       >
-        <PhoneHeader {...header} controls={gear || undefined} frame={box} />
+        <PhoneHeader
+          {...header}
+          controls={
+            (theme || gear) && (
+              <>
+                {theme && <DarkModeToggle {...theme} />}
+                {gear}
+              </>
+            )
+          }
+          frame={box}
+        />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
       {all.length > 0 && <ToolDrawer {...drawer.drawerProps} tools={all} />}

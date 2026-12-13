@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   CopyIcon,
@@ -17,7 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { EmceeToolsProvider } from "@workspace/ui/components/emcee-layout";
+import { EmceeToolsProvider, ThemeProvider } from "@workspace/ui/components/emcee-layout";
 import {
   Popover,
   PopoverContent,
@@ -75,15 +75,29 @@ export function DemoShell({ manifest, uuid }: { manifest: DemoManifest; uuid: st
     invitedBy: invitedBy(),
     inviteId: params.get("inv") ?? undefined,
   });
+  const theme = session?.snapshot.context.theme ?? "light";
+  // On the root, so portalled popovers and tooltips follow it too.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    root.style.colorScheme = theme;
+    return () => {
+      root.classList.remove("dark");
+      root.style.colorScheme = "";
+    };
+  }, [theme]);
   if (session === null) {
     return <Connecting />;
   }
   const layout = deriveLayout(session.snapshot);
   const page: Page = { manifest, uuid, send: session.send, inviteUrl: session.inviteUrl };
+  const onThemeChange = (next: typeof theme) => session.send({ type: "theme.chosen", theme: next });
   return (
-    <div data-screen={layout.kind} className="min-h-svh bg-background">
-      <ScreenView layout={layout} page={page} />
-    </div>
+    <ThemeProvider value={{ theme, onThemeChange }}>
+      <div data-screen={layout.kind} className="min-h-svh bg-background">
+        <ScreenView layout={layout} page={page} />
+      </div>
+    </ThemeProvider>
   );
 }
 

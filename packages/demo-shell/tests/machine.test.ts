@@ -210,3 +210,15 @@ test("panes: tab selection and minimize", () => {
   a.send({ type: "panes.minimized" });
   expect(layout(a)).toMatchObject({ panes: { activePaneId: "log", minimized: true } });
 });
+
+test("theme is absolute: shown at once, sent to the room, and the room's value wins", () => {
+  const a = start({ formFactor: "phone", manifest: full });
+  const onTheme = vi.fn();
+  a.on("session.themeRequested", onTheme);
+  expect(a.getSnapshot().context.theme).toBe("light");
+  a.send({ type: "theme.chosen", theme: "dark" });
+  expect(a.getSnapshot().context.theme).toBe("dark");
+  expect(onTheme).toHaveBeenCalledWith(expect.objectContaining({ theme: "dark" }));
+  a.send({ type: "session.themed", theme: "light" }); // another device chose light after
+  expect(a.getSnapshot().context.theme).toBe("light");
+});

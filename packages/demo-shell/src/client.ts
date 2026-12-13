@@ -70,12 +70,16 @@ export function connectDemoSession(options: DemoSessionOptions) {
     switch (message?.type) {
       case "demo.roster":
         actor.send({ type: "session.assigned", assignment: message.assignment });
+        actor.send({ type: "session.themed", theme: message.theme });
         for (const peer of message.peers) {
           actor.send({ type: "peer.joined", formFactor: peer.formFactor, connectionId: peer.id });
         }
         break;
       case "demo.assigned":
         actor.send({ type: "session.assigned", assignment: message.assignment });
+        break;
+      case "demo.themed":
+        actor.send({ type: "session.themed", theme: message.theme });
         break;
       case "demo.joined":
         actor.send({
@@ -98,6 +102,9 @@ export function connectDemoSession(options: DemoSessionOptions) {
   actor.on("session.swapRequested", ({ assignment }) => {
     // Buffered while the socket is down; the room echoes the stored value to every device.
     socket.send(encode(ClientMessage, { type: "demo.assign", assignment }));
+  });
+  actor.on("session.themeRequested", ({ theme }) => {
+    socket.send(encode(ClientMessage, { type: "demo.theme", theme }));
   });
   actor.start();
 

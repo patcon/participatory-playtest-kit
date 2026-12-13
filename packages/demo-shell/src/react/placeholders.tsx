@@ -30,6 +30,8 @@ export const COPY = {
   panesTitle: "[Demo Tools]",
   minimizePanes: "[Minimize tools]",
   restorePanes: "[Show tools]",
+  darkMode: "[Dark mode, every device]",
+  lightMode: "[Light mode, every device]",
   notFound: "[Not found]",
   role: { front: "[Front]", participate: "[Participate]", emcee: "[Emcee]" },
 } as const;
