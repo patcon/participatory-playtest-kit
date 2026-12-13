@@ -4,6 +4,7 @@ import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
+import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { Label } from "@workspace/ui/components/label";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
@@ -57,11 +58,14 @@ function Count({ count, className }: { count: number; className: string }) {
   );
 }
 
-/** The count over a particle per participant, each pulsing as they tap. Fills what holds it. */
+/**
+ * The count over a particle per participant, each pulsing as they tap, under a header whose QR
+ * button puts up a code for the room to join from. Fills what holds it.
+ */
 export function Front({ uuid }: { uuid: string }) {
   // Null until the first list, so the particles already here appear in place rather than fly in.
   const [items, setItems] = useState<Array<ParticleItem> | null>(null);
-  const { count } = useCounter(uuid, {
+  const { count, identified } = useCounter(uuid, {
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
       if (message?.type === "counter.participants") {
@@ -76,16 +80,23 @@ export function Front({ uuid }: { uuid: string }) {
     },
   });
   return (
-    <div className="relative grid min-h-64 place-items-center place-self-stretch overflow-hidden">
-      {items && (
-        <div className="absolute inset-0">
-          <ParticleField items={items} label={`${items.length} participants`} />
+    <div className="grid min-h-64 place-self-stretch">
+      <FrontLayout
+        status={identified ? "open" : "connecting"}
+        storageKey={`counter.front-qr.${uuid}`}
+      >
+        <div className="absolute inset-0 grid place-items-center overflow-hidden">
+          {items && (
+            <div className="absolute inset-0">
+              <ParticleField items={items} label={`${items.length} participants`} />
+            </div>
+          )}
+          <div className="relative flex flex-col items-center gap-2 p-6">
+            <h1 className="text-sm font-medium text-muted-foreground">Shared counter</h1>
+            <Count count={count} className="text-8xl" />
+          </div>
         </div>
-      )}
-      <div className="relative flex flex-col items-center gap-2 p-6">
-        <h1 className="text-sm font-medium text-muted-foreground">Shared counter</h1>
-        <Count count={count} className="text-8xl" />
-      </div>
+      </FrontLayout>
     </div>
   );
 }
