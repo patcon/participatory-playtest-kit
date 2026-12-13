@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { QrCodeIcon, SettingsIcon } from "lucide-react";
+import { announce } from "@ui-sdk/core";
+import { CheckIcon, CopyIcon, QrCodeIcon, SettingsIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -71,7 +72,7 @@ function JoinQrButton({ url, frame }: { url?: string; frame?: HTMLElement | null
       >
         <QrCodeIcon />
       </DialogTrigger>
-      <DialogContent className="justify-items-center" inline>
+      <DialogContent className="grid-cols-1 justify-items-center" inline>
         <DialogHeader className="text-center">
           <DialogTitle>Join</DialogTitle>
           <DialogDescription>Scan with a phone&rsquo;s camera to join.</DialogDescription>
@@ -84,12 +85,32 @@ function JoinQrButton({ url, frame }: { url?: string; frame?: HTMLElement | null
 
 /** Read when the dialog opens, so it's the page as it is then. */
 function JoinQr({ url = joinPage() }: { url?: string }) {
+  const [copied, setCopied] = useState(false);
   return (
     <>
       <Qr className="aspect-square w-full rounded-2xl" url={url} />
-      <p className="max-w-full truncate font-mono text-xs text-muted-foreground" title={url}>
-        {url.replace(/^https?:\/\//, "")}
-      </p>
+      <div className="flex max-w-full items-center gap-1">
+        <p className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={url}>
+          {url.replace(/^https?:\/\//, "")}
+        </p>
+        <Button
+          aria-label={copied ? "Copied" : "Copy link"}
+          onClick={() =>
+            void navigator.clipboard.writeText(url).then(
+              () => {
+                setCopied(true);
+                announce("Copied");
+              },
+              () => setCopied(false),
+            )
+          }
+          size="icon-sm"
+          title={copied ? "Copied" : "Copy link"}
+          variant="ghost"
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+        </Button>
+      </div>
     </>
   );
 }
