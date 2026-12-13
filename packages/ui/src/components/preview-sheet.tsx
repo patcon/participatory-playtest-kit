@@ -95,7 +95,7 @@ export function PreviewSheet({
   children,
   mode,
   onModeChange,
-  label = "Participant preview",
+  label = "Preview",
 }: PreviewSheetProps) {
   return (
     <Drawer driver="pointer" modal={false} swipeDirection="left">
