@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import type { ReactNode, RefObject } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { QrCodeIcon, SettingsIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -52,43 +52,38 @@ export function RoomStatusDot({
   );
 }
 
-/** This page as it is when the dialog opens, less any hash: that's its own state, not something to hand on. */
-function thisPage(): string {
-  const { origin, pathname, search } = window.location;
-  return `${origin}${pathname}${search}`;
+/** The participant's page beside this one: `/:uuid/emcee` joins at `/:uuid/participate`. */
+function joinPage(): string {
+  const { origin, pathname } = window.location;
+  return `${origin}${pathname.replace(/[^/]*\/?$/, "participate")}`;
 }
 
-/** An icon button opening a QR code for `url` (this page by default), large, to scan from another phone. */
-function ShareQrButton({ url }: { url?: string }) {
+/**
+ * An icon button opening a QR code for `url` (the participant's page by default), large, to scan
+ * from another phone. The dialog and its dim stay inside `frame`, a phone frame's screen on desktop;
+ * with none, inside the nearest positioned box around the button.
+ */
+function JoinQrButton({ url, frame }: { url?: string; frame?: HTMLElement | null }) {
   return (
-    <Dialog>
+    <Dialog container={frame ?? undefined} modal="trap-focus">
       <DialogTrigger
-        render={
-          <Button
-            aria-label="Share this page"
-            size="icon-sm"
-            title="Share this page"
-            variant="ghost"
-          />
-        }
+        render={<Button aria-label="Join" size="icon-sm" title="Join" variant="ghost" />}
       >
         <QrCodeIcon />
       </DialogTrigger>
-      <DialogContent className="justify-items-center">
+      <DialogContent className="justify-items-center" inline>
         <DialogHeader className="text-center">
-          <DialogTitle>Share this page</DialogTitle>
-          <DialogDescription>
-            Scan with another phone&rsquo;s camera to open it there.
-          </DialogDescription>
+          <DialogTitle>Join</DialogTitle>
+          <DialogDescription>Scan with a phone&rsquo;s camera to join.</DialogDescription>
         </DialogHeader>
-        <ShareQr url={url} />
+        <JoinQr url={url} />
       </DialogContent>
     </Dialog>
   );
 }
 
 /** Read when the dialog opens, so it's the page as it is then. */
-function ShareQr({ url = thisPage() }: { url?: string }) {
+function JoinQr({ url = joinPage() }: { url?: string }) {
   return (
     <>
       <Qr className="aspect-square w-full rounded-2xl" url={url} />
@@ -110,11 +105,13 @@ export interface PhoneHeaderProps {
   controls?: ReactNode;
   /** Only looking on ("observing", to people): the dot is grey rather than green while connected. */
   readOnly?: boolean;
-  /** What the QR code opens, if not this page. */
+  /** What the QR code opens, if not the participant's page beside this one. */
   shareUrl?: string;
+  /** The box the QR code's dialog stays in, such as the whole phone page. */
+  frame?: HTMLElement | null;
 }
 
-/** A phone page's top row: the QR code for opening this page elsewhere, its title, any actions, any controls, and a dot for the connection. */
+/** A phone page's top row: the QR code for joining, its title, any actions, any controls, and a dot for the connection. */
 export function PhoneHeader({
   status,
   title,
@@ -122,10 +119,11 @@ export function PhoneHeader({
   controls,
   readOnly = false,
   shareUrl,
+  frame,
 }: PhoneHeaderProps) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 px-2">
-      <ShareQrButton url={shareUrl} />
+      <JoinQrButton frame={frame} url={shareUrl} />
       <div className="min-w-0 flex-1">
         {title && <h1 className="truncate text-base font-semibold">{title}</h1>}
       </div>
@@ -143,23 +141,22 @@ const EmceeToolsContext = createContext<ReadonlyArray<EmceeTool>>([]);
 /** More tools for any `EmceeLayout` inside, after its own: such as the demo shell's, on a phone. */
 export const EmceeToolsProvider = EmceeToolsContext;
 
-/** The element's height, kept up to date. */
-function useHeight<T extends HTMLElement>(): [RefObject<T | null>, number] {
-  const ref = useRef<T>(null);
+/** An element, set by its `ref`, and its height, kept up to date. */
+function useBox<T extends HTMLElement>(): [T | null, (el: T | null) => void, number] {
+  const [el, setEl] = useState<T | null>(null);
   const [height, setHeight] = useState(0);
   useEffect(() => {
-    const el = ref.current;
     if (!el) {
       return;
     }
     const observer = new ResizeObserver(([entry]) => setHeight(entry.contentRect.height));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-  return [ref, height];
+  }, [el]);
+  return [el, setEl, height];
 }
 
-export interface EmceeLayoutProps extends Omit<PhoneHeaderProps, "controls"> {
+export interface EmceeLayoutProps extends Omit<PhoneHeaderProps, "controls" | "frame"> {
   /** The page under the header, filling what's left of the layout. */
   children: ReactNode;
   /** Tools in a drawer at the bottom, opened by a gear in the header, before any from an `EmceeToolsProvider`. */
@@ -173,7 +170,7 @@ export interface EmceeLayoutProps extends Omit<PhoneHeaderProps, "controls"> {
  */
 export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProps) {
   const all = [...tools, ...useContext(EmceeToolsContext)];
-  const [ref, height] = useHeight<HTMLDivElement>();
+  const [box, ref, height] = useBox<HTMLDivElement>();
   const drawer = useToolDrawer(height);
   const gear = all.length > 0 && (
     <Button
@@ -197,7 +194,7 @@ export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProp
         className="absolute inset-x-0 top-0 flex flex-col transition-[bottom] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{ bottom: drawer.room }}
       >
-        <PhoneHeader {...header} controls={gear || undefined} />
+        <PhoneHeader {...header} controls={gear || undefined} frame={box} />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
       {all.length > 0 && <ToolDrawer {...drawer.drawerProps} tools={all} />}
