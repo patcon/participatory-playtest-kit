@@ -344,8 +344,8 @@ function PhoneRoleScreen({
   }));
   return (
     <main className="flex min-h-svh flex-col gap-4 pb-6" data-testid={`role-${layout.role}`}>
-      {/* The emcee's page takes the screen, with the panes in its tools drawer; the cards come after it. */}
-      <div className={emcee ? "flex h-svh flex-col" : "contents"}>
+      {/* The role's page takes the screen, as in the desktop's frame (an emcee's with the panes in its tools drawer); the cards come after it. */}
+      <div className="flex h-svh flex-col">
         <RoleLabel role={layout.role} demo={layout.demo} />
         <div className="grid flex-1 place-items-center-safe">
           {emcee && panes ? <EmceeToolsProvider value={tools}>{view}</EmceeToolsProvider> : view}
