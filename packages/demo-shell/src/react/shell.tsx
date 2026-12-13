@@ -194,6 +194,9 @@ function panesProps(panes: PanesLayout, page: Page): ToolPanesProps | null {
   return { panes, views, uuid: page.uuid, send: page.send };
 }
 
+/** A phone's width in CSS px, and the frame's screen's: 17rem less its 10px bezels, at a 16px rem. */
+const PHONE_ZOOM = (17 * 16 - 20) / 390;
+
 /** Bottom right, as the frame and its button group sat before they could move. */
 function frameStart() {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -279,7 +282,10 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
               <RoleLabel role={frame.role} demo={frame.demo} />
             </div>
             <Separator />
-            <div className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text">
+            <div
+              className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text"
+              style={page.manifest.phoneZoom ? { zoom: PHONE_ZOOM } : undefined}
+            >
               <RoleView role={frame.role} page={page} />
             </div>
           </Card>
