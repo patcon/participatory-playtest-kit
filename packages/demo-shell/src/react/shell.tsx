@@ -28,7 +28,14 @@ import { Qr } from "@workspace/ui/components/qr";
 import { Separator } from "@workspace/ui/components/separator";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { deriveLayout } from "../machine.ts";
-import type { DemoShellEvent, FormFactor, PanesLayout, PhoneRole, Screen } from "../machine.ts";
+import type {
+  DemoShellEvent,
+  FormFactor,
+  PanesLayout,
+  PhoneRole,
+  Screen,
+  Theme,
+} from "../machine.ts";
 import { useDrag } from "./drag.ts";
 import { FloatingBar, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
@@ -77,21 +84,14 @@ export function DemoShell({ manifest, uuid }: { manifest: DemoManifest; uuid: st
   });
   const theme = session?.snapshot.context.theme ?? "light";
   // On the root, so portalled popovers and tooltips follow it too.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("dark", theme === "dark");
-    root.style.colorScheme = theme;
-    return () => {
-      root.classList.remove("dark");
-      root.style.colorScheme = "";
-    };
-  }, [theme]);
+  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => () => applyTheme("light"), []);
   if (session === null) {
     return <Connecting />;
   }
   const layout = deriveLayout(session.snapshot);
   const page: Page = { manifest, uuid, send: session.send, inviteUrl: session.inviteUrl };
-  const onThemeChange = (next: typeof theme) => session.send({ type: "theme.chosen", theme: next });
+  const onThemeChange = (next: Theme) => session.send({ type: "theme.chosen", theme: next });
   return (
     <ThemeProvider value={{ theme, onThemeChange }}>
       <div data-screen={layout.kind} className="min-h-svh bg-background">
@@ -99,6 +99,36 @@ export function DemoShell({ manifest, uuid }: { manifest: DemoManifest; uuid: st
       </div>
     </ThemeProvider>
   );
+}
+
+/**
+ * Switch the page to `theme` in one step. Element transitions are held off for it, so nothing eases
+ * between the two palettes, and where the browser can (and motion is welcome) the page crossfades
+ * as one picture.
+ */
+function applyTheme(theme: Theme) {
+  const root = document.documentElement;
+  if (root.classList.contains("dark") === (theme === "dark")) {
+    return;
+  }
+  const swap = () => {
+    const still = document.createElement("style");
+    still.textContent = "*,*::before,*::after{transition:none!important}";
+    document.head.append(still);
+    root.classList.toggle("dark", theme === "dark");
+    root.style.colorScheme = theme;
+    // Resolve styles now, with transitions off, so none start from the old colours.
+    void getComputedStyle(root).color;
+    setTimeout(() => still.remove(), 1);
+  };
+  if (
+    !("startViewTransition" in document) ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    swap();
+  } else {
+    document.startViewTransition(swap);
+  }
 }
 
 function ScreenView({ layout, page }: { layout: Screen; page: Page }) {
