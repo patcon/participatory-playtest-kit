@@ -23,9 +23,10 @@ const TOOLBAR_ROOM = 40;
 /** The code's own colours, whatever the page's: dark modules on white, or light on black. */
 type QrScheme = "light" | "dark";
 
-const SCHEME_COLOURS: Record<QrScheme, string> = {
-  dark: "text-white bg-black",
-  light: "text-black bg-white",
+/** The modules' colour, and the tile's, when the tile is on; without it, the page shows through. */
+const SCHEME_COLOURS: Record<QrScheme, { code: string; tile: string }> = {
+  dark: { code: "text-white", tile: "bg-black" },
+  light: { code: "text-black", tile: "bg-white" },
 };
 
 interface PlacedQrProps {
@@ -46,7 +47,7 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
   const place = (placement: FloatingQrState["placement"]) => onChange({ ...state, placement });
   const hide = () => onChange({ ...state, open: false });
   // Null follows the page. Set, it's this code's alone, for a code a phone won't read in the page's
-  // colours; it puts the code on its tile, as the colours only read on their own background.
+  // colours. It leaves the tile as it is: off, the page shows through whatever the colours.
   const [scheme, setScheme] = useState<QrScheme | null>(null);
   const move = usePointerDrag({
     drag: (from, dx, dy) => place(moved(from, dx, dy, area)),
@@ -85,9 +86,12 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
         className={cn(
           "size-full cursor-move touch-none rounded-xl ring-1 transition-[padding,background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
           state.background ? "shadow-lg ring-border" : "shadow-none ring-transparent",
-          scheme
-            ? SCHEME_COLOURS[scheme]
-            : cn("text-foreground", state.background ? "bg-background" : "bg-transparent"),
+          scheme ? SCHEME_COLOURS[scheme].code : "text-foreground",
+          !state.background
+            ? "bg-transparent"
+            : scheme
+              ? SCHEME_COLOURS[scheme].tile
+              : "bg-background",
         )}
         style={{ padding }}
         {...move}
@@ -115,9 +119,6 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
           onClick={(event) => {
             const shown = scheme ?? (event.currentTarget.closest(".dark") ? "dark" : "light");
             setScheme(shown === "dark" ? "light" : "dark");
-            if (!state.background) {
-              onChange({ ...state, background: true });
-            }
           }}
           size="icon-sm"
           title="QR code colours"
