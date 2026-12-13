@@ -26,12 +26,13 @@ export const PERSON_QUERY = { ...PARTICIPANT_QUERY, seat: "person" };
 export const EMCEE_SEAT_QUERY = { ...PARTICIPANT_QUERY, seat: "emcee" };
 
 /**
- * A participant, by seat if it has one and by connection otherwise, and how many times it has
- * tapped +1 since the last reset (a seatless connection: since it connected).
+ * A participant, by seat if it has one and by connection otherwise, how many times it has tapped
+ * +1 since the last reset (a seatless connection: since it connected), and whether it's here now.
  */
 export interface Participant {
   id: string;
   taps: number;
+  connected: boolean;
 }
 
 /** Messages the agent sends besides state. */
@@ -85,6 +86,8 @@ function isParticipant(value: unknown): value is Participant {
     "id" in value &&
     typeof value.id === "string" &&
     "taps" in value &&
-    typeof value.taps === "number"
+    typeof value.taps === "number" &&
+    "connected" in value &&
+    typeof value.connected === "boolean"
   );
 }

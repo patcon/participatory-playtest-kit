@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useAgent } from "agents/react";
 import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
+import { Label } from "@workspace/ui/components/label";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import {
@@ -57,7 +59,13 @@ export function Front({ uuid }: { uuid: string }) {
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
       if (message?.type === "counter.participants") {
-        setItems(message.participants.map(({ id, taps }) => ({ id, present: true, pulses: taps })));
+        setItems(
+          message.participants.map(({ id, taps, connected }) => ({
+            id,
+            present: connected,
+            pulses: taps,
+          })),
+        );
       }
     },
   });
@@ -130,7 +138,10 @@ function Preview({ uuid }: { uuid: string }) {
   );
 }
 
-/** Everyone's taps, most first, each beside a bar scaled to whoever has the most: sims marked 🤖. */
+/**
+ * Everyone's taps, most first, each beside a bar scaled to whoever has the most: sims marked 🤖,
+ * and anyone who's left greyed out.
+ */
 function TallyList({ participants }: { participants: ReadonlyArray<Participant> }) {
   if (participants.length === 0) {
     return (
@@ -147,8 +158,11 @@ function TallyList({ participants }: { participants: ReadonlyArray<Participant> 
     <ul className="flex flex-col gap-1">
       {participants
         .toSorted((a, b) => b.taps - a.taps)
-        .map(({ id, taps }) => (
-          <li className="flex items-center gap-2 text-sm" key={id}>
+        .map(({ id, taps, connected }) => (
+          <li
+            className={`flex items-center gap-2 text-sm ${connected ? "" : "opacity-40"}`}
+            key={id}
+          >
             <span aria-label={isSimId(id) ? "Sim" : "Person"} role="img">
               {isSimId(id) ? "🤖" : "👤"}
             </span>
@@ -173,9 +187,14 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** Who's here and the total on top, everyone's taps under it, and a reset at the bottom. */
+/**
+ * Who's here and the total on top, everyone's taps under it (those who left too, unless hidden),
+ * and a reset at the bottom.
+ */
 export function Emcee({ uuid }: { uuid: string }) {
   const [participants, setParticipants] = useState<Array<Participant>>([]);
+  const [showLeft, setShowLeft] = useState(true);
+  const here = participants.filter(({ connected }) => connected);
   const { count, stub, disabled, identified } = useCounter(uuid, {
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
@@ -184,7 +203,7 @@ export function Emcee({ uuid }: { uuid: string }) {
       }
     },
   });
-  const sims = participants.filter(({ id }) => isSimId(id)).length;
+  const sims = here.filter(({ id }) => isSimId(id)).length;
   return (
     <EmceeLayout
       title="Emcee"
@@ -195,18 +214,27 @@ export function Emcee({ uuid }: { uuid: string }) {
       <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-sm text-muted-foreground" data-testid="participants">
-            {`${plural(participants.length - sims, "person", "people")} · ${plural(sims, "sim", "sims")}`}
+            {`${plural(here.length - sims, "person", "people")} · ${plural(sims, "sim", "sims")}`}
           </p>
           <p className="text-2xl font-semibold tabular-nums" aria-live="polite">
             {`${count} taps`}
           </p>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <TallyList participants={participants} />
+          <TallyList participants={showLeft ? participants : here} />
         </div>
-        <Button variant="secondary" disabled={disabled} onClick={() => void stub.reset()}>
-          Reset
-        </Button>
+        <div className="flex items-center justify-between gap-2">
+          <Button variant="destructive" disabled={disabled} onClick={() => void stub.reset()}>
+            Reset
+          </Button>
+          <Label className="font-normal text-muted-foreground">
+            <Checkbox
+              checked={showLeft}
+              onCheckedChange={(checked) => setShowLeft(checked === true)}
+            />
+            Show disconnected
+          </Label>
+        </div>
       </main>
     </EmceeLayout>
   );

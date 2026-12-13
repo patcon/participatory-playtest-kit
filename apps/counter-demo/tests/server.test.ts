@@ -81,10 +81,18 @@ test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_00
   crowd.stop();
   const sent = crowd.getState().actions;
 
-  await until(() => watcher.seen.participants?.length === 0, "no participants");
+  await until(
+    () => watcher.seen.participants?.every((participant) => !participant.connected) === true,
+    "no one connected",
+  );
   await until(() => watcher.seen.count === sent, `count ${sent}, saw ${watcher.seen.count}`);
   await sleep(500);
   expect(watcher.seen.count).toBe(sent);
+  // Those who left stay listed, with their taps, until a reset.
+  expect(watcher.seen.participants).toHaveLength(N);
+  expect(tapsSeen(watcher.seen)).toBe(sent);
+  await watcher.stub.reset();
+  await until(() => watcher.seen.participants?.length === 0, "no one listed after reset");
   watcher.close();
 });
 

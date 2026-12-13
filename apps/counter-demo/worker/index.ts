@@ -7,6 +7,8 @@ import type { CounterApi, CounterMessage, CounterState, Participant } from "../s
 export { DemoRoom };
 
 const SEAT_TAG = "seat:";
+/** Storage for a seatless participant who left: its taps, kept until the next reset. */
+const LEFT_KEY = "left:";
 /** How long after a reset's ping a participant has to answer before it's dropped. */
 const PONG_WINDOW_S = 3;
 
@@ -49,6 +51,7 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
   }
 
   override onConnect(connection: Connection): void {
+    this.ctx.storage.kv.delete(`${LEFT_KEY}${connection.id}`);
     const seat = seatOf(connection);
     if (seat !== undefined) {
       send(connection, { type: "counter.yours", taps: this.#taps(seat) });
@@ -56,7 +59,16 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
     this.#publishParticipants();
   }
 
-  override onClose(): void {
+  /** A seatless participant leaving is kept, with its taps, unless a reset's ping found it gone. */
+  override onClose(connection: Connection): void {
+    const { taps, pinged } = stateOf(connection);
+    if (
+      connection.tags.includes(PARTICIPANT_QUERY.role) &&
+      seatOf(connection) === undefined &&
+      !pinged
+    ) {
+      this.ctx.storage.kv.put(`${LEFT_KEY}${connection.id}`, taps);
+    }
     this.#publishParticipants();
   }
 
@@ -83,17 +95,30 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
    * Kept out of `state`, so the list only reaches the connections that show it. A seated
    * participant is listed once under its seat, with the seat's taps, so a swap or reconnect
    * keeps its row and count; any other is listed by connection, with that connection's taps.
+   * Those who left since the last reset follow, disconnected: seats no one holds, and seatless
+   * connections that closed.
    */
   #publishParticipants(): void {
     const connections = [...this.getConnections(PARTICIPANT_QUERY.role)];
     // A reconnect can briefly hold two sockets with the same id or seat.
-    const byId = new Map(
+    const here = new Map(
       connections.map((c): [string, number] => {
         const seat = seatOf(c);
         return seat === undefined ? [c.id, stateOf(c).taps] : [seat, this.#taps(seat)];
       }),
     );
-    const participants: Array<Participant> = [...byId].map(([id, taps]) => ({ id, taps }));
+    const left = [
+      ...[...this.ctx.storage.kv.list<number>({ prefix: SEAT_TAG })].map(
+        ([key, taps]): [string, number] => [key.slice(SEAT_TAG.length), taps],
+      ),
+      ...[...this.ctx.storage.kv.list<number>({ prefix: LEFT_KEY })].map(
+        ([key, taps]): [string, number] => [key.slice(LEFT_KEY.length), taps],
+      ),
+    ].filter(([id]) => !here.has(id));
+    const participants: Array<Participant> = [
+      ...[...here].map(([id, taps]) => ({ connected: true, id, taps })),
+      ...left.map(([id, taps]) => ({ connected: false, id, taps })),
+    ];
     const message: CounterMessage = { type: "counter.participants", participants };
     this.broadcast(
       JSON.stringify(message),
@@ -130,8 +155,17 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
 
   @callable()
   reset(): number {
+    // Held seats go back to 0; those who left are forgotten.
     for (const [key] of this.ctx.storage.kv.list({ prefix: SEAT_TAG })) {
-      this.#setTaps(key.slice(SEAT_TAG.length), 0);
+      const seat = key.slice(SEAT_TAG.length);
+      if ([...this.getConnections(key)].length > 0) {
+        this.#setTaps(seat, 0);
+      } else {
+        this.ctx.storage.kv.delete(key);
+      }
+    }
+    for (const [key] of this.ctx.storage.kv.list({ prefix: LEFT_KEY })) {
+      this.ctx.storage.kv.delete(key);
     }
     for (const connection of this.getConnections(PARTICIPANT_QUERY.role)) {
       connection.setState({ taps: 0, pinged: true });
