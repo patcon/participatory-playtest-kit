@@ -4,7 +4,7 @@ import { DemoApp } from "demo-shell/react";
 import type { DemoManifest } from "demo-shell/react";
 import { Emcee, Front, Participate } from "counter/screens";
 
-import "@workspace/ui/globals.css";
+import "./index.css";
 import { Placeholder, Simulator } from "./tools.tsx";
 
 /**

@@ -8,7 +8,11 @@ function renamed() {
     "package.json": '"name": "counter-demo", "counter": "workspace:*"',
     "cloudflare.config.ts": 'name: "counter-demo"',
     "README.md": "# counter-demo\n\nvp run counter-demo#dev `counter` ../counter/ apps/counter`",
-    src: { "main.tsx": 'from "counter/screens"', "tools.tsx": 'from "counter/simulation"' },
+    src: {
+      "index.css": '@source "../../counter/src";',
+      "main.tsx": 'from "counter/screens"',
+      "tools.tsx": 'from "counter/simulation"',
+    },
     worker: { "index.ts": 'from "counter/feature"' },
     tests: { "server.test.ts": 'from "counter/feature"' },
   };

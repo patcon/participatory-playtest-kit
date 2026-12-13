@@ -13,6 +13,7 @@ Dev serves https on every interface, so a phone on the same network can open the
 This app holds only what the demo adds. The screens, the feature and the sims come from `counter`; fix them there.
 
 - `src/main.tsx` — the demo manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes. It gives the demo's two participants fixed pids, `person` and `emcee`, so a count follows a swap between devices.
+- `src/index.css` — the styles. Tailwind scans only this app's folder, so it adds `@source` for the screens in `apps/counter`; without it, classes only they use are missing.
 - `src/tools.tsx` — the demo's tool panes: the Simulator, which runs up to 50 of `counter`'s sims from one tab (past that, every tap fans out to every sim in the tab and the page lags), and a placeholder.
 - `worker/index.ts` — `Counter`, the counter's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the counter's room. The counter's own behaviour is tested in `apps/counter`.

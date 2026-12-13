@@ -86,6 +86,7 @@ const SOURCES: Record<SourceApp, Source> = {
       { file: "README.md", from: "../counter/", to: (name) => `../${name}/` },
       { file: "README.md", from: "`counter`", to: (name) => `\`${name}\`` },
       { file: "README.md", from: "apps/counter`", to: (name) => `apps/${name}\`` },
+      { file: "src/index.css", from: '"../../counter/src"', to: (name) => `"../../${name}/src"` },
       ...IMPORTS_COUNTER,
     ],
     checkLeftovers: true,
