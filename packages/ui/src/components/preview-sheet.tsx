@@ -42,7 +42,8 @@ const CYCLE: ReadonlyArray<PreviewMode> = ["observe", "participate", "front"];
 /**
  * The modes as a radio group (one tab stop, arrow keys to switch) drawn as one button showing the
  * current mode. All items share one spot: the next mode in `CYCLE` sits on top, transparent, so a
- * press lands on it and checks it. The spot is as wide as the longest label, so it doesn't jump.
+ * press lands on it and checks it. Space and Enter step to it too, as they would press a button,
+ * and focus follows. The spot is as wide as the longest label, so it doesn't jump.
  */
 function ModeSwitch({ mode, onModeChange }: Pick<PreviewSheetProps, "mode" | "onModeChange">) {
   const next = CYCLE[(CYCLE.indexOf(mode) + 1) % CYCLE.length];
@@ -53,8 +54,19 @@ function ModeSwitch({ mode, onModeChange }: Pick<PreviewSheetProps, "mode" | "on
         buttonVariants({ size: "sm", variant: "outline" }),
         "grid px-0 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
       )}
+      onKeyDown={(event) => {
+        if (event.key !== " " && event.key !== "Enter") {
+          return;
+        }
+        // Also keeps the key from pressing the focused, already checked item.
+        event.preventDefault();
+        onModeChange(next);
+        event.currentTarget
+          .querySelector<HTMLElement>(`[aria-label="${MODES[next].label}"]`)
+          ?.focus();
+      }}
       onValueChange={(next) => next && onModeChange(next)}
-      title={`${MODES[mode].title} Press to switch.`}
+      title={`${MODES[mode].title} Press, or Space, to switch.`}
       value={mode}
     >
       {CYCLE.map((each) => (
