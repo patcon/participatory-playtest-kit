@@ -1,7 +1,7 @@
 import { ACT, answerPing } from "room";
-import { SimCrowd, connectAgent, randomDelay } from "simulator";
+import { SimCrowd, connectAgent, crowdsByKey, randomDelay } from "simulator";
 import type { AgentTarget, ConnectSim } from "simulator";
-import { useSimCrowd } from "simulator/react";
+import { useCrowd } from "simulator/react";
 import { counter } from "../../shared/counter.ts";
 import type { CounterTypes } from "../../shared/counter.ts";
 
@@ -55,8 +55,12 @@ export function connectCounter(
   });
 }
 
-/** The session's sims, for as long as the calling component is mounted. */
+/** This page's sims for each session. They outlive the pane that shows them, until stopped. */
+const sessionCrowd = crowdsByKey((uuid) => counterCrowd(connectCounter(uuid)));
+
+/** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */
 export function useCounterSims(uuid: string) {
-  const { crowd, state } = useSimCrowd(() => counterCrowd(connectCounter(uuid)));
+  const crowd = sessionCrowd(uuid);
+  const state = useCrowd(crowd);
   return { ...state, start: (size: number) => crowd.start(size), stop: () => crowd.stop() };
 }
