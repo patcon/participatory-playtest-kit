@@ -1,5 +1,6 @@
+import { useState } from "react";
 import type { KeyboardEvent } from "react";
-import { SquareIcon, XIcon } from "lucide-react";
+import { MoonIcon, SquareIcon, SunIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
@@ -19,6 +20,14 @@ const QUIET_ZONE = 2;
 /** Room above the code for its buttons, which sit outside it so as not to cover it; below it, if it's nearer the top than this. */
 const TOOLBAR_ROOM = 40;
 
+/** The code's own colours, whatever the page's: dark modules on white, or light on black. */
+type QrScheme = "light" | "dark";
+
+const SCHEME_COLOURS: Record<QrScheme, string> = {
+  dark: "text-white bg-black",
+  light: "text-black bg-white",
+};
+
 interface PlacedQrProps {
   url: string;
   area: Area;
@@ -36,6 +45,9 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
   const padding = state.background ? (box.size * QUIET_ZONE) / (size + 2 * QUIET_ZONE) : 0;
   const place = (placement: FloatingQrState["placement"]) => onChange({ ...state, placement });
   const hide = () => onChange({ ...state, open: false });
+  // Null follows the page. Set, it's this code's alone, for a code a phone won't read in the page's
+  // colours; it puts the code on its tile, as the colours only read on their own background.
+  const [scheme, setScheme] = useState<QrScheme | null>(null);
   const move = usePointerDrag({
     drag: (from, dx, dy) => place(moved(from, dx, dy, area)),
     start: () => state.placement,
@@ -71,10 +83,11 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
     >
       <div
         className={cn(
-          "size-full cursor-move touch-none rounded-xl text-foreground ring-1 transition-[padding,background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
-          state.background
-            ? "bg-background shadow-lg ring-border"
-            : "bg-transparent shadow-none ring-transparent",
+          "size-full cursor-move touch-none rounded-xl ring-1 transition-[padding,background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
+          state.background ? "shadow-lg ring-border" : "shadow-none ring-transparent",
+          scheme
+            ? SCHEME_COLOURS[scheme]
+            : cn("text-foreground", state.background ? "bg-background" : "bg-transparent"),
         )}
         style={{ padding }}
         {...move}
@@ -97,6 +110,29 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
         )}
       >
         <CopyLinkButton url={url} />
+        <Button
+          aria-label="QR code colours"
+          onClick={(event) => {
+            const shown = scheme ?? (event.currentTarget.closest(".dark") ? "dark" : "light");
+            setScheme(shown === "dark" ? "light" : "dark");
+            if (!state.background) {
+              onChange({ ...state, background: true });
+            }
+          }}
+          size="icon-sm"
+          title="QR code colours"
+          variant="ghost"
+        >
+          {/* The code's colours as they are: the page's, until set. */}
+          {scheme === "dark" && <MoonIcon />}
+          {scheme === "light" && <SunIcon />}
+          {!scheme && (
+            <>
+              <SunIcon className="dark:hidden" />
+              <MoonIcon className="hidden dark:block" />
+            </>
+          )}
+        </Button>
         <Button
           aria-label="Background"
           aria-pressed={state.background}
