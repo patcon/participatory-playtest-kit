@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EyeIcon, HandIcon, XIcon } from "lucide-react";
+import { EyeIcon, HandIcon, PresentationIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
@@ -12,8 +12,11 @@ import {
   IN_BOX,
 } from "@workspace/ui/components/drawer";
 
-/** How a preview joins the room: only looking on, unseen and unable to act, or as a participant like any other. */
-export type PreviewMode = "observe" | "participate";
+/**
+ * What a preview shows: a participant's screen only looking on, unseen and unable to act; a
+ * participant's screen as a participant like any other; or the front screen the room watches.
+ */
+export type PreviewMode = "observe" | "participate" | "front";
 
 const MODES: Record<PreviewMode, { label: string; icon: ReactNode; title: string }> = {
   observe: {
@@ -26,17 +29,26 @@ const MODES: Record<PreviewMode, { label: string; icon: ReactNode; title: string
     label: "Participate",
     title: "Participating: you take part, counted like anyone else.",
   },
+  front: {
+    icon: <PresentationIcon />,
+    label: "Front",
+    title: "Front: the screen the whole room watches.",
+  },
 };
 
+/** The order the mode button steps through, back to the first after the last. */
+const CYCLE: ReadonlyArray<PreviewMode> = ["observe", "participate", "front"];
+
 /**
- * Observe or participate, as a radio group (one tab stop, arrow keys to switch) drawn as one button
- * showing the current mode. Both items share one spot: the other mode's sits on top, transparent,
- * so a press lands on it and checks it. The spot is as wide as the longer label, so it doesn't jump.
+ * The modes as a radio group (one tab stop, arrow keys to switch) drawn as one button showing the
+ * current mode. All items share one spot: the next mode in `CYCLE` sits on top, transparent, so a
+ * press lands on it and checks it. The spot is as wide as the longest label, so it doesn't jump.
  */
 function ModeSwitch({ mode, onModeChange }: Pick<PreviewSheetProps, "mode" | "onModeChange">) {
+  const next = CYCLE[(CYCLE.indexOf(mode) + 1) % CYCLE.length];
   return (
     <SegmentedControl
-      aria-label="Join as"
+      aria-label="Preview as"
       className={cn(
         buttonVariants({ size: "sm", variant: "outline" }),
         "grid px-0 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
@@ -45,10 +57,13 @@ function ModeSwitch({ mode, onModeChange }: Pick<PreviewSheetProps, "mode" | "on
       title={`${MODES[mode].title} Press to switch.`}
       value={mode}
     >
-      {(["observe", "participate"] as const).map((each) => (
+      {CYCLE.map((each) => (
         <SegmentedControlItem
           aria-label={MODES[each].label}
-          className="col-start-1 row-start-1 flex h-full items-center justify-center gap-1 px-3 outline-none data-checked:pointer-events-none data-unchecked:z-10 data-unchecked:opacity-0 [&_svg]:size-4"
+          className={cn(
+            "col-start-1 row-start-1 flex h-full items-center justify-center gap-1 px-3 outline-none data-checked:pointer-events-none data-unchecked:opacity-0 [&_svg]:size-4",
+            each === next ? "z-10" : "pointer-events-none",
+          )}
           key={each}
           value={each}
         >
@@ -71,10 +86,10 @@ export interface PreviewSheetProps {
 /**
  * A header button sliding another view in from the left over the box it's in, to see it as someone
  * else would (an emcee previewing a participant's phone); swipe left or press close to go back. The
- * button shows only its icon when its container (`@container`) is narrow. The sheet's header switches
- * between observing and participating, which the caller passes on to `children`. Observing, the view
- * mounts as the sheet opens and goes as it closes; participating, it stays mounted once closed, so
- * the previewer stays in the room.
+ * button shows only its icon when its container (`@container`) is narrow. The sheet's header steps
+ * through observing, participating and the front screen, which the caller passes on to `children`.
+ * Participating, the view stays mounted once closed, so the previewer stays in the room; otherwise
+ * it mounts as the sheet opens and goes as it closes.
  */
 export function PreviewSheet({
   children,
