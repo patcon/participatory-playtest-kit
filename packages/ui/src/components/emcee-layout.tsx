@@ -54,7 +54,7 @@ export function RoomStatusDot({
 }
 
 /** The participant's page beside this one: `/:uuid/emcee` joins at `/:uuid/participate`. */
-function joinPage(): string {
+export function joinPage(): string {
   const { origin, pathname } = window.location;
   return `${origin}${pathname.replace(/[^/]*\/?$/, "participate")}`;
 }
