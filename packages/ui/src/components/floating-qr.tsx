@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import type { KeyboardEvent } from "react";
 import { ContrastIcon, SquareIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
@@ -6,6 +7,7 @@ import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { usePointerDrag } from "@workspace/ui/hooks/use-pointer-drag";
+import { crossfade } from "@workspace/ui/lib/crossfade";
 import { boxOf, moved, qrKeyAction, resized } from "@workspace/ui/lib/floating-qr";
 import type { Area, FloatingQrState } from "@workspace/ui/lib/floating-qr";
 import { qrPath } from "@workspace/ui/lib/qr-path";
@@ -107,7 +109,7 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
           aria-label="Invert colours"
           className="aria-pressed:bg-muted"
           aria-pressed={inverted}
-          onClick={() => setInverted(!inverted)}
+          onClick={() => crossfade(() => flushSync(() => setInverted(!inverted)))}
           size="icon-sm"
           title="Invert colours"
           variant="ghost"

@@ -25,6 +25,7 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { Qr } from "@workspace/ui/components/qr";
+import { crossfade } from "@workspace/ui/lib/crossfade";
 import { Separator } from "@workspace/ui/components/separator";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { deriveLayout } from "../machine.ts";
@@ -132,11 +133,7 @@ function storeTheme(uuid: string, theme: Theme) {
 /** As index.html left it, before first paint. */
 let requested: Theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
 
-/**
- * Switch the page to `theme` in one step. Element transitions are held off for it, so nothing eases
- * between the two palettes, and where the browser can (and motion is welcome) the page crossfades
- * as one picture.
- */
+/** Switch the page to `theme` in one step, crossfading it as one picture (`crossfade`). */
 function applyTheme(theme: Theme) {
   // Against the last theme asked for, not the root's class: a crossfade swaps a frame later.
   if (theme === requested) {
@@ -144,24 +141,10 @@ function applyTheme(theme: Theme) {
   }
   requested = theme;
   const root = document.documentElement;
-  const swap = () => {
-    const still = document.createElement("style");
-    still.textContent = "*,*::before,*::after{transition:none!important}";
-    document.head.append(still);
+  crossfade(() => {
     root.classList.toggle("dark", theme === "dark");
     root.style.colorScheme = theme;
-    // Resolve styles now, with transitions off, so none start from the old colours.
-    void getComputedStyle(root).color;
-    setTimeout(() => still.remove(), 1);
-  };
-  if (
-    !("startViewTransition" in document) ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    swap();
-  } else {
-    document.startViewTransition(swap);
-  }
+  });
 }
 
 function ScreenView({ layout, page }: { layout: Screen; page: Page }) {
