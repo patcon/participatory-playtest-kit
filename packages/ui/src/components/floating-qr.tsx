@@ -1,11 +1,9 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
-import { MoonIcon, SquareIcon, SunIcon, XIcon } from "lucide-react";
+import { ContrastIcon, SquareIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
-import { useTheme } from "@workspace/ui/components/emcee-layout";
-import type { Theme } from "@workspace/ui/components/emcee-layout";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { usePointerDrag } from "@workspace/ui/hooks/use-pointer-drag";
 import { boxOf, moved, qrKeyAction, resized } from "@workspace/ui/lib/floating-qr";
@@ -22,15 +20,6 @@ const QUIET_ZONE = 2;
 /** Room above the code for its buttons, which sit outside it so as not to cover it; below it, if it's nearer the top than this. */
 const TOOLBAR_ROOM = 40;
 
-/** The code's own colours, whatever the page's: dark modules on white, or light on black. */
-type QrScheme = "light" | "dark";
-
-/** The modules' colour, and the tile's, when the tile is on; without it, the page shows through. */
-const SCHEME_COLOURS: Record<QrScheme, { code: string; tile: string }> = {
-  dark: { code: "text-white", tile: "bg-black" },
-  light: { code: "text-black", tile: "bg-white" },
-};
-
 interface PlacedQrProps {
   url: string;
   area: Area;
@@ -45,15 +34,13 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
   // The quiet zone the code needs is the page itself, unless it's on its tile: there, it's the tile's
   // padding, as wide as that many modules. So the code's edge is the box's edge without one, its
   // buttons stay as close to it however big it gets, and the code eases in and out as the tile comes and goes.
-  const padding = state.background ? (box.size * QUIET_ZONE) / (size + 2 * QUIET_ZONE) : 0;
+  // For a code a phone won't read in the page's colours: the page's colours swapped, on a tile they
+  // read on, whatever the background button says. This code's alone; off, it's as it was.
+  const [inverted, setInverted] = useState(false);
+  const tiled = state.background || inverted;
+  const padding = tiled ? (box.size * QUIET_ZONE) / (size + 2 * QUIET_ZONE) : 0;
   const place = (placement: FloatingQrState["placement"]) => onChange({ ...state, placement });
   const hide = () => onChange({ ...state, open: false });
-  // Null follows the page. Set, it's this code's alone, for a code a phone won't read in the page's
-  // colours, until the page's theme (a `ThemeProvider`'s) changes, which takes it back. Setting it
-  // puts the code on its tile, where its colours read; turned off again, the page shows through.
-  const pageTheme = useTheme()?.theme;
-  const [override, setOverride] = useState<{ scheme: QrScheme; under?: Theme } | null>(null);
-  const scheme = override && override.under === pageTheme ? override.scheme : null;
   const move = usePointerDrag({
     drag: (from, dx, dy) => place(moved(from, dx, dy, area)),
     start: () => state.placement,
@@ -90,13 +77,10 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
       <div
         className={cn(
           "size-full cursor-move touch-none rounded-xl ring-1 transition-[padding,background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
-          state.background ? "shadow-lg ring-border" : "shadow-none ring-transparent",
-          scheme ? SCHEME_COLOURS[scheme].code : "text-foreground",
-          !state.background
-            ? "bg-transparent"
-            : scheme
-              ? SCHEME_COLOURS[scheme].tile
-              : "bg-background",
+          tiled ? "shadow-lg ring-border" : "shadow-none ring-transparent",
+          inverted
+            ? "bg-foreground text-background"
+            : cn("text-foreground", tiled ? "bg-background" : "bg-transparent"),
         )}
         style={{ padding }}
         {...move}
@@ -120,31 +104,21 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
       >
         <CopyLinkButton url={url} />
         <Button
-          aria-label="QR code colours"
-          onClick={(event) => {
-            const shown = scheme ?? (event.currentTarget.closest(".dark") ? "dark" : "light");
-            setOverride({ scheme: shown === "dark" ? "light" : "dark", under: pageTheme });
-            if (!state.background) {
-              onChange({ ...state, background: true });
-            }
-          }}
+          aria-label="Invert colours"
+          className="aria-pressed:bg-muted"
+          aria-pressed={inverted}
+          onClick={() => setInverted(!inverted)}
           size="icon-sm"
-          title="QR code colours"
+          title="Invert colours"
           variant="ghost"
         >
-          {/* The code's colours as they are: the page's, until set. */}
-          {scheme === "dark" && <MoonIcon />}
-          {scheme === "light" && <SunIcon />}
-          {!scheme && (
-            <>
-              <SunIcon className="dark:hidden" />
-              <MoonIcon className="hidden dark:block" />
-            </>
-          )}
+          <ContrastIcon />
         </Button>
         <Button
           aria-label="Background"
-          aria-pressed={state.background}
+          className="aria-pressed:bg-muted"
+          aria-pressed={tiled}
+          disabled={inverted}
           onClick={() => onChange({ ...state, background: !state.background })}
           size="icon-sm"
           title="Background"
