@@ -218,6 +218,7 @@ export function Emcee({ uuid }: { uuid: string }) {
       title="Emcee"
       actions={<Preview uuid={uuid} />}
       status={identified ? "open" : "connecting"}
+      tools={[{ id: "emcee-tool", label: "Emcee Tool", content: <Placeholder /> }]}
     >
       <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
         <div className="flex items-baseline justify-between gap-2">
@@ -246,4 +247,9 @@ export function Emcee({ uuid }: { uuid: string }) {
       </main>
     </EmceeLayout>
   );
+}
+
+/** Stands in for the counter's own emcee tools, such as its settings. */
+function Placeholder() {
+  return <p className="text-sm text-muted-foreground">[Placeholder pane]</p>;
 }
