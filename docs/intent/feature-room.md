@@ -1,6 +1,6 @@
 # Intent: features on a shared room
 
-Talked through on 2026-12-13, with the playtest kit and the reaction canvas as prior art ([what we learned from them](../research/prior-art-rooms.md)). Implementation: `packages/room`, first used by `apps/counter-demo`.
+Talked through on 2026-12-13, with the playtest kit and the reaction canvas as prior art ([what we learned from them](../research/prior-art-rooms.md)). Implementation: `packages/room`, first used by `apps/counter`, which `apps/counter-demo` shows in the demo shell.
 
 ## Outcome
 
@@ -9,6 +9,7 @@ Experiences ported from the playtest kit become **features**. A feature bundles 
 ## Decisions
 
 - **One room per session runs one pure feature.** The alternative was a Durable Object per feature, as the playtest kit has. In that model each feature re-implements participant identity, presence, ping and sweep, and message parsing. The kit has five hand-written copies of that plumbing, one per example app with a room, and Counter had about 100 lines of it. With one room, the feature is a pure value (`Feature<T>` in `packages/room/src/feature.ts`). It runs and tests without sockets, and the room is the only owner of connections and storage.
+- **A feature's app owns it, and its `-demo` app imports it.** `apps/counter` holds the feature, its screens and its sims, and exports them as `counter/feature`, `counter/screens` and `counter/simulation`. `apps/counter-demo` holds only what the demo adds: the manifest, the tool panes, `DemoRoom`, and the fixed pids its two participants use. Before, the two apps were copies that had drifted, and a fix to a screen had to land twice. The `cf-agent-app` generator follows the same split: `--demo` writes `<name>` and `<name>-demo` side by side.
 - **The demo shell stays separate.** `DemoRoom` owns devices (which phone and desktop are paired, the role swap, the theme). The feature room owns participants. They have different lifecycles, so they have different owners, and a demo session has both.
 - **Participants are identified by `pid`, not by demo seats.** Confirmed by the user. A screen connects with a `pid`. Two connections with one `pid` are one participant, which is how a count follows a demo swap. Counter's `DemoSeat` is gone, and the feature no longer knows the demo exists.
 - **Keep the Agents SDK, turn off its state sync.** `setState` broadcasts one whole value to every client, and nothing scopes it by role or person. Counter already worked around that with two custom message channels. The reaction canvas targets messages by person and by region. So the room still uses `setState` to save (it writes SQLite and survives the room sleeping), but `shouldSendProtocolMessages` is `false`. Each screen gets its own view. `DemoRoom` and the kit's `QuizRoom` already do the same.
@@ -29,8 +30,8 @@ Experiences ported from the playtest kit become **features**. A feature bundles 
 
 ## What the Counter port showed
 
-- The three behavior tests in `apps/counter-demo/tests/server.test.ts` passed after the port. Only their connect helpers changed. The tests check that the count matches the taps sent, that a person's count follows them across devices, and that a reset drops silent connections. A fourth test checks that the room refuses actions from a role that may not send them.
-- `apps/counter-demo/worker/index.ts` went from 223 lines to 18. The room's generic code is 219 lines in `packages/room/src/server.ts` (count with `wc -l`). It now serves any feature.
+- The three behavior tests in `tests/server.test.ts` (now in `apps/counter`) passed after the port. Only their connect helpers changed. The tests check that the count matches the taps sent, that a person's count follows them across devices, and that a reset drops silent connections. A fourth test checks that the room refuses actions from a role that may not send them.
+- The counter's Worker went from 223 lines to 18. The room's generic code is 219 lines in `packages/room/src/server.ts` (count with `wc -l`). It now serves any feature.
 - One behavior changed on purpose. A participant who joins and leaves without tapping now stays listed, greyed out, until the next reset. Before, that happened only to connections without a seat.
 - In a browser (`vp preview`, agent-browser), the demo worked end to end. A swap keeps the person's count, the Simulator pane's sims show up as sims, and Reset clears everyone who left.
 - Two things seen in that browser check are still open. First, a demo page's sockets sometimes take about 8 s to open on a fresh session. `main` shows it too (2 of 8 runs, against 1 of 8 on the branch), so the port didn't cause it. Second, in the first browser run, an emcee page got its first view but none of the later ones, while the participant kept updating. Fresh runs from the browser and from Node didn't reproduce it, so its cause is unknown.

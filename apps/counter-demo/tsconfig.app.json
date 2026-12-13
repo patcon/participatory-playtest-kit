@@ -11,5 +11,5 @@
     },
     "target": "es2023"
   },
-  "include": ["src", "shared"]
+  "include": ["src"]
 }

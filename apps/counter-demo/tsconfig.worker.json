@@ -6,5 +6,5 @@
     "types": [],
     "target": "es2021"
   },
-  "include": ["worker", "shared", "cloudflare.config.ts", ".cloudflare/types"]
+  "include": ["worker", "cloudflare.config.ts", ".cloudflare/types"]
 }

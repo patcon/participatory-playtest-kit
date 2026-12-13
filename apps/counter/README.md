@@ -1,6 +1,6 @@
 # counter
 
-A counter per session, built with the [Agents SDK](https://developers.cloudflare.com/agents/). Changes sync live across tabs over WebSocket. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens.
+A counter per session, built as a [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. A `-demo` app can show the same screens inside the demo shell, as [`apps/counter-demo`](../counter-demo/README.md) does.
 
 ```sh
 vp run counter#dev     # local dev (cf dev)
@@ -10,8 +10,17 @@ vp run counter#deploy  # build and deploy (needs `cf` login)
 
 Dev serves https on every interface, so a phone on the same network can open the QR code's link. The agents SDK calls `crypto.randomUUID()`, which browsers only provide on https or localhost. [`@vitejs/plugin-basic-ssl`](https://github.com/vitejs/vite-plugin-basic-ssl) makes a self-signed cert, so each device shows a certificate warning on its first visit. Open the desktop at the `Network:` URL, not `localhost`, because the invite link reuses the page's host.
 
-- `worker/index.ts` — the `Counter` Agent. `@callable()` methods change the count with `setState`, which persists it and broadcasts it to every connected client. `validateStateChange` rejects state pushed directly by clients.
-- `src/main.tsx` — the routes: which view renders each screen.
-- `src/views.tsx` — the screens. Each `useAgent` connects to `/agents/counter/:uuid`, one counter per session. /participate shows "Your counter": it connects with a seat of the tab's own, and the agent keeps each seat's taps in storage, so the count survives reloads. Front and Emcee show the total. /participate also connects with `?role=participant`; the agent sends the participants to every other connection, which Front draws as particles and Emcee lists with their taps.
-- `shared/counter.ts` — state type, callable surface and messages shared by both sides, so the browser code never imports Worker code.
-- `cloudflare.config.ts` — Worker config (`cf/config`). The Worker routes `/agents/counter/:name` itself via `ctx.exports.Counter`, because the SDK's `routeAgentRequest` only finds Agents on `env`.
+This app owns the whole experience. A `-demo` app imports it through the package's `exports`:
+
+| Import               | File                      | What                                                                                              |
+| -------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `counter/feature`    | `shared/counter.ts`       | The feature: state, a pure `reduce`, the actions each role may send, and each role's view.        |
+| `counter/screens`    | `src/views.tsx`           | `Front`, `Participate` and `Emcee`, each calling `useRoom`. The emcee's tools drawer is here too. |
+| `counter/simulation` | `src/simulation/index.ts` | Sims that join as participants and tap +1 at random, and `useCounterSims`.                        |
+
+- `Participate` takes an optional `pid`, and `Emcee` an optional `previewPid` for its preview's participant. Without them, each uses an id kept for the tab, so a reload is the same participant and another tab someone else. A demo passes fixed ones.
+- `worker/index.ts` — `Counter`, the feature's room (`featureRoom(counter)`), routed at `/agents/counter/:uuid` with `routeRoom`.
+- `src/main.tsx` — the routes: which screen renders each page.
+- `src/particles/` — the front screen's particles, one per participant.
+- `src/simulation/` — lint lets this folder import only `shared/counter.ts`, `room` (the protocol a phone speaks) and `simulator`.
+- `cloudflare.config.ts` — Worker config (`cf/config`).

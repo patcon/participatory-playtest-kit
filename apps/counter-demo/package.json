@@ -14,12 +14,12 @@
   "dependencies": {
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
+    "counter": "workspace:*",
     "demo-shell": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "room": "workspace:*",
-    "simulator": "workspace:*",
-    "zod": "catalog:"
+    "simulator": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/test-server": "catalog:",

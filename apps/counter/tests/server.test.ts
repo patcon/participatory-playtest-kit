@@ -1,13 +1,13 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
+import { connectRoom } from "room/client";
+import type { RoomConnection } from "room/client";
+import type { Role } from "room";
+import { isSimId } from "simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import {
-  COUNTER_AGENT,
-  PARTICIPANT_QUERY,
-  answerPing,
-  parseCounterMessage,
-} from "../shared/counter.ts";
-import type { CounterApi, CounterState, Participant } from "../shared/counter.ts";
+import { counter } from "../shared/counter.ts";
+import type { CounterTypes, Participant } from "../shared/counter.ts";
+import { connectCounter, counterCrowd } from "../src/simulation/index.ts";
 
 // Runs the app's own Worker, built by the package's test script.
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
@@ -33,155 +33,144 @@ async function until(done: () => boolean, what: string, ms = 5000): Promise<void
   }
 }
 
-interface Seen {
-  count?: number;
-  participants?: Array<Participant>;
+function tapsSeen(participants: ReadonlyArray<Participant> | undefined): number {
+  return (participants ?? []).reduce((sum, participant) => sum + participant.taps, 0);
 }
 
-function tapsSeen(seen: Seen): number {
-  return (seen.participants ?? []).reduce((sum, participant) => sum + participant.taps, 0);
+function screen<R extends Role>(
+  uuid: string,
+  role: R,
+  pid?: string,
+): RoomConnection<CounterTypes, R> {
+  return connectRoom<CounterTypes, R>({
+    feature: counter,
+    session: uuid,
+    role,
+    pid,
+    host,
+    protocol: "ws",
+  });
 }
 
-/** An emcee-like connection: it hears the count and the participants. */
+/** The emcee: it hears the count and the participants, and can reset. */
 function watch(uuid: string) {
-  const seen: Seen = {};
-  const client = new AgentClient<CounterApi, CounterState>({
-    agent: COUNTER_AGENT,
-    name: uuid,
-    host,
-    protocol: "ws",
-    onStateUpdate: (state) => (seen.count = state.count),
-  });
-  client.addEventListener("message", (event: MessageEvent) => {
-    const message = parseCounterMessage(event.data);
-    if (message?.type === "counter.participants") {
-      seen.participants = message.participants;
-    }
-  });
-  return { seen, stub: client.stub, close: () => client.close() };
+  const room = screen(uuid, "emcee");
+  return {
+    seen: () => room.getSnapshot().view,
+    reset: () => room.act({ type: "reset" }),
+    close: room.close,
+  };
 }
 
-/** A seatless participant: it answers reset's ping, so it stays listed. */
-function participant(uuid: string) {
-  const client = new AgentClient<CounterApi, CounterState>({
-    agent: COUNTER_AGENT,
-    name: uuid,
-    host,
-    protocol: "ws",
-    query: PARTICIPANT_QUERY,
-  });
-  client.addEventListener("message", (event: MessageEvent) =>
-    answerPing(event.data, (message) => client.send(message)),
-  );
-  return client;
-}
-
-test("participants tap, then leave: the count matches the taps sent", async () => {
+test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_000 }, async () => {
   const uuid = crypto.randomUUID();
   const N = 5;
   const watcher = watch(uuid);
-  const crowd = Array.from({ length: N }, () => participant(uuid));
-  await Promise.all(crowd.map((client) => client.ready));
-  await until(() => watcher.seen.participants?.length === N, `${N} participants`);
-  expect(watcher.seen.participants!.map((p) => p.id).toSorted()).toEqual(
-    crowd.map((client) => client.id).toSorted(),
-  );
+  const crowd = counterCrowd(connectCounter(uuid, { host, protocol: "ws" }));
 
-  await Promise.all(
-    crowd.flatMap((client, i) => Array.from({ length: i + 1 }, () => client.stub.increment())),
-  );
-  const sent = (N * (N + 1)) / 2;
-  await until(() => tapsSeen(watcher.seen) === sent, "each participant's taps");
-  for (const client of crowd) {
-    client.close();
-  }
+  crowd.start(N);
+  await until(() => watcher.seen()?.participants?.length === N, `${N} participants`);
+  const ids = watcher.seen()!.participants.map((participant) => participant.id);
+  expect(ids.every(isSimId)).toBe(true);
+  expect(ids.toSorted()).toEqual([...crowd.getState().ids].toSorted());
+
+  await until(() => crowd.getState().actions >= 2 * N, "taps");
+  await until(() => tapsSeen(watcher.seen()?.participants) >= 2 * N, "each participant's taps");
+  crowd.stop();
+  const sent = crowd.getState().actions;
 
   await until(
-    () => watcher.seen.participants?.every((participant) => !participant.connected) === true,
+    () => watcher.seen()?.participants?.every((participant) => !participant.connected) === true,
     "no one connected",
   );
-  await until(() => watcher.seen.count === sent, `count ${sent}, saw ${watcher.seen.count}`);
+  await until(() => watcher.seen()?.count === sent, `count ${sent}, saw ${watcher.seen()?.count}`);
+  await sleep(500);
+  expect(watcher.seen()?.count).toBe(sent);
   // Those who left stay listed, with their taps, until a reset.
-  expect(watcher.seen.participants).toHaveLength(N);
-  expect(tapsSeen(watcher.seen)).toBe(sent);
-  await watcher.stub.reset();
-  await until(() => watcher.seen.participants?.length === 0, "no one listed after reset");
+  expect(watcher.seen()?.participants).toHaveLength(N);
+  expect(tapsSeen(watcher.seen()?.participants)).toBe(sent);
+  await watcher.reset();
+  await until(() => watcher.seen()?.participants?.length === 0, "no one listed after reset");
   watcher.close();
 });
 
-/** /participate in a tab whose seat is `seat`. */
-interface Yours {
-  yours?: number;
+/** /participate as one person, on whichever device holds their pid. */
+const PERSON = "person";
+
+function person(uuid: string) {
+  const room = screen(uuid, "participant", PERSON);
+  return {
+    yours: () => room.getSnapshot().view?.taps,
+    increment: () => room.act({ type: "increment" }),
+    close: room.close,
+  };
 }
 
-function seated(uuid: string, seat: string) {
-  const seen: Yours = {};
-  const client = new AgentClient<CounterApi, CounterState>({
-    agent: COUNTER_AGENT,
-    name: uuid,
-    host,
-    protocol: "ws",
-    query: { ...PARTICIPANT_QUERY, seat },
-  });
-  client.addEventListener("message", (event: MessageEvent) => {
-    const message = parseCounterMessage(event.data);
-    if (message?.type === "counter.yours") {
-      seen.yours = message.taps;
-    }
-  });
-  return { client, seen };
-}
-
-test("your count survives a reload, and resets with the count", async () => {
+test("your count follows the person across devices, and resets with the count", async () => {
   const uuid = crypto.randomUUID();
-  const before = seated(uuid, "tab-1");
-  await before.client.ready;
-  await before.client.stub.increment();
-  await before.client.stub.increment();
-  await until(() => before.seen.yours === 2, "2 before the reload");
-  before.client.close();
+  const phone = person(uuid);
+  await phone.increment();
+  await phone.increment();
+  await until(() => phone.yours() === 2, "2 on the phone");
+  phone.close();
 
-  // A reload: a new connection id with the same seat.
+  // A swap: /participate now on the desktop, a new connection with the same pid.
   const watcher = watch(uuid);
-  const after = seated(uuid, "tab-1");
-  await until(() => after.seen.yours === 2, "2 after the reload");
-  await after.client.stub.increment();
-  await until(() => after.seen.yours === 3, "3 after the reload");
-  // The participant list counts the seat's taps, under the seat, not this connection's.
-  await until(() => tapsSeen(watcher.seen) === 3, "the seat's 3 taps in the list");
-  expect(watcher.seen.participants?.map((p) => p.id)).toEqual(["tab-1"]);
+  const desktop = person(uuid);
+  await until(() => desktop.yours() === 2, "2 on the desktop");
+  await desktop.increment();
+  await until(() => desktop.yours() === 3, "3 on the desktop");
+  // The participant list counts the person's taps, under their pid, not this connection's.
+  await until(
+    () => tapsSeen(watcher.seen()?.participants) === 3,
+    "the person's 3 taps in the list",
+  );
+  expect(watcher.seen()?.participants.map((p) => p.id)).toEqual([PERSON]);
 
-  await after.client.stub.reset();
-  await until(() => after.seen.yours === 0, "0 after reset");
-  await until(() => tapsSeen(watcher.seen) === 0, "no taps after reset");
-  after.client.close();
+  await watcher.reset();
+  await until(() => desktop.yours() === 0, "0 after reset");
+  await until(() => tapsSeen(watcher.seen()?.participants) === 0, "no taps after reset");
+  desktop.close();
   watcher.close();
+});
+
+test("a participant can't reset, and the front can't act at all", async () => {
+  const uuid = crypto.randomUUID();
+  // Untyped clients, as a stray page could be: the room checks each action against the role.
+  const stray = (role: Role, pid?: string) =>
+    new AgentClient({
+      agent: counter.name,
+      name: uuid,
+      host,
+      protocol: "ws",
+      query: pid === undefined ? { role } : { role, pid },
+    });
+  const phone = stray("participant", PERSON);
+  await phone.call("act", [{ type: "increment" }]);
+  const front = screen(uuid, "front");
+  await until(() => front.getSnapshot().view?.count === 1, "the front sees 1");
+  await expect(phone.call("act", [{ type: "reset" }])).rejects.toThrow(/participant action/);
+  const frontAsClient = stray("front");
+  await expect(frontAsClient.call("act", [{ type: "reset" }])).rejects.toThrow(/can't act/);
+  expect(front.getSnapshot().view?.count).toBe(1);
+  phone.close();
+  frontAsClient.close();
+  front.close();
 });
 
 test("reset drops participants that don't answer its ping, and keeps those that do", async () => {
   const uuid = crypto.randomUUID();
   const watcher = watch(uuid);
-  const live = new AgentClient<CounterApi, CounterState>({
-    agent: COUNTER_AGENT,
-    name: uuid,
-    host,
-    protocol: "ws",
-    query: PARTICIPANT_QUERY,
-  });
-  live.addEventListener("message", (event: MessageEvent) =>
-    answerPing(event.data, (message) => live.send(message)),
-  );
-  let liveClosed = false;
-  live.addEventListener("close", () => (liveClosed = true));
+  const live = screen(uuid, "participant", "live");
   // A connection that never answers, like one whose client is gone but the runtime never saw close.
-  const silent = new WebSocket(`ws://${host}/agents/${COUNTER_AGENT}/${uuid}?role=participant`);
-  const ids = () => watcher.seen.participants?.map((p) => p.id) ?? [];
-  await until(() => ids().length === 2 && ids().includes(live.id), "both participants");
+  const silent = new WebSocket(`ws://${host}/agents/${counter.name}/${uuid}?role=participant`);
+  const ids = () => watcher.seen()?.participants.map((p) => p.id) ?? [];
+  await until(() => ids().length === 2 && ids().includes("live"), "both participants");
 
-  await watcher.stub.reset();
+  await watcher.reset();
   await until(() => ids().length === 1, "the silent one dropped");
-  expect(ids()).toEqual([live.id]);
-  expect(liveClosed).toBe(false);
+  expect(ids()).toEqual(["live"]);
+  expect(live.getSnapshot().status).toBe("open");
   live.close();
   silent.close();
   watcher.close();
