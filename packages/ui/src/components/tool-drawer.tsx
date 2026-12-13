@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDownIcon, ChevronUpIcon, FoldVerticalIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
@@ -44,6 +44,9 @@ export function reduceToolDrawer(
       return state === "hidden" ? state : action.state;
   }
 }
+
+/** A drawer's element in the top layer. */
+const VIEWPORT = "[data-slot=drawer-viewport]";
 
 /** The drawer's top row: its handle, title and buttons. */
 const HEADER_HEIGHT = 52;
@@ -145,7 +148,8 @@ function ToolDrawerHeader({
  * the title ("Tools: Simulator"). Hidden until opened (by a page's gear); swiped down or its
  * chevron pressed, it tucks away as a bar along the bottom, and swiped down from there (or its X
  * pressed) it hides. Non-modal, and not closed by pressing outside, so the page above keeps working.
- * Its tools stay mounted while it's hidden. It stays inside the positioned box it's rendered in.
+ * Its tools stay mounted while it's hidden. It stays inside the positioned box it's rendered in, and
+ * above any other drawer there, such as a preview, so a tool's effect on it shows.
  */
 export function ToolDrawer({
   tools,
@@ -159,6 +163,24 @@ export function ToolDrawer({
   const open = toolDrawerCover("open", height);
   const peeking = state === "peek";
   const only = tools.length === 1 ? tools[0] : undefined;
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state === "hidden") {
+      return;
+    }
+    // Drawers sit in the top layer, latest shown on top, whatever their z-index. Another opening
+    // (a preview) would cover the tools, so they're shown again, above it, to tweak what it shows.
+    const onToggle = (event: ToggleEvent) => {
+      const own = content.current?.closest<HTMLElement>(VIEWPORT);
+      const others = [...document.querySelectorAll(VIEWPORT)].filter((el) => el !== own);
+      if (own && event.newState === "open" && others.some((el) => el === event.target)) {
+        own.hidePopover();
+        own.showPopover();
+      }
+    };
+    document.addEventListener("toggle", onToggle, true);
+    return () => document.removeEventListener("toggle", onToggle, true);
+  }, [state]);
 
   return (
     <div className={IN_BOX}>
@@ -182,6 +204,7 @@ export function ToolDrawer({
         <DrawerContent
           className="rounded-b-none border-border border-b-0 shadow-(--drawer-stacked-shadow)"
           keepMounted
+          ref={content}
           style={{ height: open }}
         >
           <ToolDrawerHeader
