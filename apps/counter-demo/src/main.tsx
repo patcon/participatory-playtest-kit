@@ -11,6 +11,7 @@ const manifest: DemoManifest = {
   front: { view: Front, demo: true },
   participate: { view: Participate },
   emcee: { view: Emcee },
+  phoneZoom: false,
   toolPanes: [
     { id: "sim", label: "Simulator", view: Simulator },
     { id: "demo-tool", label: "Demo Tool", view: Placeholder },
