@@ -4,6 +4,8 @@ import { MoonIcon, SquareIcon, SunIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
+import { useTheme } from "@workspace/ui/components/emcee-layout";
+import type { Theme } from "@workspace/ui/components/emcee-layout";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { usePointerDrag } from "@workspace/ui/hooks/use-pointer-drag";
 import { boxOf, moved, qrKeyAction, resized } from "@workspace/ui/lib/floating-qr";
@@ -47,9 +49,11 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
   const place = (placement: FloatingQrState["placement"]) => onChange({ ...state, placement });
   const hide = () => onChange({ ...state, open: false });
   // Null follows the page. Set, it's this code's alone, for a code a phone won't read in the page's
-  // colours. Setting it puts the code on its tile, where its colours read; turned off again, the
-  // page shows through whatever the colours.
-  const [scheme, setScheme] = useState<QrScheme | null>(null);
+  // colours, until the page's theme (a `ThemeProvider`'s) changes, which takes it back. Setting it
+  // puts the code on its tile, where its colours read; turned off again, the page shows through.
+  const pageTheme = useTheme()?.theme;
+  const [override, setOverride] = useState<{ scheme: QrScheme; under?: Theme } | null>(null);
+  const scheme = override && override.under === pageTheme ? override.scheme : null;
   const move = usePointerDrag({
     drag: (from, dx, dy) => place(moved(from, dx, dy, area)),
     start: () => state.placement,
@@ -119,7 +123,7 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
           aria-label="QR code colours"
           onClick={(event) => {
             const shown = scheme ?? (event.currentTarget.closest(".dark") ? "dark" : "light");
-            setScheme(shown === "dark" ? "light" : "dark");
+            setOverride({ scheme: shown === "dark" ? "light" : "dark", under: pageTheme });
             if (!state.background) {
               onChange({ ...state, background: true });
             }
