@@ -79,15 +79,26 @@ export class Counter extends Agent<Env, CounterState> implements CounterApi {
     this.#publishParticipants();
   }
 
-  /** Kept out of `state`, so the list only reaches the connections that show it. */
+  /**
+   * Kept out of `state`, so the list only reaches the connections that show it. A seated
+   * participant is listed once under its seat, with the seat's taps, so a swap or reconnect
+   * keeps its row and count; any other is listed by connection, with that connection's taps.
+   */
   #publishParticipants(): void {
-    // A reconnect can briefly hold two sockets with the same id.
+    const connections = [...this.getConnections(PARTICIPANT_QUERY.role)];
+    // A reconnect can briefly hold two sockets with the same id or seat.
     const byId = new Map(
-      [...this.getConnections(PARTICIPANT_QUERY.role)].map((c) => [c.id, stateOf(c).taps]),
+      connections.map((c): [string, number] => {
+        const seat = seatOf(c);
+        return seat === undefined ? [c.id, stateOf(c).taps] : [seat, this.#taps(seat)];
+      }),
     );
     const participants: Array<Participant> = [...byId].map(([id, taps]) => ({ id, taps }));
     const message: CounterMessage = { type: "counter.participants", participants };
-    this.broadcast(JSON.stringify(message), [...byId.keys()]);
+    this.broadcast(
+      JSON.stringify(message),
+      connections.map((c) => c.id),
+    );
   }
 
   /** Each seat's taps, in storage so a seat's count survives swaps, reloads and the agent sleeping. */

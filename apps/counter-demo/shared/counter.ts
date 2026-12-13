@@ -25,7 +25,10 @@ export const PERSON_QUERY = { ...PARTICIPANT_QUERY, seat: "person" };
  */
 export const EMCEE_SEAT_QUERY = { ...PARTICIPANT_QUERY, seat: "emcee" };
 
-/** A participant connection, and how many times it has tapped +1 since it connected or the last reset. */
+/**
+ * A participant, by seat if it has one and by connection otherwise, and how many times it has
+ * tapped +1 since the last reset (a seatless connection: since it connected).
+ */
 export interface Participant {
   id: string;
   taps: number;

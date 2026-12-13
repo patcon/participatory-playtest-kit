@@ -126,8 +126,9 @@ test("your count follows the person across devices, and resets with the count", 
   await until(() => desktop.seen.yours === 2, "2 on the desktop");
   await desktop.client.stub.increment();
   await until(() => desktop.seen.yours === 3, "3 on the desktop");
-  // The participant list counts this connection's taps, not the seat's.
-  await until(() => tapsSeen(watcher.seen) === 1, "1 tap from the desktop's connection");
+  // The participant list counts the seat's taps, under the seat, not this connection's.
+  await until(() => tapsSeen(watcher.seen) === 3, "the seat's 3 taps in the list");
+  expect(watcher.seen.participants?.map((p) => p.id)).toEqual([PERSON_QUERY.seat]);
 
   await desktop.client.stub.reset();
   await until(() => desktop.seen.yours === 0, "0 after reset");
