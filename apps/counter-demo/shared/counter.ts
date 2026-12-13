@@ -14,16 +14,20 @@ export const COUNTER_AGENT = "counter";
 export const PARTICIPANT_QUERY = { role: "participant" };
 
 /**
- * The session's person: the participant's screen on either device of a demo connects with this
- * seat, so their count follows a swap. Elsewhere each tab has a seat of its own; sims carry none.
+ * A demo seat: who a participant's screen is in the demo (`/:uuid/demo`), the session's person or
+ * the emcee taking part from their preview. It belongs to the role, not a device, so either of the
+ * demo's devices holds it and its count follows a swap; the two never share a count. Outside the
+ * demo a tab has a seat of its own instead, and sims carry none.
  */
-export const PERSON_QUERY = { ...PARTICIPANT_QUERY, seat: "person" };
+export type DemoSeat = "person" | "emcee";
 
-/**
- * The emcee taking part from their preview: a seat of its own, so it never shares a count with
- * the session's person, who may be holding the participant's phone at the same time.
- */
-export const EMCEE_SEAT_QUERY = { ...PARTICIPANT_QUERY, seat: "emcee" };
+/** The query a seated participant's screen connects with. */
+export type SeatQuery = { role: string; seat: string };
+
+/** The query a participant's screen in a demo seat connects with. */
+export function demoSeatQuery(seat: DemoSeat): SeatQuery {
+  return { ...PARTICIPANT_QUERY, seat };
+}
 
 /**
  * A participant, by seat if it has one and by connection otherwise, how many times it has tapped

@@ -9,13 +9,18 @@ import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import {
   COUNTER_AGENT,
-  EMCEE_SEAT_QUERY,
   PARTICIPANT_QUERY,
-  PERSON_QUERY,
   answerPing,
+  demoSeatQuery,
   parseCounterMessage,
 } from "../shared/counter.ts";
-import type { CounterApi, CounterState, Participant } from "../shared/counter.ts";
+import type {
+  CounterApi,
+  CounterState,
+  DemoSeat,
+  Participant,
+  SeatQuery,
+} from "../shared/counter.ts";
 import { ParticleField } from "./particles/ParticleField.tsx";
 import type { ParticleItem } from "./particles/particleEvents.ts";
 import { useCounterSims } from "./simulation/index.ts";
@@ -85,31 +90,31 @@ export function Front({ uuid }: { uuid: string }) {
   );
 }
 
-/** This tab's own seat, kept per tab: a reload is the same participant, another tab someone else. */
-function tabSeat(): string {
-  const key = "counter.seat";
-  const seat = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 8);
-  sessionStorage.setItem(key, seat);
-  return seat;
+/**
+ * The query for a participant's screen as `seat`: in the demo (`/:uuid/demo`), that demo seat;
+ * anywhere else, such as `/:uuid/participate` from a QR code, a seat of this tab's own in its
+ * place, kept per tab, so a reload is the same participant and another tab someone else.
+ */
+function seatQuery(seat: DemoSeat): SeatQuery {
+  if (location.pathname.endsWith("/demo")) {
+    return demoSeatQuery(seat);
+  }
+  const key = `counter.seat.${seat}`;
+  const own = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 8);
+  sessionStorage.setItem(key, own);
+  return { ...PARTICIPANT_QUERY, seat: own };
 }
 
-/**
- * In the demo (`/:uuid/demo`), the session's person, the same seat on either device so their count
- * follows a swap; anywhere else, such as `/:uuid/participate` from a QR code, a seat of this tab's own.
- */
-const PARTICIPATE_QUERY = location.pathname.endsWith("/demo")
-  ? PERSON_QUERY
-  : { ...PARTICIPANT_QUERY, seat: tabSeat() };
-
 export function Participate({ uuid }: { uuid: string }) {
-  return <Participant query={PARTICIPATE_QUERY} uuid={uuid} />;
+  const [query] = useState(() => seatQuery("person"));
+  return <Participant query={query} uuid={uuid} />;
 }
 
 /**
  * A participant's screen, as the room sees whoever holds `query`'s seat. With no query it only looks
  * on: not counted, and +1 is disabled. The query is read once, at connect: key it to change seats.
  */
-function Participant({ uuid, query }: { uuid: string; query?: Record<string, string> }) {
+function Participant({ uuid, query }: { uuid: string; query?: SeatQuery }) {
   const [yours, setYours] = useState(0);
   const { stub, disabled, identified } = useCounter(uuid, {
     query,
@@ -136,20 +141,17 @@ function Participant({ uuid, query }: { uuid: string; query?: Record<string, str
 
 /**
  * The emcee's look at a participant's screen, or at the front screen. It opens observing;
- * participating, the emcee takes their own seat.
+ * participating, the emcee takes their own seat, never the person's.
  */
 function Preview({ uuid }: { uuid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
+  const [seat] = useState(() => seatQuery("emcee"));
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
       {mode === "front" ? (
         <Front uuid={uuid} />
       ) : (
-        <Participant
-          key={mode}
-          query={mode === "participate" ? EMCEE_SEAT_QUERY : undefined}
-          uuid={uuid}
-        />
+        <Participant key={mode} query={mode === "participate" ? seat : undefined} uuid={uuid} />
       )}
     </PreviewSheet>
   );

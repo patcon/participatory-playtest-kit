@@ -5,8 +5,8 @@ import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import {
   COUNTER_AGENT,
   PARTICIPANT_QUERY,
-  PERSON_QUERY,
   answerPing,
+  demoSeatQuery,
   parseCounterMessage,
 } from "../shared/counter.ts";
 import type { CounterApi, CounterState, Participant } from "../shared/counter.ts";
@@ -108,7 +108,7 @@ function person(uuid: string) {
     name: uuid,
     host,
     protocol: "ws",
-    query: PERSON_QUERY,
+    query: demoSeatQuery("person"),
   });
   client.addEventListener("message", (event: MessageEvent) => {
     const message = parseCounterMessage(event.data);
@@ -136,7 +136,7 @@ test("your count follows the person across devices, and resets with the count", 
   await until(() => desktop.seen.yours === 3, "3 on the desktop");
   // The participant list counts the seat's taps, under the seat, not this connection's.
   await until(() => tapsSeen(watcher.seen) === 3, "the seat's 3 taps in the list");
-  expect(watcher.seen.participants?.map((p) => p.id)).toEqual([PERSON_QUERY.seat]);
+  expect(watcher.seen.participants?.map((p) => p.id)).toEqual(["person"]);
 
   await desktop.client.stub.reset();
   await until(() => desktop.seen.yours === 0, "0 after reset");
