@@ -40,12 +40,25 @@ async function main() {
     },
   });
   const options = z.object(template.options).parse(values);
-  // Relative to apps/; defaults to the app name.
-  const appDir = values.directory?.trim() || options.name;
-  const directory = path.relative(process.cwd(), path.join(APPS_DIR, appDir));
-  if (fs.existsSync(directory)) {
-    throw new Error(`Directory already exists: apps/${appDir}`);
+  // Relative to apps/; defaults to the app name. With --demo, the template writes
+  // <name> and <name>-demo into apps/ itself, so their folders are named after the app.
+  if (options.demo && values.directory !== undefined) {
+    throw new Error(
+      "--directory can't be used with --demo: the apps go in apps/<name> and apps/<name>-demo",
+    );
   }
+  const appDirs = options.demo
+    ? [options.name, `${options.name}-demo`]
+    : [values.directory?.trim() || options.name];
+  for (const appDir of appDirs) {
+    if (fs.existsSync(path.join(APPS_DIR, appDir))) {
+      throw new Error(`Directory already exists: apps/${appDir}`);
+    }
+  }
+  const directory = path.relative(
+    process.cwd(),
+    options.demo ? APPS_DIR : path.join(APPS_DIR, appDirs[0]),
+  );
 
   const { suggestions = [] } = await runTemplate(template, {
     directory,
