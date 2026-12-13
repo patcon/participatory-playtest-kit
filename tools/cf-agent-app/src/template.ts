@@ -50,7 +50,7 @@ const SOURCES: Record<SourceApp, Source> = {
       { file: "README.md", from: "vp run counter#", to: (name) => `vp run ${name}#` },
     ],
     checkLeftovers: false,
-    starterFiles: "worker/index.ts, shared/counter.ts and src/App.tsx",
+    starterFiles: "worker/index.ts, shared/counter.ts and src/views.tsx",
   },
   "counter-demo": {
     renames: [
