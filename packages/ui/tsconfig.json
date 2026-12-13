@@ -14,7 +14,8 @@
     "skipLibCheck": true,
     "paths": {
       "@workspace/ui/*": ["./src/*"]
-    }
+    },
+    "allowImportingTsExtensions": true
   },
-  "include": ["src"]
+  "include": ["src", "tests"]
 }
