@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAgent } from "agents/react";
 import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
-import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
+import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import {
@@ -86,7 +86,7 @@ export function Participate({ uuid }: { uuid: string }) {
  */
 function Participant({ uuid, query }: { uuid: string; query?: Record<string, string> }) {
   const [yours, setYours] = useState(0);
-  const { stub, disabled } = useCounter(uuid, {
+  const { stub, disabled, identified } = useCounter(uuid, {
     query,
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
@@ -96,12 +96,15 @@ function Participant({ uuid, query }: { uuid: string; query?: Record<string, str
     },
   });
   return (
-    <div className="flex flex-col items-center gap-4 p-6">
-      <h1 className="text-sm font-medium text-muted-foreground">Your counter</h1>
-      <Count count={yours} className="text-5xl" />
-      <Button disabled={disabled || !query} onClick={() => void stub.increment()}>
-        +1
-      </Button>
+    <div className="relative flex size-full flex-col">
+      <PhoneHeader readOnly={!query} status={identified ? "open" : "connecting"} />
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
+        <h1 className="text-sm font-medium text-muted-foreground">Your counter</h1>
+        <Count count={yours} className="text-5xl" />
+        <Button disabled={disabled || !query} onClick={() => void stub.increment()}>
+          +1
+        </Button>
+      </div>
     </div>
   );
 }
