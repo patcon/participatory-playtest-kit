@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import type { KeyboardEvent } from "react";
 import { ContrastIcon, SquareIcon, XIcon } from "lucide-react";
@@ -39,6 +39,9 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
   // For a code a phone won't read in the page's colours: the page's colours swapped, on a tile they
   // read on, whatever the background button says. This code's alone; off, it's as it was.
   const [inverted, setInverted] = useState(false);
+  // Named apart from the page in a crossfade, so the code grows or shrinks into its new box as its
+  // colours fade, rather than one size fading out under the other. One name per code on the page.
+  const name = `qr-${useId().replaceAll(/[^\w-]/g, "")}`;
   const tiled = state.background || inverted;
   const padding = tiled ? (box.size * QUIET_ZONE) / (size + 2 * QUIET_ZONE) : 0;
   const place = (placement: FloatingQrState["placement"]) => onChange({ ...state, placement });
@@ -84,10 +87,11 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
             ? "bg-foreground text-background"
             : cn("text-foreground", tiled ? "bg-background" : "bg-transparent"),
         )}
-        style={{ padding }}
+        style={{ padding, viewTransitionName: `${name}-tile` }}
         {...move}
       >
         <svg
+          style={{ viewTransitionName: `${name}-code` }}
           aria-label={`QR code for ${url}`}
           className="size-full"
           role="img"
