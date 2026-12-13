@@ -10,6 +10,7 @@ import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import {
   COUNTER_AGENT,
   EMCEE_SEAT_QUERY,
+  PARTICIPANT_QUERY,
   PERSON_QUERY,
   answerPing,
   parseCounterMessage,
@@ -84,8 +85,24 @@ export function Front({ uuid }: { uuid: string }) {
   );
 }
 
+/** This tab's own seat, kept per tab: a reload is the same participant, another tab someone else. */
+function tabSeat(): string {
+  const key = "counter.seat";
+  const seat = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 8);
+  sessionStorage.setItem(key, seat);
+  return seat;
+}
+
+/**
+ * In the demo (`/:uuid/demo`), the session's person, the same seat on either device so their count
+ * follows a swap; anywhere else, such as `/:uuid/participate` from a QR code, a seat of this tab's own.
+ */
+const PARTICIPATE_QUERY = location.pathname.endsWith("/demo")
+  ? PERSON_QUERY
+  : { ...PARTICIPANT_QUERY, seat: tabSeat() };
+
 export function Participate({ uuid }: { uuid: string }) {
-  return <Participant query={PERSON_QUERY} uuid={uuid} />;
+  return <Participant query={PARTICIPATE_QUERY} uuid={uuid} />;
 }
 
 /**

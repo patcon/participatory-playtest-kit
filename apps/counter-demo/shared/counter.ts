@@ -14,8 +14,8 @@ export const COUNTER_AGENT = "counter";
 export const PARTICIPANT_QUERY = { role: "participant" };
 
 /**
- * The session's person: /participate on either device of a demo connects with this seat,
- * so their count follows a swap. Sims carry no seat.
+ * The session's person: the participant's screen on either device of a demo connects with this
+ * seat, so their count follows a swap. Elsewhere each tab has a seat of its own; sims carry none.
  */
 export const PERSON_QUERY = { ...PARTICIPANT_QUERY, seat: "person" };
 
