@@ -21,12 +21,12 @@ export type PreviewMode = "observe" | "participate" | "front";
 const MODES: Record<PreviewMode, { label: string; icon: ReactNode; title: string }> = {
   observe: {
     icon: <EyeIcon />,
-    label: "Observe",
+    label: "Observer",
     title: "Observing: you only look on, and no one in the room can see you.",
   },
   participate: {
     icon: <HandIcon />,
-    label: "Participate",
+    label: "Participant",
     title: "Participating: you take part, counted like anyone else.",
   },
   front: {
