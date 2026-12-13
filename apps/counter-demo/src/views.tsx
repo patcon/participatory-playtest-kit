@@ -106,16 +106,23 @@ function Participant({ uuid, query }: { uuid: string; query?: Record<string, str
   );
 }
 
-/** The emcee's look at a participant's screen. It opens observing; participating, the emcee takes their own seat. */
+/**
+ * The emcee's look at a participant's screen, or at the front screen. It opens observing;
+ * participating, the emcee takes their own seat.
+ */
 function Preview({ uuid }: { uuid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
-      <Participant
-        key={mode}
-        query={mode === "participate" ? EMCEE_SEAT_QUERY : undefined}
-        uuid={uuid}
-      />
+      {mode === "front" ? (
+        <Front uuid={uuid} />
+      ) : (
+        <Participant
+          key={mode}
+          query={mode === "participate" ? EMCEE_SEAT_QUERY : undefined}
+          uuid={uuid}
+        />
+      )}
     </PreviewSheet>
   );
 }
