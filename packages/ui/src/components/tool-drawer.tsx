@@ -48,8 +48,8 @@ export function reduceToolDrawer(
 /** The drawer's top row: its handle, title and buttons. */
 const HEADER_HEIGHT = 52;
 
-/** How much of the drawer shows tucked away: its top row and a little more, clear of the bottom edge. */
-const PEEK_HEIGHT = HEADER_HEIGHT + 24;
+/** How much of the drawer shows tucked away: its top row and the hairline under it. */
+const PEEK_HEIGHT = HEADER_HEIGHT + 1;
 
 /** How much of a box `height` tall the drawer covers in `state`. */
 function toolDrawerCover(state: ToolDrawerState, height: number): number {
