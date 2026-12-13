@@ -2,6 +2,7 @@ import type { KeyboardEvent } from "react";
 import { SquareIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
+import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { usePointerDrag } from "@workspace/ui/hooks/use-pointer-drag";
 import { boxOf, moved, qrKeyAction, resized } from "@workspace/ui/lib/floating-qr";
@@ -95,6 +96,7 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
           ON_DEMAND,
         )}
       >
+        <CopyLinkButton url={url} />
         <Button
           aria-label="Background"
           aria-pressed={state.background}

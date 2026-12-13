@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { announce } from "@ui-sdk/core";
-import { CheckIcon, CopyIcon, MoonIcon, QrCodeIcon, SettingsIcon, SunIcon } from "lucide-react";
+import { MoonIcon, QrCodeIcon, SettingsIcon, SunIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
+import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import {
   Dialog,
   DialogContent,
@@ -85,7 +85,6 @@ function JoinQrButton({ url, frame }: { url?: string; frame?: HTMLElement | null
 
 /** Read when the dialog opens, so it's the page as it is then. */
 function JoinQr({ url = joinPage() }: { url?: string }) {
-  const [copied, setCopied] = useState(false);
   return (
     <>
       <Qr className="aspect-square w-full rounded-2xl" url={url} />
@@ -93,23 +92,7 @@ function JoinQr({ url = joinPage() }: { url?: string }) {
         <p className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={url}>
           {url.replace(/^https?:\/\//, "")}
         </p>
-        <Button
-          aria-label={copied ? "Copied" : "Copy link"}
-          onClick={() =>
-            void navigator.clipboard.writeText(url).then(
-              () => {
-                setCopied(true);
-                announce("Copied");
-              },
-              () => setCopied(false),
-            )
-          }
-          size="icon-sm"
-          title={copied ? "Copied" : "Copy link"}
-          variant="ghost"
-        >
-          {copied ? <CheckIcon /> : <CopyIcon />}
-        </Button>
+        <CopyLinkButton url={url} />
       </div>
     </>
   );
