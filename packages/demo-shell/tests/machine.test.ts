@@ -222,3 +222,10 @@ test("theme is absolute: shown at once, sent to the room, and the room's value w
   a.send({ type: "session.themed", theme: "light" }); // another device chose light after
   expect(a.getSnapshot().context.theme).toBe("light");
 });
+
+test("starts in the theme this browser last saw, until the room says otherwise", () => {
+  const a = start({ formFactor: "desktop", manifest: full, theme: "dark" });
+  expect(a.getSnapshot().context.theme).toBe("dark");
+  a.send({ type: "session.themed", theme: "light" });
+  expect(a.getSnapshot().context.theme).toBe("light");
+});

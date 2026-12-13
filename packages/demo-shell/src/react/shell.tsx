@@ -28,6 +28,7 @@ import { Qr } from "@workspace/ui/components/qr";
 import { Separator } from "@workspace/ui/components/separator";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { deriveLayout } from "../machine.ts";
+import { Theme as ThemeSchema } from "../protocol.ts";
 import type {
   DemoShellEvent,
   FormFactor,
@@ -75,17 +76,22 @@ function invitedBy(): FormFactor | undefined {
 
 /** `/:uuid/demo`: everything here renders from `deriveLayout(snapshot)`. */
 export function DemoShell({ manifest, uuid }: { manifest: DemoManifest; uuid: string }) {
+  // Read once: the session restarts when its options change.
+  const [stored] = useState(() => storedTheme(uuid));
   const session = useDemoSession({
+    theme: stored,
     uuid,
     manifest,
     formFactor,
     invitedBy: invitedBy(),
     inviteId: params.get("inv") ?? undefined,
   });
-  const theme = session?.snapshot.context.theme ?? "light";
+  const theme = session?.snapshot.context.theme ?? stored ?? "light";
   // On the root, so portalled popovers and tooltips follow it too.
-  useEffect(() => applyTheme(theme), [theme]);
-  useEffect(() => () => applyTheme("light"), []);
+  useEffect(() => {
+    applyTheme(theme);
+    storeTheme(uuid, theme);
+  }, [uuid, theme]);
   if (session === null) {
     return <Connecting />;
   }
@@ -102,15 +108,42 @@ export function DemoShell({ manifest, uuid }: { manifest: DemoManifest; uuid: st
 }
 
 /**
+ * Where this browser keeps the theme it last saw for a session, so a reload paints in it before the
+ * room answers. The app's index.html reads the same key before first paint; see the README.
+ */
+const themeKey = (uuid: string) => `demo-shell.theme:${uuid}`;
+
+function storedTheme(uuid: string): Theme | undefined {
+  try {
+    return ThemeSchema.safeParse(localStorage.getItem(themeKey(uuid))).data;
+  } catch {
+    return undefined; // storage blocked
+  }
+}
+
+function storeTheme(uuid: string, theme: Theme) {
+  try {
+    localStorage.setItem(themeKey(uuid), theme);
+  } catch {
+    // storage blocked: the room's theme still arrives, a moment later
+  }
+}
+
+/** As index.html left it, before first paint. */
+let requested: Theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+
+/**
  * Switch the page to `theme` in one step. Element transitions are held off for it, so nothing eases
  * between the two palettes, and where the browser can (and motion is welcome) the page crossfades
  * as one picture.
  */
 function applyTheme(theme: Theme) {
-  const root = document.documentElement;
-  if (root.classList.contains("dark") === (theme === "dark")) {
+  // Against the last theme asked for, not the root's class: a crossfade swaps a frame later.
+  if (theme === requested) {
     return;
   }
+  requested = theme;
+  const root = document.documentElement;
   const swap = () => {
     const still = document.createElement("style");
     still.textContent = "*,*::before,*::after{transition:none!important}";

@@ -40,6 +40,8 @@ export interface DemoShellInput {
    * read from the URL. Lets us skip the start screen while presence catches up.
    */
   invitedBy?: FormFactor;
+  /** The theme this browser last saw for the session, shown until the room's arrives. */
+  theme?: Theme;
 }
 
 /**
@@ -166,7 +168,7 @@ export const demoShellMachine = setup({
     invitedBy: input.invitedBy ?? null,
     activePaneId: input.manifest.toolPanes[0]?.id ?? null,
     assignment: "normal",
-    theme: "light",
+    theme: input.theme ?? "light",
     counterparts: [],
   }),
   initial: "boot",

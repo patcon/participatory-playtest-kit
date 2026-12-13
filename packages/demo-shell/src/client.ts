@@ -1,7 +1,7 @@
 import { AgentClient } from "agents/client";
 import { createActor } from "xstate";
 import { demoShellMachine } from "./machine.ts";
-import type { FormFactor, RoleManifest } from "./machine.ts";
+import type { FormFactor, RoleManifest, Theme } from "./machine.ts";
 import { z } from "zod";
 import { ClientMessage, DEMO_ROOM_AGENT, ServerMessage, decode, encode } from "./protocol.ts";
 
@@ -19,6 +19,8 @@ export interface DemoSessionOptions {
   invitedBy?: FormFactor;
   /** Connection id of that device (`inv` in the link). */
   inviteId?: string;
+  /** The theme to show until the room's arrives. */
+  theme?: Theme;
   /** This page's connection id; random by default. Kept across reconnects. */
   connectionId?: string;
   /** Defaults to `location.host`. */
@@ -37,11 +39,13 @@ export interface DemoSessionOptions {
  * back to the room.
  */
 export function connectDemoSession(options: DemoSessionOptions) {
-  const { uuid, formFactor, manifest, invitedBy, inviteId, onSocketEvent } = options;
+  const { uuid, formFactor, manifest, invitedBy, inviteId, theme, onSocketEvent } = options;
   const host = options.host ?? page().host;
   const protocol = options.protocol ?? (page().protocol === "https:" ? "wss" : "ws");
 
-  const actor = createActor(demoShellMachine, { input: { formFactor, manifest, invitedBy } });
+  const actor = createActor(demoShellMachine, {
+    input: { formFactor, manifest, invitedBy, theme },
+  });
   const socket = new AgentClient({
     agent: DEMO_ROOM_AGENT,
     name: uuid,

@@ -1,6 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { connectDemoSession } from "../client.ts";
-import type { DemoShellEvent, DemoShellSnapshot, FormFactor, RoleManifest } from "../machine.ts";
+import type {
+  DemoShellEvent,
+  DemoShellSnapshot,
+  FormFactor,
+  RoleManifest,
+  Theme,
+} from "../machine.ts";
 
 export interface SessionOptions {
   uuid: string;
@@ -8,6 +14,7 @@ export interface SessionOptions {
   manifest: RoleManifest;
   invitedBy?: FormFactor;
   inviteId?: string;
+  theme?: Theme;
 }
 
 /** What the shell renders from: the machine's snapshot, its inbox, and the link to hand out. */
@@ -59,10 +66,10 @@ function sessionStore(options: SessionOptions) {
 
 /** The demo session for this page; null until React has subscribed. One subscriber per call. */
 export function useDemoSession(options: SessionOptions): DemoSessionView | null {
-  const { uuid, formFactor, manifest, invitedBy, inviteId } = options;
+  const { uuid, formFactor, manifest, invitedBy, inviteId, theme } = options;
   const store = useMemo(
-    () => sessionStore({ uuid, formFactor, manifest, invitedBy, inviteId }),
-    [uuid, formFactor, manifest, invitedBy, inviteId],
+    () => sessionStore({ uuid, formFactor, manifest, invitedBy, inviteId, theme }),
+    [uuid, formFactor, manifest, invitedBy, inviteId, theme],
   );
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }
