@@ -213,7 +213,7 @@ const PHONE_ZOOM = (17 * 16 - 20) / 390;
 /** The zoomed screen. Zoom shrinks lengths in it, the screen's radius too, so it's scaled back up. */
 const ZOOMED_SCREEN = {
   zoom: PHONE_ZOOM,
-  "--screen-radius": `calc((2.75rem - 10px) / ${PHONE_ZOOM})`,
+  "--screen-radius": `calc((1.5rem - 10px) / ${PHONE_ZOOM})`,
 } as CSSProperties;
 
 /** Bottom right, as the frame and its button group sat before they could move. */
@@ -304,7 +304,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
                 drag.handle.onPointerDown(event);
               }
             }}
-            className={`${drag.handle.className} pointer-events-auto h-[34rem] w-[17rem] gap-0 rounded-[2.75rem] border-[10px] [--screen-radius:calc(2.75rem-10px)] border-foreground py-0 ring-0`}
+            className={`${drag.handle.className} pointer-events-auto h-[34rem] w-[17rem] gap-0 rounded-[1.5rem] border-[10px] [--screen-radius:calc(1.5rem-10px)] border-foreground py-0 ring-0`}
           >
             <div {...drag.handle}>
               <RoleLabel role={frame.role} demo={frame.demo} />
