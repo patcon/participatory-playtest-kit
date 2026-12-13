@@ -131,23 +131,3 @@
     @apply bg-background text-foreground;
   }
 }
-
-/*
- * The floating QR code inverting (`FloatingQr`): its new colours wipe across it, over the old ones
- * held still, rather than fading through them, as a fade between a code and its inverse is grey
- * all over halfway.
- */
-:root[data-qr-inverting]::view-transition-old(*.floating-qr) {
-  animation: none;
-}
-:root[data-qr-inverting]::view-transition-new(*.floating-qr) {
-  animation: floating-qr-wipe 300ms ease-out;
-}
-@keyframes floating-qr-wipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}

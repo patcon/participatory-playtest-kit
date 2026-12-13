@@ -141,7 +141,7 @@ function applyTheme(theme: Theme) {
   }
   requested = theme;
   const root = document.documentElement;
-  void crossfade(() => {
+  crossfade(() => {
     root.classList.toggle("dark", theme === "dark");
     root.style.colorScheme = theme;
   });
