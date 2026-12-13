@@ -165,6 +165,11 @@ function TallyList({ participants }: { participants: ReadonlyArray<Participant> 
   );
 }
 
+/** "1 person", "0 people", "2 sims". */
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 /** Who's here and the total on top, everyone's taps under it, and a reset at the bottom. */
 export function Emcee({ uuid }: { uuid: string }) {
   const [participants, setParticipants] = useState<Array<Participant>>([]);
@@ -187,7 +192,7 @@ export function Emcee({ uuid }: { uuid: string }) {
       <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-sm text-muted-foreground" data-testid="participants">
-            {`${participants.length - sims} people · ${sims} sims`}
+            {`${plural(participants.length - sims, "person", "people")} · ${plural(sims, "sim", "sims")}`}
           </p>
           <p className="text-2xl font-semibold tabular-nums" aria-live="polite">
             {`${count} taps`}
