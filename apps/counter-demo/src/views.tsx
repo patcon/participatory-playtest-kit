@@ -12,7 +12,7 @@ import {
   answerPing,
   parseCounterMessage,
 } from "../shared/counter.ts";
-import type { CounterApi, CounterState } from "../shared/counter.ts";
+import type { CounterApi, CounterState, Participant } from "../shared/counter.ts";
 import { ParticleField } from "./particles/ParticleField.tsx";
 import type { ParticleItem } from "./particles/particleEvents.ts";
 import { useCounterSims } from "./simulation/index.ts";
@@ -127,17 +127,56 @@ function Preview({ uuid }: { uuid: string }) {
   );
 }
 
+/** Everyone's taps, most first, each beside a bar scaled to whoever has the most: sims marked 🤖. */
+function TallyList({ participants }: { participants: ReadonlyArray<Participant> }) {
+  if (participants.length === 0) {
+    return (
+      <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
+        <div>
+          <p className="font-medium text-foreground">No one&rsquo;s here yet</p>
+          <p>Open the participant view to join.</p>
+        </div>
+      </div>
+    );
+  }
+  const most = Math.max(1, ...participants.map((participant) => participant.taps));
+  return (
+    <ul className="flex flex-col gap-1">
+      {participants
+        .toSorted((a, b) => b.taps - a.taps)
+        .map(({ id, taps }) => (
+          <li className="flex items-center gap-2 text-sm" key={id}>
+            <span aria-label={isSimId(id) ? "Sim" : "Person"} role="img">
+              {isSimId(id) ? "🤖" : "👤"}
+            </span>
+            <span className="w-16 shrink-0 font-mono text-xs text-muted-foreground">
+              {id.replace(/^sim-/, "").slice(0, 6)}
+            </span>
+            <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full bg-primary transition-[width]"
+                style={{ width: `${(taps / most) * 100}%` }}
+              />
+            </span>
+            <span className="w-10 text-right tabular-nums">{taps}</span>
+          </li>
+        ))}
+    </ul>
+  );
+}
+
+/** Who's here and the total on top, everyone's taps under it, and a reset at the bottom. */
 export function Emcee({ uuid }: { uuid: string }) {
-  const [participants, setParticipants] = useState<Array<string>>([]);
+  const [participants, setParticipants] = useState<Array<Participant>>([]);
   const { count, stub, disabled, identified } = useCounter(uuid, {
     onMessage: (event) => {
       const message = parseCounterMessage(event.data);
       if (message?.type === "counter.participants") {
-        setParticipants(message.participants.map((participant) => participant.id));
+        setParticipants(message.participants);
       }
     },
   });
-  const sims = participants.filter(isSimId).length;
+  const sims = participants.filter(({ id }) => isSimId(id)).length;
   return (
     <EmceeLayout
       title="Emcee"
@@ -145,15 +184,22 @@ export function Emcee({ uuid }: { uuid: string }) {
       status={identified ? "open" : "connecting"}
       tools={[{ id: "emcee-tool", label: "Emcee Tool", content: <Placeholder /> }]}
     >
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
-        <Count count={count} className="text-3xl" />
-        <p className="text-sm text-muted-foreground" data-testid="participants">
-          {`${participants.length - sims} people · ${sims} sims`}
-        </p>
-        <Button variant="ghost" disabled={disabled} onClick={() => void stub.reset()}>
+      <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-sm text-muted-foreground" data-testid="participants">
+            {`${participants.length - sims} people · ${sims} sims`}
+          </p>
+          <p className="text-2xl font-semibold tabular-nums" aria-live="polite">
+            {`${count} taps`}
+          </p>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <TallyList participants={participants} />
+        </div>
+        <Button variant="secondary" disabled={disabled} onClick={() => void stub.reset()}>
           Reset
         </Button>
-      </div>
+      </main>
     </EmceeLayout>
   );
 }
