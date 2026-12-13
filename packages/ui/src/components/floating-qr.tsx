@@ -112,7 +112,8 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
           title="Invert colours"
           variant="ghost"
         >
-          <ContrastIcon />
+          {/* Its half-disc filled, and on the left, so it reads as half dark rather than an outline. */}
+          <ContrastIcon className="-scale-x-100 [&_path]:fill-current" />
         </Button>
         <Button
           aria-label="Background"
