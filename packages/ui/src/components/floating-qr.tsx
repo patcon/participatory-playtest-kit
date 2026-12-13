@@ -91,7 +91,7 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
         {...move}
       >
         <svg
-          style={{ viewTransitionName: `${name}-code`, viewTransitionClass: "floating-qr-code" }}
+          style={{ viewTransitionName: `${name}-code` }}
           aria-label={`QR code for ${url}`}
           className="size-full"
           role="img"
@@ -113,14 +113,7 @@ function PlacedQr({ url, area, state, onChange }: PlacedQrProps) {
           aria-label="Invert colours"
           className="aria-pressed:bg-muted"
           aria-pressed={inverted}
-          onClick={() => {
-            // Marks this crossfade as an inversion, for the fade in globals.css.
-            const root = document.documentElement;
-            root.dataset.qrInverting = "";
-            void crossfade(() => flushSync(() => setInverted(!inverted))).finally(() => {
-              delete root.dataset.qrInverting;
-            });
-          }}
+          onClick={() => crossfade(() => flushSync(() => setInverted(!inverted)))}
           size="icon-sm"
           title="Invert colours"
           variant="ghost"

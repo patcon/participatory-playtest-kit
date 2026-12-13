@@ -131,24 +131,3 @@
     @apply bg-background text-foreground;
   }
 }
-
-/*
- * The floating QR code inverting (`FloatingQr`): the old code fades out, then the new one in, as a
- * code and its inverse faded together are grey all over halfway. Its tile fades straight across.
- */
-:root[data-qr-inverting]::view-transition-old(*.floating-qr-code) {
-  animation: 125ms ease-in both floating-qr-fade-out;
-}
-:root[data-qr-inverting]::view-transition-new(*.floating-qr-code) {
-  animation: 125ms ease-out 125ms both floating-qr-fade-in;
-}
-@keyframes floating-qr-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes floating-qr-fade-in {
-  from {
-    opacity: 0;
-  }
-}
