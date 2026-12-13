@@ -15,8 +15,8 @@ import {
 const AREA = { height: 600, width: 1000 };
 
 describe("boxOf", () => {
-  it("puts the default in the bottom right corner, a third of the shorter side across, clear of the edges", () => {
-    expect(boxOf(DEFAULT_QR_PLACEMENT, AREA)).toEqual({ left: 776, size: 200, top: 376 });
+  it("puts the default in the bottom left corner, a third of the shorter side across, clear of the edges", () => {
+    expect(boxOf(DEFAULT_QR_PLACEMENT, AREA)).toEqual({ left: 24, size: 200, top: 376 });
   });
 
   it("keeps its place, in shares, as the area changes", () => {

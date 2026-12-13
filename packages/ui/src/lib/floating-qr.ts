@@ -27,8 +27,11 @@ export const MIN_QR_SIZE = 64;
 /** How far it's kept from the area's edges, so its resize handle, just off its corner, stays in reach. */
 export const QR_EDGE_MARGIN = 24;
 
-/** In the bottom right corner, a third of the shorter side across. */
-export const DEFAULT_QR_PLACEMENT: QrPlacement = { left: 1, top: 1, size: 1 / 3 };
+/**
+ * In the bottom left corner, a third of the shorter side across: clear of the demo shell's phone
+ * frame, which starts bottom right. The resize handle, off its bottom right corner, stays in reach.
+ */
+export const DEFAULT_QR_PLACEMENT: QrPlacement = { left: 0, top: 1, size: 1 / 3 };
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
