@@ -357,9 +357,15 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      room:
+        specifier: workspace:*
+        version: link:../../packages/room
       simulator:
         specifier: workspace:*
         version: link:../../packages/simulator
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@cloudflare/test-server':
         specifier: 'catalog:'

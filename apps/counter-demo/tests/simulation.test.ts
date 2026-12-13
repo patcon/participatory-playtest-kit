@@ -18,8 +18,8 @@ function fakeCounter() {
       get open() {
         return socket.open;
       },
-      call: async (method) => {
-        socket.calls.push(method);
+      call: async (method, args = []) => {
+        socket.calls.push(`${method} ${JSON.stringify(args)}`);
       },
       close: () => {
         socket.closed = true;
@@ -59,8 +59,8 @@ describe("counterCrowd", () => {
     counter.openAll();
     vi.advanceTimersByTime(TAP_DELAY_MS.min * 3);
     expect(counter.sockets.map((s) => s.calls)).toEqual([
-      ["increment", "increment", "increment"],
-      ["increment", "increment", "increment"],
+      Array(3).fill('act [{"type":"increment"}]'),
+      Array(3).fill('act [{"type":"increment"}]'),
     ]);
     expect(crowd.getState()).toMatchObject({ open: 2, actions: 6 });
   });

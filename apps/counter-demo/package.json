@@ -17,7 +17,9 @@
     "demo-shell": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "simulator": "workspace:*"
+    "room": "workspace:*",
+    "simulator": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/test-server": "catalog:",

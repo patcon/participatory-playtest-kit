@@ -1,12 +1,16 @@
+import { ACT, answerPing } from "room";
 import { SimCrowd, connectAgent, randomDelay } from "simulator";
 import type { AgentTarget, ConnectSim } from "simulator";
 import { useSimCrowd } from "simulator/react";
-import { COUNTER_AGENT, PARTICIPANT_QUERY, answerPing } from "../../shared/counter.ts";
+import { counter } from "../../shared/counter.ts";
+import type { CounterTypes } from "../../shared/counter.ts";
 
 /** The longest and shortest a sim waits between taps, so the count climbs unevenly, as people's does. */
 export const TAP_DELAY_MS = { min: 400, max: 3000 };
 
-/** Each sim joins as a participant and taps +1 at random until stopped. It only taps while open, so every tap counted reaches the agent. */
+const INCREMENT: CounterTypes["actions"]["participant"] = { type: "increment" };
+
+/** Each sim joins as a participant and taps +1 at random until stopped. It only taps while open, so every tap counted reaches the room. */
 export function counterCrowd(connect: ConnectSim, random: () => number = Math.random): SimCrowd {
   return new SimCrowd((id, events) => {
     const socket = connect(id, {
@@ -19,8 +23,8 @@ export function counterCrowd(connect: ConnectSim, random: () => number = Math.ra
       timer = setTimeout(
         () => {
           if (socket.open) {
-            // close() rejects calls still awaiting a reply; the tap already reached the agent.
-            socket.call("increment").catch(() => {});
+            // close() rejects calls still awaiting a reply; the tap already reached the room.
+            socket.call(ACT, [INCREMENT]).catch(() => {});
             events.acted();
           }
           tapLater();
@@ -38,12 +42,17 @@ export function counterCrowd(connect: ConnectSim, random: () => number = Math.ra
   });
 }
 
-/** Sims connect to the session's counter as /participate does. */
+/** Sims connect to the session's counter as /participate does, each its own participant. */
 export function connectCounter(
   uuid: string,
   target: Pick<AgentTarget, "host" | "protocol"> = {},
 ): ConnectSim {
-  return connectAgent({ agent: COUNTER_AGENT, name: uuid, query: PARTICIPANT_QUERY, ...target });
+  return connectAgent({
+    agent: counter.name,
+    name: uuid,
+    query: { role: "participant" },
+    ...target,
+  });
 }
 
 /** The session's sims, for as long as the calling component is mounted. */
