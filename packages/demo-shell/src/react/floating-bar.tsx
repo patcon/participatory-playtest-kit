@@ -30,7 +30,8 @@ export function FloatingBar({
   children?: ReactNode;
 }) {
   return (
-    <ButtonGroup className="pointer-events-auto" {...drag.keys}>
+    // Opaque under the buttons, whose dark fill is translucent: the bar floats over any front, such as a canvas.
+    <ButtonGroup className="pointer-events-auto rounded-4xl bg-background" {...drag.keys}>
       <Tooltip>
         <TooltipTrigger
           render={
