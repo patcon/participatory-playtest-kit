@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useRoom } from "room/react";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
+import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Progress } from "@workspace/ui/components/progress";
@@ -13,10 +14,22 @@ import { NumberField } from "./emcee/NumberField.tsx";
 import { PhaseStepper } from "./emcee/PhaseStepper.tsx";
 import { ArrivalFlow } from "./participant/ArrivalFlow.tsx";
 
-/** The front: what a phone shows, start screen included (browsers play sound only after a tap), never counted. */
+/**
+ * The front: what a phone shows, start screen included (browsers play sound only after a tap), never
+ * counted. Its QR button, floating over the canvas so the colour still fills the screen, puts up a
+ * code for the room to join from.
+ */
 export function Front({ uuid }: { uuid: string }) {
   const { view, status } = useRoom(arrivals, uuid, "front");
-  return <ArrivalFlow status={status} view={view} />;
+  return (
+    <div className="grid min-h-64 place-self-stretch">
+      <FrontLayout overlaid status={status} storageKey={`arrivals.front-qr.${uuid}`}>
+        <div className="absolute inset-0 grid">
+          <ArrivalFlow status={status} view={view} />
+        </div>
+      </FrontLayout>
+    </div>
+  );
 }
 
 /**

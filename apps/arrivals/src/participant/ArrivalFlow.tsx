@@ -95,7 +95,9 @@ function ArrivalScreen({ view, status }: { view: ArrivalView | undefined; status
       />
       {stage === "activity" && <ActivityCard />}
       {lost && (
-        <Badge className="absolute top-4 right-4 bg-destructive text-white">Reconnecting</Badge>
+        <Badge className="absolute top-4 left-1/2 -translate-x-1/2 bg-destructive text-white">
+          Reconnecting
+        </Badge>
       )}
     </>
   );
