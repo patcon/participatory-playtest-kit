@@ -1,5 +1,5 @@
 import { featureRoom, routeRoom } from "room/server";
-import { counter } from "../shared/counter.ts";
+import { counter } from "counter/feature";
 
 /** One counter per session, named after the session uuid. */
 export class Counter extends featureRoom(counter) {}

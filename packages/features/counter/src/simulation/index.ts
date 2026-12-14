@@ -2,8 +2,8 @@ import { ACT, answerPing } from "room";
 import { connectAgent, crowdsByKey, policyCrowd, randomDelay } from "simulator";
 import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "simulator";
 import { useCrowd } from "simulator/react";
-import { counter } from "../../shared/counter.ts";
-import type { CounterTypes } from "../../shared/counter.ts";
+import { counter } from "../feature.ts";
+import type { CounterTypes } from "../feature.ts";
 
 type Increment = CounterTypes["actions"]["participant"];
 

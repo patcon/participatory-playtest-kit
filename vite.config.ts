@@ -2,7 +2,7 @@ import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 /**
- * A feature's app runs without the demo: the demo shell and the `-demo` apps import it, never the
+ * A feature and its app run without the demo: the demo shell and the `-demo` apps import it, never the
  * other way round. Matches `demo-shell` and its subpaths, and any `-demo` package or folder.
  */
 const NO_DEMO_IMPORTS = {
@@ -17,7 +17,7 @@ export default defineConfig({
       {
         name: "cf-agent-app",
         description:
-          "Cloudflare Agents SDK app (React + @workspace/ui), from apps/counter; --demo: from apps/counter-demo",
+          "A room feature (from packages/features/counter) and its app (from apps/counter-app); --demo: also its demo (from apps/counter-demo)",
         template: "./tools/cf-agent-app",
       },
     ],
@@ -45,16 +45,20 @@ export default defineConfig({
       },
       {
         // cf/config infers types from the Worker's module namespace (`import * as entrypoint ... with { type: "cf-worker" }`).
-        files: ["apps/*/cloudflare.config.ts", "packages/*/tests/worker/cloudflare.config.ts"],
+        files: [
+          "apps/*/cloudflare.config.ts",
+          "packages/*/tests/worker/cloudflare.config.ts",
+          "packages/features/*/tests/worker/cloudflare.config.ts",
+        ],
         rules: { "import/no-namespace": "off" },
       },
       {
-        files: ["apps/arrivals/**", "apps/counter/**", "apps/seat-map/**"],
+        files: ["apps/arrivals/**", "apps/*-app/**", "apps/seat-map/**", "packages/features/**"],
         rules: { "no-restricted-imports": ["error", { patterns: [NO_DEMO_IMPORTS] }] },
       },
       {
-        // An app's sims act like a phone: they may import its shared/<feature>.ts, the room's protocol and simulator, nothing else.
-        files: ["apps/*/src/simulation/**"],
+        // Sims act like a phone: they may import their feature, the room's protocol and simulator, nothing else.
+        files: ["apps/*/src/simulation/**", "packages/features/*/src/simulation/**"],
         rules: {
           "no-restricted-imports": [
             "error",
@@ -63,9 +67,17 @@ export default defineConfig({
                 // An override replaces the one above for its files, so this one repeats the demo rule.
                 NO_DEMO_IMPORTS,
                 {
-                  group: ["*", "!simulator", "!simulator/*", "!room", "!./*", "!../../shared/*.ts"],
+                  group: [
+                    "*",
+                    "!simulator",
+                    "!simulator/*",
+                    "!room",
+                    "!./*",
+                    "!../../shared/*.ts",
+                    "!../feature.ts",
+                  ],
                   message:
-                    "src/simulation may only import its app's ../../shared/<feature>.ts, room (its protocol) and simulator.",
+                    "src/simulation may only import its feature (../feature.ts, or an app's ../../shared/<feature>.ts), room (its protocol) and simulator.",
                 },
               ],
             },

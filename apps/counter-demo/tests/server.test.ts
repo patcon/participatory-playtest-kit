@@ -5,7 +5,7 @@ import { counter } from "counter/feature";
 import type { CounterTypes } from "counter/feature";
 
 // Runs the app's own Worker, built by the package's test script. The counter's own behaviour is
-// tested in apps/counter; this checks the demo's Worker serves its room beside the demo room.
+// tested in packages/features/counter; this checks the demo's Worker serves its room beside the demo room.
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
 let host = "";
 beforeAll(async () => {

@@ -3,9 +3,10 @@ import { createRoot } from "react-dom/client";
 import { DemoApp } from "demo-shell/react";
 import type { DemoManifest } from "demo-shell/react";
 import { Emcee, Front, Participate } from "counter/screens";
+import { Simulator } from "counter/tools";
 
 import "./index.css";
-import { Placeholder, Simulator } from "./tools.tsx";
+import { Placeholder } from "./tools.tsx";
 
 /**
  * The demo's two participants: the session's person, and the emcee taking part from their

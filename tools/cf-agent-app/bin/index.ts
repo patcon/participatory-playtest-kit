@@ -8,15 +8,15 @@ import { parseArgs } from "node:util";
 import { runTemplate, runTemplateCli } from "bingo";
 import { z } from "zod";
 
-import template from "../src/template.ts";
+import template, { SOURCE_DIRS, sourcesFor } from "../src/template.ts";
 
 /**
- * Vite+ runs local generators from their own parent folder (tools/). Generated apps
- * belong in apps/, so `--directory` is resolved from there. The path handed to Bingo
- * stays relative to the working directory: Vite+ finds the new package by the
- * relative paths it writes, then installs and formats it.
+ * Vite+ runs local generators from their own parent folder (tools/). The template writes from the
+ * repo root: the feature in packages/features/<name>, its apps in apps/. The path handed to Bingo
+ * stays relative to the working directory: Vite+ finds the new packages by the relative paths it
+ * writes, then installs and formats them.
  */
-const APPS_DIR = fileURLToPath(new URL("../../../apps/", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 async function main() {
   if (
@@ -31,7 +31,6 @@ async function main() {
   const { values } = parseArgs({
     options: {
       demo: { type: "boolean" },
-      directory: { type: "string" },
       name: { type: "string" },
       offline: { type: "boolean" },
       "skip-requests": { type: "boolean" },
@@ -40,25 +39,12 @@ async function main() {
     },
   });
   const options = z.object(template.options).parse(values);
-  // Relative to apps/; defaults to the app name. With --demo, the template writes
-  // <name> and <name>-demo into apps/ itself, so their folders are named after the app.
-  if (options.demo && values.directory !== undefined) {
-    throw new Error(
-      "--directory can't be used with --demo: the apps go in apps/<name> and apps/<name>-demo",
-    );
-  }
-  const appDirs = options.demo
-    ? [options.name, `${options.name}-demo`]
-    : [values.directory?.trim() || options.name];
-  for (const appDir of appDirs) {
-    if (fs.existsSync(path.join(APPS_DIR, appDir))) {
-      throw new Error(`Directory already exists: apps/${appDir}`);
+  for (const dir of sourcesFor(options.demo).map((source) => SOURCE_DIRS[source](options.name))) {
+    if (fs.existsSync(path.join(ROOT, dir))) {
+      throw new Error(`Directory already exists: ${dir}`);
     }
   }
-  const directory = path.relative(
-    process.cwd(),
-    options.demo ? APPS_DIR : path.join(APPS_DIR, appDirs[0]),
-  );
+  const directory = path.relative(process.cwd(), ROOT) || ".";
 
   const { suggestions = [] } = await runTemplate(template, {
     directory,

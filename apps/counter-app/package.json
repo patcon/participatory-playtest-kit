@@ -1,13 +1,8 @@
 {
-  "name": "counter",
+  "name": "counter-app",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": {
-    "./feature": "./shared/counter.ts",
-    "./screens": "./src/views.tsx",
-    "./simulation": "./src/simulation/index.ts"
-  },
   "scripts": {
     "dev": "vp dev",
     "build": "cf workers types && tsc -b && cf build",
@@ -18,11 +13,10 @@
   "dependencies": {
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
+    "counter": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "room": "workspace:*",
-    "simulator": "workspace:*",
-    "zod": "catalog:"
+    "room": "workspace:*"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "catalog:",

@@ -2,7 +2,7 @@
   "name": "cf-agent-app",
   "version": "0.0.0",
   "private": true,
-  "description": "A Cloudflare Agents SDK app (React + @workspace/ui), generated from apps/counter, and with --demo also its demo app from apps/counter-demo.",
+  "description": "A room feature (from packages/features/counter) and its app (from apps/counter-app), and with --demo also its demo app (from apps/counter-demo).",
   "keywords": [
     "vite-plus-generator"
   ],

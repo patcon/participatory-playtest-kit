@@ -5,12 +5,15 @@ import type { RoomConnection } from "room/client";
 import type { Role } from "room";
 import { isSimId } from "simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { counter } from "../shared/counter.ts";
-import type { CounterTypes, Participant } from "../shared/counter.ts";
+import { counter } from "../src/feature.ts";
+import type { CounterTypes, Participant } from "../src/feature.ts";
 import { TAP_DELAY_MS, connectCounter, counterCrowd } from "../src/simulation/index.ts";
 
-// Runs the app's own Worker, built by the package's test script.
-const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
+// Runs tests/worker, the feature's room alone, built by the package's test script.
+const server = createTestServer({
+  root: import.meta.dirname,
+  workers: [{ projectDir: "./worker" }],
+});
 let host = "";
 beforeAll(async () => {
   host = (await server.listen()).url.host;

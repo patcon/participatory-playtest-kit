@@ -9,8 +9,8 @@ import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { Label } from "@workspace/ui/components/label";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
-import { counter } from "../shared/counter.ts";
-import type { Participant } from "../shared/counter.ts";
+import { counter } from "./feature.ts";
+import type { Participant } from "./feature.ts";
 import { ParticleField } from "./particles/ParticleField.tsx";
 
 function Count({ count, className }: { count: number; className: string }) {

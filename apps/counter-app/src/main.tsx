@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import "@workspace/ui/globals.css";
-import { Emcee, Front, Participate } from "./views.tsx";
+import "./index.css";
+import { Emcee, Front, Participate } from "counter/screens";
 
 const VIEWS = { front: Front, participate: Participate, emcee: Emcee };
 

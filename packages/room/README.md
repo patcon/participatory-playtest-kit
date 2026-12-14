@@ -22,7 +22,7 @@ export const counter: Feature<CounterTypes> = {
 export class Counter extends featureRoom(counter) {}
 ```
 
-`apps/counter-demo/shared/counter.ts` is the working example.
+`packages/features/counter/src/feature.ts` is the working example.
 
 ## Roles and identity
 

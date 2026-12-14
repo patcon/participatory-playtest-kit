@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+  - packages/features/*
+  - packages/features/*/tests/worker
   - packages/demo-shell/tests/worker
   - tools/*
 
