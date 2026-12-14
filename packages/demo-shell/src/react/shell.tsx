@@ -402,7 +402,10 @@ function PhoneRoleScreen({
     content: <View uuid={page.uuid} />,
   }));
   return (
-    <main className="flex min-h-svh flex-col gap-4 pb-6" data-testid={`role-${layout.role}`}>
+    <main
+      className="flex min-h-svh flex-col gap-4 has-[>section]:pb-6"
+      data-testid={`role-${layout.role}`}
+    >
       {/* The role's page takes the screen, as in the desktop's frame (an emcee's with the panes in its tools drawer); the cards come after it. */}
       <div className="flex h-svh flex-col">
         <RoleLabel role={layout.role} demo={layout.demo} />
