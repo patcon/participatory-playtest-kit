@@ -25,6 +25,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@babel/plugin-proposal-decorators": "catalog:",
     "@cloudflare/test-server": "catalog:",
     "@cloudflare/vite-plugin": "catalog:",
     "@tailwindcss/vite": "catalog:",
