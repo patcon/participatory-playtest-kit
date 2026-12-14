@@ -22,10 +22,10 @@ vp run -r test
 vp run -r build
 ```
 
-- Run the development server:
+- Run an app's development server, such as the counter's demo:
 
 ```bash
-vp run dev
+vp run counter-demo#dev
 ```
 
 ## Editor: Zed
