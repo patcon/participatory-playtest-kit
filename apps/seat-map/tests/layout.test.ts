@@ -1,7 +1,9 @@
 import { seededRandom } from "simulator";
 import { describe, expect, it } from "vite-plus/test";
-import { homeOf, seatLayout } from "../src/front/layout.ts";
+import { homeOf, nodeRadius, seatLayout } from "../src/front/layout.ts";
 import type { LayoutNode } from "../src/front/layout.ts";
+import type { Bounds } from "@workspace/ui/lib/edges";
+import type { Link } from "../shared/seatMap.ts";
 
 const STAGE = { width: 1200, height: 800 };
 
@@ -81,5 +83,69 @@ describe("seatLayout", () => {
     layout.update([{ id: "a" }, { id: "b" }], [], "fly", seededRandom(4));
     const after = at(layout.simulation.nodes(), "a");
     expect(after).toEqual(before);
+  });
+
+  const NARROW = { width: 360, height: 640 };
+  const WIDE = { width: 1440, height: 900 };
+  for (const [name, stages] of [
+    ["a 360×640 stage", [NARROW]],
+    ["a 1440×900 stage", [WIDE]],
+    ["a 1440×900 stage that shrinks to 360×640 as links arrive", [WIDE, NARROW]],
+  ] as const) {
+    it(`keeps every arrived node whole on ${name} as the room forms`, () => {
+      const ids = Array.from({ length: 30 }, (_, i) => `p${i}`);
+      const grid: Array<Link> = ids.flatMap((id, i) => [
+        ...(i % 6 < 5 ? [[id, ids[i + 1]] as const] : []),
+        ...(i + 6 < 30 ? [[id, ids[i + 6]] as const] : []),
+      ]);
+      const everyone = ids.map((id) => ({ id }));
+      let stage: Bounds = stages[0];
+      const layout = seatLayout(stage);
+      const run = (ticks: number) => {
+        const r = nodeRadius(stage);
+        for (let i = 0; i < ticks; i++) {
+          layout.simulation.tick();
+          for (const node of layout.simulation.nodes().filter((n) => n.arrived)) {
+            expect(node.x! - r).toBeGreaterThanOrEqual(0);
+            expect(node.y! - r).toBeGreaterThanOrEqual(0);
+            expect(node.x! + r).toBeLessThanOrEqual(stage.width);
+            expect(node.y! + r).toBeLessThanOrEqual(stage.height);
+          }
+        }
+      };
+      const random = seededRandom(7);
+      layout.update(everyone.slice(0, 26), [], "place", random);
+      run(60);
+      layout.update(everyone, [], "fly", random);
+      run(60);
+      for (let made = 4; made < grid.length + 4; made += 4) {
+        layout.update(everyone, grid.slice(0, made), "place", random);
+        if (made === 24) {
+          stage = stages.at(-1)!;
+          layout.resize(stage);
+        }
+        run(15);
+      }
+      run(300);
+      expect(layout.simulation.nodes().every((n) => n.arrived)).toBe(true);
+    });
+  }
+
+  it("lets a node fly in from off the stage, and keeps it on once it has arrived", () => {
+    const layout = seatLayout(STAGE);
+    layout.update([{ id: "a" }], [], "fly", seededRandom(5));
+    const [node] = layout.simulation.nodes();
+    const inside = () =>
+      node.x! >= 0 && node.x! <= STAGE.width && node.y! >= 0 && node.y! <= STAGE.height;
+    expect(inside()).toBe(false);
+    let arrivedAt: number | undefined;
+    for (let tick = 0; tick < 200; tick++) {
+      layout.simulation.tick();
+      arrivedAt ??= inside() ? tick : undefined;
+      if (arrivedAt !== undefined) {
+        expect(inside()).toBe(true);
+      }
+    }
+    expect(arrivedAt).toBeDefined();
   });
 });

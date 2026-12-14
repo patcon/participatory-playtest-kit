@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import type { Size } from "@workspace/ui/hooks/use-element-size";
 import type { FrontView, Link } from "../../shared/seatMap.ts";
-import { seatLayout } from "./layout.ts";
+import { nodeRadius, seatLayout } from "./layout.ts";
 import type { Arrival, SeatLayout } from "./layout.ts";
 
-const NODE_RADIUS = 8;
 const FLASH_MS = 1500;
 const FADE_MS = 500;
 
@@ -95,6 +94,7 @@ function useSeatLayout(
 export function ForceGraph({ nodes, links }: FrontView) {
   const [ref, size] = useElementSize();
   const positions = useSeatLayout(nodes, links, size);
+  const radius = nodeRadius(size);
   const [atFirstView] = useState(() => new Set(links.map(linkKey)));
   return (
     <div className="absolute inset-0" ref={ref}>
@@ -136,7 +136,7 @@ export function ForceGraph({ nodes, links }: FrontView) {
                 cx={node.x}
                 cy={node.y}
                 key={id}
-                r={NODE_RADIUS}
+                r={radius}
                 ref={node.arrival === "place" ? fadeIn : undefined}
               />
             );

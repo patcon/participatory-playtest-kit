@@ -19,6 +19,8 @@ export interface LayoutNode extends SimulationNodeDatum {
   targetY: number;
   /** How hard: firm while unlinked, weaker the more links it has. */
   pull: number;
+  /** On the stage: from then on, the edges keep it there. A node flying in hasn't arrived yet. */
+  arrived: boolean;
 }
 
 type LayoutLink = SimulationLinkDatum<LayoutNode>;
@@ -27,6 +29,21 @@ type LayoutLink = SimulationLinkDatum<LayoutNode>;
 const PADDING = 0.08;
 const HOME_PULL = 0.1;
 const LINKED_PULL = 0.03;
+/** How close to an edge, at full size, a node starts being pushed back, and how hard. */
+const EDGE_ZONE = 40;
+const EDGE_PUSH = 0.1;
+
+/** A node's radius in pixels, smaller only on a tiny stage. */
+export function nodeRadius({ width, height }: Bounds): number {
+  return Math.min(8, Math.max(4, Math.min(width, height) / 40));
+}
+
+/** How far from each edge a node's centre stays, so it's drawn whole. */
+export const edgeMargin = (stage: Bounds) => nodeRadius(stage) + 4;
+
+/** How big the forces are on this stage: 1 at 800 pixels across its shorter side. */
+const sizeOf = ({ width, height }: Bounds) =>
+  Math.min(1.5, Math.max(0.35, Math.min(width, height) / 800));
 
 function hash(id: string): number {
   let h = 2_166_136_261;
@@ -62,14 +79,23 @@ function groups(ids: ReadonlyArray<string>, links: ReadonlyArray<Link>): Map<str
  * The front's force layout, in the stage's pixels. Each node is pulled toward a home scattered
  * over the stage, firmly while it has no links, so the room starts spread out. Each link weakens
  * that pull and moves its target to the middle of its group's homes, so link and charge forces
- * draw linked people together where their group sits. Settings from the reaction canvas's graph.
+ * draw linked people together where their group sits. Settings from the reaction canvas's graph,
+ * sized to the stage so a full room fits a phone. Once a node is on the stage, it's pushed back
+ * from any edge it nears and never let past the margin.
  * The simulation starts stopped: call `restart()` to run it on a timer, or `tick()` to step it.
  */
 export function seatLayout(bounds: Bounds) {
   let stage = bounds;
-  const link = forceLink<LayoutNode, LayoutLink>()
-    .id((node) => node.id)
-    .distance(60);
+  const link = forceLink<LayoutNode, LayoutLink>().id((node) => node.id);
+  const charge = forceManyBody<LayoutNode>();
+  const collide = forceCollide<LayoutNode>();
+  const size = () => {
+    const k = sizeOf(stage);
+    link.distance(60 * k);
+    charge.strength(-120 * k * k);
+    collide.radius(Math.max(14 * k, nodeRadius(stage) + 2));
+  };
+  size();
   let pulled: Array<LayoutNode> = [];
   const home = Object.assign(
     (alpha: number) => {
@@ -86,15 +112,37 @@ export function seatLayout(bounds: Bounds) {
   );
   const simulation: Simulation<LayoutNode, LayoutLink> = forceSimulation<LayoutNode, LayoutLink>()
     .force("link", link)
-    .force("charge", forceManyBody().strength(-120))
-    .force("collide", forceCollide(14))
+    .force("charge", charge)
+    .force("collide", collide)
     .force("home", home)
+    .force("edges", (alpha: number) => {
+      const margin = edgeMargin(stage);
+      const zone = EDGE_ZONE * sizeOf(stage);
+      const keep = 1 - simulation.velocityDecay();
+      const within = (at: number, extent: number) => at >= margin && at <= extent - margin;
+      /** The velocity along one axis: pushed from a near edge, and stopped short of the margin. */
+      const bounded = (at: number, v: number, extent: number) => {
+        const fromLow = at - margin;
+        const fromHigh = extent - margin - at;
+        const pushed =
+          v + (Math.max(0, zone - fromLow) - Math.max(0, zone - fromHigh)) * EDGE_PUSH * alpha;
+        return Math.min((extent - margin - at) / keep, Math.max((margin - at) / keep, pushed));
+      };
+      for (const node of pulled) {
+        node.arrived ||= within(node.x!, stage.width) && within(node.y!, stage.height);
+        if (node.arrived) {
+          node.vx = bounded(node.x!, node.vx ?? 0, stage.width);
+          node.vy = bounded(node.y!, node.vy ?? 0, stage.height);
+        }
+      }
+    })
     .stop();
 
   return {
     simulation,
     resize: (next: Bounds) => {
       stage = next;
+      size();
     },
     /**
      * Takes the room's nodes and links, keeping every known node where it is. A new one comes in as
@@ -126,7 +174,16 @@ export function seatLayout(bounds: Bounds) {
           arrive === "fly"
             ? offEdge(stage, random)
             : { x: rest.homeX * stage.width, y: rest.homeY * stage.height };
-        return { id, arrival: arrive, ...rest, ...at, targetX: 0, targetY: 0, pull: HOME_PULL };
+        return {
+          id,
+          arrival: arrive,
+          ...rest,
+          ...at,
+          targetX: 0,
+          targetY: 0,
+          pull: HOME_PULL,
+          arrived: arrive === "place",
+        };
       });
       const centres = new Map<string, { x: number; y: number; n: number }>();
       for (const node of next) {
