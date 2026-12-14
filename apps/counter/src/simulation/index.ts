@@ -48,7 +48,7 @@ export function connectCounter(
   return connectAgent({
     agent: counter.name,
     name: uuid,
-    query: { role: "participant" },
+    query: { role: "participant", views: "none" },
     ...target,
   });
 }

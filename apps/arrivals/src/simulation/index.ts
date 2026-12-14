@@ -68,7 +68,7 @@ export function connectArrivals(
   return connectAgent({
     agent: arrivals.name,
     name: uuid,
-    query: { role: "participant" },
+    query: { role: "participant", views: "none" },
     ...target,
   });
 }

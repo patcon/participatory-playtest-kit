@@ -2,10 +2,12 @@ import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
 import { connectRoom } from "room/client";
 import type { RoomConnection } from "room/client";
+import { answerPing, parseServerMessage } from "room";
 import type { Role } from "room";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { arrivals } from "../shared/arrivals.ts";
 import type { ArrivalsTypes } from "../shared/arrivals.ts";
+import { connectArrivals } from "../src/simulation/index.ts";
 
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
 let host = "";
@@ -141,3 +143,34 @@ test("a participant can't reset, and the front can't act at all", async () => {
   frontAsClient.close();
   front.close();
 });
+
+test("a sim gets no views, only pings, and still counts and stays", async () => {
+  const uuid = crypto.randomUUID();
+  const emcee = screen(uuid, "emcee");
+  const frames: Array<string> = [];
+  let open = false;
+  const sim = connectArrivals(uuid, { host, protocol: "ws" })("sim", {
+    onOpen: () => {
+      open = true;
+    },
+    onClose: () => {
+      open = false;
+    },
+    onMessage: (data, reply) => {
+      frames.push(String(parseServerMessage(data)?.type));
+      answerPing(data, reply);
+    },
+  });
+  await until(() => open, "the sim open");
+  await sim.call("act", [{ type: "ready" }]);
+  await until(() => emcee.getSnapshot().view?.count === 1, "the sim counted");
+
+  await emcee.act({ type: "reset" });
+  await sleep(3500);
+  expect(open).toBe(true);
+  expect(emcee.getSnapshot().view).toMatchObject({ connected: 1, ready: 1, count: 1 });
+  expect(frames.filter((type) => type === "room.view")).toEqual([]);
+  expect(frames).toContain("room.ping");
+  sim.close();
+  emcee.close();
+}, 10_000);
