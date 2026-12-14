@@ -97,11 +97,18 @@ const SHOWS_COUNTER_DEMO = ["src/main.tsx", "README.md"];
 export function demosTree(name: string): FileTree {
   const dir = fileURLToPath(new URL(`../../../${DEMOS_DIR}/`, import.meta.url));
   const manifest = fs.readFileSync(path.join(dir, "src/counter.tsx"), "utf8");
-  const from = 'from "@workspace/counter/';
-  if (!manifest.includes(from)) {
-    throw new Error(
-      `Template drift: expected ${JSON.stringify(from)} in ${DEMOS_DIR}/src/counter.tsx`,
-    );
+  const renames: Array<[from: string, to: string]> = [
+    ['from "@workspace/counter/', `from "@workspace/${name}/`],
+    ['name: "Counter"', `name: ${JSON.stringify(titleOf(name))}`],
+  ];
+  let renamed = manifest;
+  for (const [from, to] of renames) {
+    if (!renamed.includes(from)) {
+      throw new Error(
+        `Template drift: expected ${JSON.stringify(from)} in ${DEMOS_DIR}/src/counter.tsx`,
+      );
+    }
+    renamed = renamed.replaceAll(from, to);
   }
   const pkg = z
     .record(z.string(), z.unknown())
@@ -119,8 +126,16 @@ export function demosTree(name: string): FileTree {
   };
   return {
     "package.json": `${JSON.stringify(entry, null, 2)}\n`,
-    src: { [`${name}.tsx`]: manifest.replaceAll(from, `from "@workspace/${name}/`) },
+    src: { [`${name}.tsx`]: renamed },
   };
+}
+
+/** `my-app` as a demo's shown name, `My App`. */
+function titleOf(name: string): string {
+  return name
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 function sortedKeys(record: Record<string, string>): Record<string, string> {

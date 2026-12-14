@@ -15,7 +15,8 @@ This app holds only its routes, Worker and config. The manifests come from [`@wo
 - `src/main.tsx` — `DEMOS`, each feature's manifest keyed by its name. The path's first segment picks one and renders `<DemoApp base="/<name>">`; `/` renders the list, with plain links so each demo loads fresh; anything else is not found.
 - `src/index.css` — the styles: `@workspace/ui`'s, each feature's `styles.css`, and `@workspace/demos/styles.css`.
 - `index.html` — reads the theme demo-shell last saw for `/:feature/:uuid/demo` before first paint.
-- `vite.config.ts` — adds `arrivalsAssets()`, which serves arrivals' `public/` (the favicon and the jungle's sounds) and builds the sounds before every production build.
+- `vite.config.ts` — adds `arrivalsAssets()`, which serves arrivals' `public/` (the jungle's sounds) and builds the sounds before every production build.
+- `src/assets/favicon.svg` — the app's own icon. It's bundled from `index.html` because the public folder is arrivals'.
 - `worker/index.ts` — one room class per feature, `Counter`, `Arrivals` and `SeatMap`, each `featureRoom(<feature>)`, and `DemoRoom`, the session room. `fetch` tries each feature's `routeRoom`, then `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves each feature's room and the demo room.
 - `cloudflare.config.ts` — Worker config (`cf/config`), with the four Durable Objects.

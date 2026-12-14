@@ -82,6 +82,8 @@ describe("cf-agent-app template", () => {
     const manifest = at(demos, "src")["my-app.tsx"];
     expect(manifest).toContain('from "@workspace/my-app/screens"');
     expect(manifest).not.toContain('from "@workspace/counter/');
+    expect(manifest).toContain('name: "My App"');
+    expect(manifest).not.toContain('"Counter"');
     expect(at(tree, "apps/my-app-demo/src")["main.tsx"]).toContain(
       'from "@workspace/demos/my-app"',
     );
