@@ -7,7 +7,7 @@ import { isSimId } from "simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { counter } from "../shared/counter.ts";
 import type { CounterTypes, Participant } from "../shared/counter.ts";
-import { connectCounter, counterCrowd } from "../src/simulation/index.ts";
+import { TAP_DELAY_MS, connectCounter, counterCrowd } from "../src/simulation/index.ts";
 
 // Runs the app's own Worker, built by the package's test script.
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
@@ -66,7 +66,7 @@ test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_00
   const uuid = crypto.randomUUID();
   const N = 5;
   const watcher = watch(uuid);
-  const crowd = counterCrowd(connectCounter(uuid, { host, protocol: "ws" }));
+  const crowd = counterCrowd(connectCounter(uuid, { host, protocol: "ws" }), { seed: 1 });
 
   crowd.start(N);
   await until(() => watcher.seen()?.participants?.length === N, `${N} participants`);
@@ -74,7 +74,8 @@ test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_00
   expect(ids.every(isSimId)).toBe(true);
   expect(ids.toSorted()).toEqual([...crowd.getState().ids].toSorted());
 
-  await until(() => crowd.getState().actions >= 2 * N, "taps");
+  // Two taps each can take two of the longest waits; a shorter deadline fails now and then.
+  await until(() => crowd.getState().actions >= 2 * N, "taps", 2 * TAP_DELAY_MS.max + 2000);
   await until(() => tapsSeen(watcher.seen()?.participants) >= 2 * N, "each participant's taps");
   crowd.stop();
   const sent = crowd.getState().actions;
