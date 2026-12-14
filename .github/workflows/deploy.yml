@@ -9,7 +9,7 @@ on:
 
 concurrency:
   group: deploy
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -62,7 +62,7 @@ jobs:
           key: ${{ steps.jungle-key.outputs.key }}
 
       - name: Save the recordings fetched so far
-        if: failure() && steps.jungle.outcome == 'failure'
+        if: (failure() || cancelled()) && (steps.jungle.outcome == 'failure' || steps.jungle.outcome == 'cancelled')
         uses: actions/cache/save@v6
         with:
           path: ${{ env.JUNGLE_WORK }}
