@@ -12,7 +12,9 @@ function sorted(times: Array<number>) {
 
 describe("readyOnArrival", () => {
   it("taps Ready once, at its arrival time in the window, and nothing after", () => {
-    const act = readyOnArrival({ ...DEFAULT_PLAN, shape: "spread", durationMs: 20_000 })(() => 0.5);
+    const { act } = readyOnArrival({ ...DEFAULT_PLAN, shape: "spread", durationMs: 20_000 })(
+      () => 0.5,
+    );
     expect(act(0)).toEqual([]);
     expect(act(9999)).toEqual([]);
     expect(act(10_000)).toEqual([{ type: "ready" }]);

@@ -2,11 +2,16 @@ import type { ConnectSim, SimSocket } from "./connect.ts";
 import { SimCrowd } from "./crowd.ts";
 
 /**
- * How one sim behaves: given its own seeded `random`, a function from the time since it was added
- * to the crowd (ms) to the actions it takes at that tick. Each feature writes its own; it never
- * sees a socket or a timer, so a test can run it on made-up times.
+ * How one sim behaves, given its own seeded `random`: when its socket opens, in ms after it was
+ * added to the crowd (at once if unset, or for 0 or less; otherwise on the first tick at or past
+ * it), and `act`, a function from the time since it was added (ms) to the actions it takes at
+ * that tick. Each feature writes its own; it never sees a socket or a timer, so a test can run it
+ * on made-up times.
  */
-export type SimPolicy<A> = (random: () => number) => (tMs: number) => ReadonlyArray<A>;
+export type SimPolicy<A> = (random: () => number) => {
+  joinAtMs?: number;
+  act: (tMs: number) => ReadonlyArray<A>;
+};
 
 /** Time and one repeating timer, swappable so tests step time by hand. */
 export interface SimClock {
@@ -45,12 +50,6 @@ export interface PolicyCrowdOptions<A> {
   send: (socket: SimSocket, action: A) => Promise<void>;
   /** Answers what the room sends, such as a ping. */
   onMessage?: Parameters<ConnectSim>[1]["onMessage"];
-  /**
-   * When each sim's socket opens, in ms after the sim is added; at once by default, or for 0 or
-   * less. Given a random seeded the same as the policy's, so a `joinAt` and a policy that each draw
-   * an arrival time first draw the same one. A later join opens on the first tick at or past it.
-   */
-  joinAt?: (random: () => number) => number;
   /** Same seed, same sims: each sim's random comes from it in the order sims are added. Random by default. */
   seed?: number;
   clock?: SimClock;
@@ -59,14 +58,13 @@ export interface PolicyCrowdOptions<A> {
 /**
  * A crowd whose sims follow `policy`, all on one timer. A sim acts only while its socket is
  * open, so every action counted reaches the room; one whose socket isn't open yet acts at its
- * first open tick. With `joinAt`, a sim's socket opens at its own time rather than at start.
+ * first open tick. A policy's `joinAtMs` opens its sim's socket at that time rather than at start.
  */
 export function policyCrowd<A>({
   connect,
   policy,
   send,
   onMessage,
-  joinAt,
   seed = Math.floor(Math.random() * 2 ** 32),
   clock = realClock,
 }: PolicyCrowdOptions<A>): SimCrowd {
@@ -101,12 +99,12 @@ export function policyCrowd<A>({
   return new SimCrowd((id, events) => {
     const simSeed = Math.floor(seeds() * 2 ** 32);
     const join = () => connect(id, { onOpen: events.opened, onClose: events.closed, onMessage });
-    const at = joinAt?.(seededRandom(simSeed)) ?? 0;
+    const { joinAtMs = 0, act } = policy(seededRandom(simSeed));
     const sim = {
-      socket: at > 0 ? undefined : join(),
+      socket: joinAtMs > 0 ? undefined : join(),
       join,
-      joinAt: at,
-      act: policy(seededRandom(simSeed)),
+      joinAt: joinAtMs,
+      act,
       added: clock.now(),
       acted: events.acted,
     };

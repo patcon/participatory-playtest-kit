@@ -34,12 +34,15 @@ export function readyOnArrival(plan: SimPlan): SimPolicy<ParticipantAction> {
   return (random) => {
     const at = arrivalMs(plan, random);
     let tapped = false;
-    return (tMs) => {
-      if (tapped || tMs < at) {
-        return [];
-      }
-      tapped = true;
-      return [READY];
+    return {
+      joinAtMs: plan.source === "connected" ? at : undefined,
+      act: (tMs) => {
+        if (tapped || tMs < at) {
+          return [];
+        }
+        tapped = true;
+        return [READY];
+      },
     };
   };
 }
@@ -52,7 +55,6 @@ export function arrivalsCrowd(
   return policyCrowd({
     connect,
     policy: (random) => readyOnArrival(plan())(random),
-    joinAt: (random) => (plan().source === "connected" ? arrivalMs(plan(), random) : 0),
     send: (socket, action) => socket.call(ACT, [action]),
     onMessage: answerPing,
     ...options,
