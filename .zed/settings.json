@@ -1,5 +1,12 @@
 {
   "lsp": {
+    // TypeScript 7's own language server, from the "TypeScript Language Server" (tsgo) extension, which
+    // must be installed. Pinned to the project's TypeScript, so Zed reports what `vp check` and `tsc` do.
+    "typescript-ls": {
+      "settings": {
+        "package_version": "7.0.2"
+      }
+    },
     "oxlint": {
       "initialization_options": {
         "settings": {
@@ -191,6 +198,7 @@
       ]
     },
     "TypeScript": {
+      "language_servers": ["typescript-ls", "!vtsls", "!typescript-language-server", "..."],
       "format_on_save": "on",
       "prettier": {
         "allowed": false
@@ -204,6 +212,7 @@
       ]
     },
     "TSX": {
+      "language_servers": ["typescript-ls", "!vtsls", "!typescript-language-server", "..."],
       "format_on_save": "on",
       "prettier": {
         "allowed": false
