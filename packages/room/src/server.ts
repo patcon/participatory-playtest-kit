@@ -1,0 +1,219 @@
+import { Agent, callable, getCurrentAgent } from "agents";
+import type { Connection, ConnectionContext, WSMessage } from "agents";
+import { z } from "zod";
+import type {
+  ActingRole,
+  Feature,
+  FeatureTypes,
+  ParticipantId,
+  RoomContext,
+  RoomEvent,
+} from "./feature.ts";
+import { ConnectQuery, PONG, RoleSchema } from "./protocol.ts";
+import type { ServerMessage } from "./protocol.ts";
+
+/** How long after a recheck's ping a participant has to answer before it's dropped. */
+const PONG_WINDOW_S = 3;
+
+/**
+ * What the room keeps on each connection, so it outlasts the room sleeping. Read back through the
+ * schema: a connection that failed its query has none.
+ */
+const Screen = z.object({
+  role: RoleSchema,
+  pid: z.string(),
+  /** Pinged by a recheck and not yet answered. */
+  pinged: z.boolean(),
+  /** Closed by the room for not answering; its leaving is already told. */
+  dropped: z.boolean(),
+});
+type Screen = z.infer<typeof Screen>;
+
+function screenOf(connection: Connection): Screen | undefined {
+  return Screen.safeParse(connection.state).data;
+}
+
+/** What `featureRoom` returns: an Agent class to export, or to extend, as the feature's Durable Object. */
+export type FeatureRoomClass<T extends FeatureTypes> = new (
+  ...args: ConstructorParameters<typeof Agent<Cloudflare.Env, T["state"]>>
+) => Agent<Cloudflare.Env, T["state"]> & {
+  act(action: unknown): void;
+  sweep(): void;
+};
+
+/**
+ * The Durable Object class for `feature`: one room per session. It holds the feature's state with
+ * `setState`, which saves it, but sends no Agents state frames; each screen gets its own view
+ * instead. Live sockets are the source of truth for who's here.
+ */
+export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): FeatureRoomClass<T> {
+  class FeatureRoom extends Agent<Cloudflare.Env, T["state"]> {
+    override initialState = feature.initial;
+
+    /** Views replace state sync, so no identity or state frames. */
+    override shouldSendProtocolMessages(): boolean {
+      return false;
+    }
+
+    override onConnect(connection: Connection, ctx: ConnectionContext): void {
+      const query = ConnectQuery.safeParse(
+        Object.fromEntries(new URL(ctx.request.url).searchParams),
+      );
+      if (!query.success) {
+        // Never close with 1008 or 4000-4999: the agents client treats those as final.
+        console.error(`${feature.name}: untracked connection, bad query`, ctx.request.url);
+        return;
+      }
+      const pid = query.data.pid ?? connection.id;
+      connection.setState({ role: query.data.role, pid, pinged: false, dropped: false });
+      // A reconnect can briefly hold two sockets for one participant: it joins only once.
+      if (query.data.role === "participant" && this.#screensOf(pid) === 1) {
+        this.#apply({ type: "joined", id: pid });
+      } else {
+        this.#sendViews([connection]);
+      }
+    }
+
+    override onClose(connection: Connection): void {
+      // Answer the close frame; workerd leaves the handshake to us.
+      if (connection.readyState !== WebSocket.READY_STATE_CLOSED) {
+        connection.close();
+      }
+      const screen = screenOf(connection);
+      if (screen?.role === "participant" && !screen.dropped && this.#screensOf(screen.pid) === 0) {
+        this.#apply({ type: "left", id: screen.pid, dropped: screen.pinged });
+      }
+    }
+
+    override onMessage(connection: Connection, message: WSMessage): void {
+      const screen = screenOf(connection);
+      if (message === PONG && screen) {
+        connection.setState({ ...screen, pinged: false });
+      }
+    }
+
+    /** Every action, from any acting screen, checked against what its role may do. */
+    act(action: unknown): void {
+      const { connection } = getCurrentAgent();
+      const screen = connection && screenOf(connection);
+      if (!screen || screen.role === "front") {
+        throw new Error("This screen can't act.");
+      }
+      const role: ActingRole = screen.role;
+      const parsed = feature.actions[role].safeParse(action);
+      if (!parsed.success) {
+        throw new Error(`Not a ${role} action: ${z.prettifyError(parsed.error)}`);
+      }
+      this.#apply({ type: "acted", role, from: screen.pid, action: parsed.data });
+    }
+
+    /** Drops the participants that didn't answer the last recheck. Run by the room's schedule. */
+    sweep(): void {
+      const gone = new Set<ParticipantId>();
+      for (const { connection, screen } of this.#live()) {
+        if (screen.role === "participant" && screen.pinged) {
+          connection.setState({ ...screen, dropped: true });
+          connection.close(1001, "no answer to ping");
+          gone.add(screen.pid);
+        }
+      }
+      for (const pid of gone) {
+        if (this.#screensOf(pid) === 0) {
+          this.#apply({ type: "left", id: pid, dropped: true });
+        }
+      }
+    }
+
+    #apply(event: RoomEvent<T>): void {
+      const next = feature.reduce(this.state, event, this.#context());
+      this.setState(next.state);
+      if (next.recheck) {
+        this.#recheck();
+      }
+      this.#sendViews([...this.#live()].map(({ connection }) => connection));
+    }
+
+    #recheck(): void {
+      const ping = JSON.stringify({ type: "room.ping" } satisfies ServerMessage);
+      for (const { connection, screen } of this.#live()) {
+        if (screen.role === "participant") {
+          connection.setState({ ...screen, pinged: true });
+          connection.send(ping);
+        }
+      }
+      void this.schedule(PONG_WINDOW_S, "sweep");
+    }
+
+    #sendViews(connections: Iterable<Connection>): void {
+      const room = this.#context();
+      const shared = {
+        emcee: frame(feature.views.emcee(this.state, room)),
+        front: frame(feature.views.front(this.state, room)),
+      };
+      for (const connection of connections) {
+        const screen = screenOf(connection);
+        if (screen) {
+          connection.send(
+            screen.role === "participant"
+              ? frame(feature.views.participant(this.state, screen.pid))
+              : shared[screen.role],
+          );
+        }
+      }
+    }
+
+    #context(): RoomContext {
+      const present = new Set<ParticipantId>();
+      for (const { screen } of this.#live()) {
+        if (screen.role === "participant") {
+          present.add(screen.pid);
+        }
+      }
+      return { present };
+    }
+
+    #screensOf(pid: ParticipantId): number {
+      return [...this.#live()].filter(
+        ({ screen }) => screen.role === "participant" && screen.pid === pid,
+      ).length;
+    }
+
+    /** Open sockets that passed the connect query. */
+    *#live(): Generator<{ connection: Connection; screen: Screen }> {
+      for (const connection of this.getConnections()) {
+        const screen = screenOf(connection);
+        if (screen && connection.readyState === WebSocket.READY_STATE_OPEN) {
+          yield { connection, screen };
+        }
+      }
+    }
+  }
+  // What `@callable()` does, without decorator syntax a library build would have to transform:
+  // it records the method and ignores the context.
+  /* oxlint-disable typescript/unbound-method, typescript/no-unsafe-type-assertion */
+  callable()(FeatureRoom.prototype.act, {} as ClassMethodDecoratorContext);
+  /* oxlint-enable typescript/unbound-method, typescript/no-unsafe-type-assertion */
+  return FeatureRoom;
+}
+
+function frame(view: unknown): string {
+  return JSON.stringify({ type: "room.view", view } satisfies ServerMessage);
+}
+
+/** `/agents/<feature>/<session>[/...]`. */
+function routeOf(feature: { name: string }): RegExp {
+  return new RegExp(`^/agents/${feature.name}/([^/]+)(?:/|$)`);
+}
+
+/**
+ * Forward a socket request to the feature's room for its session, or return null when the path
+ * isn't that feature's. The Worker passes its own namespace, e.g. `ctx.exports.Counter`.
+ */
+export function routeRoom<R extends Rpc.DurableObjectBranded>(
+  request: Request,
+  feature: { name: string },
+  rooms: DurableObjectNamespace<R>,
+): Promise<Response> | null {
+  const session = routeOf(feature).exec(new URL(request.url).pathname)?.[1];
+  return session === undefined ? null : rooms.getByName(decodeURIComponent(session)).fetch(request);
+}

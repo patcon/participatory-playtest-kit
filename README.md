@@ -27,3 +27,10 @@ vp run -r build
 ```bash
 vp run dev
 ```
+
+## Editor: Zed
+
+`.zed/settings.json` uses language servers that come from two extensions. Zed doesn't install or suggest them from a project's settings, so install them yourself from Zed's Extensions page:
+
+- **Oxc**: the `oxlint` and `oxfmt` servers, for lint while typing and format on save. Without it, Zed flags both settings blocks as unknown properties, and nothing formats on save.
+- **TypeScript Language Server** (`tsgo`): TypeScript 7's own language server, `typescript-ls`, pinned to the project's TypeScript so Zed reports what `vp check` does. Zed's default, vtsls, is turned off for TypeScript, so without this extension TypeScript files get no type checking.

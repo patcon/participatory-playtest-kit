@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vite-plus/test";
+import type { ConnectSim } from "../src/connect.ts";
+import { TICK_MS, policyCrowd, seededRandom } from "../src/policy.ts";
+import type { SimClock, SimPolicy } from "../src/policy.ts";
+
+/** A clock that only moves when the test says. */
+function manualClock() {
+  let now = 0;
+  const timers = new Set<{ ms: number; fn: () => void; next: number }>();
+  const clock: SimClock = {
+    now: () => now,
+    every: (ms, fn) => {
+      const timer = { ms, fn, next: now + ms };
+      timers.add(timer);
+      return () => timers.delete(timer);
+    },
+  };
+  const advance = (ms: number) => {
+    const end = now + ms;
+    while (true) {
+      const due = [...timers]
+        .filter((timer) => timer.next <= end)
+        .toSorted((a, b) => a.next - b.next)[0];
+      if (!due) {
+        break;
+      }
+      now = due.next;
+      due.next += due.ms;
+      due.fn();
+    }
+    now = end;
+  };
+  return { clock, advance, timers };
+}
+
+function fakeSockets() {
+  const sockets: Array<{ id: string; open: boolean; sent: Array<unknown>; onOpen: () => void }> =
+    [];
+  const connect: ConnectSim = (id, { onOpen, onClose }) => {
+    const socket = { id, open: false, sent: [] as Array<unknown>, onOpen };
+    sockets.push(socket);
+    return {
+      get open() {
+        return socket.open;
+      },
+      call: async (_method, args = []) => {
+        socket.sent.push(args[0]);
+      },
+      close: () => {
+        socket.open = false;
+        onClose();
+      },
+    };
+  };
+  const openAll = () => {
+    for (const socket of sockets) {
+      socket.open = true;
+      socket.onOpen();
+    }
+  };
+  return { connect, sockets, openAll };
+}
+
+/** Acts once a second, saying when, plus a random draw so seeds can be told apart. */
+const everySecond: SimPolicy<string> = (random) => {
+  let next = 1000;
+  return (t) => {
+    if (t < next) {
+      return [];
+    }
+    next += 1000;
+    return [`${t}:${random().toFixed(3)}`];
+  };
+};
+
+function run(seed: number, ms: number) {
+  const time = manualClock();
+  const net = fakeSockets();
+  const crowd = policyCrowd({
+    connect: net.connect,
+    policy: everySecond,
+    send: (socket, action) => socket.call("act", [action]),
+    seed,
+    clock: time.clock,
+  });
+  crowd.start(2);
+  net.openAll();
+  time.advance(ms);
+  return { crowd, net, time };
+}
+
+/** What each sim sent in 3 s of a run seeded with `seed`. */
+function sentBy(seed: number) {
+  return run(seed, 3000).net.sockets.map((s) => s.sent);
+}
+
+describe("seededRandom", () => {
+  it("gives the same numbers for the same seed, in [0, 1)", () => {
+    const a = seededRandom(7);
+    const b = seededRandom(7);
+    const draws = Array.from({ length: 100 }, () => a());
+    expect(draws).toEqual(Array.from({ length: 100 }, () => b()));
+    expect(draws.every((n) => n >= 0 && n < 1)).toBe(true);
+    expect(seededRandom(8)()).not.toBe(draws[0]);
+  });
+});
+
+describe("policyCrowd", () => {
+  it("sends each open sim's actions as time passes, counting each", () => {
+    const { crowd, net } = run(1, 3000);
+    expect(net.sockets.map((s) => s.sent.length)).toEqual([3, 3]);
+    expect(crowd.getState()).toMatchObject({ open: 2, actions: 6 });
+  });
+
+  it("runs the same for the same seed, and differently for another", () => {
+    expect(sentBy(1)).toEqual(sentBy(1));
+    expect(sentBy(1)).not.toEqual(sentBy(2));
+  });
+
+  it("doesn't act before a sim's socket opens", () => {
+    const time = manualClock();
+    const net = fakeSockets();
+    const crowd = policyCrowd({
+      connect: net.connect,
+      policy: everySecond,
+      send: (socket, action) => socket.call("act", [action]),
+      clock: time.clock,
+    });
+    crowd.start(1);
+    time.advance(5000);
+    expect(net.sockets[0].sent).toEqual([]);
+    expect(crowd.getState().actions).toBe(0);
+  });
+
+  it("runs one timer for the whole crowd, and none once stopped", () => {
+    const { crowd, net, time } = run(1, TICK_MS);
+    expect(time.timers.size).toBe(1);
+    crowd.stop();
+    expect(time.timers.size).toBe(0);
+    time.advance(5000);
+    expect(net.sockets.every((s) => s.sent.length === 0 && !s.open)).toBe(true);
+  });
+});
