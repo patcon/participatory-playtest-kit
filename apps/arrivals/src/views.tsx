@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useRoom } from "room/react";
+import { useParticipantId, useRoom } from "room/react";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
@@ -27,17 +27,9 @@ export function Front({ uuid }: { uuid: string }) {
   );
 }
 
-function tabPid(page: "participate" | "emcee"): string {
-  const key = `arrivals.pid.${page}`;
-  const own = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 8);
-  sessionStorage.setItem(key, own);
-  return own;
-}
-
 /** /participate. `pid` says who it is, such as the demo's person; this tab's own id by default. */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
-  const [own] = useState(() => pid ?? tabPid("participate"));
-  return <Participant pid={own} uuid={uuid} />;
+  return <Participant pid={useParticipantId("participate", pid)} uuid={uuid} />;
 }
 
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
@@ -77,7 +69,7 @@ function Arrived({ view }: { view: EmceeView }) {
 
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(arrivals, uuid, "emcee");
-  const [pid] = useState(() => previewPid ?? tabPid("emcee"));
+  const pid = useParticipantId("emcee", previewPid);
   const send = (action: EmceeAction) => void act(action);
   return (
     <EmceeLayout
