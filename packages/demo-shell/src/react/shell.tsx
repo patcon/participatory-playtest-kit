@@ -39,7 +39,7 @@ import type {
   Theme,
 } from "../machine.ts";
 import { useDrag } from "./drag.ts";
-import { FloatingBar, IconButton } from "./floating-bar.tsx";
+import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
 import { useDemoSession } from "./session.ts";
 import { FloatingToolPanes, InlineToolPanes } from "./tool-panes.tsx";
@@ -276,16 +276,10 @@ const ZOOMED_SCREEN = {
   "--screen-radius": `calc((1.5rem - 10px) / ${PHONE_ZOOM})`,
 } as CSSProperties;
 
-/** Bottom right, as the frame and its button group sat before they could move. */
+/** Top right: its button group beside the front's connection dot, the frame hanging below. */
 function frameStart() {
-  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const frame = { width: 17 * rem, height: 34 * rem };
-  const margin = 1.5 * rem;
-  const controls = 2.25 * rem + 0.75 * rem; // button row plus the gap below it
-  return {
-    x: Math.max(window.innerWidth - margin - frame.width, 0),
-    y: Math.max(window.innerHeight - margin - controls - frame.height, 0),
-  };
+  const { y, inset, rem } = headerRowStart();
+  return { x: Math.max(window.innerWidth - inset - 17 * rem, 0), y };
 }
 
 function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; page: Page }) {

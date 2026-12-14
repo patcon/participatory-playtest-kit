@@ -11,7 +11,7 @@ import { useTheme } from "@workspace/ui/components/emcee-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
 import { useDrag } from "./drag.ts";
-import { FloatingBar, IconButton } from "./floating-bar.tsx";
+import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
 import { COPY } from "./placeholders.tsx";
 import type { DemoView } from "./types.ts";
 
@@ -75,16 +75,10 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
   );
 }
 
-/**
- * Level with the front's QR button (`FrontLayout`'s header: a 2rem button, 0.5rem in, centred in a
- * 3rem row under the stage's 2rem label and its 1px border), just to its right, so the two read as
- * one row of controls. Computed in rem, since it runs before anything here is laid out.
- */
+/** Top left, beside the front's QR button. */
 function panesStart() {
-  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const qrRowMiddle = 2 * rem + 1 + 1.5 * rem;
-  const bar = 2.25 * rem;
-  return { x: 3 * rem, y: qrRowMiddle - bar / 2 };
+  const { y, inset } = headerRowStart();
+  return { x: inset, y };
 }
 
 /**
