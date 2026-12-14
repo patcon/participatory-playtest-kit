@@ -82,5 +82,5 @@ What the port must do, from the playtest kit's `examples/005-arrivals` README. E
 31. The emcee sees a stepper through Arriving → Activity, with Back and Next arrows and tappable steps, the count against the threshold, and the threshold.
 32. The emcee sees how many phones are connected, how many are ready, and every setting.
 33. The demo's **Simulator** pane takes how many people (1 to 50, the most one tab runs), over how many seconds (1 to 600), and in what shape: **Bell**, **Rush** or **Spread**. Each sim arrives at its own time drawn from the shape: under **Connected** its socket opens then, under **Ready** it taps Ready then. Start begins a fresh run. Stop removes every simulated person.
-34. The emcee shows a QR code for `/participate` and a link to `/front`, and its footer links to the jungle's credits.
+34. The emcee shows a QR code for `/participate`, a Preview of what a phone and the front show, and the jungle's credits in its Meta tool.
 35. The jungle's files load only when a phone plays the jungle.

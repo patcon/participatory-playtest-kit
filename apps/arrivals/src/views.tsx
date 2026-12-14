@@ -90,12 +90,6 @@ function Arrived({ view }: { view: EmceeView }) {
   );
 }
 
-/** The front page beside this one: `/:uuid/emcee` shows at `/:uuid/front`. */
-function frontPage(): string {
-  const { origin, pathname } = window.location;
-  return `${origin}${pathname.replace(/[^/]*\/?$/, "front")}`;
-}
-
 /**
  * Running the room: the steps, Arriving then Activity, how many have arrived against the threshold,
  * and the threshold. Reaching it moves the room on by itself, and so does Back onto a full room,
@@ -106,7 +100,6 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   const { view, status, act } = useRoom(arrivals, uuid, "emcee");
   const [pid] = useState(() => previewPid ?? tabPid("emcee"));
   const send = (action: EmceeAction) => void act(action);
-  const front = frontPage();
   return (
     <EmceeLayout
       actions={<Preview pid={pid} uuid={uuid} />}
@@ -138,19 +131,6 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
         ) : (
           <Spinner className="self-center" />
         )}
-        <footer className="mt-auto flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
-            Front screen:{" "}
-            <a
-              className="break-all text-foreground underline underline-offset-4"
-              href={front}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {front.replace(/^https?:\/\//, "")}
-            </a>
-          </p>
-        </footer>
       </main>
     </EmceeLayout>
   );
