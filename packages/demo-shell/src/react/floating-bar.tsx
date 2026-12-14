@@ -8,14 +8,15 @@ import { COPY } from "./placeholders.tsx";
 
 /**
  * Where a floating bar starts on the desktop stage: level with the front's header row
- * (`FrontLayout`: a 2rem QR button 0.5rem in, centred in a 3rem row under the stage's 2rem label
- * and its 1px border), `inset` from the window's side, which clears that row's QR button on the
- * left and its connection dot on the right. In rem, since it runs before anything is laid out.
+ * (`FrontLayout`: a 1.75rem QR button 0.5rem in, centred in a 3rem row under the stage's label, a
+ * 1.25rem badge in 0.5rem of padding, and its 1px border), `inset` from the window's side, which
+ * clears that row's QR button on the left and its connection dot on the right. In rem, since it
+ * runs before anything is laid out.
  */
 export function headerRowStart() {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const rowMiddle = 2 * rem + 1 + 1.5 * rem;
-  const bar = 2.25 * rem; // an outline icon button's height
+  const rowMiddle = 2.25 * rem + 1 + 1.5 * rem;
+  const bar = 2 * rem; // an outline icon button's height (`size-8`)
   return { y: rowMiddle - bar / 2, inset: 3 * rem, rem };
 }
 
