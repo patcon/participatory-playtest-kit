@@ -14,11 +14,6 @@ import { NumberField } from "./emcee/NumberField.tsx";
 import { PhaseStepper } from "./emcee/PhaseStepper.tsx";
 import { ArrivalFlow } from "./participant/ArrivalFlow.tsx";
 
-/**
- * The front: what a phone shows, start screen included (browsers play sound only after a tap), never
- * counted. Its QR button, floating over the canvas so the colour still fills the screen, puts up a
- * code for the room to join from.
- */
 export function Front({ uuid }: { uuid: string }) {
   const { view, status } = useRoom(arrivals, uuid, "front");
   return (
@@ -32,10 +27,6 @@ export function Front({ uuid }: { uuid: string }) {
   );
 }
 
-/**
- * Who this tab's participant is: an id kept per tab and per `page`, so a reload is the same
- * participant, another tab someone else, and the emcee's preview apart from any /participate.
- */
 function tabPid(page: "participate" | "emcee"): string {
   const key = `arrivals.pid.${page}`;
   const own = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 8);
@@ -49,17 +40,12 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
   return <Participant pid={own} uuid={uuid} />;
 }
 
-/** A phone arriving, as the room sees `pid`: counted under Connected as it loads, under Ready once it starts. */
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   const { view, status, act } = useRoom(arrivals, uuid, "participant", pid);
   const ready = useCallback(() => act({ type: "ready" }), [act]);
   return <ArrivalFlow ready={ready} status={status} view={view} />;
 }
 
-/**
- * The emcee's look at a phone. Observing and the front are the same screen here, since a phone that
- * only looks on is what the front is; participating, the emcee arrives as their own participant.
- */
 function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
@@ -69,7 +55,6 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** How many have arrived against the threshold, over the phones here and the ones that tapped Ready. */
 function Arrived({ view }: { view: EmceeView }) {
   return (
     <div className="flex flex-col gap-2">
@@ -90,12 +75,6 @@ function Arrived({ view }: { view: EmceeView }) {
   );
 }
 
-/**
- * Running the room: the steps, Arriving then Activity, how many have arrived against the threshold,
- * and the threshold. Reaching it moves the room on by itself, and so does Back onto a full room,
- * which plays the finale again on every phone. The configuration and the jungle's credits are in
- * the tools drawer.
- */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(arrivals, uuid, "emcee");
   const [pid] = useState(() => previewPid ?? tabPid("emcee"));

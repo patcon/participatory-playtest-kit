@@ -55,10 +55,6 @@ function Step({
   );
 }
 
-/**
- * Where the room is, and the way between: Back and Next either side of the steps, done ones ticked
- * and the current one filled. Tapping a step goes straight to it.
- */
 export function PhaseStepper({ phase, onGo }: { phase: Phase; onGo: (phase: Phase) => void }) {
   const current = PHASES.indexOf(phase);
   const previous = PHASES[current - 1];
@@ -78,7 +74,6 @@ export function PhaseStepper({ phase, onGo }: { phase: Phase; onGo: (phase: Phas
         {PHASES.map((step, i) => (
           <li className="flex flex-1 items-start last:flex-none" key={step}>
             <Step current={current} i={i} onGo={onGo} phase={step} />
-            {/* The line on to the next step: filled once the room is past it. Level with the dots' centres. */}
             {i < PHASES.length - 1 && (
               <span
                 aria-hidden

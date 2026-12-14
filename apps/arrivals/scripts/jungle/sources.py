@@ -1,9 +1,3 @@
-"""The recordings the jungle is made from: each one's name in this pipeline, and its Wikimedia Commons file.
-
-Credited in CREDITS.md, which must change with this list.
-"""
-
-# name: Commons file title (without the "File:" prefix)
 RECORDINGS = {
     "treecricket": "Oecanthus pellucens - Tree Cricket XC558882.mp3",
     "treecricket2": "Oecanthus pellucens song 23C.wav",

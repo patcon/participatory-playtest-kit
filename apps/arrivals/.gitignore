@@ -3,6 +3,5 @@ dist/
 .wrangler/
 .dev.vars*
 !.dev.vars.example
-# The jungle's audio files, built by scripts/jungle/build.py (see the README), not edited by hand.
 public/sounds/jungle/*
 !public/sounds/jungle/.gitkeep

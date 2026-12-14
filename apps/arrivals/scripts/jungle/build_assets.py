@@ -9,9 +9,6 @@ Run by build.py, which fetches the recordings first. On its own, with uv, which 
 <sources_dir> holds the recordings in sources.py, as 48 kHz mono WAV named by their key there.
 <calls_dir> holds the single calls cut from them by extract_calls.py. Writes MP3s to <out_dir>
 (the app's public/sounds/jungle).
-
-Levels are baked in so jungle.json can stay in plain decibels: each layer loop sits at -20 dBFS RMS
-(0 dB in the program), and each one-shot peaks at 0.9.
 """
 import subprocess
 import sys
@@ -44,7 +41,6 @@ BEDS = {
     "rain": ("thundercrack", 13.5, 500, 4, 0.7),
 }
 
-# out name: (source, start s, end s, low-pass Hz or None, fade-out s, hold s before a cos² fade or None)
 ONE_SHOTS = {
     "thunder-far": ("thunderroll", 6.1, 16.0, 900, 3.0, None),
     "thunder-clap": ("nosferatu", 3.35, 8.35, None, 0.05, 1.0),
@@ -65,7 +61,6 @@ def encode(x, out, bitrate):
 
 
 def seamless_loop(x):
-    """LOOP_S of `x` whose end runs into its start: the tail past the loop is crossfaded over the head."""
     n, xf = int(LOOP_S * SR), int(XFADE_S * SR)
     x = np.tile(x, int(np.ceil((n + xf) / len(x))) + 1)[: n + xf]
     loop = x[:n].copy()
@@ -103,7 +98,6 @@ def one_shot(src_dir, out_dir, name, source, start, end, lp_hz, fade_out, hold):
 
 
 def build_assets(src_dir, calls_dir, out_dir):
-    """Every MP3 the jungle plays, into `out_dir`."""
     src_dir, calls_dir, out_dir = Path(src_dir), Path(calls_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, spec in BEDS.items():

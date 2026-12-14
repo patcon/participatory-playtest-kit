@@ -26,23 +26,14 @@ const BEFORE_FIRST_VIEW: Pick<
 };
 
 interface ArrivalFlowProps {
-  /** The room's last view; undefined until the first. */
   view: ArrivalView | undefined;
   status: RoomStatus;
-  /** Counts this screen in, sent once it's started and again on every reconnect. None on the front. */
   ready?: () => Promise<void>;
 }
 
-/**
- * The start screen, then the canvas: what `/participate` and `/front` both show. The tap unlocks
- * audio and keeps the screen awake; with `ready`, it also tells the room to count this one in. The
- * start screen and the activity follow the page's theme; the canvas paints its own colours. Fills
- * what holds it.
- */
 export function ArrivalFlow({ view, status, ready }: ArrivalFlowProps) {
   const [started, setStarted] = useState(false);
   const wakeLock = useWakeLock(started);
-  // Again on every reconnect, so a room that restarted, or dropped this phone, still counts it.
   useEffect(() => {
     if (started && status === "open" && ready) {
       ready().catch(() => undefined); // the socket closed under it: the next open sends it again
@@ -84,7 +75,6 @@ function ArrivalScreen({ view, status }: { view: ArrivalView | undefined; status
 
   return (
     <>
-      {/* Still there under the activity, so the activity fades in over the full screen. */}
       <ArrivalCanvas
         arrived={arrived}
         count={count}

@@ -12,7 +12,6 @@ function sorted(times: Array<number>) {
 
 describe("readyOnArrival", () => {
   it("taps Ready once, at its arrival time in the window, and nothing after", () => {
-    // Spread puts a draw of 0.5 halfway through the window.
     const act = readyOnArrival({ ...DEFAULT_PLAN, shape: "spread", durationMs: 20_000 })(() => 0.5);
     expect(act(0)).toEqual([]);
     expect(act(9999)).toEqual([]);
@@ -22,7 +21,6 @@ describe("readyOnArrival", () => {
   });
 });
 
-/** A run of `plan` stepped tick by tick to its end, with sockets that open as they connect. */
 function run(plan: SimPlan) {
   const sockets: Array<{
     id: string;
@@ -83,14 +81,12 @@ describe("arrivalsCrowd", () => {
     expect(new Set(sockets.map((s) => s.connectedAt)).size).toBeGreaterThan(1);
     for (const socket of sockets) {
       expect(socket.connectedAt).toBeLessThanOrEqual(plan.durationMs + TICK_MS);
-      // The policy's arrival time is the join time, and these sockets open at once, so Ready goes as it joins.
       expect(socket.at).toEqual([socket.connectedAt]);
     }
   });
 
   it("arrives at the same times under either source, for the same seed", () => {
     const readyAt = run({ ...DEFAULT_PLAN, source: "ready" }).sockets.map((s) => s.at[0]);
-    // Sockets connect in arrival order here, so compare the times, not who had which.
     const joinedAt = run({ ...DEFAULT_PLAN, source: "connected" }).sockets.map(
       (s) => s.connectedAt,
     );

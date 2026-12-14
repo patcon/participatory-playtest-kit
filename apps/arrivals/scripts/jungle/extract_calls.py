@@ -20,7 +20,6 @@ PAD_S = 0.08
 
 
 def active_regions(env_db, floor):
-    """(start, end) frames where the envelope is above the floor, merging short gaps."""
     active = env_db > floor + ABOVE_FLOOR_DB
     gap = int(GAP_S / HOP_S)
     regions, start, last = [], None, -(10**9)
@@ -37,7 +36,6 @@ def active_regions(env_db, floor):
 
 
 def extract_calls(src, out_dir, prefix, max_calls=12, min_s=0.25, max_s=4.0, hp_hz=400):
-    """Writes up to `max_calls` calls from `src` as `<prefix>_NN.wav`, loudest first, each peaking at 0.9."""
     x, sr = sf.read(src, dtype="float32")
     y = sosfiltfilt(butter(4, hp_hz, "highpass", fs=sr, output="sos"), x).astype(np.float32)
 

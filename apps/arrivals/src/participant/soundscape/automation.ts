@@ -5,7 +5,6 @@ export function glide(param: AudioParam, value: number, at: number, timeConstant
   param.setTargetAtTime(value, at, timeConstant);
 }
 
-/** Sets `param` to `value` at `at`, dropping whatever was scheduled after it: for while it can't be heard. */
 export function jump(param: AudioParam, value: number, at: number): void {
   param.cancelScheduledValues(at);
   param.setValueAtTime(value, at);

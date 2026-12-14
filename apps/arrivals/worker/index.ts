@@ -1,7 +1,6 @@
 import { featureRoom, routeRoom } from "room/server";
 import { arrivals } from "../shared/arrivals.ts";
 
-/** One arrivals room per session, named after the session uuid. */
 export class Arrivals extends featureRoom(arrivals) {}
 
 export default {

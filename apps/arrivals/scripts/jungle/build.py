@@ -37,7 +37,6 @@ RETRY_WAITS_S = (10, 30)
 
 
 def commons_name(title):
-    """The file's name as Commons (and a browser saving it) spells it."""
     return title.replace(" ", "_")
 
 
@@ -50,7 +49,6 @@ def same_name(a, b):
 
 
 def find_download(downloads, title):
-    """A recording already downloaded by hand, if `downloads` has it."""
     if not downloads.is_dir():
         return None
     wanted = commons_name(title)
@@ -58,7 +56,6 @@ def find_download(downloads, title):
 
 
 def file_urls(titles):
-    """Each title's original-file URL, from the Commons API (one request)."""
     result = subprocess.run(
         ["curl", "-sfG", "-A", USER_AGENT, API, "--data-urlencode", "action=query", "--data-urlencode", "format=json",
          "--data-urlencode", "prop=imageinfo", "--data-urlencode", "iiprop=url",
@@ -73,7 +70,6 @@ def file_urls(titles):
 
 
 def download(url, dest):
-    """Fetches `url` to `dest`, retrying when rate-limited. True if it got an audio file."""
     for wait in (0, *RETRY_WAITS_S):
         time.sleep(wait)
         part = dest.with_suffix(dest.suffix + ".part")
@@ -92,7 +88,6 @@ def download(url, dest):
 
 
 def fetch(raw_dir, downloads):
-    """Every recording into `raw_dir`, as `<name><ext>`. Returns the ones it couldn't get."""
     raw_dir.mkdir(parents=True, exist_ok=True)
     missing = {}
     for name, title in RECORDINGS.items():
@@ -118,7 +113,6 @@ def fetch(raw_dir, downloads):
 
 
 def convert(raw_dir, wav_dir):
-    """Every recording as 48 kHz mono WAV, named by its key in sources.py."""
     wav_dir.mkdir(parents=True, exist_ok=True)
     for name, title in RECORDINGS.items():
         src = raw_dir / (name + Path(title).suffix.lower())
@@ -128,7 +122,6 @@ def convert(raw_dir, wav_dir):
 
 
 def fingerprint(raw_dir):
-    """What the built files are made from: these scripts, and each recording's name and size."""
     digest = hashlib.sha256()
     for script in sorted(HERE.glob("*.py")):
         digest.update(script.read_bytes())
@@ -138,7 +131,6 @@ def fingerprint(raw_dir):
 
 
 def up_to_date(stamp, made_from):
-    """Whether the last build was made from `made_from`, and every file it built is still there."""
     if not stamp.exists():
         return False
     last = json.loads(stamp.read_text())

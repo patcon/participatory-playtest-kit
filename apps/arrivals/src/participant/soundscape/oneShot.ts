@@ -4,11 +4,9 @@ export interface OneShot {
   buffer: AudioBuffer;
   gainDb: number;
   pan: number;
-  /** 0 (close) to 1 (far): quieter, and duller. */
   distance: number;
 }
 
-/** Plays `buffer` once into `destination`, starting `when` (`ctx.currentTime`, now if omitted). */
 export function playOneShot(
   ctx: AudioContext,
   destination: AudioNode,

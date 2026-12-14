@@ -18,14 +18,12 @@ const TICK_MS = 16;
  */
 type PendingClimb = Omit<Climb, "startedAt"> & { finale: number };
 
-/** Where the running climb's clock is: which climb, when it started, and the latest tick. */
 interface Clock {
   climb: PendingClimb;
   startedAt: number;
   now: number;
 }
 
-/** What the phone has seen: the room's last `finales`, and the count it last showed on Arriving (0 once past it). */
 interface Seen {
   finales: number | null;
   lastArriving: number;
@@ -55,7 +53,6 @@ export function usePlayback(view: ArrivalView | undefined): Playback {
     }
   }
 
-  // Starts a new climb's clock, then ticks about every frame while counting up, and once more when the finale ends.
   useEffect(() => {
     if (!climb) {
       return;
@@ -93,7 +90,6 @@ function playbackOf(
   if (!climb) {
     return { count: view.count, stage: "activity" };
   }
-  // Until its first tick, a new climb holds at its start.
   if (clock?.climb !== climb) {
     return { count: climb.from, stage: "climb" };
   }

@@ -1,6 +1,5 @@
 import type { Visual } from "../../shared/arrivals.ts";
 
-/** A colour as red, green and blue, each 0 to 255. */
 export type Rgb = readonly [number, number, number];
 
 /** `[fill, colour]` stops, in rising fill: straight lines between them, held flat beyond the ends. */
@@ -11,7 +10,6 @@ const DARK_TO_LIGHT: Gradient = [
   [1, [255, 255, 255]],
 ];
 
-/** The sky from mid-sunset, through crimson, into dusk and night. */
 const SUNDOWN: Gradient = [
   [0, [238, 122, 60]],
   [0.3, [184, 64, 94]],
@@ -38,12 +36,10 @@ function gradientAt(gradient: Gradient, fill: number): Rgb {
   return after <= 0 || !before ? c1 : mix(before[1], c1, (fill - before[0]) / (x1 - before[0]));
 }
 
-/** The screen's colour at `fill` (0 to 1): black to white, or the sky going down into night. */
 export function backgroundAt(visual: Visual, fill: number): Rgb {
   return gradientAt(GRADIENTS[visual], fill);
 }
 
-/** Black on a light screen, white on a dark one, so the numbers stay readable. */
 export function inkOn([r, g, b]: Rgb): Rgb {
   return 299 * r + 587 * g + 114 * b >= 128_000 ? [0, 0, 0] : [255, 255, 255];
 }

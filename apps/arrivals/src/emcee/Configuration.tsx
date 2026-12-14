@@ -41,15 +41,6 @@ function SwitchField({
   );
 }
 
-/**
- * Setting up the room, in columns as wide as the drawer allows: counting, what phones play, what they
- * show, and what they do. The count source picks which phones count: every one with the page open, or
- * only those that tapped Ready; simulated people count either way. The audio is what phones play as the
- * room fills, and the visual what their screens do; either plays with either. Sound before first join
- * has phones play the sound's opening, quietly, while the room is empty. Show numbers puts the count
- * over the threshold on phones and the front; off, they show only the colour. Sound dispersal and
- * Haptic are still to come: they show what phones do today, with the rest listed, disabled.
- */
 export function Configuration({
   view,
   act,

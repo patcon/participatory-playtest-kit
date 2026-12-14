@@ -12,13 +12,6 @@ function create(ctx: AudioContext, sound: Sound): ArrivalSound {
   return sound === "jungle" ? new Soundscape(ctx, JUNGLE) : new DeepNote(ctx);
 }
 
-/**
- * Plays the room's `sound` on the AudioContext the start tap unlocked: following `fill` while people
- * arrive and as the count climbs, and the finale each time the phone plays it. The finale is left to ring out
- * into the activity, which starts before its fade ends; any other change of stage silences it.
- * With `soundBeforeJoin`, it follows from a quiet opening rather than from silence. Changing `sound`
- * starts the new one where the old one was. Silent where no tap has unlocked audio.
- */
 export function useArrivalSound(
   sound: Sound,
   stage: Stage,

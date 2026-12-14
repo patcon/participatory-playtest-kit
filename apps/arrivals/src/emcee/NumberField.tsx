@@ -7,12 +7,10 @@ interface NumberFieldProps {
   value: number;
   min: number;
   max: number;
-  /** Called with each whole number in range typed; anything else waits until it is one. */
   onChange: (value: number) => void;
   description?: string;
 }
 
-/** A whole-number input that lets you clear it while typing, and shows `value` again once you leave it. */
 export function NumberField({ label, value, min, max, onChange, description }: NumberFieldProps) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);

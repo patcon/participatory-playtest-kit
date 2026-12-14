@@ -7,10 +7,6 @@ import { Emcee, Front, Participate } from "arrivals/screens";
 import "./index.css";
 import { ResetDemo, Simulator } from "./tools.tsx";
 
-/**
- * The demo's two participants: the session's person, and the emcee taking part from their
- * preview. Each is a fixed pid, so its count follows a swap between devices.
- */
 const DEMO_PIDS = { person: "person", emcee: "emcee" };
 
 const manifest: DemoManifest = {

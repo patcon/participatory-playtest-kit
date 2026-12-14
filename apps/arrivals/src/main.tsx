@@ -10,7 +10,6 @@ function isPage(page: string | undefined): page is keyof typeof VIEWS {
   return page !== undefined && Object.hasOwn(VIEWS, page);
 }
 
-/** `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. */
 function App() {
   const [uuid, page, ...rest] = location.pathname.split("/").filter(Boolean);
   if (uuid === undefined) {

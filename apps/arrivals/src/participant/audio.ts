@@ -17,7 +17,6 @@ export function unlockAudio(): void {
   silence.start();
 }
 
-/** The AudioContext a tap unlocked, or null before one has. */
 export function unlockedAudio(): AudioContext | null {
   return context;
 }

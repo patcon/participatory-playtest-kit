@@ -2,14 +2,9 @@ import { playOneShot } from "./oneShot.ts";
 import { callDistance, callFiles, callsPerSecond, curveDb } from "./soundProgram.ts";
 import type { Calls } from "./soundProgram.ts";
 
-/** How often the scatter wakes, and how far ahead of now it schedules calls. */
 const TICK_MS = 250;
 const AHEAD_S = 0.5;
 
-/**
- * Animal calls at random moments (a Poisson process): each one's file, level, side and distance
- * drawn for the fill when it's scheduled. Runs only while started.
- */
 export class CallScatter {
   #ctx: AudioContext;
   #calls: Calls;
@@ -31,7 +26,6 @@ export class CallScatter {
     this.#destination = destination;
   }
 
-  /** Scatters calls for `fill`, starting if stopped. */
   run(fill: number): void {
     this.#fill = fill;
     if (this.#timer === null) {

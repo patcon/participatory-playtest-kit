@@ -15,10 +15,8 @@ import { arrivals, LIMITS } from "arrivals/feature";
 import { ARRIVAL_SHAPES, DEFAULT_PLAN, SHAPE_LABELS, useArrivalSims } from "arrivals/simulation";
 import type { ArrivalShape } from "arrivals/simulation";
 
-/** The most sims one tab runs. Past this, every view fans out to every sim in the tab and the page lags. */
 const MAX_SIMS = 50;
 
-/** The trigger shows the shape's name; the list, what it does. */
 const SHAPE_ITEMS = ARRIVAL_SHAPES.map((shape) => ({
   label: SHAPE_LABELS[shape].split(":")[0],
   value: shape,
@@ -58,13 +56,6 @@ function NumberField({
   );
 }
 
-/**
- * Simulated people arriving: how many, over how long, and in what shape. Each sim arrives at its
- * own time drawn from the shape. Under the room's Connected count a sim's socket opens as it
- * arrives; under Ready it connects at Start and taps Ready as it arrives. Start begins a fresh run;
- * Stop takes every sim away. The sims belong to this tab's session, so they keep coming with the
- * pane hidden.
- */
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useArrivalSims(uuid);
   const { view } = useRoom(arrivals, uuid, "emcee");
@@ -128,10 +119,6 @@ export function Simulator({ uuid }: { uuid: string }) {
   );
 }
 
-/**
- * Back to the first screen: this tab's sims stopped first, so they don't fill the room straight
- * back up, then the room reset as the emcee resets it. Phones stay in the room and keep counting.
- */
 export function ResetDemo({ uuid }: { uuid: string }) {
   const sims = useArrivalSims(uuid);
   const { status, act } = useRoom(arrivals, uuid, "emcee");

@@ -28,7 +28,6 @@ export class Soundscape implements ArrivalSound {
   #lingering: GainNode;
   #layerGains: Array<GainNode> = [];
   #tail: Array<AudioBufferSourceNode> = [];
-  /** One-shots still sounding (the finale's hit, cues), so a restart can cut them off. */
   #playing = new Set<AudioBufferSourceNode>();
   #sounds: Map<string, AudioBuffer> | null = null;
   #calls: CallScatter | null = null;
@@ -36,7 +35,6 @@ export class Soundscape implements ArrivalSound {
   /** The fill cues last saw; null until the first follow, so joining late doesn't fire every cue at once. */
   #cueFill: number | null = null;
   #quietUntil = 0;
-  /** Just restarted: the next follow puts every level straight where it belongs, while it can't be heard. */
   #fresh = false;
   #disposed = false;
 
@@ -160,7 +158,6 @@ export class Soundscape implements ArrivalSound {
     }
   }
 
-  /** Loops `file` into `destination` from now; `randomStart` begins it somewhere other than its top. */
   #loop(
     file: string,
     destination: AudioNode,

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { ARRIVAL_SHAPES, arrivalFraction } from "../src/simulation/arrivalSchedule.ts";
 import type { ArrivalShape } from "../src/simulation/arrivalSchedule.ts";
 
-/** Where `count` sims arrive, each drawing in turn from one seeded `random`. */
 function arrivals(shape: ArrivalShape, count: number, seed: number): Array<number> {
   const random = seededRandom(seed);
   return Array.from({ length: count }, () => arrivalFraction[shape](random));

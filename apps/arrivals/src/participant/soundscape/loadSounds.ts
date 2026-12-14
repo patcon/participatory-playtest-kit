@@ -9,7 +9,6 @@ async function loadSound(ctx: AudioContext, url: string): Promise<AudioBuffer> {
   return ctx.decodeAudioData(await response.arrayBuffer());
 }
 
-/** Every file the program plays, fetched and decoded, by name. */
 export async function loadSounds(
   ctx: AudioContext,
   program: SoundProgram,

@@ -4,16 +4,12 @@ import { Button } from "@workspace/ui/components/button";
 
 export interface StartScreenProps {
   title: string;
-  /** What to do. */
   instruction: string;
-  /** Why something won't work here (no wake lock, an insecure page), or null. */
   warning: string | null;
   startLabel: string;
-  /** Called from the tap, so it can ask for anything browsers only grant from a gesture (audio, wake lock). */
   onStart: () => void;
 }
 
-/** A phone's first screen: what this is, what to do, and the tap that grants permissions. */
 export function StartScreen({
   title,
   instruction,

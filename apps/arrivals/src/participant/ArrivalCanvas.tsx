@@ -5,19 +5,12 @@ import { backgroundAt, cssColor, inkOn } from "./visualLook.ts";
 interface ArrivalCanvasProps {
   count: number;
   threshold: number;
-  /** Everyone's here: the screen goes full (white, or night) and the numbers fade into it, as the finale plays. */
   arrived: boolean;
   visual: Visual;
-  /** Off, the count and threshold fade out, leaving only the colour. */
   showNumbers: boolean;
-  /** The finale playing now, rather than already played: when Sundown Lightning's lightning strikes. */
   inFinale: boolean;
 }
 
-/**
- * How full the room is, from 0 to 1. Full once arrived, even if the emcee moved on early; empty while
- * the threshold isn't known yet (0, before the room's first view), so a phone never starts out loud.
- */
 export function fillOf(count: number, threshold: number, arrived: boolean): number {
   if (arrived) {
     return 1;
@@ -25,12 +18,6 @@ export function fillOf(count: number, threshold: number, arrived: boolean): numb
   return threshold > 0 ? Math.min(count / threshold, 1) : 0;
 }
 
-/**
- * The whole screen as people arrive, in the room's visual (black to white, or sundown into night), with
- * the count over the threshold. Sundown Lightning flashes as the finale starts, just ahead of the
- * thunderclap's crack (about 80 ms into its recording). Sized to the screen it's on (`@container`), so
- * it fits a phone frame on a desktop as it fits a phone.
- */
 export function ArrivalCanvas({
   count,
   threshold,

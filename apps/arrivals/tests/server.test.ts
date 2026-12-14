@@ -7,7 +7,6 @@ import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { arrivals } from "../shared/arrivals.ts";
 import type { ArrivalsTypes } from "../shared/arrivals.ts";
 
-// Runs the app's own Worker, built by the package's test script.
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
 let host = "";
 beforeAll(async () => {
@@ -46,7 +45,6 @@ function screen<R extends Role>(
   });
 }
 
-/** A phone on /participate, as the person `pid`. */
 function phone(uuid: string, pid: string) {
   const room = screen(uuid, "participant", pid);
   return {
@@ -94,7 +92,6 @@ test("a phone that reconnects with its pid still counts as ready", async () => {
   first.close();
   await until(() => emcee.getSnapshot().view?.count === 0, "uncounted once gone");
 
-  // A reload, or a swap to another device: a new connection with the same pid, and no tap.
   const again = phone(uuid, "person");
   await until(() => emcee.getSnapshot().view?.count === 1, "counted again without a tap");
   expect(emcee.getSnapshot().view).toMatchObject({ connected: 1, ready: 1 });
@@ -113,7 +110,6 @@ test("reset goes back to arriving and keeps the phones in the room", async () =>
 
   await emcee.act({ type: "reset" });
   await until(() => person.seen()?.phase === "arriving", "back on arriving");
-  // Past the reset's ping window: the phone answered, so it stays, still ready.
   await sleep(3500);
   expect(person.status()).toBe("open");
   expect(emcee.getSnapshot().view).toMatchObject({ connected: 1, ready: 1, count: 1 });
@@ -124,7 +120,6 @@ test("reset goes back to arriving and keeps the phones in the room", async () =>
 
 test("a participant can't reset, and the front can't act at all", async () => {
   const uuid = crypto.randomUUID();
-  // Untyped clients, as a stray page could be: the room checks each action against the role.
   const stray = (role: Role, pid?: string) =>
     new AgentClient({
       agent: arrivals.name,

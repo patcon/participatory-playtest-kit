@@ -4,8 +4,6 @@ import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { arrivals } from "arrivals/feature";
 import type { ArrivalsTypes } from "arrivals/feature";
 
-// Runs the app's own Worker, built by the package's test script. The feature's own behaviour is
-// tested in apps/arrivals; this checks the demo's Worker serves its room beside the demo room.
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
 let host = "";
 beforeAll(async () => {

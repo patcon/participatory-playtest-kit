@@ -1,4 +1,3 @@
-/** How simulated arrivals spread over the window. */
 export type ArrivalShape = "bell" | "rush" | "spread";
 
 export const ARRIVAL_SHAPES: ReadonlyArray<ArrivalShape> = ["bell", "rush", "spread"];

@@ -1,5 +1,4 @@
 @import "@workspace/ui/globals.css";
 @import "arrivals/styles.css";
 
-/* The screens come from apps/arrivals. Tailwind only scans this app's own folder, so point it there too. */
 @source "../../arrivals/src";

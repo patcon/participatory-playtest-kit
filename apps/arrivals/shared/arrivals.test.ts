@@ -12,7 +12,6 @@ interface Room {
 
 const EMPTY: Room = { state: arrivals.initial, present: new Set() };
 
-/** The room after `events`, with who's here following each join and leave, as the room's does. */
 function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
   return events.reduce<Room>(({ state, present }, event) => {
     const here = new Set(present);
@@ -33,7 +32,6 @@ const ready = (id: string): Event => ({
   from: id,
   action: { type: "ready" },
 });
-/** A phone opening /participate and tapping Ready. */
 const arrive = (id: string): Array<Event> => [joined(id), ready(id)];
 const emcee = (action: EmceeAction): Event => ({
   type: "acted",

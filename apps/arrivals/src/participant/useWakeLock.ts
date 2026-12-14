@@ -33,7 +33,6 @@ export function useWakeLock(active: boolean) {
           setAcquired(false);
         });
       } catch {
-        // Refused (low battery, power saving): the screen may sleep, which `acquired` reports.
         setAcquired(false);
       }
     };

@@ -1,4 +1,3 @@
-/** One recording the jungle plays, as CREDITS.md's table lists it. Each cell is inline markdown. */
 export interface Credit {
   files: string;
   recording: string;
@@ -6,7 +5,6 @@ export interface Credit {
   license: string;
 }
 
-/** CREDITS.md in two parts: its paragraphs, each one line, and its table's rows. */
 export interface Credits {
   paragraphs: Array<string>;
   rows: Array<Credit>;
@@ -20,11 +18,6 @@ function cells(line: string): Array<string> {
     .map((cell) => cell.trim());
 }
 
-/**
- * Reads CREDITS.md as it's written: a heading, paragraphs wrapped across lines, then one table whose
- * columns are Files, Recording, By, License and Source name. The heading and the source names are
- * for whoever rebuilds the files, so they're left out.
- */
 export function parseCredits(markdown: string): Credits {
   const blocks = markdown.trim().split(/\n\s*\n/);
   const table = blocks.find((block) => block.startsWith("|")) ?? "";
@@ -44,7 +37,6 @@ export function parseCredits(markdown: string): Credits {
   return { paragraphs, rows };
 }
 
-/** A piece of inline markdown: plain text, a link, bold, or code. */
 export type Inline =
   | { kind: "text"; text: string }
   | { kind: "link"; text: string; href: string }
@@ -53,7 +45,6 @@ export type Inline =
 
 const INLINE = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|_([^_]+)_/g;
 
-/** Splits the inline markdown CREDITS.md uses (links, bold, code, emphasis read as plain) into pieces. */
 export function parseInline(markdown: string): Array<Inline> {
   const pieces: Array<Inline> = [];
   let at = 0;

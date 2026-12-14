@@ -1,6 +1,5 @@
 import { ACTIVITY_FADE_IN_MS } from "./finale.ts";
 
-/** Stands in for whatever the room gathers for, which this demo doesn't have. Fades in over what's behind it. */
 export function ActivityCard() {
   return (
     <div

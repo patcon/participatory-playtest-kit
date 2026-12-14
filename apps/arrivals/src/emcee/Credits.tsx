@@ -10,7 +10,6 @@ import { parseCredits, parseInline } from "./credits.ts";
 
 const CREDITS = parseCredits(markdown);
 
-/** A cell or paragraph of CREDITS.md, its links opening in a new tab. */
 function Markdown({ text }: { text: string }) {
   return parseInline(text).map((piece, i) => {
     switch (piece.kind) {
@@ -38,17 +37,12 @@ function Markdown({ text }: { text: string }) {
             {piece.text}
           </code>
         );
-      default: // text
+      default:
         return piece.text;
     }
   });
 }
 
-/**
- * The jungle's credits, which its CC BY and BY-SA recordings ask for, in the emcee's Meta tool: a
- * line, and a link opening `scripts/jungle/CREDITS.md`. Bundled, so it reads the same in every app
- * showing the emcee.
- */
 export function Credits() {
   return (
     <p className="text-xs text-muted-foreground">

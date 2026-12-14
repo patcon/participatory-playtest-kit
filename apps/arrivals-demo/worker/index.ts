@@ -2,7 +2,6 @@ import { DemoRoom, routeDemoRoom } from "demo-shell/room";
 import { featureRoom, routeRoom } from "room/server";
 import { arrivals } from "arrivals/feature";
 
-/** The arrivals app's room, one per demo session, named after the session uuid. */
 export class Arrivals extends featureRoom(arrivals) {}
 
 export { DemoRoom };
