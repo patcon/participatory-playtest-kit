@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { RoomStatus } from "room/client";
 import { Badge } from "@workspace/ui/components/badge";
 import type { ArrivalView } from "../../shared/arrivals.ts";
@@ -16,8 +16,28 @@ interface ArrivalFlowProps {
   ready?: () => Promise<void>;
 }
 
+/**
+ * Whether this page is past Start. Kept for the page, not the view, so a view that mounts later
+ * (the demo swapping devices, the emcee's preview changing mode) doesn't ask again.
+ */
+let pastStart = false;
+const onStart = new Set<() => void>();
+
+function start(): void {
+  unlockAudio();
+  pastStart = true;
+  for (const listener of onStart) {
+    listener();
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  onStart.add(listener);
+  return () => onStart.delete(listener);
+}
+
 export function ArrivalFlow({ view, status, ready }: ArrivalFlowProps) {
-  const [started, setStarted] = useState(false);
+  const started = useSyncExternalStore(subscribe, () => pastStart);
   const wakeLock = useWakeLock(started);
   useEffect(() => {
     if (started && status === "open" && ready) {
@@ -34,10 +54,7 @@ export function ArrivalFlow({ view, status, ready }: ArrivalFlowProps) {
       ) : (
         <StartScreen
           instruction="Turn your sound up. Your screen will brighten, and the sound swell, as the room fills."
-          onStart={() => {
-            unlockAudio();
-            setStarted(true);
-          }}
+          onStart={start}
           startLabel="Ready for Demo"
           title="Arrivals Demo"
           warning={
