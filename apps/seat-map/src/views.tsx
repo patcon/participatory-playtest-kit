@@ -168,6 +168,7 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
+// TODO: in "observe" mode, show a phone's code and keypad that do nothing, not the front screen.
 function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
