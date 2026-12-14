@@ -2,7 +2,7 @@
 
 People arriving fill the room, and every phone's light and sound with it, until the count reaches the threshold and the room moves on to the activity. Ported from the playtest kit's `examples/005-arrivals` as a [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/arrivals-demo`](../arrivals-demo/README.md) shows the same screens inside the demo shell.
 
-The port is under way. The feature is done; the screens and sims are stand-ins, and the [checklist](#behaviour-checklist) says what the finished port must do.
+The port is under way. The feature and the screens are done; the sims are stand-ins, and the [checklist](#behaviour-checklist) says what the finished port must do.
 
 ```sh
 vp run arrivals#dev     # local dev (cf dev)
@@ -14,16 +14,19 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app owns the whole experience. A `-demo` app imports it through the package's `exports`:
 
-| Import                | File                      | What                                                                                                     |
-| --------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `arrivals/feature`    | `shared/arrivals.ts`      | The feature: state, a pure `reduce`, the actions each role may send (zod schemas), and each role's view. |
-| `arrivals/screens`    | `src/views.tsx`           | `Front`, `Participate` and `Emcee`, each calling `useRoom`. Stand-ins that show the raw view.            |
-| `arrivals/simulation` | `src/simulation/index.ts` | Sims that join as participants and tap Ready as they join, and `useArrivalSims`. A stand-in.             |
+| Import                | File                      | What                                                                                                      |
+| --------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `arrivals/feature`    | `shared/arrivals.ts`      | The feature: state, a pure `reduce`, the actions each role may send (zod schemas), and each role's view.  |
+| `arrivals/screens`    | `src/views.tsx`           | `Front`, `Participate` and `Emcee`, each calling `useRoom`. The emcee's Configuration drawer is here too. |
+| `arrivals/simulation` | `src/simulation/index.ts` | Sims that join as participants and tap Ready as they join, and `useArrivalSims`. A stand-in.              |
+| `arrivals/styles.css` | `src/styles.css`          | The screens' animations (the lightning, the activity's fade-in). Import it after `@workspace/ui`'s CSS.   |
 
 - `Participate` takes an optional `pid`, and `Emcee` an optional `previewPid` for its preview's participant. Without a `pid`, `Participate` uses an id kept for the tab, so a reload is the same participant and another tab someone else. A demo passes fixed ones.
 - `worker/index.ts` — `Arrivals`, the feature's room (`featureRoom(arrivals)`), routed at `/agents/arrivals/:uuid` with `routeRoom`.
 - `src/main.tsx` — the routes: which screen renders each page.
+- `src/emcee/` — the emcee's parts: the phase stepper, the threshold field, the Configuration drawer, and the jungle's credits (read from `scripts/jungle/CREDITS.md`).
 - `src/participant/` — what a phone plays and shows: the finale's timings (`finale.ts`), what the sound does at each stage (`arrivalSound.ts`), the deep note, the visuals (`visualLook.ts`), and sound programs such as the jungle (`soundscape/`).
+- `scripts/jungle/` — `build.py` fetches the jungle's recordings from Wikimedia Commons and builds `public/sounds/jungle/` (gitignored); `CREDITS.md` credits each one. Run it with `uv run apps/arrivals/scripts/jungle/build.py` from the repo root; it needs uv, curl and ffmpeg, and does nothing when the files are up to date. Every production build runs it first (`buildSounds.ts`, `jungleSounds.ts`), this app's and `arrivals-demo`'s, `vp run test`'s included, and fails if it can't, so a deploy never ships a silent jungle. Dev doesn't, so run it once before trying the jungle in dev. The files load only when a phone plays the jungle.
 - `src/simulation/arrivalSchedule.ts` — where in the window a sim arrives, drawn from its own `random` for each shape (bell, rush, spread).
 - `src/simulation/` — lint lets this folder import only `shared/arrivals.ts`, `room` (the protocol a phone speaks) and `simulator`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

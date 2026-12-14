@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { RotateCcwIcon } from "lucide-react";
+import { useRoom } from "room/react";
 import { Button } from "@workspace/ui/components/button";
+import { arrivals } from "arrivals/feature";
 import { useArrivalSims } from "arrivals/simulation";
 
 /** The most sims one tab runs. Past this, every view fans out to every sim in the tab and the page lags. */
@@ -7,7 +10,7 @@ const MAX_SIMS = 50;
 
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useArrivalSims(uuid);
-  const [size, setSize] = useState(10);
+  const [size, setSize] = useState(20);
   const valid = Number.isInteger(size) && size >= 1 && size <= MAX_SIMS;
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -43,7 +46,29 @@ export function Simulator({ uuid }: { uuid: string }) {
   );
 }
 
-/** Stands in for a demo tool. */
-export function Placeholder() {
-  return <p className="text-sm text-muted-foreground">[Placeholder pane]</p>;
+/**
+ * Back to the first screen: this tab's sims stopped first, so they don't fill the room straight
+ * back up, then the room reset as the emcee resets it. Phones stay in the room and keep counting.
+ */
+export function ResetDemo({ uuid }: { uuid: string }) {
+  const sims = useArrivalSims(uuid);
+  const { status, act } = useRoom(arrivals, uuid, "emcee");
+  return (
+    <div className="flex flex-col items-start gap-3 text-sm">
+      <p className="text-muted-foreground">
+        Back to Arriving, cancelling any simulated participants.
+      </p>
+      <Button
+        disabled={status !== "open"}
+        onClick={() => {
+          sims.stop();
+          void act({ type: "reset" });
+        }}
+        variant="destructive"
+      >
+        <RotateCcwIcon />
+        Reset demo
+      </Button>
+    </div>
+  );
 }

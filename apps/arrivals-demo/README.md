@@ -13,8 +13,9 @@ Dev serves https on every interface, so a phone on the same network can open the
 This app holds only what the demo adds. The screens, the feature and the sims come from `arrivals`; fix them there.
 
 - `src/main.tsx` — the demo manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes. It gives the demo's two participants fixed pids, `person` and `emcee`, so a count follows a swap between devices.
-- `src/index.css` — the styles. Tailwind scans only this app's folder, so it adds `@source` for the screens in `apps/arrivals`; without it, classes only they use are missing.
-- `src/tools.tsx` — the demo's tool panes: the Simulator, which runs up to 50 of `arrivals`'s sims from one tab (past that, every view fans out to every sim in the tab and the page lags), and a placeholder.
+- `src/index.css` — the styles: `arrivals/styles.css` for the screens' animations, and `@source` for the screens in `apps/arrivals`, since Tailwind scans only this app's folder and would drop classes only they use.
+- `src/tools.tsx` — the demo's tool panes: Reset demo, which stops this tab's sims and then resets the room as the emcee does, and the Simulator, which runs up to 50 of `arrivals`'s sims from one tab, 20 by default (past 50, every view fans out to every sim in the tab and the page lags).
+- `vite.config.ts` — serves `apps/arrivals/public` (the favicon and the jungle's sounds) as this app's public folder, and builds the jungle's sounds before every production build, as `arrivals` does.
 - `worker/index.ts` — `Arrivals`, the arrivals room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the arrivals room. The feature's own behaviour is tested in `apps/arrivals`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

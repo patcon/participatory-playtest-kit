@@ -5,7 +5,7 @@ import type { DemoManifest } from "demo-shell/react";
 import { Emcee, Front, Participate } from "arrivals/screens";
 
 import "./index.css";
-import { Placeholder, Simulator } from "./tools.tsx";
+import { ResetDemo, Simulator } from "./tools.tsx";
 
 /**
  * The demo's two participants: the session's person, and the emcee taking part from their
@@ -15,12 +15,12 @@ const DEMO_PIDS = { person: "person", emcee: "emcee" };
 
 const manifest: DemoManifest = {
   name: "Arrivals",
-  front: { view: Front, demo: true },
+  front: { view: Front },
   participate: { view: ({ uuid }) => <Participate pid={DEMO_PIDS.person} uuid={uuid} /> },
   emcee: { view: ({ uuid }) => <Emcee previewPid={DEMO_PIDS.emcee} uuid={uuid} /> },
   toolPanes: [
+    { id: "reset", label: "Reset demo", view: ResetDemo },
     { id: "sim", label: "Simulator", view: Simulator },
-    { id: "demo-tool", label: "Demo Tool", view: Placeholder },
   ],
 };
 
