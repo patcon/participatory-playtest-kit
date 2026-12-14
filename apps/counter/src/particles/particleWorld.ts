@@ -1,8 +1,8 @@
-import { MARGIN, offEdge, towardNearestEdge } from "./edges.ts";
-import type { Bounds } from "./edges.ts";
+import { MARGIN, offEdge, towardNearestEdge } from "@workspace/ui/lib/edges";
+import type { Bounds } from "@workspace/ui/lib/edges";
 import type { ParticleEvent } from "./particleEvents.ts";
 
-export type { Bounds } from "./edges.ts";
+export type { Bounds } from "@workspace/ui/lib/edges";
 
 /** One item, as a dot on the screen. */
 export interface Particle {
