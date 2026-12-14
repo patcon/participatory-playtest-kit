@@ -14,6 +14,7 @@ This app holds only what the demo adds. The screens, the feature and the sims co
 
 - `src/main.tsx` — the demo manifest: which screen plays each role, and the tool panes, Simulator first. The demo's person connects as `person`, the pid the sims seat mid-grid, and the emcee's preview as `emcee`.
 - `src/index.css` — the styles. Tailwind scans only this app's folder, so it adds `@source` for the screens in `apps/seat-map`; without it, classes only they use are missing.
+- `src/neighbourToasts.tsx` — on `/:uuid/demo`, a toast for each sim seated in front of, behind, left and right of the person, with its code, so the user can enter it on the phone. Each direction has a fixed id, so a toast updates in place, and they all go when the sims stop.
 - `src/sims.ts` — the session's sims (`crowdsByKey`, so they outlive the pane), and one emcee connection whose view gives the sims, and the toasts, everyone's code.
 - `src/tools.tsx` — the Simulator pane (rows, columns, neighbours each, who they enter, and over how long; Start, Stop and a status line) and Reset demo.
 - `worker/index.ts` — `SeatMap`, the feature's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
