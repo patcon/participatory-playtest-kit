@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   CopyIcon,
@@ -41,6 +41,7 @@ import type {
 import { useDrag } from "./drag.ts";
 import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
+import { Messages, tapWebSockets } from "./messages.tsx";
 import { useDemoSession } from "./session.ts";
 import { FloatingToolPanes, InlineToolPanes } from "./tool-panes.tsx";
 import type { ToolPanesProps } from "./tool-panes.tsx";
@@ -76,7 +77,20 @@ function invitedBy(): FormFactor | undefined {
 }
 
 /** `/:uuid/demo`: everything here renders from `deriveLayout(snapshot)`. */
-export function DemoShell({ manifest, uuid }: { manifest: DemoManifest; uuid: string }) {
+export function DemoShell({ manifest: app, uuid }: { manifest: DemoManifest; uuid: string }) {
+  // In render, so it's in place before any view's effect opens a socket.
+  tapWebSockets();
+  // Memoized: a new manifest restarts the session.
+  const manifest = useMemo(
+    () => ({
+      ...app,
+      toolPanes: [
+        ...app.toolPanes,
+        { id: "demo-shell.messages", label: COPY.messages, view: Messages },
+      ],
+    }),
+    [app],
+  );
   // Read once: the session restarts when its options change.
   const [stored] = useState(() => storedTheme(uuid));
   const session = useDemoSession({
