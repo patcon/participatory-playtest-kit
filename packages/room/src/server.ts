@@ -209,10 +209,10 @@ function routeOf(feature: { name: string }): RegExp {
  * Forward a socket request to the feature's room for its session, or return null when the path
  * isn't that feature's. The Worker passes its own namespace, e.g. `ctx.exports.Counter`.
  */
-export function routeRoom(
+export function routeRoom<R extends Rpc.DurableObjectBranded>(
   request: Request,
   feature: { name: string },
-  rooms: DurableObjectNamespace,
+  rooms: DurableObjectNamespace<R>,
 ): Promise<Response> | null {
   const session = routeOf(feature).exec(new URL(request.url).pathname)?.[1];
   return session === undefined ? null : rooms.getByName(decodeURIComponent(session)).fetch(request);
