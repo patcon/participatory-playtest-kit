@@ -299,7 +299,11 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
       <header className="border-b bg-background">
         <RoleLabel role="front" demo={front.demo} />
       </header>
-      <main className="grid flex-1 place-items-center-safe p-6" data-testid="front">
+      {/* An app's front is the screen itself, so it fills the stage as it fills the bare /front route. */}
+      <main
+        className={`grid flex-1 place-items-center-safe ${front.custom ? "" : "p-6"}`}
+        data-testid="front"
+      >
         {front.custom ? (
           <RoleView role="front" page={page} />
         ) : (
