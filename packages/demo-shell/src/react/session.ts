@@ -10,6 +10,7 @@ import type {
 
 export interface SessionOptions {
   uuid: string;
+  base: string;
   formFactor: FormFactor;
   manifest: RoleManifest;
   invitedBy?: FormFactor;
@@ -66,10 +67,10 @@ function sessionStore(options: SessionOptions) {
 
 /** The demo session for this page; null until React has subscribed. One subscriber per call. */
 export function useDemoSession(options: SessionOptions): DemoSessionView | null {
-  const { uuid, formFactor, manifest, invitedBy, inviteId, theme } = options;
+  const { uuid, base, formFactor, manifest, invitedBy, inviteId, theme } = options;
   const store = useMemo(
-    () => sessionStore({ uuid, formFactor, manifest, invitedBy, inviteId, theme }),
-    [uuid, formFactor, manifest, invitedBy, inviteId, theme],
+    () => sessionStore({ uuid, base, formFactor, manifest, invitedBy, inviteId, theme }),
+    [uuid, base, formFactor, manifest, invitedBy, inviteId, theme],
   );
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }

@@ -14,6 +14,7 @@ The shape of the flow never changes; missing roles only trim it (e.g. no swap bu
 ## Routing
 
 - `/` redirects to `/:uuid/demo` (fresh uuid). Only `/demo` has the coordinating chrome.
+- An app may mount the whole flow under a base path, such as `/counter`, so one site can host several demos, each with its own sessions. Every route here is then relative to it, the invite link included.
 - `/:uuid/{front,participate,emcee}` are the plain realtime views. The app's own QR codes point there; joining that way bypasses the demo flow.
 - Within the demo flow, the QR code and the Web Share link carry the inviting connection's id, so `/demo` knows "a phone joined from my QR" / "a desktop opened my share link".
 - Live websocket connections are the source of truth. No explicit pairing step, no security.

@@ -4,15 +4,15 @@ Statechart for `/:uuid/demo`: `demoShellMachine` holds the modes, and `deriveLay
 
 The machine does no networking. A socket layer feeds it presence events from the session room, and forwards the swaps it emits back to the room.
 
-| Import                           | What                                                                             | Runs in  |
-| -------------------------------- | -------------------------------------------------------------------------------- | -------- |
-| `demo-shell`                     | `demoShellMachine`, `deriveLayout()`                                             | anywhere |
-| `@workspace/demo-shell/protocol` | zod schemas for every room and device message                                    | anywhere |
-| `@workspace/demo-shell/room`     | `DemoRoom` (the session room) and `routeDemoRoom(request, ctx.exports.DemoRoom)` | Worker   |
-| `@workspace/demo-shell/client`   | `connectDemoSession()`: the machine plus its socket layer                        | browser  |
-| `@workspace/demo-shell/react`    | `<DemoApp manifest>`: the routes and every shell screen, from `@workspace/ui`    | browser  |
+| Import                           | What                                                                               | Runs in  |
+| -------------------------------- | ---------------------------------------------------------------------------------- | -------- |
+| `demo-shell`                     | `demoShellMachine`, `deriveLayout()`                                               | anywhere |
+| `@workspace/demo-shell/protocol` | zod schemas for every room and device message                                      | anywhere |
+| `@workspace/demo-shell/room`     | `DemoRoom` (the session room) and `routeDemoRoom(request, ctx.exports.DemoRoom)`   | Worker   |
+| `@workspace/demo-shell/client`   | `connectDemoSession()`: the machine plus its socket layer                          | browser  |
+| `@workspace/demo-shell/react`    | `<DemoApp manifest base>`: the routes and every shell screen, from `@workspace/ui` | browser  |
 
-`@workspace/demo-shell/react` renders only from `deriveLayout(snapshot)`. The app hands it a `DemoManifest`: each role and tool pane with the component that renders it, given the session uuid. `/` opens a fresh `/:uuid/demo`; `/:uuid/{front,participate,emcee}` render the bare views. All shell copy and the demo badge are placeholders in `src/react/placeholders.tsx`. One dev switch reads the URL: `?ff=phone|desktop` overrides form-factor detection. Apps need `@source` for this package's `src` in their Tailwind CSS; `@workspace/ui`'s globals.css has it.
+`@workspace/demo-shell/react` renders only from `deriveLayout(snapshot)`. The app hands it a `DemoManifest`: each role and tool pane with the component that renders it, given the session uuid, and optionally an `overlay` rendered beside the shell on `/:uuid/demo` only. `/` opens a fresh `/:uuid/demo`; `/:uuid/{front,participate,emcee}` render the bare views. `base` mounts all of it under a path instead, such as `/counter`, so one site can host several demos: `/counter` opens a fresh `/counter/:uuid/demo`, the invite link points there, and any path outside `base` is not found. `route()` and `demoPath()` in `src/routes.ts` are the one place these paths are read and built. All shell copy and the demo badge are placeholders in `src/react/placeholders.tsx`. One dev switch reads the URL: `?ff=phone|desktop` overrides form-factor detection. Apps need `@source` for this package's `src` in their Tailwind CSS; `@workspace/ui`'s globals.css has it.
 
 `tests/room.test.ts`, `tests/client.test.ts` and `tests/replay.test.ts` run the room on real WebSockets through `@cloudflare/test-server`. The package's test script (`vp run test`) builds the fixture Worker in `tests/worker` first.
 

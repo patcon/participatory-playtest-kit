@@ -1,3 +1,4 @@
+import { route } from "../routes.ts";
 import { useFreshDemoAtRoot } from "./hooks/effects/useFreshDemoAtRoot.ts";
 import { useNoOverscroll } from "./hooks/effects/useNoOverscroll.ts";
 import { COPY } from "./placeholders.tsx";
@@ -6,43 +7,28 @@ import type { DemoManifest } from "./types.ts";
 
 export type { DemoManifest, DemoRole, DemoView } from "./types.ts";
 
-type Route =
-  | { kind: "root" }
-  | { kind: "demo"; uuid: string }
-  | { kind: "view"; uuid: string; role: "front" | "participate" | "emcee" }
-  | { kind: "notFound" };
-
-function route(pathname: string): Route {
-  const [uuid, page, ...rest] = pathname.split("/").filter(Boolean);
-  if (uuid === undefined) {
-    return { kind: "root" };
-  }
-  if (rest.length > 0) {
-    return { kind: "notFound" };
-  }
-  if (page === "demo") {
-    return { kind: "demo", uuid };
-  }
-  if (page === "front" || page === "participate" || page === "emcee") {
-    return { kind: "view", uuid, role: page };
-  }
-  return { kind: "notFound" };
-}
-
 /**
- * The whole app: `/` opens a fresh `/:uuid/demo`, which is the demo shell, and
- * `/:uuid/{front,participate,emcee}` are the app's plain views with no demo chrome.
+ * The whole app, at `base` ("" for the site's root, or a path such as "/counter"): `base` opens a
+ * fresh `base/:uuid/demo`, which is the demo shell with the manifest's overlay, and
+ * `base/:uuid/{front,participate,emcee}` are the app's plain views with no demo chrome.
  */
-export function DemoApp({ manifest }: { manifest: DemoManifest }) {
-  const current = route(location.pathname);
-  useFreshDemoAtRoot(current.kind === "root");
+export function DemoApp({ manifest, base = "" }: { manifest: DemoManifest; base?: string }) {
+  const current = route(location.pathname, base);
+  useFreshDemoAtRoot(base, current.kind === "root");
   useNoOverscroll();
 
   switch (current.kind) {
     case "root":
       return null;
-    case "demo":
-      return <DemoShell manifest={manifest} uuid={current.uuid} />;
+    case "demo": {
+      const Overlay = manifest.overlay;
+      return (
+        <>
+          <DemoShell base={base} manifest={manifest} uuid={current.uuid} />
+          {Overlay && <Overlay uuid={current.uuid} />}
+        </>
+      );
+    }
     case "view": {
       const View = manifest[current.role]?.view;
       return View ? (

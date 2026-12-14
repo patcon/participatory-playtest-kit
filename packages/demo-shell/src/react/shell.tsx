@@ -76,8 +76,16 @@ function invitedBy(): FormFactor | undefined {
   return by === "phone" || by === "desktop" ? by : undefined;
 }
 
-/** `/:uuid/demo`: everything here renders from `deriveLayout(snapshot)`. */
-export function DemoShell({ manifest: app, uuid }: { manifest: DemoManifest; uuid: string }) {
+/** `base/:uuid/demo`: everything here renders from `deriveLayout(snapshot)`. */
+export function DemoShell({
+  manifest: app,
+  uuid,
+  base,
+}: {
+  manifest: DemoManifest;
+  uuid: string;
+  base: string;
+}) {
   // In render, so it's in place before any view's effect opens a socket.
   tapWebSockets();
   // Memoized: a new manifest restarts the session.
@@ -96,6 +104,7 @@ export function DemoShell({ manifest: app, uuid }: { manifest: DemoManifest; uui
   const session = useDemoSession({
     theme: stored,
     uuid,
+    base,
     manifest,
     formFactor,
     invitedBy: invitedBy(),

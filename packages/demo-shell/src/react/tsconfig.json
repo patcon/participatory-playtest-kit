@@ -6,6 +6,6 @@
     "types": [],
     "jsx": "react-jsx"
   },
-  "include": [".", "../machine.ts", "../client.ts", "../protocol.ts"],
+  "include": [".", "../machine.ts", "../client.ts", "../protocol.ts", "../routes.ts"],
   "exclude": []
 }

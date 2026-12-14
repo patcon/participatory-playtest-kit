@@ -4,6 +4,7 @@ import { demoShellMachine } from "./machine.ts";
 import type { FormFactor, RoleManifest, Theme } from "./machine.ts";
 import { z } from "zod";
 import { ClientMessage, DEMO_ROOM_AGENT, ServerMessage, decode, encode } from "./protocol.ts";
+import { demoPath } from "./routes.ts";
 
 /** Socket lifecycle, for evidence logs. */
 export type DemoSocketEvent =
@@ -13,6 +14,8 @@ export type DemoSocketEvent =
 export interface DemoSessionOptions {
   /** The demo session, `/:uuid/demo`. */
   uuid: string;
+  /** Where the demo app is mounted, such as "/counter"; the invite link goes there. Defaults to "". */
+  base?: string;
   formFactor: FormFactor;
   manifest: RoleManifest;
   /** Form factor of the device whose QR / share link opened this page. */
@@ -40,6 +43,7 @@ export interface DemoSessionOptions {
  */
 export function connectDemoSession(options: DemoSessionOptions) {
   const { uuid, formFactor, manifest, invitedBy, inviteId, theme, onSocketEvent } = options;
+  const base = options.base ?? "";
   const host = options.host ?? page().host;
   const protocol = options.protocol ?? (page().protocol === "https:" ? "wss" : "ws");
 
@@ -119,7 +123,7 @@ export function connectDemoSession(options: DemoSessionOptions) {
     inviteUrl(): string {
       const origin = `${protocol === "wss" ? "https" : "http"}://${host}`;
       const query = new URLSearchParams({ inv: socket.id, by: formFactor });
-      return `${origin}/${uuid}/demo?${query.toString()}`;
+      return `${origin}${demoPath(base, uuid)}?${query.toString()}`;
     },
     dispose(): void {
       socket.close();

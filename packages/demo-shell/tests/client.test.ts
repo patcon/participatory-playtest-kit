@@ -14,7 +14,9 @@ const manifest: RoleManifest = {
   toolPanes: [{ id: "sim", label: "Simulator" }],
 };
 
-function device(options: Pick<DemoSessionOptions, "formFactor" | "invitedBy" | "inviteId">) {
+function device(
+  options: Pick<DemoSessionOptions, "formFactor" | "invitedBy" | "inviteId" | "base">,
+) {
   const events: Array<DemoSocketEvent> = [];
   const session = connectDemoSession({
     uuid: "room-1",
@@ -67,6 +69,14 @@ test("a desktop and a phone pair through the room and swap roles", async () => {
   await until(() => !phone.paired(), "phone falls back to solo");
   expect(phoneRole(phone)).toBe("emcee");
   phone.session.dispose();
+});
+
+test("the invite link opens the demo under the app's base", () => {
+  const desk = device({ formFactor: "desktop", base: "/counter" });
+  expect(desk.session.inviteUrl()).toBe(
+    `http://${srv.url().host}/counter/room-1/demo?inv=${desk.session.socket.id}&by=desktop`,
+  );
+  desk.session.dispose();
 });
 
 test("a dropped socket unpairs, reconnects with the same id and pairs again", async () => {

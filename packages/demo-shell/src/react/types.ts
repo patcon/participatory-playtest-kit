@@ -17,4 +17,6 @@ export interface DemoManifest extends RoleManifest {
   participate?: DemoRole;
   emcee?: DemoRole;
   toolPanes: Array<ToolPane & { view: DemoView }>;
+  /** Rendered beside the shell on `/:uuid/demo` only, such as toasts the demo shows over every screen. */
+  overlay?: DemoView;
 }

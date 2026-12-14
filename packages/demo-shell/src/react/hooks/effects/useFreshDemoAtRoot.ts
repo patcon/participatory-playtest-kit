@@ -1,10 +1,11 @@
 import { useEffect } from "react";
+import { demoPath } from "../../../routes.ts";
 
-/** On `/`, replaces the page with a fresh `/:uuid/demo`, keeping the query string. */
-export function useFreshDemoAtRoot(atRoot: boolean): void {
+/** At the app's root, `base`, replaces the page with a fresh `base/:uuid/demo`, keeping the query string. */
+export function useFreshDemoAtRoot(base: string, atRoot: boolean): void {
   useEffect(() => {
     if (atRoot) {
-      location.replace(`/${crypto.randomUUID()}/demo${location.search}`);
+      location.replace(`${demoPath(base, crypto.randomUUID())}${location.search}`);
     }
-  }, [atRoot]);
+  }, [base, atRoot]);
 }
