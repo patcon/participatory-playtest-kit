@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import type { Size } from "@workspace/ui/hooks/use-element-size";
 import type { FrontView, Link } from "../../shared/seatMap.ts";
@@ -31,9 +31,15 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const placed = (layout: SeatLayout): ReadonlyMap<string, Placed> =>
+  new Map(
+    layout.simulation.nodes().map(({ id, x = 0, y = 0, arrival }) => [id, { x, y, arrival }]),
+  );
+
 /**
- * Runs `seatLayout` on the stage once it has a size, and its positions on each tick. Nodes in the
- * first view appear at their homes; later ones fly in from an edge, unless motion is reduced.
+ * Runs `seatLayout` on the stage once it has a size, and its positions on each tick. A resize steps
+ * it once before the stage is painted, so no one is drawn past the new edges. Nodes in the first
+ * view appear at their homes; later ones fly in from an edge, unless motion is reduced.
  */
 function useSeatLayout(
   nodes: FrontView["nodes"],
@@ -51,25 +57,20 @@ function useSeatLayout(
     [],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const current = layout.current;
     if (!sized) {
       return;
     }
-    if (layout.current) {
-      layout.current.resize({ width, height });
-      layout.current.simulation.alpha(Math.max(layout.current.simulation.alpha(), 0.3)).restart();
+    if (current) {
+      current.resize({ width, height });
+      current.simulation.alpha(Math.max(current.simulation.alpha(), 0.3)).tick();
+      setPositions(placed(current));
+      current.simulation.restart();
       return;
     }
     const created = seatLayout({ width, height });
-    created.simulation.on("tick", () =>
-      setPositions(
-        new Map(
-          created.simulation
-            .nodes()
-            .map(({ id, x = 0, y = 0, arrival }) => [id, { x, y, arrival }] as const),
-        ),
-      ),
-    );
+    created.simulation.on("tick", () => setPositions(placed(created)));
     layout.current = created;
   }, [sized, width, height]);
 
