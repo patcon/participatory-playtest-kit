@@ -16,7 +16,6 @@ permissions:
 
 env:
   JUNGLE_WORK: packages/features/arrivals/scripts/jungle/.work
-  JUNGLE_KEY: jungle-${{ hashFiles('packages/features/arrivals/scripts/jungle/*.py') }}
 
 jobs:
   deploy:
@@ -29,21 +28,26 @@ jobs:
           node-version: "24"
           cache: true
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       # The jungle's recordings come from Wikimedia Commons, which rate-limits downloads, so
-      # what's fetched is kept between runs: a full set under JUNGLE_KEY, a partial one per run.
+      # what's fetched is kept between runs: a full set under the key, a partial one per run.
+      # hashFiles only works in steps, so the key is this step's output.
+      - name: Key the jungle's recordings
+        id: jungle-key
+        run: echo "key=jungle-${{ hashFiles('packages/features/arrivals/scripts/jungle/*.py') }}" >> "$GITHUB_OUTPUT"
+
       - name: Restore the jungle's recordings
         id: jungle-cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.JUNGLE_WORK }}
-          key: ${{ env.JUNGLE_KEY }}
+          key: ${{ steps.jungle-key.outputs.key }}
           restore-keys: |
-            ${{ env.JUNGLE_KEY }}-partial-
+            ${{ steps.jungle-key.outputs.key }}-partial-
             jungle-
 
       - name: Build the jungle's sounds
@@ -55,14 +59,14 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ env.JUNGLE_WORK }}
-          key: ${{ env.JUNGLE_KEY }}
+          key: ${{ steps.jungle-key.outputs.key }}
 
       - name: Save the recordings fetched so far
         if: failure() && steps.jungle.outcome == 'failure'
         uses: actions/cache/save@v6
         with:
           path: ${{ env.JUNGLE_WORK }}
-          key: ${{ env.JUNGLE_KEY }}-partial-${{ github.run_id }}
+          key: ${{ steps.jungle-key.outputs.key }}-partial-${{ github.run_id }}
 
       - name: Build
         run: vp run -t kitchen-sink-demo#build
