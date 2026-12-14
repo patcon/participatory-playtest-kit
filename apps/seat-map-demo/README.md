@@ -10,11 +10,10 @@ vp run seat-map-demo#deploy  # build and deploy (needs `cf` login)
 
 Dev serves https on every interface, so a phone on the same network can open the QR code's link. The agents SDK calls `crypto.randomUUID()`, which browsers only provide on https or localhost. [`@vitejs/plugin-basic-ssl`](https://github.com/vitejs/vite-plugin-basic-ssl) makes a self-signed cert, so each device shows a certificate warning on its first visit. Open the desktop at the `Network:` URL, not `localhost`, because the invite link reuses the page's host.
 
-This app holds only what the demo adds. The screens, the feature, the sims and the tool panes come from `@workspace/seat-map`; fix them there.
+This app holds only what the demo adds. The screens, the feature, the sims and the tool panes come from `@workspace/seat-map`, and the demo manifest, with its neighbour toasts, from [`@workspace/demos/seat-map`](../../packages/demos/README.md); fix them there.
 
-- `src/main.tsx` — the demo manifest: which screen plays each role, and the tool panes, Simulator first, then Reset demo, both from `@workspace/seat-map/tools`. The demo's person connects as `PERSON` (`person`), the pid the sims seat mid-grid, and the emcee's preview as `emcee`. It also mounts the `Toaster` the neighbour toasts use.
-- `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/seat-map/styles.css`, which points Tailwind at the screens.
-- `src/neighbourToasts.tsx` — on `/:uuid/demo`, a toast for each sim seated in front of, behind, left and right of the person, with its code, so the user can enter it on the phone. Each direction has a fixed id, so a toast updates in place, and they all go when the sims stop. It reads the sims through `@workspace/seat-map/sims`. It stays in this app because it knows the demo shell's route.
+- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, the tool panes, Simulator first, then Reset demo, and the neighbour toasts over the demo with their `Toaster`. The demo's person connects as `PERSON` (`person`), the pid the sims seat mid-grid, and the emcee's preview as `emcee`.
+- `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/seat-map/styles.css` and `@workspace/demos/styles.css`, which point Tailwind at the screens and the toasts.
 - `worker/index.ts` — `SeatMap`, the feature's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the seat map's room. The feature's own behaviour is tested in `packages/features/seat-map`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

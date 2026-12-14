@@ -9,10 +9,10 @@ function renamed(): FileTree {
     "package.json": '"name": "counter-demo", "@workspace/counter": "workspace:*"',
     "cloudflare.config.ts": 'name: "counter-demo"',
     "README.md":
-      "# counter-demo\n\nvp run counter-demo#dev `counter` `@workspace/counter/tools` ../../packages/features/counter/",
+      "# counter-demo\n\nvp run counter-demo#dev `counter` `@workspace/counter/tools` `@workspace/demos/counter` ../../packages/features/counter/",
     src: {
       "index.css": '@import "@workspace/counter/styles.css";',
-      "main.tsx": 'from "@workspace/counter/screens"',
+      "main.tsx": 'from "@workspace/demos/counter"',
     },
     worker: { "index.ts": 'from "@workspace/counter/feature"' },
     tests: { "server.test.ts": 'from "@workspace/counter/feature" // packages/features/counter' },
@@ -66,6 +66,25 @@ describe("cf-agent-app template", () => {
       expect(JSON.stringify(files)).not.toContain(String.raw`from \"@workspace/counter/`);
       expect(JSON.stringify(files)).not.toContain("features/counter");
     }
+  });
+
+  test("with --demo, adds the demo's manifest to packages/demos", () => {
+    expect(at(generatedTree("my-app", ["counter", "counter-app"]), "packages")).not.toHaveProperty(
+      "demos",
+    );
+    const tree = generatedTree("my-app", ["counter", "counter-app", "counter-demo"]);
+    const demos = at(tree, "packages/demos");
+    const pkg = JSON.parse(String(demos["package.json"]));
+    expect(Object.keys(pkg)[0]).toBe("name");
+    expect(pkg.exports["./my-app"]).toBe("./src/my-app.tsx");
+    expect(pkg.exports["./counter"]).toBe("./src/counter.tsx");
+    expect(pkg.dependencies["@workspace/my-app"]).toBe("workspace:*");
+    const manifest = at(demos, "src")["my-app.tsx"];
+    expect(manifest).toContain('from "@workspace/my-app/screens"');
+    expect(manifest).not.toContain('from "@workspace/counter/');
+    expect(at(tree, "apps/my-app-demo/src")["main.tsx"]).toContain(
+      'from "@workspace/demos/my-app"',
+    );
   });
 
   test("skips installed and generated output", () => {

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@workspace/demo-shell": "workspace:*",
+    "@workspace/demos": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",

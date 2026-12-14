@@ -43,8 +43,8 @@ type Source = {
    * "counter" also names the Counter agent, so it cannot be checked this way.
    */
   checkLeftovers: boolean;
-  /** Where to start replacing the starter counter. */
-  starterFiles: string;
+  /** Where to start replacing the starter counter, if the source has any of its own. */
+  starterFiles?: string;
 };
 
 /** Where an app imports from the `counter` feature. */
@@ -78,8 +78,54 @@ const USES_COUNTER: Array<Rename> = [
     from: "`@workspace/counter/",
     to: (name) => `\`@workspace/${name}/`,
   },
-  ...importsCounter("src/main.tsx", "worker/index.ts", "tests/server.test.ts"),
+  ...importsCounter("worker/index.ts", "tests/server.test.ts"),
 ];
+
+/** Where each feature's demo manifest lives, one entry per feature. */
+export const DEMOS_DIR = "packages/demos";
+
+/** The counter's entry in it, which the counter demo shows. */
+const DEMOS_COUNTER = "@workspace/demos/counter";
+
+/** Where the counter demo names it. */
+const SHOWS_COUNTER_DEMO = ["src/main.tsx", "README.md"];
+
+/**
+ * With `--demo`, the demo's manifest: `packages/demos/src/counter.tsx` copied as `<name>.tsx`, and
+ * `packages/demos/package.json` with its entry and its dependency on the feature added.
+ */
+export function demosTree(name: string): FileTree {
+  const dir = fileURLToPath(new URL(`../../../${DEMOS_DIR}/`, import.meta.url));
+  const manifest = fs.readFileSync(path.join(dir, "src/counter.tsx"), "utf8");
+  const from = 'from "@workspace/counter/';
+  if (!manifest.includes(from)) {
+    throw new Error(
+      `Template drift: expected ${JSON.stringify(from)} in ${DEMOS_DIR}/src/counter.tsx`,
+    );
+  }
+  const pkg = z
+    .record(z.string(), z.unknown())
+    .parse(JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")));
+  const { exports, dependencies } = z
+    .object({
+      exports: z.record(z.string(), z.string()),
+      dependencies: z.record(z.string(), z.string()),
+    })
+    .parse(pkg);
+  const entry = {
+    ...pkg,
+    exports: sortedKeys({ ...exports, [`./${name}`]: `./src/${name}.tsx` }),
+    dependencies: sortedKeys({ ...dependencies, [`@workspace/${name}`]: "workspace:*" }),
+  };
+  return {
+    "package.json": `${JSON.stringify(entry, null, 2)}\n`,
+    src: { [`${name}.tsx`]: manifest.replaceAll(from, `from "@workspace/${name}/`) },
+  };
+}
+
+function sortedKeys(record: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b)));
+}
 
 /**
  * A change to a source's name occurrences fails the generator instead of leaving its name behind.
@@ -135,6 +181,7 @@ const SOURCES: Record<SourceApp, Source> = {
       { file: "README.md", from: "vp run counter-app#", to: (name) => `vp run ${name}-app#` },
       { file: "README.md", from: "counter-demo", to: (name) => `${name}-demo` },
       ...USES_COUNTER,
+      ...importsCounter("src/main.tsx"),
     ],
     checkLeftovers: true,
     starterFiles: "src/main.tsx (which screen renders each page)",
@@ -154,9 +201,13 @@ const SOURCES: Record<SourceApp, Source> = {
       { file: "README.md", from: "# counter-demo\n", to: (name) => `# ${name}-demo\n` },
       { file: "README.md", from: "vp run counter-demo#", to: (name) => `vp run ${name}-demo#` },
       ...USES_COUNTER,
+      ...SHOWS_COUNTER_DEMO.map((file): Rename => ({
+        file,
+        from: DEMOS_COUNTER,
+        to: (name) => `@workspace/demos/${name}`,
+      })),
     ],
     checkLeftovers: true,
-    starterFiles: "src/main.tsx (which screen plays each role) and src/tools.tsx (the tool panes)",
   },
 };
 
@@ -238,14 +289,23 @@ export default createTemplate({
       suggestions: [
         `Run \`vp run -t ${top}#build\` before your first commit: it builds the workspace packages the apps use and writes .cloudflare/types, which the pre-commit type check reads.`,
         `Run \`vp run ${top}#dev\` to start it locally.`,
-        `Replace the starter counter in ${sources
-          .map((source) => `${SOURCE_DIRS[source](name)}: ${SOURCES[source].starterFiles}`)
-          .join("; in ")}.`,
+        `Replace the starter counter in ${starterFiles(name, sources).join("; in ")}.`,
         `Deploy with \`vp run ${top}#deploy\` (needs \`cf\` login).`,
       ],
     };
   },
 });
+
+/** Where to start replacing the starter counter, folder by folder. */
+function starterFiles(name: string, sources: Array<SourceApp>): Array<string> {
+  const files = sources.flatMap((source) => {
+    const starter = SOURCES[source].starterFiles;
+    return starter === undefined ? [] : [`${SOURCE_DIRS[source](name)}: ${starter}`];
+  });
+  return sources.includes("counter-demo")
+    ? [...files, `${DEMOS_DIR}: src/${name}.tsx (which screen plays each role, and the tool panes)`]
+    : files;
+}
 
 /** What a run copies: the feature and its app, and with `--demo` its demo app. */
 export function sourcesFor(demo: boolean | undefined): Array<SourceApp> {
@@ -274,6 +334,13 @@ export function generatedTree(name: string, sources: Array<SourceApp>): FileTree
       dir = next;
     }
     dir[leaf] = renamedTree(source, name);
+  }
+  if (sources.includes("counter-demo")) {
+    const packages = root.packages;
+    if (typeof packages !== "object") {
+      throw new Error("packages is not a folder");
+    }
+    packages.demos = demosTree(name);
   }
   return root;
 }

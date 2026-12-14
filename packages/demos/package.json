@@ -1,0 +1,32 @@
+{
+  "name": "@workspace/demos",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Each feature's demo manifest for the demo shell: which screen plays each role, its tool panes and overlay. One entry per feature.",
+  "type": "module",
+  "exports": {
+    "./arrivals": "./src/arrivals.tsx",
+    "./counter": "./src/counter.tsx",
+    "./seat-map": "./src/seat-map.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@workspace/arrivals": "workspace:*",
+    "@workspace/counter": "workspace:*",
+    "@workspace/demo-shell": "workspace:*",
+    "@workspace/seat-map": "workspace:*",
+    "@workspace/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

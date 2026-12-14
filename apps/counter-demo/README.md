@@ -10,11 +10,10 @@ vp run counter-demo#deploy  # build and deploy (needs `cf` login)
 
 Dev serves https on every interface, so a phone on the same network can open the QR code's link. The agents SDK calls `crypto.randomUUID()`, which browsers only provide on https or localhost. [`@vitejs/plugin-basic-ssl`](https://github.com/vitejs/vite-plugin-basic-ssl) makes a self-signed cert, so each device shows a certificate warning on its first visit. Open the desktop at the `Network:` URL, not `localhost`, because the invite link reuses the page's host.
 
-This app holds only what the demo adds. The screens, the feature, the sims and the Simulator pane come from `counter`; fix them there.
+This app holds only its routes, Worker and config. The screens, the feature, the sims and the Simulator pane come from `counter`, and the demo manifest from [`@workspace/demos/counter`](../../packages/demos/README.md); fix them there.
 
-- `src/main.tsx` — the demo manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes. It gives the demo's two participants fixed pids, `person` and `emcee`, so a count follows a swap between devices.
-- `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/counter/styles.css`, which points Tailwind at the screens.
-- `src/tools.tsx` — a placeholder tool pane. The Simulator pane, listed first, is `@workspace/counter/tools`.
+- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes, `@workspace/counter/tools`'s Simulator first, then a placeholder. It gives the demo's two participants fixed pids, `person` and `emcee`, so a count follows a swap between devices.
+- `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/counter/styles.css` and `@workspace/demos/styles.css`, which point Tailwind at the screens and the manifest's panes.
 - `worker/index.ts` — `Counter`, the counter's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the counter's room. The counter's own behaviour is tested in `packages/features/counter`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

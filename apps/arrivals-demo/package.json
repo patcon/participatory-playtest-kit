@@ -14,6 +14,7 @@
   "dependencies": {
     "@workspace/arrivals": "workspace:*",
     "@workspace/demo-shell": "workspace:*",
+    "@workspace/demos": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",

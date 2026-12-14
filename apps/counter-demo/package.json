@@ -14,6 +14,7 @@
   "dependencies": {
     "@workspace/counter": "workspace:*",
     "@workspace/demo-shell": "workspace:*",
+    "@workspace/demos": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
