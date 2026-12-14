@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DeleteIcon, XIcon } from "lucide-react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import type { RoomStatus } from "@workspace/room/client";
@@ -9,10 +9,9 @@ import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { seatMap } from "./feature.ts";
-import type { Entry, Link, Outcome, ParticipantView } from "./feature.ts";
+import type { Link, Outcome, ParticipantView } from "./feature.ts";
 import { ForceGraph } from "./front/ForceGraph.tsx";
-
-const FEEDBACK_MS = 2000;
+import { useFeedback } from "./hooks/effects/useFeedback.ts";
 
 /** "1 person", "0 people", "2 links". */
 function plural(count: number, one: string, many: string): string {
@@ -55,19 +54,6 @@ const SAYS: Record<Outcome, (code: string) => string> = {
   self: () => "That's your own code",
   unknown: (code) => `No one has ${code}`,
 };
-
-/** The last entry's outcome, for a while after it's made. */
-function useFeedback(last: Entry | undefined): Entry | undefined {
-  const [faded, setFaded] = useState<number>();
-  useEffect(() => {
-    if (last === undefined) {
-      return;
-    }
-    const timer = setTimeout(() => setFaded(last.n), FEEDBACK_MS);
-    return () => clearTimeout(timer);
-  }, [last]);
-  return last && last.n !== faded ? last : undefined;
-}
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0", "clear"] as const;
 

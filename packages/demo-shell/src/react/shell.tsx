@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   CopyIcon,
@@ -25,11 +25,9 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { Qr } from "@workspace/ui/components/qr";
-import { crossfade } from "@workspace/ui/lib/crossfade";
 import { Separator } from "@workspace/ui/components/separator";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { deriveLayout } from "../machine.ts";
-import { Theme as ThemeSchema } from "../protocol.ts";
 import type {
   DemoShellEvent,
   FormFactor,
@@ -39,10 +37,12 @@ import type {
   Theme,
 } from "../machine.ts";
 import { useDrag } from "./drag.ts";
+import { useShownTheme } from "./hooks/effects/useShownTheme.ts";
 import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
 import { Messages, tapWebSockets } from "./messages.tsx";
 import { useDemoSession } from "./session.ts";
+import { storedTheme } from "./theme.ts";
 import { FloatingToolPanes, InlineToolPanes } from "./tool-panes.tsx";
 import type { ToolPanesProps } from "./tool-panes.tsx";
 import type { DemoManifest } from "./types.ts";
@@ -102,11 +102,7 @@ export function DemoShell({ manifest: app, uuid }: { manifest: DemoManifest; uui
     inviteId: params.get("inv") ?? undefined,
   });
   const theme = session?.snapshot.context.theme ?? stored ?? "light";
-  // On the root, so portalled popovers and tooltips follow it too.
-  useEffect(() => {
-    applyTheme(theme);
-    storeTheme(uuid, theme);
-  }, [uuid, theme]);
+  useShownTheme(uuid, theme);
   if (session === null) {
     return <Connecting />;
   }
@@ -120,45 +116,6 @@ export function DemoShell({ manifest: app, uuid }: { manifest: DemoManifest; uui
       </div>
     </ThemeProvider>
   );
-}
-
-/**
- * Where this browser keeps the theme it last saw for a session, so a reload paints in it before the
- * room answers. The app's index.html reads the same key before first paint; see the README.
- */
-const themeKey = (uuid: string) => `demo-shell.theme:${uuid}`;
-
-function storedTheme(uuid: string): Theme | undefined {
-  try {
-    return ThemeSchema.safeParse(localStorage.getItem(themeKey(uuid))).data;
-  } catch {
-    return undefined; // storage blocked
-  }
-}
-
-function storeTheme(uuid: string, theme: Theme) {
-  try {
-    localStorage.setItem(themeKey(uuid), theme);
-  } catch {
-    // storage blocked: the room's theme still arrives, a moment later
-  }
-}
-
-/** As index.html left it, before first paint. */
-let requested: Theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
-
-/** Switch the page to `theme` in one step, crossfading it as one picture (`crossfade`). */
-function applyTheme(theme: Theme) {
-  // Against the last theme asked for, not the root's class: a crossfade swaps a frame later.
-  if (theme === requested) {
-    return;
-  }
-  requested = theme;
-  const root = document.documentElement;
-  crossfade(() => {
-    root.classList.toggle("dark", theme === "dark");
-    root.style.colorScheme = theme;
-  });
 }
 
 function ScreenView({ layout, page }: { layout: Screen; page: Page }) {
@@ -309,17 +266,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
       <header className="border-b bg-background">
         <RoleLabel role="front" demo={front.demo} />
       </header>
-      {/* An app's front is the screen itself, so it fills the stage as it fills the bare /front route. */}
-      <main
-        className={`grid flex-1 place-items-center-safe ${front.custom ? "" : "p-6"}`}
-        data-testid="front"
-      >
-        {front.custom ? (
-          <RoleView role="front" page={page} />
-        ) : (
-          <h1 className="text-4xl font-semibold">{front.name}</h1>
-        )}
-      </main>
+      <StageFront front={front} page={page} />
       {/* One floating unit: the button group sits on top, so minimizing leaves it in place. */}
       <aside
         ref={drag.ref}
@@ -338,62 +285,116 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
               : undefined
           }
         >
-          {frame && (
-            <IconButton
-              label={zoomed ? COPY.fullSize : COPY.phoneSize}
-              onClick={() => setZoomed(!zoomed)}
-            >
-              {zoomed ? <ZoomInIcon /> : <ZoomOutIcon />}
-            </IconButton>
-          )}
+          {frame && <ZoomButton onToggle={() => setZoomed(!zoomed)} zoomed={zoomed} />}
           {controls.swap && (
             <IconButton label={COPY.swap} onClick={() => page.send({ type: "frame.swapped" })}>
               <Repeat2Icon />
             </IconButton>
           )}
-          <Popover
-            open={controls.qr === "open"}
-            onOpenChange={(open) => page.send({ type: open ? "qr.opened" : "qr.closed" })}
-          >
-            <PopoverTrigger
-              render={<Button variant="outline" disabled={controls.qr === "disabled"} />}
-            >
-              <QrCodeIcon />
-              {COPY.qr}
-            </PopoverTrigger>
-            <PopoverContent side="left" align="end" className="w-64 items-center">
-              <PopoverTitle>{COPY.qrPopover}</PopoverTitle>
-              <Qr url={page.inviteUrl} className="size-48" />
-            </PopoverContent>
-          </Popover>
+          <QrButton page={page} qr={controls.qr} />
         </FloatingBar>
         {frame && !frame.minimized && (
-          <Card
-            data-testid="phone-frame"
-            data-role={frame.role}
-            {...drag.handle}
-            onPointerDown={(event) => {
-              // The bezel itself; the label has its own handle, the screen none.
-              if (event.target === event.currentTarget) {
-                drag.handle.onPointerDown(event);
-              }
-            }}
-            className={`${drag.handle.className} pointer-events-auto h-[34rem] w-[17rem] gap-0 rounded-[1.5rem] border-[10px] [--screen-radius:calc(1.5rem-10px)] ${frame.role === "emcee" ? "border-[#8a2a2a] dark:border-[#e0a3a3]" : "border-foreground"} py-0 ring-0`}
-          >
-            <div {...drag.handle}>
-              <RoleLabel role={frame.role} demo={frame.demo} />
-            </div>
-            <Separator />
-            <div
-              className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text"
-              style={zoomed ? ZOOMED_SCREEN : undefined}
-            >
-              <RoleView role={frame.role} page={page} />
-            </div>
-          </Card>
+          <PhoneFrame drag={drag} frame={frame} page={page} zoomed={zoomed} />
         )}
       </aside>
     </div>
+  );
+}
+
+/** The stage's front: the app's own, filling the stage as it fills the bare /front route, or its name. */
+function StageFront({
+  front,
+  page,
+}: {
+  front: Extract<Screen, { kind: "stage" }>["front"];
+  page: Page;
+}) {
+  return (
+    <main
+      className={`grid flex-1 place-items-center-safe ${front.custom ? "" : "p-6"}`}
+      data-testid="front"
+    >
+      {front.custom ? (
+        <RoleView role="front" page={page} />
+      ) : (
+        <h1 className="text-4xl font-semibold">{front.name}</h1>
+      )}
+    </main>
+  );
+}
+
+/** Shows the phone's screen at the frame's size, or at full size. */
+function ZoomButton({ zoomed, onToggle }: { zoomed: boolean; onToggle: () => void }) {
+  return (
+    <IconButton label={zoomed ? COPY.fullSize : COPY.phoneSize} onClick={onToggle}>
+      {zoomed ? <ZoomInIcon /> : <ZoomOutIcon />}
+    </IconButton>
+  );
+}
+
+/** The QR button and its popover, showing the invite; disabled once a phone is paired. */
+function QrButton({
+  qr,
+  page,
+}: {
+  qr: Extract<Screen, { kind: "stage" }>["controls"]["qr"];
+  page: Page;
+}) {
+  return (
+    <Popover
+      open={qr === "open"}
+      onOpenChange={(open) => page.send({ type: open ? "qr.opened" : "qr.closed" })}
+    >
+      <PopoverTrigger render={<Button variant="outline" disabled={qr === "disabled"} />}>
+        <QrCodeIcon />
+        {COPY.qr}
+      </PopoverTrigger>
+      <PopoverContent side="left" align="end" className="w-64 items-center">
+        <PopoverTitle>{COPY.qrPopover}</PopoverTitle>
+        <Qr url={page.inviteUrl} className="size-48" />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+type StageFrame = NonNullable<Extract<Screen, { kind: "stage" }>["frame"]>;
+
+/** The phone's frame on the stage: dragged by its bezel or label, its screen zoomed to fit or not. */
+function PhoneFrame({
+  frame,
+  drag,
+  zoomed,
+  page,
+}: {
+  frame: StageFrame;
+  drag: ReturnType<typeof useDrag>;
+  zoomed: boolean;
+  page: Page;
+}) {
+  return (
+    <Card
+      data-testid="phone-frame"
+      data-role={frame.role}
+      {...drag.handle}
+      onPointerDown={(event) => {
+        // The bezel itself; the label has its own handle, the screen none.
+        if (event.target === event.currentTarget) {
+          drag.handle.onPointerDown(event);
+        }
+      }}
+      className={`${drag.handle.className} pointer-events-auto h-[34rem] w-[17rem] gap-0 rounded-[1.5rem] border-[10px] [--screen-radius:calc(1.5rem-10px)] ${frame.role === "emcee" ? "border-[#8a2a2a] dark:border-[#e0a3a3]" : "border-foreground"} py-0 ring-0`}
+    >
+      <div {...drag.handle}>
+        <RoleLabel role={frame.role} demo={frame.demo} />
+      </div>
+      <Separator />
+      <div
+        className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text"
+        style={zoomed ? ZOOMED_SCREEN : undefined}
+      >
+        <RoleView role={frame.role} page={page} />
+      </div>
+    </Card>
   );
 }
 

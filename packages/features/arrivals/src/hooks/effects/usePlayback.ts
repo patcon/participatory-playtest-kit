@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { climbAt, finaleEnd } from "./finale.ts";
-import type { Climb, Playback } from "./finale.ts";
-import type { ArrivalView } from "../feature.ts";
+import { climbAt, finaleEnd } from "../../participant/finale.ts";
+import type { Climb, Playback } from "../../participant/finale.ts";
+import type { ArrivalView } from "../../feature.ts";
 
 /**
  * How often the climb ticks: about a frame. A plain timer rather than `requestAnimationFrame`, which

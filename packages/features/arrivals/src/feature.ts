@@ -87,6 +87,13 @@ function movedOn(state: ArrivalsState): ArrivalsState {
   return { ...state, finales: state.finales + 1, phase: "activity" };
 }
 
+/** An emcee action that sets the state's field of the same name, such as `{ type: "sound", sound }`. */
+type Setting = Exclude<EmceeAction, { type: "phase" | "reset" }>;
+
+function withSetting(state: ArrivalsState, { type: _type, ...value }: Setting): ArrivalsState {
+  return { ...state, ...value };
+}
+
 function emcee(
   state: ArrivalsState,
   action: EmceeAction,
@@ -100,23 +107,13 @@ function emcee(
       return {
         state: action.phase === "activity" ? movedOn(state) : { ...state, phase: "arriving" },
       };
-    case "threshold":
-      return { state: { ...state, threshold: action.threshold } };
-    case "source":
-      return { state: { ...state, source: action.source } };
-    case "sound":
-      return { state: { ...state, sound: action.sound } };
-    case "soundBeforeJoin":
-      return { state: { ...state, soundBeforeJoin: action.soundBeforeJoin } };
-    case "visual":
-      return { state: { ...state, visual: action.visual } };
-    case "showNumbers":
-      return { state: { ...state, showNumbers: action.showNumbers } };
     case "reset":
       return {
         state: { ...state, phase: "arriving", ready: readyHere(state.ready, present) },
         recheck: true,
       };
+    default:
+      return { state: withSetting(state, action) };
   }
 }
 

@@ -84,6 +84,40 @@ function groups(ids: ReadonlyArray<string>, links: ReadonlyArray<Link>): Map<str
  * from any edge it nears and never let past the margin.
  * The simulation starts stopped: call `restart()` to run it on a timer, or `tick()` to step it.
  */
+/** How many links each node has. */
+function linkCounts(links: ReadonlyArray<Link>): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const [a, b] of links) {
+    counts.set(a, (counts.get(a) ?? 0) + 1);
+    counts.set(b, (counts.get(b) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * Points each node at its target: an unlinked one at its home, a linked one at the centre of its
+ * group's homes, pulled more gently the more links it has.
+ */
+function aim(
+  nodes: ReadonlyArray<LayoutNode>,
+  groupOf: ReadonlyMap<string, string>,
+  linksOf: ReadonlyMap<string, number>,
+): void {
+  const centres = new Map<string, { x: number; y: number; n: number }>();
+  for (const node of nodes) {
+    const group = groupOf.get(node.id)!;
+    const sum = centres.get(group) ?? { x: 0, y: 0, n: 0 };
+    centres.set(group, { x: sum.x + node.homeX, y: sum.y + node.homeY, n: sum.n + 1 });
+  }
+  for (const node of nodes) {
+    const count = linksOf.get(node.id) ?? 0;
+    const centre = centres.get(groupOf.get(node.id)!)!;
+    node.targetX = count === 0 ? node.homeX : centre.x / centre.n;
+    node.targetY = count === 0 ? node.homeY : centre.y / centre.n;
+    node.pull = count === 0 ? HOME_PULL : LINKED_PULL / count;
+  }
+}
+
 export function seatLayout(bounds: Bounds) {
   let stage = bounds;
   const link = forceLink<LayoutNode, LayoutLink>().id((node) => node.id);
@@ -159,11 +193,6 @@ export function seatLayout(bounds: Bounds) {
       const here = new Set(ids);
       const linked = links.filter(([a, b]) => here.has(a) && here.has(b));
       const groupOf = groups(ids, linked);
-      const linksOf = new Map<string, number>();
-      for (const [a, b] of linked) {
-        linksOf.set(a, (linksOf.get(a) ?? 0) + 1);
-        linksOf.set(b, (linksOf.get(b) ?? 0) + 1);
-      }
       const next = ids.map((id): LayoutNode => {
         const old = known.get(id);
         if (old) {
@@ -185,19 +214,7 @@ export function seatLayout(bounds: Bounds) {
           arrived: arrive === "place",
         };
       });
-      const centres = new Map<string, { x: number; y: number; n: number }>();
-      for (const node of next) {
-        const group = groupOf.get(node.id)!;
-        const sum = centres.get(group) ?? { x: 0, y: 0, n: 0 };
-        centres.set(group, { x: sum.x + node.homeX, y: sum.y + node.homeY, n: sum.n + 1 });
-      }
-      for (const node of next) {
-        const count = linksOf.get(node.id) ?? 0;
-        const centre = centres.get(groupOf.get(node.id)!)!;
-        node.targetX = count === 0 ? node.homeX : centre.x / centre.n;
-        node.targetY = count === 0 ? node.homeY : centre.y / centre.n;
-        node.pull = count === 0 ? HOME_PULL : LINKED_PULL / count;
-      }
+      aim(next, groupOf, linkCounts(linked));
       simulation.nodes(next);
       link.links(linked.map(([source, target]) => ({ source, target })));
       simulation.alpha(Math.max(simulation.alpha(), 0.3));

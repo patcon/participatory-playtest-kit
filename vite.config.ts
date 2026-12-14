@@ -18,6 +18,16 @@ const NO_DEMO_IMPORTS = {
     "A feature's app can't import the demo shell or a -demo app; the -demo app imports the feature instead.",
 };
 
+/**
+ * Effects live only in a `hooks/effects/` folder (`src/hooks/effects/`, or `src/react/hooks/effects/` in
+ * demo-shell, whose React code has its own tsconfig), each wrapped in a named hook. Everywhere else,
+ * derive state during render or do the work in an event handler.
+ */
+const EFFECT_HOOKS = ["useEffect", "useLayoutEffect", "useInsertionEffect"];
+const EFFECTS_DIR = "**/hooks/effects/**";
+const EFFECTS_MESSAGE = `Effects are only allowed in ${EFFECTS_DIR}. Wrap the effect in a named hook there.`;
+const NO_EFFECT_IMPORTS = { name: "react", importNames: EFFECT_HOOKS, message: EFFECTS_MESSAGE };
+
 export default defineConfig({
   create: {
     templates: [
@@ -43,12 +53,24 @@ export default defineConfig({
       "no-console": ["error", { allow: ["error"] }],
       "typescript/no-non-null-assertion": "off",
       "vite-plus/prefer-vite-plus-imports": "error",
+      "no-inline-comments": "error",
+      "react/void-use-memo": "error",
+      "no-restricted-imports": ["error", { paths: [NO_EFFECT_IMPORTS] }],
+      "no-restricted-properties": [
+        "error",
+        ...EFFECT_HOOKS.map((property) => ({
+          object: "React",
+          property,
+          message: EFFECTS_MESSAGE,
+        })),
+      ],
     },
     overrides: [
       {
         // shadcn CLI-generated components use `import * as React`; keep them editable via `shadcn add`.
+        // A namespace import trips the effects import rule, so `React.useEffect` is caught by the properties rule.
         files: ["packages/ui/src/components/**"],
-        rules: { "import/no-namespace": "off" },
+        rules: { "import/no-namespace": "off", "no-restricted-imports": "off" },
       },
       {
         // cf/config infers types from the Worker's module namespace (`import * as entrypoint ... with { type: "cf-worker" }`).
@@ -61,7 +83,13 @@ export default defineConfig({
       },
       {
         files: ["apps/*-app/**", "packages/features/**"],
-        rules: { "no-restricted-imports": ["error", { patterns: [NO_DEMO_IMPORTS] }] },
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            // An override replaces the base rule for its files, so this one repeats the effects rule.
+            { paths: [NO_EFFECT_IMPORTS], patterns: [NO_DEMO_IMPORTS] },
+          ],
+        },
       },
       {
         // Sims act like a phone: they may import their feature, the room's protocol and simulator, nothing else.
@@ -90,6 +118,15 @@ export default defineConfig({
             },
           ],
         },
+      },
+      {
+        files: [EFFECTS_DIR],
+        rules: { "no-restricted-imports": "off", "no-restricted-properties": "off" },
+      },
+      {
+        // Effects in a feature or its app still can't reach the demo.
+        files: ["apps/*-app/src/hooks/effects/**", "packages/features/*/src/hooks/effects/**"],
+        rules: { "no-restricted-imports": ["error", { patterns: [NO_DEMO_IMPORTS] }] },
       },
     ],
   },

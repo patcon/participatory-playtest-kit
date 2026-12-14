@@ -1,12 +1,12 @@
-import { unlockedAudio } from "./audio.ts";
+import { unlockedAudio } from "../../participant/audio.ts";
 import { useEffect, useRef } from "react";
-import { CuedSound } from "./arrivalSound.ts";
-import type { ArrivalSound } from "./arrivalSound.ts";
-import { DeepNote } from "./deepNote.ts";
-import type { Stage } from "./finale.ts";
-import { JUNGLE } from "./soundscape/jungle.ts";
-import { Soundscape } from "./soundscape/Soundscape.ts";
-import type { Sound } from "../feature.ts";
+import { CuedSound } from "../../participant/arrivalSound.ts";
+import type { ArrivalSound } from "../../participant/arrivalSound.ts";
+import { DeepNote } from "../../participant/deepNote.ts";
+import type { Stage } from "../../participant/finale.ts";
+import { JUNGLE } from "../../participant/soundscape/jungle.ts";
+import { Soundscape } from "../../participant/soundscape/Soundscape.ts";
+import type { Sound } from "../../feature.ts";
 
 function create(ctx: AudioContext, sound: Sound): ArrivalSound {
   return sound === "jungle" ? new Soundscape(ctx, JUNGLE) : new DeepNote(ctx);

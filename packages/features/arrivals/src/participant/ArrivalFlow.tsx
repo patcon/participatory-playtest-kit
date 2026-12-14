@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { RoomStatus } from "@workspace/room/client";
 import { Badge } from "@workspace/ui/components/badge";
 import type { ArrivalView } from "../feature.ts";
@@ -6,9 +6,10 @@ import { ActivityCard } from "./ActivityCard.tsx";
 import { ArrivalCanvas, fillOf } from "./ArrivalCanvas.tsx";
 import { unlockAudio } from "./audio.ts";
 import { StartScreen } from "./StartScreen.tsx";
-import { useArrivalSound } from "./useArrivalSound.ts";
-import { usePlayback } from "./usePlayback.ts";
-import { useWakeLock } from "./useWakeLock.ts";
+import { useArrivalSound } from "../hooks/effects/useArrivalSound.ts";
+import { usePlayback } from "../hooks/effects/usePlayback.ts";
+import { useReadyOnceStarted } from "../hooks/effects/useReadyOnceStarted.ts";
+import { useWakeLock } from "../hooks/effects/useWakeLock.ts";
 
 interface ArrivalFlowProps {
   view: ArrivalView | undefined;
@@ -39,13 +40,7 @@ function subscribe(listener: () => void): () => void {
 export function ArrivalFlow({ view, status, ready }: ArrivalFlowProps) {
   const started = useSyncExternalStore(subscribe, () => pastStart);
   const wakeLock = useWakeLock(started);
-  useEffect(() => {
-    if (started && status === "open" && ready) {
-      ready().catch((error: unknown) => {
-        console.error("Ready wasn't sent; it is sent again when the room reconnects.", error);
-      });
-    }
-  }, [started, status, ready]);
+  useReadyOnceStarted(started, status, ready);
 
   return (
     <div className="@container relative isolate min-h-64 place-self-stretch overflow-hidden bg-background text-foreground">

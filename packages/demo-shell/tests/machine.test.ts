@@ -64,7 +64,8 @@ function pair() {
 test("desktop: QR first, then paired stage with emcee frame when a phone joins", () => {
   const a = start({ formFactor: "desktop", manifest: full });
   expect(layout(a).kind).toBe("qrInvite");
-  a.send(joined("desktop", "other-tab")); // ignored: not a counterpart
+  // ignored: not a counterpart
+  a.send(joined("desktop", "other-tab"));
   expect(layout(a).kind).toBe("qrInvite");
   a.send(joined("phone"));
   expect(layout(a)).toMatchObject({
@@ -219,7 +220,8 @@ test("theme is absolute: shown at once, sent to the room, and the room's value w
   a.send({ type: "theme.chosen", theme: "dark" });
   expect(a.getSnapshot().context.theme).toBe("dark");
   expect(onTheme).toHaveBeenCalledWith(expect.objectContaining({ theme: "dark" }));
-  a.send({ type: "session.themed", theme: "light" }); // another device chose light after
+  // another device chose light after
+  a.send({ type: "session.themed", theme: "light" });
   expect(a.getSnapshot().context.theme).toBe("light");
 });
 

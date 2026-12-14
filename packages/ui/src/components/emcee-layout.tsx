@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { MoonIcon, QrCodeIcon, SettingsIcon, SunIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
+import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import {
   Dialog,
   DialogContent,
@@ -180,19 +181,21 @@ function DarkModeToggle({ theme, onThemeChange }: ThemeControl) {
   );
 }
 
-/** An element, set by its `ref`, and its height, kept up to date. */
-function useBox<T extends HTMLElement>(): [T | null, (el: T | null) => void, number] {
+/**
+ * An element, set by the returned `ref`, and its height, kept up to date. The ref is made once, as
+ * `useElementSize` explains.
+ */
+function useBox<T extends HTMLElement>(): [T | null, (el: T | null) => () => void, number] {
   const [el, setEl] = useState<T | null>(null);
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    if (!el) {
-      return;
-    }
-    const observer = new ResizeObserver(([entry]) => setHeight(entry.contentRect.height));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [el]);
-  return [el, setEl, height];
+  const [sizeRef, { height }] = useElementSize();
+  const ref = useCallback(
+    (next: T | null) => {
+      setEl(next);
+      return sizeRef(next);
+    },
+    [sizeRef],
+  );
+  return [el, ref, height];
 }
 
 export interface EmceeLayoutProps extends Omit<PhoneHeaderProps, "controls" | "frame"> {

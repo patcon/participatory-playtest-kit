@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { RefObject } from "react";
-import { useAnimationFrame } from "./useAnimationFrame.ts";
+import { useAnimationFrame } from "../hooks/effects/useAnimationFrame.ts";
 import { drawWorld } from "./drawWorld.ts";
 import { diffItems } from "./particleEvents.ts";
 import type { ParticleItem } from "./particleEvents.ts";

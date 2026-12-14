@@ -16,7 +16,8 @@ import { COPY } from "./placeholders.tsx";
 export function headerRowStart() {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const rowMiddle = 2.25 * rem + 1 + 1.5 * rem;
-  const bar = 2 * rem; // an outline icon button's height (`size-8`)
+  // an outline icon button's height (`size-8`)
+  const bar = 2 * rem;
   return { y: rowMiddle - bar / 2, inset: 3 * rem, rem };
 }
 

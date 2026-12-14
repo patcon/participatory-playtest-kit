@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run -r test && vp run -r build",
+    "ready": "vp check && vp run complexity && vp run -r test && vp run -r build",
+    "complexity": "scripts/cccc.sh apps packages",
     "prepare": "vp config"
   },
   "devDependencies": {

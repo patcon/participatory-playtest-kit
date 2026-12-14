@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { CSSProperties, FocusEvent, PointerEvent } from "react";
 import { shortcuts, useShortcut } from "@ui-sdk/react/shortcuts";
+import { useScopeOffOnUnmount } from "./hooks/effects/useScopeOffOnUnmount.ts";
 
 interface Point {
   x: number;
@@ -51,7 +52,7 @@ export function useDrag(initial: () => Point = () => ({ x: 16, y: 16 })) {
   };
 
   const scope = `drag:${useId()}`;
-  useEffect(() => () => shortcuts.setScope(scope, false), [scope]);
+  useScopeOffOnUnmount(scope);
   const nudge = (dx: number, dy: number) => (event: KeyboardEvent) => {
     const step = event.shiftKey ? BIG_STEP : STEP;
     moveTo(position.x + dx * step, position.y + dy * step);

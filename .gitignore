@@ -32,3 +32,6 @@ dist-ssr
 # AI agent worktrees and session evidence
 .claude/worktrees/
 .audit/
+
+# Pinned binaries downloaded by scripts/ (cccc)
+.tools/

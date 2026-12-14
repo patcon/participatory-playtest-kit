@@ -110,7 +110,8 @@ test("a second desktop tab sees the roster, swaps, and leaving it keeps the pair
   d2.send({ type: "demo.assign", assignment: "swapped" });
   expect((await p.nth("demo.assigned")).assignment).toBe("swapped");
   expect((await d1.nth("demo.assigned", 2)).assignment).toBe("swapped");
-  expect((await d2.nth("demo.assigned")).assignment).toBe("swapped"); // echoed to the sender
+  // echoed to the sender
+  expect((await d2.nth("demo.assigned")).assignment).toBe("swapped");
 
   await d2.close();
   expect((await p.nth("demo.left")).peer.id).toBe("d2");
@@ -119,7 +120,8 @@ test("a second desktop tab sees the roster, swaps, and leaving it keeps the pair
 
 test("the first phone of a session starts as participant; later phones keep the role", async () => {
   const d = await connect("d", "desktop");
-  d.send({ type: "demo.assign", assignment: "swapped" }); // solo swap before any phone
+  // solo swap before any phone
+  d.send({ type: "demo.assign", assignment: "swapped" });
   await settle(d);
 
   const p = await connect("p", "phone");

@@ -359,8 +359,10 @@ export type DemoShellSnapshot = SnapshotFrom<typeof demoShellMachine>;
 
 export type Screen =
   | { kind: "connecting" }
-  | { kind: "qrInvite" } // desktop: full-screen QR
-  | { kind: "shareInvite" } // phone: "desktop is better" + Web Share
+  // desktop: full-screen QR
+  | { kind: "qrInvite" }
+  // phone: "desktop is better" + Web Share
+  | { kind: "shareInvite" }
   | {
       kind: "stage";
       front: { custom: boolean; demo: boolean; name: string };
@@ -419,8 +421,6 @@ function panesLayout(snapshot: DemoShellSnapshot): PanesLayout {
 }
 
 export function deriveLayout(snapshot: DemoShellSnapshot): Screen {
-  const { manifest } = snapshot.context;
-
   if (snapshot.hasTag("connecting")) {
     return { kind: "connecting" };
   }
@@ -431,35 +431,42 @@ export function deriveLayout(snapshot: DemoShellSnapshot): Screen {
     return { kind: "shareInvite" };
   }
 
-  if (snapshot.matches({ desktop: "session" })) {
-    const paired = snapshot.matches({ desktop: { session: { link: "paired" } } });
-    const swapped = snapshot.context.assignment === "swapped";
-    const { frame } = assignRoles(manifest, swapped, paired);
-    return {
-      kind: "stage",
-      front: {
-        custom: Boolean(manifest.front),
-        demo: Boolean(manifest.front?.demo),
-        name: manifest.name,
-      },
-      frame: frame && {
-        role: frame,
-        demo: Boolean(manifest[frame]?.demo),
-        minimized: snapshot.matches({ desktop: { session: { frame: "minimized" } } }),
-      },
-      controls: {
-        swap: availableRoles(manifest).length === 2,
-        qr: paired
-          ? "disabled"
-          : snapshot.matches({ desktop: { session: { qr: "open" } } })
-            ? "open"
-            : "closed",
-      },
-      panes: panesLayout(snapshot),
-    };
-  }
+  return snapshot.matches({ desktop: "session" }) ? stageLayout(snapshot) : phoneLayout(snapshot);
+}
 
-  // phone session
+/** The desktop's screen once a session is under way: the front, the phone's frame and the controls. */
+function stageLayout(snapshot: DemoShellSnapshot): Screen {
+  const { manifest } = snapshot.context;
+  const paired = snapshot.matches({ desktop: { session: { link: "paired" } } });
+  const swapped = snapshot.context.assignment === "swapped";
+  const { frame } = assignRoles(manifest, swapped, paired);
+  return {
+    kind: "stage",
+    front: {
+      custom: Boolean(manifest.front),
+      demo: Boolean(manifest.front?.demo),
+      name: manifest.name,
+    },
+    frame: frame && {
+      role: frame,
+      demo: Boolean(manifest[frame]?.demo),
+      minimized: snapshot.matches({ desktop: { session: { frame: "minimized" } } }),
+    },
+    controls: {
+      swap: availableRoles(manifest).length === 2,
+      qr: paired
+        ? "disabled"
+        : snapshot.matches({ desktop: { session: { qr: "open" } } })
+          ? "open"
+          : "closed",
+    },
+    panes: panesLayout(snapshot),
+  };
+}
+
+/** The phone's screen once a session is under way: its role, and the panes until a desktop pairs. */
+function phoneLayout(snapshot: DemoShellSnapshot): Screen {
+  const { manifest } = snapshot.context;
   const paired = snapshot.matches({ phone: { session: { link: "paired" } } });
   if (!paired) {
     // Emcee view embeds front/participate; fall back if the app has no emcee.

@@ -1,8 +1,7 @@
-import { useEffect } from "react";
-import { toast } from "@workspace/ui/components/toast";
 import { DIRECTIONS } from "@workspace/seat-map/simulation";
 import type { Direction } from "@workspace/seat-map/simulation";
 import { useSeatMapSims } from "@workspace/seat-map/sims";
+import { useStickyToast } from "./hooks/effects/useStickyToast.ts";
 
 const WHERE: Record<Direction, string> = {
   front: "In front of you",
@@ -13,14 +12,10 @@ const WHERE: Record<Direction, string> = {
 
 /** One direction's toast, kept up while its sim has a code, and updated in place by its fixed id. */
 function NeighbourToast({ way, code }: { way: Direction; code: string | undefined }) {
-  useEffect(() => {
-    const id = `seat-map.neighbour.${way}`;
-    if (code === undefined) {
-      toast.dismiss(id);
-    } else {
-      toast({ id, title: `${WHERE[way]}: ${code}`, duration: Infinity });
-    }
-  }, [way, code]);
+  useStickyToast(
+    `seat-map.neighbour.${way}`,
+    code === undefined ? undefined : `${WHERE[way]}: ${code}`,
+  );
   return null;
 }
 

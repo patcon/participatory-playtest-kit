@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDownIcon, ChevronUpIcon, FoldVerticalIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
+import { useRaiseAboveOtherDrawers } from "@workspace/ui/hooks/effects/use-raise-above-other-drawers";
 import { Drawer, DrawerContent, DrawerTitle, IN_BOX } from "@workspace/ui/components/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 
@@ -164,23 +165,7 @@ export function ToolDrawer({
   const peeking = state === "peek";
   const only = tools.length === 1 ? tools[0] : undefined;
   const content = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (state === "hidden") {
-      return;
-    }
-    // Drawers sit in the top layer, latest shown on top, whatever their z-index. Another opening
-    // (a preview) would cover the tools, so they're shown again, above it, to tweak what it shows.
-    const onToggle = (event: ToggleEvent) => {
-      const own = content.current?.closest<HTMLElement>(VIEWPORT);
-      const others = [...document.querySelectorAll(VIEWPORT)].filter((el) => el !== own);
-      if (own && event.newState === "open" && others.some((el) => el === event.target)) {
-        own.hidePopover();
-        own.showPopover();
-      }
-    };
-    document.addEventListener("toggle", onToggle, true);
-    return () => document.removeEventListener("toggle", onToggle, true);
-  }, [state]);
+  useRaiseAboveOtherDrawers(state !== "hidden", content, VIEWPORT);
 
   return (
     <div className={IN_BOX}>

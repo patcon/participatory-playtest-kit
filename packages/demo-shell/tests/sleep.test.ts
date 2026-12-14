@@ -37,7 +37,8 @@ test("instance fields are lost; Agent state, kv, sql and connection state surviv
   if (!before || !after) {
     throw new Error("missing replies");
   }
-  expect(after.boot).not.toBe(before.boot); // the object really restarted
+  // the object really restarted
+  expect(after.boot).not.toBe(before.boot);
   const stored = { assignment: "swapped", phoneSeen: true };
   const keys = Report.keyof().options.filter((k) => k !== "boot");
   const table = Object.fromEntries(keys.map((k) => [k, { before: before[k], after: after[k] }]));

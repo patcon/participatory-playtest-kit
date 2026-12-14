@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useFreshDemoAtRoot } from "./hooks/effects/useFreshDemoAtRoot.ts";
+import { useNoOverscroll } from "./hooks/effects/useNoOverscroll.ts";
 import { COPY } from "./placeholders.tsx";
 import { DemoShell } from "./shell.tsx";
 import type { DemoManifest } from "./types.ts";
@@ -34,16 +35,8 @@ function route(pathname: string): Route {
  */
 export function DemoApp({ manifest }: { manifest: DemoManifest }) {
   const current = route(location.pathname);
-  useEffect(() => {
-    if (current.kind === "root") {
-      location.replace(`/${crypto.randomUUID()}/demo${location.search}`);
-    }
-  }, [current.kind]);
-  // No pull-to-refresh and no swipe back or forward on any page here: each drops
-  // the page's sockets, and a demo is swiped often, to scroll a list or a drawer.
-  useEffect(() => {
-    document.documentElement.style.overscrollBehavior = "none";
-  }, []);
+  useFreshDemoAtRoot(current.kind === "root");
+  useNoOverscroll();
 
   switch (current.kind) {
     case "root":

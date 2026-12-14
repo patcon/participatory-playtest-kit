@@ -71,7 +71,8 @@ function pairSim(manifest: RoleManifest, depth: number, steps: Array<Step>) {
       } else if (st === "D.swap") {
         d.send({ type: "frame.swapped" });
       } else {
-        return; // step not applicable: prune this sequence
+        // step not applicable: prune this sequence
+        return;
       }
       const dl = deriveLayout(d.getSnapshot());
       const pl = deriveLayout(p.getSnapshot());
