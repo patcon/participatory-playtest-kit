@@ -10,7 +10,7 @@ Each feature's demo manifest for the [demo shell](../demo-shell/README.md): whic
 | `@workspace/demos/styles.css` | `src/styles.css`   | Import it in an app's CSS: it points Tailwind at these files, which sit outside the app.                                                           |
 
 - `src/neighbourToasts.tsx` — seat-map's overlay: a toast for each sim seated in front of, behind, left and right of the person, with its code, so the user can enter it on the phone. Each direction has a fixed id, so a toast updates in place, and they all go when the sims stop. It reads the sims through `@workspace/seat-map/sims`.
-- Apps that show these: `apps/<feature>-demo`, each showing one demo at `/`.
+- Apps that show these: `apps/<feature>-demo`, each showing one demo at `/`, and [`apps/kitchen-sink-demo`](../../apps/kitchen-sink-demo/README.md), showing all of them, each under `/<feature>`.
 
 ```sh
 vp run @workspace/demos#typecheck
