@@ -1,24 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from "d3-force";
-import type { Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
+import type { Size } from "@workspace/ui/hooks/use-element-size";
 import type { FrontView, Link } from "../../shared/seatMap.ts";
-
-interface GraphNode extends SimulationNodeDatum {
-  id: string;
-}
-
-type GraphLink = SimulationLinkDatum<GraphNode>;
+import { seatLayout } from "./layout.ts";
+import type { Arrival, SeatLayout } from "./layout.ts";
 
 const NODE_RADIUS = 8;
 const FLASH_MS = 1500;
+const FADE_MS = 500;
 
-type Positions = ReadonlyMap<string, { x: number; y: number }>;
-
-function placed(nodes: ReadonlyArray<GraphNode>): Positions {
-  return new Map(
-    nodes.flatMap(({ id, x, y }) => (x === undefined || y === undefined ? [] : [[id, { x, y }]])),
-  );
+interface Placed {
+  x: number;
+  y: number;
+  arrival: Arrival;
 }
 
 /** Flashes a new link once, as it mounts: SMIL's clock starts with the page, so it can't. */
@@ -29,77 +23,90 @@ function flash(line: SVGLineElement | null) {
   });
 }
 
+/** Fades in a node that appears at its home rather than flying in. */
+function fadeIn(circle: SVGCircleElement | null) {
+  circle?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS });
+}
+
 const linkKey = ([a, b]: Link) => `${a}|${b}`;
 
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
- * A d3-force layout that keeps each node's position as nodes and links arrive, so the map grows
- * in place rather than starting over. Settings from the reaction canvas's neighbour graph.
+ * Runs `seatLayout` on the stage once it has a size, and its positions on each tick. Nodes in the
+ * first view appear at their homes; later ones fly in from an edge, unless motion is reduced.
  */
-function useForceLayout(nodes: FrontView["nodes"], links: ReadonlyArray<Link>) {
-  const [positions, setPositions] = useState<Positions>(new Map());
-  const simulation = useRef<Simulation<GraphNode, GraphLink> | undefined>(undefined);
+function useSeatLayout(
+  nodes: FrontView["nodes"],
+  links: ReadonlyArray<Link>,
+  { width, height }: Size,
+): ReadonlyMap<string, Placed> {
+  const [positions, setPositions] = useState<ReadonlyMap<string, Placed>>(new Map());
+  const layout = useRef<SeatLayout | undefined>(undefined);
+  const sized = width > 0 && height > 0;
+
+  useEffect(
+    () => () => {
+      layout.current?.simulation.stop();
+    },
+    [],
+  );
 
   useEffect(() => {
-    const sim = forceSimulation<GraphNode, GraphLink>()
-      .force(
-        "link",
-        forceLink<GraphNode, GraphLink>()
-          .id((node) => node.id)
-          .distance(60),
-      )
-      .force("charge", forceManyBody().strength(-120))
-      .force("x", forceX(0).strength(0.07))
-      .force("y", forceY(0).strength(0.07))
-      .force("collide", forceCollide(14))
-      .on("tick", () => setPositions(placed(sim.nodes())));
-    simulation.current = sim;
-    return () => {
-      sim.stop();
-      simulation.current = undefined;
-    };
-  }, []);
-
-  useEffect(() => {
-    const sim = simulation.current;
-    if (!sim) {
+    if (!sized) {
       return;
     }
-    const known = new Map(sim.nodes().map((node) => [node.id, node]));
-    const next = new Map(nodes.map(({ id }) => [id, known.get(id) ?? { id }]));
-    sim.nodes([...next.values()]);
-    sim
-      .force<ReturnType<typeof forceLink<GraphNode, GraphLink>>>("link")
-      ?.links(
-        links.flatMap(([source, target]) =>
-          next.has(source) && next.has(target) ? [{ source, target }] : [],
+    if (layout.current) {
+      layout.current.resize({ width, height });
+      layout.current.simulation.alpha(Math.max(layout.current.simulation.alpha(), 0.3)).restart();
+      return;
+    }
+    const created = seatLayout({ width, height });
+    created.simulation.on("tick", () =>
+      setPositions(
+        new Map(
+          created.simulation
+            .nodes()
+            .map(({ id, x = 0, y = 0, arrival }) => [id, { x, y, arrival }] as const),
         ),
-      );
-    sim.alpha(Math.max(sim.alpha(), 0.3)).restart();
-  }, [nodes, links]);
+      ),
+    );
+    layout.current = created;
+  }, [sized, width, height]);
+
+  useEffect(() => {
+    const current = layout.current;
+    if (!sized || !current) {
+      return;
+    }
+    const first = current.simulation.nodes().length === 0;
+    current.update(nodes, links, first || reducedMotion() ? "place" : "fly", Math.random);
+    current.simulation.restart();
+  }, [sized, nodes, links]);
 
   return positions;
 }
 
 /**
- * The room's map as it forms: a node per person, greyed once they've left, and a line for each
- * link, which flashes as it's made. It fills what holds it, centred.
+ * The room's map as it forms: a node per person, spread over the stage while unlinked and drawn
+ * together as links form, greyed once they've left, and a line for each link, which flashes as
+ * it's made. It fills what holds it.
  */
 export function ForceGraph({ nodes, links }: FrontView) {
-  const [ref, { width, height }] = useElementSize();
-  const positions = useForceLayout(nodes, links);
+  const [ref, size] = useElementSize();
+  const positions = useSeatLayout(nodes, links, size);
   const [atFirstView] = useState(() => new Set(links.map(linkKey)));
-  const at = (id: string) => positions.get(id);
   return (
     <div className="absolute inset-0" ref={ref}>
       <svg
         aria-label={`${nodes.length} people, ${links.length} links`}
         className="size-full"
         role="img"
-        viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`}
+        viewBox={`0 0 ${size.width} ${size.height}`}
       >
         <g className="stroke-muted-foreground/60" strokeWidth={1.5}>
           {links.map((link) => {
-            const [a, b] = [at(link[0]), at(link[1])];
+            const [a, b] = [positions.get(link[0]), positions.get(link[1])];
             if (a === undefined || b === undefined) {
               return null;
             }
@@ -122,7 +129,7 @@ export function ForceGraph({ nodes, links }: FrontView) {
         </g>
         <g className="stroke-background" strokeWidth={1.5}>
           {nodes.map(({ id, present }) => {
-            const node = at(id);
+            const node = positions.get(id);
             return node === undefined ? null : (
               <circle
                 className={present ? "fill-primary" : "fill-muted-foreground/30"}
@@ -130,6 +137,7 @@ export function ForceGraph({ nodes, links }: FrontView) {
                 cy={node.y}
                 key={id}
                 r={NODE_RADIUS}
+                ref={node.arrival === "place" ? fadeIn : undefined}
               />
             );
           })}
