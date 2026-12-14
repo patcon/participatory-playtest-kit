@@ -26,6 +26,9 @@
   },
   "languages": {
     "CSS": {
+      // Tailwind's server knows v4's at-rules (@source, @theme, @custom-variant); the default CSS
+      // server flags them as unknown. Zed's docs say to run one or the other, not both.
+      "language_servers": ["tailwindcss-intellisense-css", "!vscode-css-language-server", "..."],
       "format_on_save": "on",
       "prettier": {
         "allowed": false

@@ -34,3 +34,5 @@ vp run counter-demo#dev
 
 - **Oxc**: the `oxlint` and `oxfmt` servers, for lint while typing and format on save. Without it, Zed flags both settings blocks as unknown properties, and nothing formats on save.
 - **TypeScript Language Server** (`tsgo`): TypeScript 7's own language server, `typescript-ls`, pinned to the project's TypeScript so Zed reports what `vp check` does. Zed's default, vtsls, is turned off for TypeScript, so without this extension TypeScript files get no type checking.
+
+CSS files run Zed's built-in Tailwind language server in place of the default CSS one, which flags Tailwind v4's `@source`, `@theme` and `@custom-variant` as unknown at-rules. It needs no extension.
