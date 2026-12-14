@@ -295,6 +295,8 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
   const [zoomed, setZoomed] = useState(true);
   return (
     <div className="relative flex min-h-svh flex-col bg-muted/40">
+      {/* First, so Tab reaches the demo's tools before anything else. Fixed, so it's placed apart from this order. */}
+      {panes && <FloatingToolPanes {...panes} />}
       {/* Shell chrome, like the phone frame's label: the bare /front route has none. */}
       <header className="border-b bg-background">
         <RoleLabel role="front" demo={front.demo} />
@@ -383,7 +385,6 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
           </Card>
         )}
       </aside>
-      {panes && <FloatingToolPanes {...panes} />}
     </div>
   );
 }

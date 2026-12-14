@@ -76,12 +76,15 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
 }
 
 /**
- * Top left, but below the front screen's header (the stage's header, the page's padding, and a
- * phone-height header row), so a QR button there stays in reach.
+ * Level with the front's QR button (`FrontLayout`'s header: a 2rem button, 0.5rem in, centred in a
+ * 3rem row under the stage's 2rem label and its 1px border), just to its right, so the two read as
+ * one row of controls. Computed in rem, since it runs before anything here is laid out.
  */
 function panesStart() {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return { x: rem, y: 8 * rem };
+  const qrRowMiddle = 2 * rem + 1 + 1.5 * rem;
+  const bar = 2.25 * rem;
+  return { x: 3 * rem, y: qrRowMiddle - bar / 2 };
 }
 
 /**
