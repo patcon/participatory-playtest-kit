@@ -1,0 +1,75 @@
+# Deploys apps/kitchen-sink-demo to Cloudflare on every push to main.
+# Needs the repo secrets CLOUDFLARE_API_TOKEN (Workers edit) and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  JUNGLE_WORK: packages/features/arrivals/scripts/jungle/.work
+  JUNGLE_KEY: jungle-${{ hashFiles('packages/features/arrivals/scripts/jungle/*.py') }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.23.0
+        with:
+          node-version: "24"
+          cache: true
+
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # The jungle's recordings come from Wikimedia Commons, which rate-limits downloads, so
+      # what's fetched is kept between runs: a full set under JUNGLE_KEY, a partial one per run.
+      - name: Restore the jungle's recordings
+        id: jungle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.JUNGLE_WORK }}
+          key: ${{ env.JUNGLE_KEY }}
+          restore-keys: |
+            ${{ env.JUNGLE_KEY }}-partial-
+            jungle-
+
+      - name: Build the jungle's sounds
+        id: jungle
+        run: uv run packages/features/arrivals/scripts/jungle/build.py
+
+      - name: Save the jungle's recordings
+        if: steps.jungle.outcome == 'success' && steps.jungle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.JUNGLE_WORK }}
+          key: ${{ env.JUNGLE_KEY }}
+
+      - name: Save the recordings fetched so far
+        if: failure() && steps.jungle.outcome == 'failure'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.JUNGLE_WORK }}
+          key: ${{ env.JUNGLE_KEY }}-partial-${{ github.run_id }}
+
+      - name: Build
+        run: vp run -t kitchen-sink-demo#build
+
+      - name: Deploy
+        working-directory: apps/kitchen-sink-demo
+        run: vp exec cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
