@@ -1,5 +1,7 @@
 # Vite+ Monorepo Starter
 
+[![Deploy](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml/badge.svg)](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml)
+
 A starter for creating a Vite+ monorepo.
 
 ## Development
