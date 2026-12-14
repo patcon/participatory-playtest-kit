@@ -49,7 +49,7 @@ export default defineConfig({
         rules: { "import/no-namespace": "off" },
       },
       {
-        files: ["apps/arrivals/**", "apps/counter/**"],
+        files: ["apps/arrivals/**", "apps/counter/**", "apps/seat-map/**"],
         rules: { "no-restricted-imports": ["error", { patterns: [NO_DEMO_IMPORTS] }] },
       },
       {
