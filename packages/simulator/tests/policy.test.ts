@@ -94,6 +94,60 @@ function sentBy(seed: number) {
   return run(seed, 3000).net.sockets.map((s) => s.sent);
 }
 
+/** An arrival time in [0, 5 s), drawn first. */
+const arrivalMs = (random: () => number) => Math.floor(random() * 5000);
+/** Draws its arrival time first, as `arrivalMs` does, and says it once that time comes. */
+const arriveOnce: SimPolicy<number> = (random) => {
+  const at = arrivalMs(random);
+  let done = false;
+  return (t) => {
+    if (done || t < at) {
+      return [];
+    }
+    done = true;
+    return [at];
+  };
+};
+
+/** Four sims joining at `arrivalMs`, stepped one tick at a time to 6 s, opening `openAfterMs` after each connects. */
+function joining(seed: number, openAfterMs = 0) {
+  const time = manualClock();
+  const net = fakeSockets();
+  const joinedAt = new Map<string, number>();
+  const crowd = policyCrowd({
+    connect: (id, handlers) => {
+      joinedAt.set(id, time.clock.now());
+      return net.connect(id, handlers);
+    },
+    policy: arriveOnce,
+    joinAt: arrivalMs,
+    send: (socket, action) => socket.call("act", [action]),
+    seed,
+    clock: time.clock,
+  });
+  crowd.start(4);
+  const socketsAtStart = net.sockets.length;
+  const sentBeforeOpen: Array<unknown> = [];
+  for (let t = 0; t < 6000; t += TICK_MS) {
+    time.advance(TICK_MS);
+    for (const socket of net.sockets) {
+      if (!socket.open) {
+        sentBeforeOpen.push(...socket.sent);
+        if (time.clock.now() >= joinedAt.get(socket.id)! + openAfterMs) {
+          socket.open = true;
+          socket.onOpen();
+        }
+      }
+    }
+  }
+  return { crowd, net, joinedAt, socketsAtStart, sentBeforeOpen };
+}
+
+/** When each sim of a `joining` run connected, in the order they connected. */
+function joinTimes(seed: number) {
+  return [...joining(seed).joinedAt.values()];
+}
+
 describe("seededRandom", () => {
   it("gives the same numbers for the same seed, in [0, 1)", () => {
     const a = seededRandom(7);
@@ -139,5 +193,49 @@ describe("policyCrowd", () => {
     expect(time.timers.size).toBe(0);
     time.advance(5000);
     expect(net.sockets.every((s) => s.sent.length === 0 && !s.open)).toBe(true);
+  });
+
+  describe("joinAt", () => {
+    it("opens each sim's socket on the first tick at or past its join time, not at start", () => {
+      const { net, joinedAt, socketsAtStart } = joining(3);
+      expect(socketsAtStart).toBe(0);
+      expect(net.sockets).toHaveLength(4);
+      for (const socket of net.sockets) {
+        // The policy's first draw is the arrival time, so it agrees with `joinAt`'s.
+        const at = Number(socket.sent[0]);
+        expect(joinedAt.get(socket.id)).toBeGreaterThanOrEqual(at);
+        expect(joinedAt.get(socket.id)).toBeLessThan(at + TICK_MS);
+      }
+    });
+
+    it("acts only once the socket is open", () => {
+      const { net, crowd, sentBeforeOpen } = joining(3, 700);
+      expect(sentBeforeOpen).toEqual([]);
+      expect(net.sockets.every((s) => s.sent.length === 1)).toBe(true);
+      expect(crowd.getState()).toMatchObject({ open: 4, actions: 4 });
+    });
+
+    it("joins at the same times for the same seed, and at other times for another", () => {
+      expect(joinTimes(3)).toEqual(joinTimes(3));
+      expect(joinTimes(3)).not.toEqual(joinTimes(4));
+    });
+
+    it("leaves a sim that hasn't joined unconnected when stopped", () => {
+      const time = manualClock();
+      const net = fakeSockets();
+      const crowd = policyCrowd({
+        connect: net.connect,
+        policy: arriveOnce,
+        joinAt: () => 1000,
+        send: (socket, action) => socket.call("act", [action]),
+        clock: time.clock,
+      });
+      crowd.start(2);
+      time.advance(500);
+      crowd.stop();
+      time.advance(5000);
+      expect(net.sockets).toEqual([]);
+      expect(time.timers.size).toBe(0);
+    });
   });
 });

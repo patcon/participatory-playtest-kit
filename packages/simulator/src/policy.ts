@@ -2,9 +2,9 @@ import type { ConnectSim, SimSocket } from "./connect.ts";
 import { SimCrowd } from "./crowd.ts";
 
 /**
- * How one sim behaves: given its own seeded `random`, a function from the time since it joined
- * (ms) to the actions it takes at that tick. Each feature writes its own; it never sees a socket
- * or a timer, so a test can run it on made-up times.
+ * How one sim behaves: given its own seeded `random`, a function from the time since it was added
+ * to the crowd (ms) to the actions it takes at that tick. Each feature writes its own; it never
+ * sees a socket or a timer, so a test can run it on made-up times.
  */
 export type SimPolicy<A> = (random: () => number) => (tMs: number) => ReadonlyArray<A>;
 
@@ -45,7 +45,13 @@ export interface PolicyCrowdOptions<A> {
   send: (socket: SimSocket, action: A) => Promise<void>;
   /** Answers what the room sends, such as a ping. */
   onMessage?: Parameters<ConnectSim>[1]["onMessage"];
-  /** Same seed, same sims: each sim's random comes from it in join order. Random by default. */
+  /**
+   * When each sim's socket opens, in ms after the sim is added; at once by default, or for 0 or
+   * less. Given a random seeded the same as the policy's, so a `joinAt` and a policy that each draw
+   * an arrival time first draw the same one. A later join opens on the first tick at or past it.
+   */
+  joinAt?: (random: () => number) => number;
+  /** Same seed, same sims: each sim's random comes from it in the order sims are added. Random by default. */
   seed?: number;
   clock?: SimClock;
 }
@@ -53,31 +59,39 @@ export interface PolicyCrowdOptions<A> {
 /**
  * A crowd whose sims follow `policy`, all on one timer. A sim acts only while its socket is
  * open, so every action counted reaches the room; one whose socket isn't open yet acts at its
- * first open tick.
+ * first open tick. With `joinAt`, a sim's socket opens at its own time rather than at start.
  */
 export function policyCrowd<A>({
   connect,
   policy,
   send,
   onMessage,
+  joinAt,
   seed = Math.floor(Math.random() * 2 ** 32),
   clock = realClock,
 }: PolicyCrowdOptions<A>): SimCrowd {
   const seeds = seededRandom(seed);
   const live = new Set<{
-    socket: SimSocket;
+    /** Unset until the sim joins. */
+    socket: SimSocket | undefined;
+    join: () => SimSocket;
+    joinAt: number;
     act: (tMs: number) => ReadonlyArray<A>;
-    joined: number;
+    added: number;
     acted: () => void;
   }>();
   let cancel: (() => void) | undefined;
   const tick = () => {
     const now = clock.now();
     for (const sim of live) {
-      if (!sim.socket.open) {
+      const tMs = now - sim.added;
+      if (sim.socket === undefined && tMs >= sim.joinAt) {
+        sim.socket = sim.join();
+      }
+      if (!sim.socket?.open) {
         continue;
       }
-      for (const action of sim.act(now - sim.joined)) {
+      for (const action of sim.act(tMs)) {
         // close() rejects calls still awaiting a reply; the action already reached the room.
         send(sim.socket, action).catch(() => {});
         sim.acted();
@@ -85,11 +99,15 @@ export function policyCrowd<A>({
     }
   };
   return new SimCrowd((id, events) => {
-    const socket = connect(id, { onOpen: events.opened, onClose: events.closed, onMessage });
+    const simSeed = Math.floor(seeds() * 2 ** 32);
+    const join = () => connect(id, { onOpen: events.opened, onClose: events.closed, onMessage });
+    const at = joinAt?.(seededRandom(simSeed)) ?? 0;
     const sim = {
-      socket,
-      act: policy(seededRandom(Math.floor(seeds() * 2 ** 32))),
-      joined: clock.now(),
+      socket: at > 0 ? undefined : join(),
+      join,
+      joinAt: at,
+      act: policy(seededRandom(simSeed)),
+      added: clock.now(),
       acted: events.acted,
     };
     live.add(sim);
@@ -101,7 +119,7 @@ export function policyCrowd<A>({
           cancel?.();
           cancel = undefined;
         }
-        socket.close();
+        sim.socket?.close();
       },
     };
   });

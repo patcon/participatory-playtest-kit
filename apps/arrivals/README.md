@@ -2,7 +2,7 @@
 
 People arriving fill the room, and every phone's light and sound with it, until the count reaches the threshold and the room moves on to the activity. Ported from the playtest kit's `examples/005-arrivals` as a [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/arrivals-demo`](../arrivals-demo/README.md) shows the same screens inside the demo shell.
 
-The port is under way. The feature and the screens are done; the sims are stand-ins, and the [checklist](#behaviour-checklist) says what the finished port must do.
+The feature, the screens and the sims are ported; the [checklist](#behaviour-checklist) says what the port must do.
 
 ```sh
 vp run arrivals#dev     # local dev (cf dev)
@@ -18,7 +18,7 @@ This app owns the whole experience. A `-demo` app imports it through the package
 | --------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `arrivals/feature`    | `shared/arrivals.ts`      | The feature: state, a pure `reduce`, the actions each role may send (zod schemas), and each role's view.  |
 | `arrivals/screens`    | `src/views.tsx`           | `Front`, `Participate` and `Emcee`, each calling `useRoom`. The emcee's Configuration drawer is here too. |
-| `arrivals/simulation` | `src/simulation/index.ts` | Sims that join as participants and tap Ready as they join, and `useArrivalSims`. A stand-in.              |
+| `arrivals/simulation` | `src/simulation/index.ts` | Sims that join as participants, each arriving at a time drawn from a shape, and `useArrivalSims`.         |
 | `arrivals/styles.css` | `src/styles.css`          | The screens' animations (the lightning, the activity's fade-in). Import it after `@workspace/ui`'s CSS.   |
 
 - `Participate` takes an optional `pid`, and `Emcee` an optional `previewPid` for its preview's participant. Without a `pid`, `Participate` uses an id kept for the tab, so a reload is the same participant and another tab someone else. A demo passes fixed ones.
@@ -81,6 +81,6 @@ What the port must do, from the playtest kit's `examples/005-arrivals` README. E
 
 31. The emcee sees a stepper through Arriving → Activity, with Back and Next arrows and tappable steps, the count against the threshold, and the threshold.
 32. The emcee sees how many phones are connected, how many are ready, and every setting.
-33. **Simulate participants** takes how many people (1 to 1000), over how many seconds (1 to 600), and in what shape: **Bell**, **Rush** or **Spread**. Each sim arrives at its own time drawn from the shape. Start begins a fresh run. Cancel removes every simulated person.
+33. The demo's **Simulator** pane takes how many people (1 to 50, the most one tab runs), over how many seconds (1 to 600), and in what shape: **Bell**, **Rush** or **Spread**. Each sim arrives at its own time drawn from the shape: under **Connected** its socket opens then, under **Ready** it taps Ready then. Start begins a fresh run. Stop removes every simulated person.
 34. The emcee shows a QR code for `/participate` and a link to `/front`, and its footer links to the jungle's credits.
 35. The jungle's files load only when a phone plays the jungle.
