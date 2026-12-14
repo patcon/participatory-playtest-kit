@@ -2,19 +2,16 @@ export type ArrivalShape = "bell" | "rush" | "spread";
 
 export const ARRIVAL_SHAPES: ReadonlyArray<ArrivalShape> = ["bell", "rush", "spread"];
 
-export const SHAPE_LABELS: Record<ArrivalShape, string> = {
-  bell: "Bell: a trickle, a crowd, then stragglers",
-  rush: "Rush: most at the start, then a long tail",
-  spread: "Spread: at random through the window",
+export const SHAPE_LABELS: Record<ArrivalShape, { name: string; description: string }> = {
+  bell: { description: "a trickle, a crowd, then stragglers", name: "Bell" },
+  rush: { description: "most at the start, then a long tail", name: "Rush" },
+  spread: { description: "at random through the window", name: "Spread" },
 };
 
-/**
- * Where in the window (0 to 1) one sim arrives, drawn from its own `random` (a sim's seeded one, or
- * `Math.random`). Each sim draws on its own, so a crowd takes the shape only as a whole.
- */
+const roughlyNormal = (random: () => number) => (random() + random() + random()) / 3;
+
 export const arrivalFraction: Record<ArrivalShape, (random: () => number) => number> = {
-  // The mean of three uniforms is close to a normal curve, but never leaves [0, 1).
-  bell: (random) => (random() + random() + random()) / 3,
+  bell: (random) => roughlyNormal(random),
   rush: (random) => random() ** 2.5,
   spread: (random) => random(),
 };

@@ -1,6 +1,6 @@
 import { unlockedAudio } from "./audio.ts";
 import { useEffect, useRef } from "react";
-import { noteCue } from "./arrivalSound.ts";
+import { CuedSound } from "./arrivalSound.ts";
 import type { ArrivalSound } from "./arrivalSound.ts";
 import { DeepNote } from "./deepNote.ts";
 import type { Stage } from "./finale.ts";
@@ -18,41 +18,22 @@ export function useArrivalSound(
   fill: number,
   soundBeforeJoin: boolean,
 ): void {
-  const player = useRef<ArrivalSound | null>(null);
-  const lastStage = useRef<Stage | null>(null);
+  const player = useRef<{ sound: Sound; cued: CuedSound } | null>(null);
 
   useEffect(() => {
-    const ctx = unlockedAudio();
-    if (!ctx) {
-      return;
+    if (player.current?.sound !== sound) {
+      player.current?.cued.dispose();
+      const ctx = unlockedAudio();
+      player.current = ctx ? { cued: new CuedSound(create(ctx, sound)), sound } : null;
     }
-    const created = create(ctx, sound);
-    player.current = created;
-    return () => {
-      created.dispose();
-      player.current = null;
-      lastStage.current = null;
-    };
-  }, [sound]);
-
-  // Declared after the effect above, so on mount (and on a new sound) it runs once the player exists.
-  useEffect(() => {
-    const current = player.current;
-    if (!current) {
-      return;
-    }
-    const previous = lastStage.current;
-    lastStage.current = stage;
-    const cue = noteCue(stage, previous);
-    if (cue === "restart") {
-      current.restart();
-    }
-    if (cue === "follow" || cue === "restart") {
-      current.follow(fill, soundBeforeJoin);
-    } else if (cue === "finale") {
-      current.finale();
-    } else if (cue === "silence") {
-      current.silence();
-    }
+    player.current?.cued.show(stage, fill, soundBeforeJoin);
   }, [sound, stage, fill, soundBeforeJoin]);
+
+  useEffect(
+    () => () => {
+      player.current?.cued.dispose();
+      player.current = null;
+    },
+    [],
+  );
 }

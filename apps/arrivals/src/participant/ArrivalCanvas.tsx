@@ -15,7 +15,7 @@ export function fillOf(count: number, threshold: number, arrived: boolean): numb
   if (arrived) {
     return 1;
   }
-  return threshold > 0 ? Math.min(count / threshold, 1) : 0;
+  return Math.min(count / threshold, 1);
 }
 
 export function ArrivalCanvas({

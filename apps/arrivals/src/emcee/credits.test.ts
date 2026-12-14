@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import CREDITS from "../../scripts/jungle/CREDITS.md?raw";
+import SOURCES from "../../scripts/jungle/sources.py?raw";
 import { parseCredits, parseInline } from "./credits.ts";
 
 describe("the jungle's credits", () => {
@@ -12,6 +13,14 @@ describe("the jungle's credits", () => {
       expect(parseInline(row.recording)).toContainEqual(expect.objectContaining({ kind: "link" }));
       expect(parseInline(row.license)).toContainEqual(expect.objectContaining({ kind: "link" }));
     }
+  });
+
+  it("credits exactly the recordings that scripts/jungle/sources.py fetches", () => {
+    const recordings = SOURCES.slice(0, SOURCES.indexOf("class Calls"));
+    const fetched = [...recordings.matchAll(/^ {4}"([^"]+)": "/gm)].map(([, name]) => name);
+    const credited = rows.map((row) => row.sourceName.replace(/^calls /, "").replaceAll("`", ""));
+    expect(fetched.length).toBeGreaterThan(10);
+    expect(credited.toSorted()).toEqual(fetched.toSorted());
   });
 
   it("keeps each paragraph on one line, without the heading", () => {

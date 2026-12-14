@@ -1,4 +1,7 @@
-/** Heads `param` toward `value` from `at`, dropping whatever was scheduled after it. */
+export const RESTART_FADE_S = 0.05;
+
+export const AFTER_RESTART_S = 0.001;
+
 export function glide(param: AudioParam, value: number, at: number, timeConstant: number): void {
   param.cancelScheduledValues(at);
   param.setValueAtTime(param.value, at);

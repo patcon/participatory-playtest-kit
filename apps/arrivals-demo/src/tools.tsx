@@ -18,7 +18,7 @@ import type { ArrivalShape } from "arrivals/simulation";
 const MAX_SIMS = 50;
 
 const SHAPE_ITEMS = ARRIVAL_SHAPES.map((shape) => ({
-  label: SHAPE_LABELS[shape].split(":")[0],
+  label: SHAPE_LABELS[shape].name,
   value: shape,
 }));
 
@@ -89,7 +89,7 @@ export function Simulator({ uuid }: { uuid: string }) {
           <SelectContent>
             {SHAPE_ITEMS.map((item) => (
               <SelectItem key={item.value} value={item.value}>
-                {SHAPE_LABELS[item.value]}
+                {item.label}: {SHAPE_LABELS[item.value].description}
               </SelectItem>
             ))}
           </SelectContent>

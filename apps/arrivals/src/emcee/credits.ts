@@ -3,6 +3,7 @@ export interface Credit {
   recording: string;
   by: string;
   license: string;
+  sourceName: string;
 }
 
 export interface Credits {
@@ -21,16 +22,18 @@ function cells(line: string): Array<string> {
 export function parseCredits(markdown: string): Credits {
   const blocks = markdown.trim().split(/\n\s*\n/);
   const table = blocks.find((block) => block.startsWith("|")) ?? "";
-  const rows = table
-    .split("\n")
-    .slice(2) // the header and its rule
-    .map(cells)
-    .map(([files = "", recording = "", by = "", license = ""]) => ({
-      files,
-      recording,
-      by,
-      license,
-    }));
+  const [header = "", , ...lines] = table.split("\n");
+  const columns = cells(header);
+  const rows = lines.map(cells).map((row) => {
+    const column = (name: string) => row[columns.indexOf(name)] ?? "";
+    return {
+      by: column("By"),
+      files: column("Files"),
+      license: column("License"),
+      recording: column("Recording"),
+      sourceName: column("Source name"),
+    };
+  });
   const paragraphs = blocks
     .filter((block) => !block.startsWith("|") && !block.startsWith("#"))
     .map((block) => block.replaceAll(/\s*\n\s*/g, " "));

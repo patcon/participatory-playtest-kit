@@ -2,20 +2,19 @@ import type { Visual } from "../../shared/arrivals.ts";
 
 export type Rgb = readonly [number, number, number];
 
-/** `[fill, colour]` stops, in rising fill: straight lines between them, held flat beyond the ends. */
-type Gradient = ReadonlyArray<readonly [number, Rgb]>;
+type Gradient = ReadonlyArray<{ at: number; color: Rgb }>;
 
 const DARK_TO_LIGHT: Gradient = [
-  [0, [0, 0, 0]],
-  [1, [255, 255, 255]],
+  { at: 0, color: [0, 0, 0] },
+  { at: 1, color: [255, 255, 255] },
 ];
 
 const SUNDOWN: Gradient = [
-  [0, [238, 122, 60]],
-  [0.3, [184, 64, 94]],
-  [0.6, [61, 42, 92]],
-  [0.85, [21, 26, 58]],
-  [1, [7, 9, 18]],
+  { at: 0, color: [238, 122, 60] },
+  { at: 0.3, color: [184, 64, 94] },
+  { at: 0.6, color: [61, 42, 92] },
+  { at: 0.85, color: [21, 26, 58] },
+  { at: 1, color: [7, 9, 18] },
 ];
 
 const GRADIENTS: Record<Visual, Gradient> = {
@@ -29,11 +28,12 @@ function mix([r0, g0, b0]: Rgb, [r1, g1, b1]: Rgb, t: number): Rgb {
 }
 
 function gradientAt(gradient: Gradient, fill: number): Rgb {
-  const after = gradient.findIndex(([at]) => at >= fill);
-  const last = gradient.at(-1);
-  const [x1, c1] = gradient[after] ?? last ?? [0, [0, 0, 0]];
+  const after = gradient.findIndex(({ at }) => at >= fill);
+  const stop = gradient[after] ?? gradient.at(-1) ?? { at: 0, color: [0, 0, 0] };
   const before = gradient[after - 1];
-  return after <= 0 || !before ? c1 : mix(before[1], c1, (fill - before[0]) / (x1 - before[0]));
+  return after <= 0 || !before
+    ? stop.color
+    : mix(before.color, stop.color, (fill - before.at) / (stop.at - before.at));
 }
 
 export function backgroundAt(visual: Visual, fill: number): Rgb {

@@ -1,3 +1,5 @@
+from typing import NamedTuple
+
 RECORDINGS = {
     "treecricket": "Oecanthus pellucens - Tree Cricket XC558882.mp3",
     "treecricket2": "Oecanthus pellucens song 23C.wav",
@@ -23,14 +25,22 @@ RECORDINGS = {
     "howler": "Monos Congo - Howler Monkeys.WAV",
 }
 
-# Single calls cut from a recording: call prefix (and recording name): (max calls, min s, max s, high-pass Hz)
+
+
+class Calls(NamedTuple):
+    max_calls: int
+    min_s: float
+    max_s: float
+    highpass_hz: float
+
+
 CALLS = {
-    "macaw": (8, 0.3, 3, 500),
-    "scarlet": (6, 0.3, 3, 500),
-    "kookaburra": (6, 0.5, 5, 400),
-    "toucanA": (6, 0.3, 3, 400),
-    "toucanB": (8, 0.3, 3, 400),
-    "whistler": (10, 0.3, 3, 1200),
-    "howler": (6, 1.5, 6, 120),
-    "barbet": (6, 0.3, 3, 400),
+    "macaw": Calls(8, 0.3, 3, 500),
+    "scarlet": Calls(6, 0.3, 3, 500),
+    "kookaburra": Calls(6, 0.5, 5, 400),
+    "toucanA": Calls(6, 0.3, 3, 400),
+    "toucanB": Calls(8, 0.3, 3, 400),
+    "whistler": Calls(10, 0.3, 3, 1200),
+    "howler": Calls(6, 1.5, 6, 120),
+    "barbet": Calls(6, 0.3, 3, 400),
 }

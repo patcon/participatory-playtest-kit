@@ -3,11 +3,27 @@
 
 import { FADE_OUT_S, SUSTAIN_MS } from "./finale.ts";
 import type { ArrivalSound } from "./arrivalSound.ts";
+import { AFTER_RESTART_S, RESTART_FADE_S } from "./soundscape/automation.ts";
 
-/** Partial levels from a cello sample (divided by 1000 when used). */
-const PARTIAL_LEVELS = Float32Array.of(0, 500, 331, 52, 83, 8, 4, 30, 28, 23, 9, 4, 3, 8, 5, 6);
-/** Harmonic multipliers of the base: a D-major chord across four octaves. */
-const MULTIPLIERS = Float32Array.of(
+const PARTIAL_LEVELS = Float32Array.of(
+  0,
+  0.5,
+  0.331,
+  0.052,
+  0.083,
+  0.008,
+  0.004,
+  0.03,
+  0.028,
+  0.023,
+  0.009,
+  0.004,
+  0.003,
+  0.008,
+  0.005,
+  0.006,
+);
+const VOICE_HARMONICS = Float32Array.of(
   1,
   1,
   1,
@@ -44,8 +60,6 @@ const MAX_GAIN = 0.75;
 const OPENING_GAIN = 0.15;
 /** Where the fade ends before cutting to silence: about 60 dB down, and an exponential ramp can't reach 0. */
 const FADE_FLOOR = 0.001;
-/** How long `restart` takes to fade out before the voices jump back: short, but long enough not to click. */
-const RESTART_S = 0.05;
 
 interface Voice {
   osc: OscillatorNode;
@@ -74,7 +88,7 @@ export class DeepNote implements ArrivalSound {
     this.#master = ctx.createGain();
     this.#master.gain.value = 0;
     this.#master.connect(ctx.destination);
-    this.#voices = Array.from(MULTIPLIERS, (multiplier) => this.#voice(multiplier));
+    this.#voices = Array.from(VOICE_HARMONICS, (harmonic) => this.#voice(harmonic));
   }
 
   follow(fill: number, soundBeforeJoin: boolean): void {
@@ -95,14 +109,10 @@ export class DeepNote implements ArrivalSound {
     }, SUSTAIN_MS);
   }
 
-  /**
-   * Back to the start, as if the room were empty: a quick fade to silence, then every voice back on
-   * its starting pitch while it can't be heard. Gliding them back instead bends the whole chord down.
-   */
-  restart(): void {
+  restart(fill: number, soundBeforeJoin: boolean): void {
     this.#cancelFade();
     const now = this.#ctx.currentTime;
-    const quiet = now + RESTART_S;
+    const quiet = now + RESTART_FADE_S;
     const gain = this.#master.gain;
     gain.cancelScheduledValues(now);
     gain.setValueAtTime(gain.value, now);
@@ -113,6 +123,7 @@ export class DeepNote implements ArrivalSound {
       osc.frequency.setValueAtTime(initFreq, quiet);
     }
     this.#quietUntil = quiet;
+    this.follow(fill, soundBeforeJoin);
   }
 
   silence(): void {
@@ -130,7 +141,7 @@ export class DeepNote implements ArrivalSound {
   }
 
   #glide(fill: number, gain: number): void {
-    const start = Math.max(this.#ctx.currentTime, this.#quietUntil + 0.001);
+    const start = Math.max(this.#ctx.currentTime, this.#quietUntil + AFTER_RESTART_S);
     for (const { osc, initFreq, finalFreq } of this.#voices) {
       osc.frequency.setTargetAtTime(voiceFrequency(initFreq, finalFreq, fill), start, 1);
     }
@@ -145,19 +156,19 @@ export class DeepNote implements ArrivalSound {
     }
   }
 
-  #voice(multiplier: number): Voice {
+  #voice(harmonic: number): Voice {
     const ctx = this.#ctx;
     const phase = Math.random() * 45;
-    const real = PARTIAL_LEVELS.map((v, i) => (-v / 1e3) * Math.sin(phase * i));
-    const imag = PARTIAL_LEVELS.map((v, i) => (v / 1e3) * Math.cos(phase * i));
+    const real = PARTIAL_LEVELS.map((v, i) => -v * Math.sin(phase * i));
+    const imag = PARTIAL_LEVELS.map((v, i) => v * Math.cos(phase * i));
     const initFreq = 200 + Math.random() * 100;
-    const finalFreq = BASE_FREQ * multiplier * (1 + Math.random() * 0.02);
+    const finalFreq = BASE_FREQ * harmonic * (1 + Math.random() * 0.02);
 
     const osc = ctx.createOscillator();
     osc.setPeriodicWave(ctx.createPeriodicWave(real, imag));
     osc.frequency.value = initFreq;
     const gain = ctx.createGain();
-    gain.gain.value = 1 / MULTIPLIERS.length;
+    gain.gain.value = 1 / VOICE_HARMONICS.length;
     const panner = ctx.createStereoPanner();
     panner.pan.value = 1 - Math.random() * 2;
     osc.connect(gain).connect(panner).connect(this.#master);

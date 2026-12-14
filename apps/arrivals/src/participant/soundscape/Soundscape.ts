@@ -1,24 +1,12 @@
 import type { ArrivalSound } from "../arrivalSound.ts";
 import { FADE_OUT_S, SUSTAIN_MS } from "../finale.ts";
 import { CallScatter } from "./CallScatter.ts";
-import { fadeOut, glide, jump } from "./automation.ts";
+import { AFTER_RESTART_S, fadeOut, glide, jump, RESTART_FADE_S } from "./automation.ts";
 import { loadSounds } from "./loadSounds.ts";
 import { playOneShot } from "./oneShot.ts";
 import { crossedCues, curveDb, dbToGain } from "./soundProgram.ts";
 import type { SoundProgram } from "./soundProgram.ts";
 
-/** How long `restart` takes to fade out before everything resets: short, but long enough not to click. */
-const RESTART_S = 0.05;
-
-/**
- * A sound program played as the room fills: its layers looping, each at its level for the fill;
- * calls scattered among them; cues as the fill rises past them; and the finale's hit, after which
- * all but the layers that outlast it fall silent, and those fade out with the tail.
- *
- * master ─ limiter ─ speakers. Into master: `bus` (the program's level by fill), and the finale's
- * hit and tail. Into `bus`: `animals` (layers, calls, cues: silenced by the hit) and `lingering`
- * (layers that outlast it). Plays nothing until its files have loaded.
- */
 export class Soundscape implements ArrivalSound {
   #ctx: AudioContext;
   #program: SoundProgram;
@@ -31,11 +19,9 @@ export class Soundscape implements ArrivalSound {
   #playing = new Set<AudioBufferSourceNode>();
   #sounds: Map<string, AudioBuffer> | null = null;
   #calls: CallScatter | null = null;
-  #following: { fill: number; soundBeforeJoin: boolean } | null = null;
-  /** The fill cues last saw; null until the first follow, so joining late doesn't fire every cue at once. */
+  #following: { fill: number; soundBeforeJoin: boolean; move: typeof glide } | null = null;
   #cueFill: number | null = null;
   #quietUntil = 0;
-  #fresh = false;
   #disposed = false;
 
   constructor(ctx: AudioContext, program: SoundProgram) {
@@ -61,19 +47,20 @@ export class Soundscape implements ArrivalSound {
   }
 
   follow(fill: number, soundBeforeJoin: boolean): void {
-    this.#following = { fill, soundBeforeJoin };
+    this.#follow(fill, soundBeforeJoin, glide);
+  }
+
+  #follow(fill: number, soundBeforeJoin: boolean, move: typeof glide): void {
+    this.#following = { fill, move, soundBeforeJoin };
     if (!this.#sounds) {
       return;
     }
-    const start = Math.max(this.#ctx.currentTime, this.#quietUntil + 0.001);
+    const start = Math.max(this.#ctx.currentTime, this.#quietUntil + AFTER_RESTART_S);
     const audible = soundBeforeJoin || fill > 0;
     const { busGain, outputGainDb, layers, cues } = this.#program;
     glide(this.#master.gain, 1, start, 0.05);
     glide(this.#animals.gain, 1, start, 0.05);
     glide(this.#lingering.gain, 1, start, 0.05);
-    // Gliding down from the finale's full room instead plays the whole jungle again on the way.
-    const move = this.#fresh ? jump : glide;
-    this.#fresh = false;
     move(this.#bus.gain, audible ? dbToGain(outputGainDb + curveDb(busGain, fill)) : 0, start, 0.5);
     layers.forEach(
       (layer, i) =>
@@ -111,11 +98,10 @@ export class Soundscape implements ArrivalSound {
     });
   }
 
-  /** Back to the start, as if the room were empty: a quick fade out, then everything resets while silent. */
-  restart(): void {
+  restart(fill: number, soundBeforeJoin: boolean): void {
     const now = this.#ctx.currentTime;
-    this.#quietUntil = now + RESTART_S;
-    fadeOut(this.#master.gain, now, RESTART_S);
+    this.#quietUntil = now + RESTART_FADE_S;
+    fadeOut(this.#master.gain, now, RESTART_FADE_S);
     this.#calls?.stop();
     for (const source of [...this.#tail, ...this.#playing]) {
       source.stop(this.#quietUntil);
@@ -123,7 +109,7 @@ export class Soundscape implements ArrivalSound {
     this.#tail = [];
     this.#playing.clear();
     this.#cueFill = null;
-    this.#fresh = true;
+    this.#follow(fill, soundBeforeJoin, jump);
   }
 
   silence(): void {
@@ -154,7 +140,8 @@ export class Soundscape implements ArrivalSound {
       return gain;
     });
     if (this.#following) {
-      this.follow(this.#following.fill, this.#following.soundBeforeJoin);
+      const { fill, soundBeforeJoin, move } = this.#following;
+      this.#follow(fill, soundBeforeJoin, move);
     }
   }
 

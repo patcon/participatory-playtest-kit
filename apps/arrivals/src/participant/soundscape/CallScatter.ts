@@ -29,7 +29,7 @@ export class CallScatter {
   run(fill: number): void {
     this.#fill = fill;
     if (this.#timer === null) {
-      this.#nextAt = this.#ctx.currentTime + this.#gap();
+      this.#nextAt = this.#ctx.currentTime + this.#exponentialGap();
       this.#timer = setInterval(() => this.#schedule(), TICK_MS);
     }
   }
@@ -41,7 +41,7 @@ export class CallScatter {
     }
   }
 
-  #gap(): number {
+  #exponentialGap(): number {
     return -Math.log(1 - Math.random()) / callsPerSecond(this.#calls.perSecond, this.#fill);
   }
 
@@ -50,11 +50,11 @@ export class CallScatter {
     const horizon = now + AHEAD_S;
     // A hidden tab's timers slow to once a second or less: skip the calls missed, rather than bunching them.
     if (this.#nextAt < now) {
-      this.#nextAt = now + this.#gap();
+      this.#nextAt = now + this.#exponentialGap();
     }
     while (this.#nextAt < horizon) {
       this.#play(this.#nextAt);
-      this.#nextAt += this.#gap();
+      this.#nextAt += this.#exponentialGap();
     }
   }
 

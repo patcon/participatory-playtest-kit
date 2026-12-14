@@ -10,21 +10,6 @@ import { useArrivalSound } from "./useArrivalSound.ts";
 import { usePlayback } from "./usePlayback.ts";
 import { useWakeLock } from "./useWakeLock.ts";
 
-/**
- * The room's settings until its first view arrives: no threshold yet, so the canvas is empty, and
- * silent until the room says otherwise, so a phone never starts out loud.
- */
-const BEFORE_FIRST_VIEW: Pick<
-  ArrivalView,
-  "threshold" | "sound" | "soundBeforeJoin" | "visual" | "showNumbers"
-> = {
-  showNumbers: true,
-  sound: "deepNote",
-  soundBeforeJoin: false,
-  threshold: 0,
-  visual: "darkToLight",
-};
-
 interface ArrivalFlowProps {
   view: ArrivalView | undefined;
   status: RoomStatus;
@@ -36,14 +21,16 @@ export function ArrivalFlow({ view, status, ready }: ArrivalFlowProps) {
   const wakeLock = useWakeLock(started);
   useEffect(() => {
     if (started && status === "open" && ready) {
-      ready().catch(() => undefined); // the socket closed under it: the next open sends it again
+      ready().catch((error: unknown) => {
+        console.error("Ready wasn't sent; it is sent again when the room reconnects.", error);
+      });
     }
   }, [started, status, ready]);
 
   return (
     <div className="@container relative isolate min-h-64 place-self-stretch overflow-hidden bg-background text-foreground">
       {started ? (
-        <ArrivalScreen status={status} view={view} />
+        view && <ArrivalScreen status={status} view={view} />
       ) : (
         <StartScreen
           instruction="Turn your sound up. Your screen will brighten, and the sound swell, as the room fills."
@@ -64,14 +51,12 @@ export function ArrivalFlow({ view, status, ready }: ArrivalFlowProps) {
   );
 }
 
-/** The canvas, or the activity over it, with a badge only once the connection drops. */
-function ArrivalScreen({ view, status }: { view: ArrivalView | undefined; status: RoomStatus }) {
+function ArrivalScreen({ view, status }: { view: ArrivalView; status: RoomStatus }) {
   const { stage, count } = usePlayback(view);
-  const { threshold, sound, soundBeforeJoin, visual, showNumbers } = view ?? BEFORE_FIRST_VIEW;
+  const { threshold, sound, soundBeforeJoin, visual, showNumbers } = view;
   const arrived = stage === "finale" || stage === "activity";
   useArrivalSound(sound, stage, fillOf(count, threshold, arrived), soundBeforeJoin);
-  // A view, but no open socket: it was open, and dropped. Before the first view it's still connecting.
-  const lost = view !== undefined && status !== "open";
+  const lost = status !== "open";
 
   return (
     <>

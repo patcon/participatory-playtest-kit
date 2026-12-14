@@ -5,16 +5,14 @@ export const CLIMB_MS = 1500;
 export const SUSTAIN_MS = 2000;
 export const FADE_OUT_S = 7;
 
-/**
- * How long the finale shows before the activity comes in: the hold, and the start of the fade. The
- * rest of the fade rings out under the activity.
- */
-export const FINALE_MS = SUSTAIN_MS + 1500;
+const FADING_BEFORE_ACTIVITY_MS = 1500;
 
-/** How long the numbers take to fade into the full screen (white, or night): gone a moment before the activity comes in. */
-export const NUMBERS_FADE_MS = FINALE_MS - 500;
+export const FINALE_MS = SUSTAIN_MS + FADING_BEFORE_ACTIVITY_MS;
 
-/** How long the activity takes to fade in over the blank full screen: just enough to soften the cut. */
+const NUMBERS_GONE_BEFORE_ACTIVITY_MS = 500;
+
+export const NUMBERS_FADE_MS = FINALE_MS - NUMBERS_GONE_BEFORE_ACTIVITY_MS;
+
 export const ACTIVITY_FADE_IN_MS = 300;
 
 export interface Playback {
@@ -25,7 +23,7 @@ export interface Playback {
 export interface Climb {
   from: number;
   to: number;
-  startedAt: number;
+  startedAtMs: number;
 }
 
 function climbDuration({ from, to }: Climb): number {
@@ -33,11 +31,11 @@ function climbDuration({ from, to }: Climb): number {
 }
 
 export function finaleEnd(climb: Climb): number {
-  return climb.startedAt + climbDuration(climb) + FINALE_MS;
+  return climb.startedAtMs + climbDuration(climb) + FINALE_MS;
 }
 
 export function climbAt(climb: Climb, now: number): Playback {
-  const elapsed = Math.max(now - climb.startedAt, 0);
+  const elapsed = Math.max(now - climb.startedAtMs, 0);
   const duration = climbDuration(climb);
   if (elapsed < duration) {
     return {

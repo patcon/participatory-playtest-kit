@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import soundfile as sf
@@ -21,29 +22,45 @@ from scipy.signal import butter, sosfilt
 
 SR = 48000
 LOOP_S, XFADE_S = 20.0, 1.5
-LAYER_RMS, ONE_SHOT_PEAK = 0.1, 0.9
+LAYER_RMS_AT_0_DB, ONE_SHOT_PEAK = 0.1, 0.9
+STEREO_DELAY_S = 0.013
 
-# out name: (source, offset s, high-pass Hz, high-pass order, stereo width)
-# Width > 0 bakes a wide stereo image (a 13 ms delay between channels) into the file.
+
+class Bed(NamedTuple):
+    source: str
+    offset_s: float
+    highpass_hz: float
+    highpass_order: int
+    stereo_width: float
+
+
+class OneShot(NamedTuple):
+    source: str
+    start_s: float
+    end_s: float
+    lowpass_hz: float | None
+    fade_out_s: float
+    hold_s_before_fade: float | None
+
+
 BEDS = {
-    "treecricket": ("treecricket", 10, 150, 2, 0),
-    "treecricket2": ("treecricket2", 3, 150, 2, 0),
-    "forest": ("soundscape", 40, 150, 2, 0.6),
-    "pinecrickets": ("pinecrickets", 3, 150, 2, 0.5),
-    "fieldcricket": ("fieldcricket", 5, 150, 2, 0),
-    "katydid": ("katydid", 0, 150, 2, 0),
-    "insects": ("orthoptera", 2, 150, 2, 0.4),
-    "cicada": ("Cicada", 12, 150, 2, 0),
-    "cicada2": ("Black_Prince_Cicada_Psaltoda_p", 4, 150, 2, 0),
-    "frogs": ("Pseudacris_triseriata_chorus", 0, 150, 2, 0.5),
-    "treefrogs-rain": ("treefrogs_rain", 20, 150, 2, 0.7),
-    # the rain behind the thunder crack, after the crack; its rumble filtered out
-    "rain": ("thundercrack", 13.5, 500, 4, 0.7),
+    "treecricket": Bed("treecricket", 10, 150, 2, 0),
+    "treecricket2": Bed("treecricket2", 3, 150, 2, 0),
+    "forest": Bed("soundscape", 40, 150, 2, 0.6),
+    "pinecrickets": Bed("pinecrickets", 3, 150, 2, 0.5),
+    "fieldcricket": Bed("fieldcricket", 5, 150, 2, 0),
+    "katydid": Bed("katydid", 0, 150, 2, 0),
+    "insects": Bed("orthoptera", 2, 150, 2, 0.4),
+    "cicada": Bed("Cicada", 12, 150, 2, 0),
+    "cicada2": Bed("Black_Prince_Cicada_Psaltoda_p", 4, 150, 2, 0),
+    "frogs": Bed("Pseudacris_triseriata_chorus", 0, 150, 2, 0.5),
+    "treefrogs-rain": Bed("treefrogs_rain", 20, 150, 2, 0.7),
+    "rain": Bed("thundercrack", 13.5, 500, 4, 0.7),
 }
 
 ONE_SHOTS = {
-    "thunder-far": ("thunderroll", 6.1, 16.0, 900, 3.0, None),
-    "thunder-clap": ("nosferatu", 3.35, 8.35, None, 0.05, 1.0),
+    "thunder-far": OneShot("thunderroll", 6.1, 16.0, 900, 3.0, None),
+    "thunder-clap": OneShot("nosferatu", 3.35, 8.35, None, 0.05, 1.0),
 }
 
 
@@ -74,10 +91,10 @@ def bed(src_dir, out_dir, name, source, offset, hp_hz, hp_order, width):
     x = filt(x, hp_hz, "highpass", hp_order)
     x = np.roll(x, -int(offset * SR) % len(x))
     loop = seamless_loop(x)
-    loop *= LAYER_RMS / (np.sqrt(np.mean(loop**2)) + 1e-9)
+    loop *= LAYER_RMS_AT_0_DB / (np.sqrt(np.mean(loop**2)) + 1e-9)
     if width:
         a = (np.array([-width, width]) + 1) * np.pi / 4
-        right = np.roll(loop, int(0.013 * SR))  # a loop, so rolling keeps it seamless
+        right = np.roll(loop, int(STEREO_DELAY_S * SR))
         loop = np.stack([loop * np.cos(a[0]), right * np.sin(a[1])], axis=1)
     encode(loop, out_dir / f"{name}.mp3", "96k" if width else "64k")
 

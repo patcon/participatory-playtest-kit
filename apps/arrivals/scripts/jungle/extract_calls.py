@@ -14,14 +14,14 @@ import soundfile as sf
 from scipy.signal import butter, sosfiltfilt
 
 HOP_S = 0.01
-GAP_S = 0.25  # quieter stretches shorter than this don't split a call
+MAX_GAP_IN_CALL_S = 0.25
 ABOVE_FLOOR_DB = 12
 PAD_S = 0.08
 
 
 def active_regions(env_db, floor):
     active = env_db > floor + ABOVE_FLOOR_DB
-    gap = int(GAP_S / HOP_S)
+    gap = int(MAX_GAP_IN_CALL_S / HOP_S)
     regions, start, last = [], None, -(10**9)
     for i, a in enumerate(active):
         if a:
