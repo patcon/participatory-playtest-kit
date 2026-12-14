@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Feature, Next, ParticipantId, RoomEvent } from "room";
+import type { Feature, Next, ParticipantId, RoomContext, RoomEvent } from "room";
 
 export const LIMITS = {
   durationS: { max: 600, min: 1 },
@@ -50,7 +50,6 @@ export interface ArrivalsState extends Look {
   finales: number;
   threshold: number;
   ready: Array<ParticipantId>;
-  count: number;
   source: DataSource;
 }
 
@@ -78,6 +77,10 @@ export interface ArrivalsTypes {
 
 function readyHere(ready: ReadonlyArray<ParticipantId>, present: ReadonlySet<ParticipantId>) {
   return ready.filter((id) => present.has(id));
+}
+
+function countOf(state: ArrivalsState, present: ReadonlySet<ParticipantId>): number {
+  return state.source === "connected" ? present.size : readyHere(state.ready, present).length;
 }
 
 function movedOn(state: ArrivalsState): ArrivalsState {
@@ -139,17 +142,18 @@ function step(
   }
 }
 
-function arrivalView({
-  phase,
-  count,
-  threshold,
-  finales,
-  sound,
-  soundBeforeJoin,
-  visual,
-  showNumbers,
-}: ArrivalsState): ArrivalView {
-  return { phase, count, threshold, finales, sound, soundBeforeJoin, visual, showNumbers };
+function arrivalView(state: ArrivalsState, { present }: RoomContext): ArrivalView {
+  const { phase, threshold, finales, sound, soundBeforeJoin, visual, showNumbers } = state;
+  return {
+    phase,
+    count: countOf(state, present),
+    threshold,
+    finales,
+    sound,
+    soundBeforeJoin,
+    visual,
+    showNumbers,
+  };
 }
 
 export const arrivals: Feature<ArrivalsTypes> = {
@@ -159,7 +163,6 @@ export const arrivals: Feature<ArrivalsTypes> = {
     finales: 0,
     threshold: 20,
     ready: [],
-    count: 0,
     source: "ready",
     sound: "deepNote",
     soundBeforeJoin: true,
@@ -169,18 +172,14 @@ export const arrivals: Feature<ArrivalsTypes> = {
   actions: { participant: ParticipantActionSchema, emcee: EmceeActionSchema },
   reduce(state, event, { present }) {
     const next = step(state, event, present);
-    const count =
-      next.state.source === "connected"
-        ? present.size
-        : readyHere(next.state.ready, present).length;
-    const counted = { ...next.state, count };
-    const full = counted.phase === "arriving" && counted.count >= counted.threshold;
-    return { ...next, state: full ? movedOn(counted) : counted };
+    const full =
+      next.state.phase === "arriving" && countOf(next.state, present) >= next.state.threshold;
+    return full ? { ...next, state: movedOn(next.state) } : next;
   },
   views: {
-    participant: arrivalView,
+    participant: (state, _me, room) => arrivalView(state, room),
     front: arrivalView,
-    emcee: ({ ready, ...state }, { present }) => ({
+    emcee: (state, { present }) => ({
       phase: state.phase,
       threshold: state.threshold,
       source: state.source,
@@ -188,9 +187,9 @@ export const arrivals: Feature<ArrivalsTypes> = {
       soundBeforeJoin: state.soundBeforeJoin,
       visual: state.visual,
       showNumbers: state.showNumbers,
-      count: state.count,
+      count: countOf(state, present),
       connected: present.size,
-      ready: readyHere(ready, present).length,
+      ready: readyHere(state.ready, present).length,
     }),
   },
 };

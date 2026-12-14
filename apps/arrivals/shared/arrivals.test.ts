@@ -24,6 +24,9 @@ function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
   }, from);
 }
 
+const countIn = ({ state, present }: Room): number =>
+  arrivals.views.front(state, { present }).count;
+
 const joined = (id: string): Event => ({ type: "joined", id });
 const left = (id: string, dropped = false): Event => ({ type: "left", id, dropped });
 const ready = (id: string): Event => ({
@@ -42,15 +45,15 @@ const emcee = (action: EmceeAction): Event => ({
 
 describe("reduce", () => {
   it("counts each phone once, until it leaves", () => {
-    const { state, present } = run([...arrive("a"), ready("a"), ...arrive("b"), left("a")]);
-    expect(state.count).toBe(1);
-    expect(arrivals.views.emcee(state, { present })).toMatchObject({ connected: 1, ready: 1 });
+    const room = run([...arrive("a"), ready("a"), ...arrive("b"), left("a")]);
+    expect(countIn(room)).toBe(1);
+    expect(arrivals.views.emcee(room.state, room)).toMatchObject({ connected: 1, ready: 1 });
   });
 
   it("keeps a phone's Ready when it leaves, so it counts again when it's back", () => {
     const away = run([...arrive("a"), left("a")]);
-    expect(away.state.count).toBe(0);
-    expect(run([joined("a")], away).state.count).toBe(1);
+    expect(countIn(away)).toBe(0);
+    expect(countIn(run([joined("a")], away))).toBe(1);
   });
 
   it("goes to any phase the emcee picks", () => {
@@ -75,14 +78,14 @@ describe("reduce", () => {
     const { state, present } = run([...arrive("a"), emcee({ type: "phase", phase: "activity" })]);
     const next = arrivals.reduce(state, emcee({ type: "reset" }), { present });
     expect(next.state.phase).toBe("arriving");
-    expect(next.state.count).toBe(1);
+    expect(countIn({ state: next.state, present })).toBe(1);
     expect(next.recheck).toBe(true);
   });
 
   it("forgets on reset the phones that left, and those the recheck drops", () => {
     const reset = run([...arrive("a"), ...arrive("b"), left("b"), emcee({ type: "reset" })]);
     expect(reset.state.ready).toEqual(["a"]);
-    expect(run([left("a", true), joined("a")], reset).state.count).toBe(0);
+    expect(countIn(run([left("a", true), joined("a")], reset))).toBe(0);
   });
 
   it("has sound before the first join on, until the emcee turns it off", () => {
@@ -110,8 +113,8 @@ describe("reduce", () => {
 
   it("counts connected phones or only ready ones, by the data source", () => {
     const joinedTwo = run([joined("a"), joined("b"), ready("b")]);
-    expect(joinedTwo.state.count).toBe(1);
-    expect(run([emcee({ type: "source", source: "connected" })], joinedTwo).state.count).toBe(2);
+    expect(countIn(joinedTwo)).toBe(1);
+    expect(countIn(run([emcee({ type: "source", source: "connected" })], joinedTwo))).toBe(2);
   });
 
   it("moves on to the activity, with a finale, when arrivals reach the threshold", () => {
@@ -175,7 +178,7 @@ describe("views", () => {
       visual: "darkToLight",
       showNumbers: true,
     };
-    expect(arrivals.views.participant(state, "a")).toEqual(view);
+    expect(arrivals.views.participant(state, "a", { present })).toEqual(view);
     expect(arrivals.views.front(state, { present })).toEqual(view);
   });
 

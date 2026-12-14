@@ -155,7 +155,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         if (screen) {
           connection.send(
             screen.role === "participant"
-              ? frame(feature.views.participant(this.state, screen.pid))
+              ? frame(feature.views.participant(this.state, screen.pid, room))
               : shared[screen.role],
           );
         }
