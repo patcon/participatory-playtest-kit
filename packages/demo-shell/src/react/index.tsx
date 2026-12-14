@@ -39,10 +39,10 @@ export function DemoApp({ manifest }: { manifest: DemoManifest }) {
       location.replace(`/${crypto.randomUUID()}/demo${location.search}`);
     }
   }, [current.kind]);
-  // No pull-to-refresh on any page here: a reload drops the page's sockets, and a
-  // phone in a demo is pulled down often, to scroll or to swipe a drawer.
+  // No pull-to-refresh and no swipe back or forward on any page here: each drops
+  // the page's sockets, and a demo is swiped often, to scroll a list or a drawer.
   useEffect(() => {
-    document.documentElement.style.overscrollBehaviorY = "none";
+    document.documentElement.style.overscrollBehavior = "none";
   }, []);
 
   switch (current.kind) {
