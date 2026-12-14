@@ -1,87 +1,79 @@
-import { isSimId } from "simulator";
-import type { ConnectSim } from "simulator";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { TAP_DELAY_MS, counterCrowd } from "../src/simulation/index.ts";
+import { TICK_MS, isSimId } from "simulator";
+import type { ConnectSim, SimClock } from "simulator";
+import { describe, expect, it } from "vite-plus/test";
+import { TAP_DELAY_MS, counterCrowd, tapper } from "../src/simulation/index.ts";
 
-function fakeCounter() {
-  const sockets: Array<{
-    id: string;
-    calls: Array<string>;
-    open: boolean;
-    closed: boolean;
-    onOpen: () => void;
-  }> = [];
-  const connect: ConnectSim = (id, { onOpen, onClose }) => {
-    const socket = { id, calls: [] as Array<string>, open: false, closed: false, onOpen };
-    sockets.push(socket);
-    return {
-      get open() {
-        return socket.open;
-      },
-      call: async (method, args = []) => {
-        socket.calls.push(`${method} ${JSON.stringify(args)}`);
-      },
-      close: () => {
-        socket.closed = true;
-        socket.open = false;
-        onClose();
-      },
-    };
-  };
-  const openAll = () => {
-    for (const s of sockets) {
-      s.open = true;
-      s.onOpen();
+/** When a tapper with these random draws taps, checked every 100 ms for `ms`. */
+function tapTimes(random: () => number, ms: number): Array<number> {
+  const act = tapper(random);
+  const times: Array<number> = [];
+  for (let t = 0; t <= ms; t += 100) {
+    if (act(t).length > 0) {
+      times.push(t);
     }
-  };
-  return { connect, openAll, sockets };
+  }
+  return times;
 }
 
+function noop() {}
+
+describe("tapper", () => {
+  it("taps once each wait, the waits running from the shortest to the longest", () => {
+    expect(tapTimes(() => 0, 2000)).toEqual([400, 800, 1200, 1600, 2000]);
+    expect(tapTimes(() => 0.9999, 6000)).toEqual([3000, 6000]);
+  });
+
+  it("taps +1, and nothing between taps", () => {
+    const act = tapper(() => 0);
+    expect(act(399)).toEqual([]);
+    expect(act(400)).toEqual([{ type: "increment" }]);
+    expect(act(401)).toEqual([]);
+  });
+
+  it("never waits outside its range", () => {
+    let seed = 1;
+    const random = () => ((seed = (seed * 16_807) % 2_147_483_647) - 1) / 2_147_483_646;
+    const times = tapTimes(random, 60_000);
+    const waits = times.map((t, i) => t - (times[i - 1] ?? 0));
+    expect(waits.every((w) => w >= TAP_DELAY_MS.min && w <= TAP_DELAY_MS.max + 100)).toBe(true);
+  });
+});
+
 describe("counterCrowd", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  it("joins as sims and sends the room's act call", () => {
+    const sockets: Array<{ id: string; calls: Array<string> }> = [];
+    const connect: ConnectSim = (id, { onOpen }) => {
+      const socket = { id, calls: [] as Array<string> };
+      sockets.push(socket);
+      queueMicrotask(onOpen);
+      return {
+        open: true,
+        call: async (method, args = []) => {
+          socket.calls.push(`${method} ${JSON.stringify(args)}`);
+        },
+        close: () => {},
+      };
+    };
+    let tick: () => void = noop;
+    let now = 0;
+    const clock: SimClock = {
+      now: () => now,
+      every: (_ms, fn) => {
+        tick = fn;
+        return () => {};
+      },
+    };
+    const crowd = counterCrowd(connect, { seed: 1, clock });
+    crowd.start(3);
+    for (now = TICK_MS; now <= 10_000; now += TICK_MS) {
+      tick();
+    }
 
-  it("joins as many sims as asked, each with a sim id", () => {
-    const counter = fakeCounter();
-    counterCrowd(counter.connect).start(3);
-    expect(counter.sockets).toHaveLength(3);
-    expect(counter.sockets.every((s) => isSimId(s.id))).toBe(true);
-  });
-
-  it("has each sim keep tapping increment while open, counting each tap", () => {
-    const counter = fakeCounter();
-    const crowd = counterCrowd(counter.connect, () => 0);
-    crowd.start(2);
-    counter.openAll();
-    vi.advanceTimersByTime(TAP_DELAY_MS.min * 3);
-    expect(counter.sockets.map((s) => s.calls)).toEqual([
-      Array(3).fill('act [{"type":"increment"}]'),
-      Array(3).fill('act [{"type":"increment"}]'),
-    ]);
-    expect(crowd.getState()).toMatchObject({ open: 2, actions: 6 });
-  });
-
-  it("doesn't tap before its socket opens", () => {
-    const counter = fakeCounter();
-    const crowd = counterCrowd(counter.connect, () => 0);
-    crowd.start(1);
-    vi.advanceTimersByTime(TAP_DELAY_MS.min * 3);
-    expect(counter.sockets[0].calls).toEqual([]);
-    expect(crowd.getState().actions).toBe(0);
-  });
-
-  it("closes every sim and stops tapping on stop", () => {
-    const counter = fakeCounter();
-    const crowd = counterCrowd(counter.connect, () => 0);
-    crowd.start(2);
-    counter.openAll();
-    crowd.stop();
-    vi.advanceTimersByTime(10_000);
-    expect(counter.sockets.every((s) => s.closed && s.calls.length === 0)).toBe(true);
-    expect(crowd.getState()).toEqual({ running: false, ids: [], open: 0, actions: 0 });
+    expect(sockets.every((s) => isSimId(s.id))).toBe(true);
+    expect(sockets.every((s) => s.calls.length > 0)).toBe(true);
+    expect(new Set(sockets.flatMap((s) => s.calls))).toEqual(
+      new Set(['act [{"type":"increment"}]']),
+    );
+    expect(crowd.getState().actions).toBe(sockets.flatMap((s) => s.calls).length);
   });
 });

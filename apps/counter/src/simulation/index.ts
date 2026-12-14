@@ -1,44 +1,40 @@
 import { ACT, answerPing } from "room";
-import { SimCrowd, connectAgent, crowdsByKey, randomDelay } from "simulator";
-import type { AgentTarget, ConnectSim } from "simulator";
+import { connectAgent, crowdsByKey, policyCrowd, randomDelay } from "simulator";
+import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "simulator";
 import { useCrowd } from "simulator/react";
 import { counter } from "../../shared/counter.ts";
 import type { CounterTypes } from "../../shared/counter.ts";
 
+type Increment = CounterTypes["actions"]["participant"];
+
 /** The longest and shortest a sim waits between taps, so the count climbs unevenly, as people's does. */
 export const TAP_DELAY_MS = { min: 400, max: 3000 };
 
-const INCREMENT: CounterTypes["actions"]["participant"] = { type: "increment" };
+const INCREMENT: Increment = { type: "increment" };
 
-/** Each sim joins as a participant and taps +1 at random until stopped. It only taps while open, so every tap counted reaches the room. */
-export function counterCrowd(connect: ConnectSim, random: () => number = Math.random): SimCrowd {
-  return new SimCrowd((id, events) => {
-    const socket = connect(id, {
-      onOpen: events.opened,
-      onClose: events.closed,
-      onMessage: answerPing,
-    });
-    let timer: ReturnType<typeof setTimeout>;
-    const tapLater = () => {
-      timer = setTimeout(
-        () => {
-          if (socket.open) {
-            // close() rejects calls still awaiting a reply; the tap already reached the room.
-            socket.call(ACT, [INCREMENT]).catch(() => {});
-            events.acted();
-          }
-          tapLater();
-        },
-        randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random),
-      );
-    };
-    tapLater();
-    return {
-      dispose: () => {
-        clearTimeout(timer);
-        socket.close();
-      },
-    };
+/** A counter sim taps +1, then waits a random while before the next. */
+export const tapper: SimPolicy<Increment> = (random) => {
+  let next = randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random);
+  return (tMs) => {
+    if (tMs < next) {
+      return [];
+    }
+    next = tMs + randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random);
+    return [INCREMENT];
+  };
+};
+
+/** Sims that join as participants and follow `tapper`. Give a seed and clock to replay a run. */
+export function counterCrowd(
+  connect: ConnectSim,
+  options: { seed?: number; clock?: SimClock } = {},
+): SimCrowd {
+  return policyCrowd({
+    connect,
+    policy: tapper,
+    send: (socket, action) => socket.call(ACT, [action]),
+    onMessage: answerPing,
+    ...options,
   });
 }
 
