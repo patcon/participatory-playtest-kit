@@ -44,7 +44,7 @@ export function FloatingBar({
 }) {
   return (
     // Opaque under the buttons, whose dark fill is translucent: the bar floats over any front, such as a canvas.
-    <ButtonGroup className="pointer-events-auto rounded-4xl bg-background" {...drag.keys}>
+    <ButtonGroup className="pointer-events-auto rounded-lg bg-background" {...drag.keys}>
       <Tooltip>
         <TooltipTrigger
           render={
