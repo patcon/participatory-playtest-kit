@@ -1,6 +1,6 @@
 # counter-demo
 
-The [`counter`](../../packages/features/counter/README.md) feature inside the `/:uuid/demo` shell from [`demo-shell/react`](../../packages/demo-shell/README.md). `/` opens a fresh session; `/:uuid/{front,participate,emcee}` are the plain screens.
+The [`counter`](../../packages/features/counter/README.md) feature inside the `/:uuid/demo` shell from [`@workspace/demo-shell/react`](../../packages/demo-shell/README.md). `/` opens a fresh session; `/:uuid/{front,participate,emcee}` are the plain screens.
 
 ```sh
 vp run counter-demo#dev     # local dev: vp dev, plus a watch build of each workspace package it uses
@@ -13,8 +13,8 @@ Dev serves https on every interface, so a phone on the same network can open the
 This app holds only what the demo adds. The screens, the feature, the sims and the Simulator pane come from `counter`; fix them there.
 
 - `src/main.tsx` — the demo manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes. It gives the demo's two participants fixed pids, `person` and `emcee`, so a count follows a swap between devices.
-- `src/index.css` — the styles: `@workspace/ui`'s, and `counter/styles.css`, which points Tailwind at the screens.
-- `src/tools.tsx` — a placeholder tool pane. The Simulator pane, listed first, is `counter/tools`.
+- `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/counter/styles.css`, which points Tailwind at the screens.
+- `src/tools.tsx` — a placeholder tool pane. The Simulator pane, listed first, is `@workspace/counter/tools`.
 - `worker/index.ts` — `Counter`, the counter's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the counter's room. The counter's own behaviour is tested in `packages/features/counter`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

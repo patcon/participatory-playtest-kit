@@ -49,19 +49,23 @@ type Source = {
 
 /** Where an app imports from the `counter` feature. */
 const importsCounter = (...files: Array<string>) =>
-  files.map((file): Rename => ({ file, from: 'from "counter/', to: (name) => `from "${name}/` }));
+  files.map((file): Rename => ({
+    file,
+    from: 'from "@workspace/counter/',
+    to: (name) => `from "@workspace/${name}/`,
+  }));
 
 /** Where an app depends on the `counter` feature and imports its styles. */
 const USES_COUNTER: Array<Rename> = [
   {
     file: "package.json",
-    from: '"counter": "workspace:*"',
-    to: (name) => `"${name}": "workspace:*"`,
+    from: '"@workspace/counter": "workspace:*"',
+    to: (name) => `"@workspace/${name}": "workspace:*"`,
   },
   {
     file: "src/index.css",
-    from: '"counter/styles.css"',
-    to: (name) => `"${name}/styles.css"`,
+    from: '"@workspace/counter/styles.css"',
+    to: (name) => `"@workspace/${name}/styles.css"`,
   },
   ...["README.md", "tests/server.test.ts"].map((file): Rename => ({
     file,
@@ -69,7 +73,11 @@ const USES_COUNTER: Array<Rename> = [
     to: (name) => `packages/features/${name}`,
   })),
   { file: "README.md", from: "`counter`", to: (name) => `\`${name}\`` },
-  { file: "README.md", from: "`counter/", to: (name) => `\`${name}/` },
+  {
+    file: "README.md",
+    from: "`@workspace/counter/",
+    to: (name) => `\`@workspace/${name}/`,
+  },
   ...importsCounter("src/main.tsx", "worker/index.ts", "tests/server.test.ts"),
 ];
 
@@ -80,7 +88,11 @@ const USES_COUNTER: Array<Rename> = [
 const SOURCES: Record<SourceApp, Source> = {
   counter: {
     renames: [
-      { file: "package.json", from: '"name": "counter"', to: (name) => `"name": "${name}"` },
+      {
+        file: "package.json",
+        from: '"name": "@workspace/counter"',
+        to: (name) => `"name": "@workspace/${name}"`,
+      },
       {
         file: "tests/worker/package.json",
         from: '"name": "counter-test-worker"',
@@ -92,8 +104,16 @@ const SOURCES: Record<SourceApp, Source> = {
         to: (name) => `name: "${name}-test"`,
       },
       { file: "README.md", from: "# counter\n", to: (name) => `# ${name}\n` },
-      { file: "README.md", from: "vp run counter#", to: (name) => `vp run ${name}#` },
-      { file: "README.md", from: "`counter/", to: (name) => `\`${name}/` },
+      {
+        file: "README.md",
+        from: "vp run @workspace/counter#",
+        to: (name) => `vp run @workspace/${name}#`,
+      },
+      {
+        file: "README.md",
+        from: "`@workspace/counter/",
+        to: (name) => `\`@workspace/${name}/`,
+      },
       { file: "README.md", from: "apps/counter-", to: (name) => `apps/${name}-` },
     ],
     checkLeftovers: false,

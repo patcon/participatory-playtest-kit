@@ -1,6 +1,6 @@
 import { forceCollide, forceLink, forceManyBody, forceSimulation } from "d3-force";
 import type { Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
-import { seededRandom } from "simulator";
+import { seededRandom } from "@workspace/simulator";
 import { offEdge } from "@workspace/ui/lib/edges";
 import type { Bounds } from "@workspace/ui/lib/edges";
 import type { Link } from "../../shared/seatMap.ts";

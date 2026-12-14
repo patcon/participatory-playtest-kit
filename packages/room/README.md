@@ -2,12 +2,12 @@
 
 A session room that runs one feature. A feature is a pure value: its state, a `reduce` that folds the room's events into that state, the actions each role may send, and the view each role gets. The room owns everything else: connections, who each participant is, storage, and the wire. See [the intent doc](../../docs/intent/feature-room.md) for why.
 
-| Import        | What                                                                                                                                | Runs in  |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `room`        | `Feature`, `RoomEvent`, `RoomContext`, `Next`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`) | anywhere |
-| `room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                 | Worker   |
-| `room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store                                                 | browser  |
-| `room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act }`                                                                    | browser  |
+| Import                   | What                                                                                                                                | Runs in  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `Next`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`) | anywhere |
+| `@workspace/room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                 | Worker   |
+| `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store                                                 | browser  |
+| `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act }`                                                                    | browser  |
 
 ## A feature
 

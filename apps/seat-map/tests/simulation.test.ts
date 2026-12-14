@@ -1,5 +1,5 @@
-import { TICK_MS, isSimId } from "simulator";
-import type { ConnectSim, SimClock } from "simulator";
+import { TICK_MS, isSimId } from "@workspace/simulator";
+import type { ConnectSim, SimClock } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import { ParticipantActionSchema, nthCode } from "../shared/seatMap.ts";
 import { DEFAULT_PLAN, seatMapCrowd, seating } from "../src/simulation/index.ts";

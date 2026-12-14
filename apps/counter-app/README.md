@@ -13,7 +13,7 @@ Dev serves https on every interface, so a phone on the same network can open the
 This app holds only what deploying adds. The feature, screens and sims come from `counter`; fix them there.
 
 - `src/main.tsx` — the routes: which screen renders each page.
-- `src/index.css` — the styles: `@workspace/ui`'s, and `counter/styles.css`, which points Tailwind at the screens.
+- `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/counter/styles.css`, which points Tailwind at the screens.
 - `worker/index.ts` — `Counter`, the feature's room (`featureRoom(counter)`), routed at `/agents/counter/:uuid` with `routeRoom`.
 - `tests/server.test.ts` — checks this Worker serves the counter's room. The counter's own behaviour is tested in `packages/features/counter`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

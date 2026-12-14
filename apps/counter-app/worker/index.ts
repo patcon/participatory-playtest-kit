@@ -1,5 +1,5 @@
-import { featureRoom, routeRoom } from "room/server";
-import { counter } from "counter/feature";
+import { featureRoom, routeRoom } from "@workspace/room/server";
+import { counter } from "@workspace/counter/feature";
 
 /** One counter per session, named after the session uuid. */
 export class Counter extends featureRoom(counter) {}

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useParticipantId, useRoom } from "room/react";
+import { useParticipantId, useRoom } from "@workspace/room/react";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";

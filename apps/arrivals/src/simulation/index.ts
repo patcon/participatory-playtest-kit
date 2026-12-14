@@ -1,7 +1,7 @@
-import { ACT, answerPing } from "room";
-import { connectAgent, crowdsByKey, policyCrowd } from "simulator";
-import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "simulator";
-import { useCrowd } from "simulator/react";
+import { ACT, answerPing } from "@workspace/room";
+import { connectAgent, crowdsByKey, policyCrowd } from "@workspace/simulator";
+import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "@workspace/simulator";
+import { useCrowd } from "@workspace/simulator/react";
 import { arrivals } from "../../shared/arrivals.ts";
 import type { DataSource, ParticipantAction } from "../../shared/arrivals.ts";
 import { arrivalFraction } from "./arrivalSchedule.ts";

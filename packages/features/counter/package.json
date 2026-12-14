@@ -1,5 +1,5 @@
 {
-  "name": "counter",
+  "name": "@workspace/counter",
   "version": "0.0.0",
   "private": true,
   "description": "The counter feature: a count per session, its screens, its sims and its Simulator pane.",
@@ -16,10 +16,10 @@
     "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
   },
   "dependencies": {
+    "@workspace/room": "workspace:*",
+    "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
-    "room": "workspace:*",
-    "simulator": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

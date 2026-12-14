@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useParticipantId, useRoom } from "room/react";
-import type { RoomStatus } from "room/client";
-import { isSimId } from "simulator";
+import { useParticipantId, useRoom } from "@workspace/room/react";
+import type { RoomStatus } from "@workspace/room/client";
+import { isSimId } from "@workspace/simulator";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { DeleteIcon, XIcon } from "lucide-react";
-import { useParticipantId, useRoom } from "room/react";
-import type { RoomStatus } from "room/client";
+import { useParticipantId, useRoom } from "@workspace/room/react";
+import type { RoomStatus } from "@workspace/room/client";
 import { Button } from "@workspace/ui/components/button";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";

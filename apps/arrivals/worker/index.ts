@@ -1,4 +1,4 @@
-import { featureRoom, routeRoom } from "room/server";
+import { featureRoom, routeRoom } from "@workspace/room/server";
 import { arrivals } from "../shared/arrivals.ts";
 
 export class Arrivals extends featureRoom(arrivals) {}

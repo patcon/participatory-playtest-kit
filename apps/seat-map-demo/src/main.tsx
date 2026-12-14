@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { DemoApp } from "demo-shell/react";
-import type { DemoManifest } from "demo-shell/react";
+import { DemoApp } from "@workspace/demo-shell/react";
+import type { DemoManifest } from "@workspace/demo-shell/react";
 import { Toaster } from "@workspace/ui/components/toast";
 import { Emcee, Front, Participate } from "seat-map/screens";
 

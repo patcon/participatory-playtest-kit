@@ -1,5 +1,5 @@
-import { TICK_MS, isSimId } from "simulator";
-import type { ConnectSim, SimClock } from "simulator";
+import { TICK_MS, isSimId } from "@workspace/simulator";
+import type { ConnectSim, SimClock } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_PLAN, arrivalsCrowd, readyOnArrival } from "../src/simulation/index.ts";
 import type { SimPlan } from "../src/simulation/index.ts";

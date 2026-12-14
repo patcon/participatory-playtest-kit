@@ -1,9 +1,9 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
-import { connectRoom } from "room/client";
-import type { RoomConnection } from "room/client";
-import { answerPing, parseServerMessage } from "room";
-import type { Role } from "room";
+import { connectRoom } from "@workspace/room/client";
+import type { RoomConnection } from "@workspace/room/client";
+import { answerPing, parseServerMessage } from "@workspace/room";
+import type { Role } from "@workspace/room";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { arrivals } from "../shared/arrivals.ts";
 import type { ArrivalsTypes } from "../shared/arrivals.ts";

@@ -12,15 +12,15 @@
     "test": "cf build -q && vp test --run -r tests"
   },
   "dependencies": {
+    "@workspace/demo-shell": "workspace:*",
+    "@workspace/room": "workspace:*",
+    "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
     "arrivals": "workspace:*",
-    "demo-shell": "workspace:*",
     "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "room": "workspace:*",
-    "simulator": "workspace:*"
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "catalog:",

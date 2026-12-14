@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Feature, RoomContext } from "room";
+import type { Feature, RoomContext } from "@workspace/room";
 
 /**
  * A participant, by pid, how many times it has tapped +1 since the last reset, and whether it's

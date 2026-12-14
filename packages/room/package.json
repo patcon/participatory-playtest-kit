@@ -1,5 +1,5 @@
 {
-  "name": "room",
+  "name": "@workspace/room",
   "version": "0.0.0",
   "private": true,
   "description": "A session room that runs one pure feature: per-role views out, typed actions in.",

@@ -1,6 +1,6 @@
-import { ACT, answerPing } from "room";
-import { connectAgent, policyCrowd } from "simulator";
-import type { AgentTarget, ConnectSim, SimClock, SimCrowd } from "simulator";
+import { ACT, answerPing } from "@workspace/room";
+import { connectAgent, policyCrowd } from "@workspace/simulator";
+import type { AgentTarget, ConnectSim, SimClock, SimCrowd } from "@workspace/simulator";
 import { seatMap } from "../../shared/seatMap.ts";
 import type { Code } from "../../shared/seatMap.ts";
 import { enterNeighbours } from "./entering.ts";

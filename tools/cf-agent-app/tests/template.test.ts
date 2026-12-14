@@ -6,16 +6,16 @@ import { applyRenames, generatedTree, readTree, sourceDir } from "../src/templat
 /** The counter-demo app as renaming expects it. A fresh tree each call: applyRenames changes the one it's given. */
 function renamed(): FileTree {
   return {
-    "package.json": '"name": "counter-demo", "counter": "workspace:*"',
+    "package.json": '"name": "counter-demo", "@workspace/counter": "workspace:*"',
     "cloudflare.config.ts": 'name: "counter-demo"',
     "README.md":
-      "# counter-demo\n\nvp run counter-demo#dev `counter` `counter/tools` ../../packages/features/counter/",
+      "# counter-demo\n\nvp run counter-demo#dev `counter` `@workspace/counter/tools` ../../packages/features/counter/",
     src: {
-      "index.css": '@import "counter/styles.css";',
-      "main.tsx": 'from "counter/screens"',
+      "index.css": '@import "@workspace/counter/styles.css";',
+      "main.tsx": 'from "@workspace/counter/screens"',
     },
-    worker: { "index.ts": 'from "counter/feature"' },
-    tests: { "server.test.ts": 'from "counter/feature" // packages/features/counter' },
+    worker: { "index.ts": 'from "@workspace/counter/feature"' },
+    tests: { "server.test.ts": 'from "@workspace/counter/feature" // packages/features/counter' },
   };
 }
 
@@ -43,12 +43,12 @@ describe("cf-agent-app template", () => {
   test("renames the feature, keeping its Counter agent", () => {
     const files = at(generatedTree("my-app", ["counter"]), "packages/features/my-app");
 
-    expect(files["package.json"]).toContain('"name": "my-app"');
+    expect(files["package.json"]).toContain('"name": "@workspace/my-app"');
     expect(at(files, "tests/worker")["package.json"]).toContain('"name": "my-app-test-worker"');
     expect(at(files, "tests/worker")["cloudflare.config.ts"]).toContain('name: "my-app-test"');
     expect(files["README.md"]).toMatch(/^# my-app\n/);
-    expect(files["README.md"]).toContain("vp run my-app#test");
-    expect(files["README.md"]).toContain("`my-app/feature`");
+    expect(files["README.md"]).toContain("vp run @workspace/my-app#test");
+    expect(files["README.md"]).toContain("`@workspace/my-app/feature`");
     expect(files["README.md"]).toContain("apps/my-app-app/");
   });
 
@@ -57,13 +57,13 @@ describe("cf-agent-app template", () => {
     for (const app of ["my-app-app", "my-app-demo"]) {
       const files = at(tree, `apps/${app}`);
       expect(files["package.json"]).toContain(`"name": "${app}"`);
-      expect(files["package.json"]).toContain('"my-app": "workspace:*"');
+      expect(files["package.json"]).toContain('"@workspace/my-app": "workspace:*"');
       expect(files["cloudflare.config.ts"]).toContain(`name: "${app}"`);
       expect(files["README.md"]).toMatch(new RegExp(`^# ${app}\\n`));
       expect(files["README.md"]).toContain(`vp run ${app}#dev`);
-      expect(at(files, "src")["index.css"]).toContain('"my-app/styles.css"');
-      expect(JSON.stringify(files)).toContain(String.raw`from \"my-app/feature\"`);
-      expect(JSON.stringify(files)).not.toContain(String.raw`from \"counter/`);
+      expect(at(files, "src")["index.css"]).toContain('"@workspace/my-app/styles.css"');
+      expect(JSON.stringify(files)).toContain(String.raw`from \"@workspace/my-app/feature\"`);
+      expect(JSON.stringify(files)).not.toContain(String.raw`from \"@workspace/counter/`);
       expect(JSON.stringify(files)).not.toContain("features/counter");
     }
   });

@@ -1,4 +1,4 @@
-import { seededRandom } from "simulator";
+import { seededRandom } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import { homeOf, nodeRadius, seatLayout } from "../src/front/layout.ts";
 import type { LayoutNode } from "../src/front/layout.ts";

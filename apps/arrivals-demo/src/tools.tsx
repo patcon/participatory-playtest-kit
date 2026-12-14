@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { RotateCcwIcon } from "lucide-react";
-import { useRoom } from "room/react";
+import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/button";
 import { Field, FieldLabel } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";

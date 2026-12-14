@@ -1,4 +1,4 @@
-import { seededRandom } from "simulator";
+import { seededRandom } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import { seating } from "../src/simulation/seating.ts";
 import type { Seat } from "../src/simulation/seating.ts";

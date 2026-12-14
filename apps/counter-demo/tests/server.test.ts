@@ -1,8 +1,8 @@
 import { createTestServer } from "@cloudflare/test-server";
-import { connectRoom } from "room/client";
+import { connectRoom } from "@workspace/room/client";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { counter } from "counter/feature";
-import type { CounterTypes } from "counter/feature";
+import { counter } from "@workspace/counter/feature";
+import type { CounterTypes } from "@workspace/counter/feature";
 
 // Runs the app's own Worker, built by the package's test script. The counter's own behaviour is
 // tested in packages/features/counter; this checks the demo's Worker serves its room beside the demo room.

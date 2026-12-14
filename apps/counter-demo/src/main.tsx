@@ -1,9 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { DemoApp } from "demo-shell/react";
-import type { DemoManifest } from "demo-shell/react";
-import { Emcee, Front, Participate } from "counter/screens";
-import { Simulator } from "counter/tools";
+import { DemoApp } from "@workspace/demo-shell/react";
+import type { DemoManifest } from "@workspace/demo-shell/react";
+import { Emcee, Front, Participate } from "@workspace/counter/screens";
+import { Simulator } from "@workspace/counter/tools";
 
 import "./index.css";
 import { Placeholder } from "./tools.tsx";

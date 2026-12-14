@@ -17,13 +17,13 @@
     "test": "cf build -q && vp test --run -r tests"
   },
   "dependencies": {
+    "@workspace/room": "workspace:*",
+    "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "room": "workspace:*",
-    "simulator": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

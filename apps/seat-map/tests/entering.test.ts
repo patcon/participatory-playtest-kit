@@ -1,4 +1,4 @@
-import { TICK_MS, seededRandom } from "simulator";
+import { TICK_MS, seededRandom } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_PLAN, enterNeighbours } from "../src/simulation/entering.ts";
 import type { SimPlan } from "../src/simulation/entering.ts";

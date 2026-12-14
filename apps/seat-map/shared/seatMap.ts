@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Feature, Next, ParticipantId, RoomContext } from "room";
+import type { Feature, Next, ParticipantId, RoomContext } from "@workspace/room";
 
 /** A participant's 4-digit code, shown on their phone for a neighbour to enter. */
 export type Code = string;

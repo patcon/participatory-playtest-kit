@@ -1,6 +1,6 @@
 # seat-map-demo
 
-The [`seat-map`](../seat-map/README.md) app inside the `/:uuid/demo` shell from [`demo-shell/react`](../../packages/demo-shell/README.md). `/` opens a fresh session; `/:uuid/{front,participate,emcee}` are the plain screens.
+The [`seat-map`](../seat-map/README.md) app inside the `/:uuid/demo` shell from [`@workspace/demo-shell/react`](../../packages/demo-shell/README.md). `/` opens a fresh session; `/:uuid/{front,participate,emcee}` are the plain screens.
 
 ```sh
 vp run seat-map-demo#dev     # local dev: vp dev, plus a watch build of each workspace package it uses

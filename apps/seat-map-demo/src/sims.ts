@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { connectRoom } from "room/client";
-import type { RoomConnection } from "room/client";
-import { crowdsByKey } from "simulator";
-import { useCrowd } from "simulator/react";
+import { connectRoom } from "@workspace/room/client";
+import type { RoomConnection } from "@workspace/room/client";
+import { crowdsByKey } from "@workspace/simulator";
+import { useCrowd } from "@workspace/simulator/react";
 import { seatMap } from "seat-map/feature";
 import type { SeatMapTypes } from "seat-map/feature";
 import { connectSeatMap, seatMapCrowd, seating } from "seat-map/simulation";

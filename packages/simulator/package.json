@@ -1,5 +1,5 @@
 {
-  "name": "simulator",
+  "name": "@workspace/simulator",
   "version": "0.0.0",
   "private": true,
   "description": "Simulated participants: sim ids, a crowd with start/stop, an Agents SDK connection, a React hook.",

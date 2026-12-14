@@ -1,4 +1,4 @@
-import type { ParticipantId, RoomEvent } from "room";
+import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { nthCode, seatMap } from "./seatMap.ts";
 import type { SeatMapState, SeatMapTypes } from "./seatMap.ts";

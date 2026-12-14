@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
-import { Emcee, Front, Participate } from "counter/screens";
+import { Emcee, Front, Participate } from "@workspace/counter/screens";
 
 const VIEWS = { front: Front, participate: Participate, emcee: Emcee };
 

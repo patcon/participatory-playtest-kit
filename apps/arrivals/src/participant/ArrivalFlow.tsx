@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import type { RoomStatus } from "room/client";
+import type { RoomStatus } from "@workspace/room/client";
 import { Badge } from "@workspace/ui/components/badge";
 import type { ArrivalView } from "../../shared/arrivals.ts";
 import { ActivityCard } from "./ActivityCard.tsx";

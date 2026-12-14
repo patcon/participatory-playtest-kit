@@ -3,10 +3,17 @@ import { defineConfig } from "vite-plus";
 
 /**
  * A feature and its app run without the demo: the demo shell and the `-demo` apps import it, never the
- * other way round. Matches `demo-shell` and its subpaths, and any `-demo` package or folder.
+ * other way round. Matches `@workspace/demo-shell` and its subpaths, and any `-demo` package or folder.
  */
 const NO_DEMO_IMPORTS = {
-  group: ["demo-shell", "demo-shell/**", "*-demo", "*-demo/**", "**/*-demo", "**/*-demo/**"],
+  group: [
+    "@workspace/demo-shell",
+    "@workspace/demo-shell/**",
+    "*-demo",
+    "*-demo/**",
+    "**/*-demo",
+    "**/*-demo/**",
+  ],
   message:
     "A feature's app can't import the demo shell or a -demo app; the -demo app imports the feature instead.",
 };
@@ -69,9 +76,9 @@ export default defineConfig({
                 {
                   group: [
                     "*",
-                    "!simulator",
-                    "!simulator/*",
-                    "!room",
+                    "!@workspace/simulator",
+                    "!@workspace/simulator/*",
+                    "!@workspace/room",
                     "!./*",
                     "!../../shared/*.ts",
                     "!../feature.ts",

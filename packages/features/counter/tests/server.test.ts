@@ -1,9 +1,9 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
-import { connectRoom } from "room/client";
-import type { RoomConnection } from "room/client";
-import type { Role } from "room";
-import { isSimId } from "simulator";
+import { connectRoom } from "@workspace/room/client";
+import type { RoomConnection } from "@workspace/room/client";
+import type { Role } from "@workspace/room";
+import { isSimId } from "@workspace/simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { counter } from "../src/feature.ts";
 import type { CounterTypes, Participant } from "../src/feature.ts";

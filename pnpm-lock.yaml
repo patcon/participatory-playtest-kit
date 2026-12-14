@@ -296,6 +296,12 @@ importers:
 
   apps/arrivals:
     dependencies:
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../../packages/room
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../../packages/simulator
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -311,12 +317,6 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      room:
-        specifier: workspace:*
-        version: link:../../packages/room
-      simulator:
-        specifier: workspace:*
-        version: link:../../packages/simulator
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -366,6 +366,15 @@ importers:
 
   apps/arrivals-demo:
     dependencies:
+      '@workspace/demo-shell':
+        specifier: workspace:*
+        version: link:../../packages/demo-shell
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../../packages/room
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../../packages/simulator
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -375,9 +384,6 @@ importers:
       arrivals:
         specifier: workspace:*
         version: link:../arrivals
-      demo-shell:
-        specifier: workspace:*
-        version: link:../../packages/demo-shell
       lucide-react:
         specifier: 'catalog:'
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -387,12 +393,6 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      room:
-        specifier: workspace:*
-        version: link:../../packages/room
-      simulator:
-        specifier: workspace:*
-        version: link:../../packages/simulator
     devDependencies:
       '@babel/plugin-proposal-decorators':
         specifier: 'catalog:'
@@ -439,24 +439,24 @@ importers:
 
   apps/counter-app:
     dependencies:
+      '@workspace/counter':
+        specifier: workspace:*
+        version: link:../../packages/features/counter
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../../packages/room
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       agents:
         specifier: 'catalog:'
         version: 0.35.1(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(react@19.3.1)(rolldown@1.4.0)(zod@4.6.7)
-      counter:
-        specifier: workspace:*
-        version: link:../../packages/features/counter
       react:
         specifier: 'catalog:'
         version: 19.3.1
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      room:
-        specifier: workspace:*
-        version: link:../../packages/room
     devDependencies:
       '@babel/plugin-proposal-decorators':
         specifier: 'catalog:'
@@ -503,30 +503,30 @@ importers:
 
   apps/counter-demo:
     dependencies:
+      '@workspace/counter':
+        specifier: workspace:*
+        version: link:../../packages/features/counter
+      '@workspace/demo-shell':
+        specifier: workspace:*
+        version: link:../../packages/demo-shell
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../../packages/room
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../../packages/simulator
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       agents:
         specifier: 'catalog:'
         version: 0.35.1(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(react@19.3.1)(rolldown@1.4.0)(zod@4.6.7)
-      counter:
-        specifier: workspace:*
-        version: link:../../packages/features/counter
-      demo-shell:
-        specifier: workspace:*
-        version: link:../../packages/demo-shell
       react:
         specifier: 'catalog:'
         version: 19.3.1
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      room:
-        specifier: workspace:*
-        version: link:../../packages/room
-      simulator:
-        specifier: workspace:*
-        version: link:../../packages/simulator
     devDependencies:
       '@babel/plugin-proposal-decorators':
         specifier: 'catalog:'
@@ -573,6 +573,12 @@ importers:
 
   apps/seat-map:
     dependencies:
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../../packages/room
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../../packages/simulator
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -591,12 +597,6 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      room:
-        specifier: workspace:*
-        version: link:../../packages/room
-      simulator:
-        specifier: workspace:*
-        version: link:../../packages/simulator
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -649,15 +649,21 @@ importers:
 
   apps/seat-map-demo:
     dependencies:
+      '@workspace/demo-shell':
+        specifier: workspace:*
+        version: link:../../packages/demo-shell
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../../packages/room
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../../packages/simulator
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       agents:
         specifier: 'catalog:'
         version: 0.35.1(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(react@19.3.1)(rolldown@1.4.0)(zod@4.6.7)
-      demo-shell:
-        specifier: workspace:*
-        version: link:../../packages/demo-shell
       lucide-react:
         specifier: 'catalog:'
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -667,15 +673,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      room:
-        specifier: workspace:*
-        version: link:../../packages/room
       seat-map:
         specifier: workspace:*
         version: link:../seat-map
-      simulator:
-        specifier: workspace:*
-        version: link:../../packages/simulator
     devDependencies:
       '@babel/plugin-proposal-decorators':
         specifier: 'catalog:'
@@ -829,18 +829,18 @@ importers:
 
   packages/features/counter:
     dependencies:
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../../room
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../../simulator
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../ui
       agents:
         specifier: 'catalog:'
         version: 0.35.1(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(react@19.3.1)(rolldown@1.4.0)(zod@4.6.7)
-      room:
-        specifier: workspace:*
-        version: link:../../room
-      simulator:
-        specifier: workspace:*
-        version: link:../../simulator
       zod:
         specifier: 'catalog:'
         version: 4.6.7

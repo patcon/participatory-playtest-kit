@@ -1,6 +1,6 @@
-import { DemoRoom, routeDemoRoom } from "demo-shell/room";
-import { featureRoom, routeRoom } from "room/server";
-import { counter } from "counter/feature";
+import { DemoRoom, routeDemoRoom } from "@workspace/demo-shell/room";
+import { featureRoom, routeRoom } from "@workspace/room/server";
+import { counter } from "@workspace/counter/feature";
 
 /** The counter app's room, one per demo session, named after the session uuid. */
 export class Counter extends featureRoom(counter) {}

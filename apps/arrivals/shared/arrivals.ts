@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Feature, Next, ParticipantId, RoomContext, RoomEvent } from "room";
+import type { Feature, Next, ParticipantId, RoomContext, RoomEvent } from "@workspace/room";
 
 export const LIMITS = {
   durationS: { max: 600, min: 1 },

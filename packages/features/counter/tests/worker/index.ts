@@ -1,4 +1,4 @@
-import { featureRoom, routeRoom } from "room/server";
+import { featureRoom, routeRoom } from "@workspace/room/server";
 import { counter } from "../../src/feature.ts";
 
 /** The counter's room alone, for the behaviour tests in ../server.test.ts. */

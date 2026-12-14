@@ -1,4 +1,4 @@
-import { seededRandom } from "simulator";
+import { seededRandom } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import { ARRIVAL_SHAPES, arrivalFraction } from "../src/simulation/arrivalSchedule.ts";
 import type { ArrivalShape } from "../src/simulation/arrivalSchedule.ts";

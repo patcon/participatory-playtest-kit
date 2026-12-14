@@ -1,4 +1,4 @@
-import type { SimPolicy } from "simulator";
+import type { SimPolicy } from "@workspace/simulator";
 import type { Code, ParticipantAction } from "../../shared/seatMap.ts";
 import type { Grid, Seating, Strategy } from "./seating.ts";
 

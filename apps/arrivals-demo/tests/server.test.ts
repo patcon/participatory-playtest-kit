@@ -1,5 +1,5 @@
 import { createTestServer } from "@cloudflare/test-server";
-import { connectRoom } from "room/client";
+import { connectRoom } from "@workspace/room/client";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { arrivals } from "arrivals/feature";
 import type { ArrivalsTypes } from "arrivals/feature";
