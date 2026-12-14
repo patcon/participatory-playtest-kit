@@ -44,6 +44,12 @@ function DemoList() {
           </li>
         ))}
       </ul>
+      <a
+        className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        href="https://github.com/patcon/participatory-playtest-kit"
+      >
+        Source on GitHub
+      </a>
     </main>
   );
 }

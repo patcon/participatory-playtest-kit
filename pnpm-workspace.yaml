@@ -8,6 +8,11 @@ packages:
 
 catalogMode: prefer
 
+# workerd's install script checks its platform binary; core-js-pure's only prints a notice.
+allowBuilds:
+  workerd: true
+  core-js-pure: false
+
 catalog:
   "@babel/plugin-proposal-decorators": ^8.1.5
   "@cloudflare/test-server": ^0.1.6
