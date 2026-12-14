@@ -5,7 +5,7 @@ People arriving fill the room, and every phone's light and sound with it, until 
 The feature, the screens and the sims are ported; the [checklist](#behaviour-checklist) says what the port must do.
 
 ```sh
-vp run arrivals#dev     # local dev (cf dev)
+vp run arrivals#dev     # local dev (vp dev)
 vp run arrivals#test    # build, then unit tests and the workerd test in tests/
 vp run arrivals#deploy  # build and deploy (needs `cf` login)
 ```

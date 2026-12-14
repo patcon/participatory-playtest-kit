@@ -3,7 +3,7 @@
 A counter per session, built as a [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. A `-demo` app can show the same screens inside the demo shell, as [`apps/counter-demo`](../counter-demo/README.md) does.
 
 ```sh
-vp run counter#dev     # local dev (cf dev)
+vp run counter#dev     # local dev (vp dev)
 vp run counter#test    # build, then unit tests and the workerd test in tests/
 vp run counter#deploy  # build and deploy (needs `cf` login)
 ```

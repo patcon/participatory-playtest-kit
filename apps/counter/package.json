@@ -9,7 +9,7 @@
     "./simulation": "./src/simulation/index.ts"
   },
   "scripts": {
-    "dev": "cf dev",
+    "dev": "vp dev",
     "build": "cf workers types && tsc -b && cf build",
     "deploy": "cf deploy",
     "typecheck": "cf workers types && tsc -b",

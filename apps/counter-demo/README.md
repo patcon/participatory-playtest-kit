@@ -3,7 +3,7 @@
 The [`counter`](../counter/README.md) app inside the `/:uuid/demo` shell from [`demo-shell/react`](../../packages/demo-shell/README.md). `/` opens a fresh session; `/:uuid/{front,participate,emcee}` are the plain screens.
 
 ```sh
-vp run counter-demo#dev     # local dev: cf dev, plus a watch build of each workspace package it uses
+vp run counter-demo#dev     # local dev: vp dev, plus a watch build of each workspace package it uses
 vp run counter-demo#test    # build, then the workerd test in tests/
 vp run counter-demo#deploy  # build and deploy (needs `cf` login)
 ```
