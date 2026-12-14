@@ -1,0 +1,32 @@
+/* An app that shows these screens imports this file: Tailwind scans only the app's own folder. */
+@source "./";
+
+@theme {
+  --animate-fade-in: fade-in 1s ease-out both;
+  /* Two strikes, the second the brighter, then gone: under three flashes, so it's safe for photosensitive viewers. */
+  --animate-lightning: lightning 1.2s ease-out both;
+
+  @keyframes lightning {
+    0% {
+      opacity: 0;
+    }
+    3% {
+      opacity: 0.85;
+    }
+    10% {
+      opacity: 0.15;
+    }
+    16% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

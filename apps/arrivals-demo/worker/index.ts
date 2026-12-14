@@ -1,6 +1,6 @@
 import { DemoRoom, routeDemoRoom } from "@workspace/demo-shell/room";
 import { featureRoom, routeRoom } from "@workspace/room/server";
-import { arrivals } from "arrivals/feature";
+import { arrivals } from "@workspace/arrivals/feature";
 
 export class Arrivals extends featureRoom(arrivals) {}
 

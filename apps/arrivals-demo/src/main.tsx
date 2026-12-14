@@ -2,10 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { DemoApp } from "@workspace/demo-shell/react";
 import type { DemoManifest } from "@workspace/demo-shell/react";
-import { Emcee, Front, Participate } from "arrivals/screens";
+import { Emcee, Front, Participate } from "@workspace/arrivals/screens";
+import { ResetDemo, Simulator } from "@workspace/arrivals/tools";
 
 import "./index.css";
-import { ResetDemo, Simulator } from "./tools.tsx";
 
 const DEMO_PIDS = { person: "person", emcee: "emcee" };
 
