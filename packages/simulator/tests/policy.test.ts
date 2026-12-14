@@ -177,6 +177,33 @@ describe("policyCrowd", () => {
     expect(sentBy(1)).not.toEqual(sentBy(2));
   });
 
+  it("tells each sim's policy that sim's id", () => {
+    const time = manualClock();
+    const net = fakeSockets();
+    const crowd = policyCrowd<string>({
+      connect: net.connect,
+      policy: (_random, id) => {
+        let said = false;
+        return {
+          act: () => {
+            if (said) {
+              return [];
+            }
+            said = true;
+            return [id];
+          },
+        };
+      },
+      send: (socket, action) => socket.call("act", [action]),
+      clock: time.clock,
+    });
+    crowd.start(3);
+    net.openAll();
+    time.advance(TICK_MS);
+    expect(net.sockets.map((s) => s.sent)).toEqual(net.sockets.map((s) => [s.id]));
+    expect(crowd.getState().ids).toEqual(net.sockets.map((s) => s.id));
+  });
+
   it("doesn't act before a sim's socket opens", () => {
     const time = manualClock();
     const net = fakeSockets();

@@ -54,7 +54,7 @@ export function arrivalsCrowd(
 ): SimCrowd {
   return policyCrowd({
     connect,
-    policy: (random) => readyOnArrival(plan())(random),
+    policy: (random, id) => readyOnArrival(plan())(random, id),
     send: (socket, action) => socket.call(ACT, [action]),
     onMessage: answerPing,
     ...options,

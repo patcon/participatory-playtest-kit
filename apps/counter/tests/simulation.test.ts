@@ -5,7 +5,7 @@ import { TAP_DELAY_MS, counterCrowd, tapper } from "../src/simulation/index.ts";
 
 /** When a tapper with these random draws taps, checked every 100 ms for `ms`. */
 function tapTimes(random: () => number, ms: number): Array<number> {
-  const { act } = tapper(random);
+  const { act } = tapper(random, "sim");
   const times: Array<number> = [];
   for (let t = 0; t <= ms; t += 100) {
     if (act(t).length > 0) {
@@ -24,7 +24,7 @@ describe("tapper", () => {
   });
 
   it("taps +1, and nothing between taps", () => {
-    const { act } = tapper(() => 0);
+    const { act } = tapper(() => 0, "sim");
     expect(act(399)).toEqual([]);
     expect(act(400)).toEqual([{ type: "increment" }]);
     expect(act(401)).toEqual([]);

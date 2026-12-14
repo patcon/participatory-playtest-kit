@@ -2,13 +2,16 @@ import type { ConnectSim, SimSocket } from "./connect.ts";
 import { SimCrowd } from "./crowd.ts";
 
 /**
- * How one sim behaves, given its own seeded `random`: when its socket opens, in ms after it was
+ * How one sim behaves, given its own seeded `random` and its connection id: when its socket opens, in ms after it was
  * added to the crowd (at once if unset, or for 0 or less; otherwise on the first tick at or past
  * it), and `act`, a function from the time since it was added (ms) to the actions it takes at
  * that tick. Each feature writes its own; it never sees a socket or a timer, so a test can run it
  * on made-up times.
  */
-export type SimPolicy<A> = (random: () => number) => {
+export type SimPolicy<A> = (
+  random: () => number,
+  id: string,
+) => {
   joinAtMs?: number;
   act: (tMs: number) => ReadonlyArray<A>;
 };
@@ -99,7 +102,7 @@ export function policyCrowd<A>({
   return new SimCrowd((id, events) => {
     const simSeed = Math.floor(seeds() * 2 ** 32);
     const join = () => connect(id, { onOpen: events.opened, onClose: events.closed, onMessage });
-    const { joinAtMs = 0, act } = policy(seededRandom(simSeed));
+    const { joinAtMs = 0, act } = policy(seededRandom(simSeed), id);
     const sim = {
       socket: joinAtMs > 0 ? undefined : join(),
       join,

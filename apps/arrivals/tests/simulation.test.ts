@@ -14,6 +14,7 @@ describe("readyOnArrival", () => {
   it("taps Ready once, at its arrival time in the window, and nothing after", () => {
     const { act } = readyOnArrival({ ...DEFAULT_PLAN, shape: "spread", durationMs: 20_000 })(
       () => 0.5,
+      "sim",
     );
     expect(act(0)).toEqual([]);
     expect(act(9999)).toEqual([]);
