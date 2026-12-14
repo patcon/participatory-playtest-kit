@@ -2,14 +2,13 @@ import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
 import { connectRoom } from "room/client";
 import type { RoomConnection } from "room/client";
+import { answerPing, parseServerMessage } from "room";
 import type { Role } from "room";
-import { isSimId } from "simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { counter } from "../shared/counter.ts";
-import type { CounterTypes, Participant } from "../shared/counter.ts";
-import { TAP_DELAY_MS, connectCounter, counterCrowd } from "../src/simulation/index.ts";
+import { seatMap } from "../shared/seatMap.ts";
+import type { SeatMapTypes } from "../shared/seatMap.ts";
+import { connectSeatMap } from "../src/simulation/index.ts";
 
-// Runs the app's own Worker, built by the package's test script.
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
 let host = "";
 beforeAll(async () => {
@@ -33,17 +32,13 @@ async function until(done: () => boolean, what: string, ms = 5000): Promise<void
   }
 }
 
-function tapsSeen(participants: ReadonlyArray<Participant> | undefined): number {
-  return (participants ?? []).reduce((sum, participant) => sum + participant.taps, 0);
-}
-
 function screen<R extends Role>(
   uuid: string,
   role: R,
   pid?: string,
-): RoomConnection<CounterTypes, R> {
-  return connectRoom<CounterTypes, R>({
-    feature: counter,
+): RoomConnection<SeatMapTypes, R> {
+  return connectRoom<SeatMapTypes, R>({
+    feature: seatMap,
     session: uuid,
     role,
     pid,
@@ -52,127 +47,142 @@ function screen<R extends Role>(
   });
 }
 
-/** The emcee: it hears the count and the participants, and can reset. */
-function watch(uuid: string) {
-  const room = screen(uuid, "emcee");
+function phone(uuid: string, pid: string) {
+  const room = screen(uuid, "participant", pid);
   return {
     seen: () => room.getSnapshot().view,
-    reset: () => room.act({ type: "reset" }),
+    code: () => room.getSnapshot().view?.code,
+    enter: (code: string) => room.act({ type: "enter", code }),
+    status: () => room.getSnapshot().status,
     close: room.close,
   };
 }
 
-test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_000 }, async () => {
+test("entering a neighbour's code links the two on the front", async () => {
   const uuid = crypto.randomUUID();
-  const N = 5;
-  const watcher = watch(uuid);
-  const crowd = counterCrowd(connectCounter(uuid, { host, protocol: "ws" }), { seed: 1 });
+  const front = screen(uuid, "front");
+  const [a, b, c] = ["a", "b", "c"].map((pid) => phone(uuid, pid));
+  await until(() => [a, b, c].every((p) => p.code() !== undefined), "every phone's code");
+  expect(new Set([a, b, c].map((p) => p.code())).size).toBe(3);
 
-  crowd.start(N);
-  await until(() => watcher.seen()?.participants?.length === N, `${N} participants`);
-  const ids = watcher.seen()!.participants.map((participant) => participant.id);
-  expect(ids.every(isSimId)).toBe(true);
-  expect(ids.toSorted()).toEqual([...crowd.getState().ids].toSorted());
+  await b.enter(a.code()!);
+  await c.enter(b.code()!);
+  await until(() => front.getSnapshot().view?.links.length === 2, "two links on the front");
+  expect(front.getSnapshot().view?.links).toEqual([
+    ["a", "b"],
+    ["b", "c"],
+  ]);
+  await until(() => b.seen()?.links === 2, "b in two links");
+  expect(b.seen()?.last).toEqual({ code: a.code(), outcome: "linked", n: 1 });
 
-  // Two taps each can take two of the longest waits; a shorter deadline fails now and then.
-  await until(() => crowd.getState().actions >= 2 * N, "taps", 2 * TAP_DELAY_MS.max + 2000);
-  await until(() => tapsSeen(watcher.seen()?.participants) >= 2 * N, "each participant's taps");
-  crowd.stop();
-  const sent = crowd.getState().actions;
-
-  await until(
-    () => watcher.seen()?.participants?.every((participant) => !participant.connected) === true,
-    "no one connected",
-  );
-  await until(() => watcher.seen()?.count === sent, `count ${sent}, saw ${watcher.seen()?.count}`);
-  await sleep(500);
-  expect(watcher.seen()?.count).toBe(sent);
-  // Those who left stay listed, with their taps, until a reset.
-  expect(watcher.seen()?.participants).toHaveLength(N);
-  expect(tapsSeen(watcher.seen()?.participants)).toBe(sent);
-  await watcher.reset();
-  await until(() => watcher.seen()?.participants?.length === 0, "no one listed after reset");
-  watcher.close();
+  await a.enter(b.code()!);
+  await until(() => a.seen()?.last?.outcome === "already", "a told it's already linked");
+  expect(front.getSnapshot().view?.links).toHaveLength(2);
+  for (const each of [a, b, c]) {
+    each.close();
+  }
+  front.close();
 });
 
-/** /participate as one person, on whichever device holds their pid. */
-const PERSON = "person";
-
-function person(uuid: string) {
-  const room = screen(uuid, "participant", PERSON);
-  return {
-    yours: () => room.getSnapshot().view?.taps,
-    increment: () => room.act({ type: "increment" }),
-    close: room.close,
-  };
-}
-
-test("your count follows the person across devices, and resets with the count", async () => {
+test("a phone that reconnects keeps its code, greyed on the front while away", async () => {
   const uuid = crypto.randomUUID();
-  const phone = person(uuid);
-  await phone.increment();
-  await phone.increment();
-  await until(() => phone.yours() === 2, "2 on the phone");
-  phone.close();
-
-  // A swap: /participate now on the desktop, a new connection with the same pid.
-  const watcher = watch(uuid);
-  const desktop = person(uuid);
-  await until(() => desktop.yours() === 2, "2 on the desktop");
-  await desktop.increment();
-  await until(() => desktop.yours() === 3, "3 on the desktop");
-  // The participant list counts the person's taps, under their pid, not this connection's.
+  const front = screen(uuid, "front");
+  const first = phone(uuid, "person");
+  await until(() => first.code() !== undefined, "a code");
+  const code = first.code();
+  first.close();
   await until(
-    () => tapsSeen(watcher.seen()?.participants) === 3,
-    "the person's 3 taps in the list",
+    () => front.getSnapshot().view?.nodes[0]?.present === false,
+    "greyed on the front once gone",
   );
-  expect(watcher.seen()?.participants.map((p) => p.id)).toEqual([PERSON]);
 
-  await watcher.reset();
-  await until(() => desktop.yours() === 0, "0 after reset");
-  await until(() => tapsSeen(watcher.seen()?.participants) === 0, "no taps after reset");
-  desktop.close();
-  watcher.close();
+  const again = phone(uuid, "person");
+  await until(() => again.code() !== undefined, "a code again");
+  expect(again.code()).toBe(code);
+  await until(() => front.getSnapshot().view?.nodes[0]?.present === true, "back on the front");
+  again.close();
+  front.close();
 });
 
-test("a participant can't reset, and the front can't act at all", async () => {
+test("reset clears the map and drops the absent, keeping those here and their codes", async () => {
   const uuid = crypto.randomUUID();
-  // Untyped clients, as a stray page could be: the room checks each action against the role.
+  const emcee = screen(uuid, "emcee");
+  const [a, b, gone] = ["a", "b", "gone"].map((pid) => phone(uuid, pid));
+  await until(() => emcee.getSnapshot().view?.nodes.length === 3, "three people");
+  await a.enter(b.code()!);
+  const kept = a.code();
+  gone.close();
+  await until(() => emcee.getSnapshot().view?.nodes.some((n) => !n.present) === true, "one gone");
+
+  await emcee.act({ type: "reset" });
+  await until(() => emcee.getSnapshot().view?.links.length === 0, "no links");
+  await sleep(3500);
+  expect(
+    emcee.getSnapshot().view?.nodes.map(({ id, present, links }) => ({ id, present, links })),
+  ).toEqual([
+    { id: "a", present: true, links: 0 },
+    { id: "b", present: true, links: 0 },
+  ]);
+  expect(a.code()).toBe(kept);
+  expect(a.seen()?.last).toBeUndefined();
+  expect(a.status()).toBe("open");
+  a.close();
+  b.close();
+  emcee.close();
+}, 10_000);
+
+test("a participant can't reset, a code must be 4 digits, and the front can't act", async () => {
+  const uuid = crypto.randomUUID();
   const stray = (role: Role, pid?: string) =>
     new AgentClient({
-      agent: counter.name,
+      agent: seatMap.name,
       name: uuid,
       host,
       protocol: "ws",
       query: pid === undefined ? { role } : { role, pid },
     });
-  const phone = stray("participant", PERSON);
-  await phone.call("act", [{ type: "increment" }]);
-  const front = screen(uuid, "front");
-  await until(() => front.getSnapshot().view?.count === 1, "the front sees 1");
-  await expect(phone.call("act", [{ type: "reset" }])).rejects.toThrow(/participant action/);
+  const person = stray("participant", "person");
+  await expect(person.call("act", [{ type: "reset" }])).rejects.toThrow(/participant action/);
+  await expect(person.call("act", [{ type: "enter", code: "12a4" }])).rejects.toThrow(
+    /participant action/,
+  );
   const frontAsClient = stray("front");
-  await expect(frontAsClient.call("act", [{ type: "reset" }])).rejects.toThrow(/can't act/);
-  expect(front.getSnapshot().view?.count).toBe(1);
-  phone.close();
+  await expect(frontAsClient.call("act", [{ type: "enter", code: "1234" }])).rejects.toThrow(
+    /can't act/,
+  );
+  person.close();
   frontAsClient.close();
-  front.close();
 });
 
-test("reset drops participants that don't answer its ping, and keeps those that do", async () => {
+test("a sim gets no views, only pings, and still gets a code and links", async () => {
   const uuid = crypto.randomUUID();
-  const watcher = watch(uuid);
-  const live = screen(uuid, "participant", "live");
-  // A connection that never answers, like one whose client is gone but the runtime never saw close.
-  const silent = new WebSocket(`ws://${host}/agents/${counter.name}/${uuid}?role=participant`);
-  const ids = () => watcher.seen()?.participants.map((p) => p.id) ?? [];
-  await until(() => ids().length === 2 && ids().includes("live"), "both participants");
+  const emcee = screen(uuid, "emcee");
+  const person = phone(uuid, "person");
+  const frames: Array<string> = [];
+  let open = false;
+  const sim = connectSeatMap(uuid, { host, protocol: "ws" })("sim-1", {
+    onOpen: () => {
+      open = true;
+    },
+    onClose: () => {
+      open = false;
+    },
+    onMessage: (data, reply) => {
+      frames.push(String(parseServerMessage(data)?.type));
+      answerPing(data, reply);
+    },
+  });
+  await until(() => open && person.code() !== undefined, "the sim and the person in");
+  await sim.call("act", [{ type: "enter", code: person.code() }]);
+  await until(() => person.seen()?.links === 1, "the person linked by the sim");
+  expect(emcee.getSnapshot().view?.links).toEqual([["person", "sim-1"]]);
 
-  await watcher.reset();
-  await until(() => ids().length === 1, "the silent one dropped");
-  expect(ids()).toEqual(["live"]);
-  expect(live.getSnapshot().status).toBe("open");
-  live.close();
-  silent.close();
-  watcher.close();
-});
+  await emcee.act({ type: "reset" });
+  await sleep(3500);
+  expect(open).toBe(true);
+  expect(frames.filter((type) => type === "room.view")).toEqual([]);
+  expect(frames).toContain("room.ping");
+  sim.close();
+  person.close();
+  emcee.close();
+}, 10_000);

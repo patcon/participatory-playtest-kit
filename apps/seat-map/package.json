@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./feature": "./shared/counter.ts",
+    "./feature": "./shared/seatMap.ts",
     "./screens": "./src/views.tsx",
     "./simulation": "./src/simulation/index.ts"
   },
@@ -18,6 +18,8 @@
   "dependencies": {
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
+    "d3-force": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "room": "workspace:*",
@@ -29,6 +31,7 @@
     "@cloudflare/test-server": "catalog:",
     "@cloudflare/vite-plugin": "catalog:",
     "@tailwindcss/vite": "catalog:",
+    "@types/d3-force": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

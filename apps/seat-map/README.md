@@ -1,6 +1,6 @@
 # seat-map
 
-A counter per session, built as a [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. A `-demo` app can show the same screens inside the demo shell, as [`apps/counter-demo`](../counter-demo/README.md) does.
+Seat Mapping: each phone shows its own 4-digit code above a number pad, people enter the codes of those seated next to them, and the front screen draws the room's map forming as a force-directed graph. A [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/), from the design docs' protocol 01 (Seat Mapping) and view 01 (Connectivity Graph), with the reaction canvas's `neighbor` plugin as prior art. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/seat-map-demo`](../seat-map-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run seat-map#dev     # local dev (vp dev)
@@ -12,15 +12,15 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app owns the whole experience. A `-demo` app imports it through the package's `exports`:
 
-| Import                | File                      | What                                                                                              |
-| --------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `seat-map/feature`    | `shared/counter.ts`       | The feature: state, a pure `reduce`, the actions each role may send, and each role's view.        |
-| `seat-map/screens`    | `src/views.tsx`           | `Front`, `Participate` and `Emcee`, each calling `useRoom`. The emcee's tools drawer is here too. |
-| `seat-map/simulation` | `src/simulation/index.ts` | Sims that join as participants and tap +1 at random, and `useCounterSims`.                        |
+| Import                | File                      | What                                                                                                           |
+| --------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `seat-map/feature`    | `shared/seatMap.ts`       | The feature: codes issued on join, undirected links from entered codes, a reset, and each role's view.         |
+| `seat-map/screens`    | `src/views.tsx`           | `Front` (the graph), `Participate` (your code and a keypad) and `Emcee` (counts and Reset), each on `useRoom`. |
+| `seat-map/simulation` | `src/simulation/index.ts` | Sims seated in a grid around a person, entering their neighbours' codes: `seatMapCrowd` and `seating`.         |
 
 - `Participate` takes an optional `pid`, and `Emcee` an optional `previewPid` for its preview's participant. Without them, each uses an id kept for the tab, so a reload is the same participant and another tab someone else. A demo passes fixed ones.
-- `worker/index.ts` — `Counter`, the feature's room (`featureRoom(counter)`), routed at `/agents/counter/:uuid` with `routeRoom`.
+- `worker/index.ts` — `SeatMap`, the feature's room (`featureRoom(seatMap)`), routed at `/agents/seat-map/:uuid` with `routeRoom`.
 - `src/main.tsx` — the routes: which screen renders each page.
-- `src/particles/` — the front screen's particles, one per participant.
-- `src/simulation/` — lint lets this folder import only `shared/counter.ts`, `room` (the protocol a phone speaks) and `simulator`.
+- `src/front/ForceGraph.tsx` — the front's graph: d3-force positions, rendered as SVG by React on each tick. Nodes keep their places as links arrive, and a new link flashes.
+- `src/simulation/` — `seating.ts` (who sits where; row 0 is the front, and facing it, left is the column before), `entering.ts` (a sim's policy: join, then enter its picks' codes at eased times, retrying while a code isn't known yet), and the crowd. A sim gets codes from a `codeOf` its page gives it, such as an emcee view's. Lint lets this folder import only `shared/seatMap.ts`, `room` (the protocol a phone speaks) and `simulator`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

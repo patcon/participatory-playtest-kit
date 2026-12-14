@@ -1,53 +1,43 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { DeleteIcon, XIcon } from "lucide-react";
 import { useParticipantId, useRoom } from "room/react";
 import type { RoomStatus } from "room/client";
-import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
-import { Checkbox } from "@workspace/ui/components/checkbox";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
-import { Label } from "@workspace/ui/components/label";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
-import { counter } from "../shared/counter.ts";
-import type { Participant } from "../shared/counter.ts";
-import { ParticleField } from "./particles/ParticleField.tsx";
+import { Spinner } from "@workspace/ui/components/spinner";
+import { seatMap } from "../shared/seatMap.ts";
+import type { Entry, Link, Outcome, ParticipantView } from "../shared/seatMap.ts";
+import { ForceGraph } from "./front/ForceGraph.tsx";
 
-function Count({ count, className }: { count: number; className: string }) {
-  return (
-    <output className={`font-semibold tabular-nums ${className}`} aria-live="polite">
-      {count}
-    </output>
-  );
+const FEEDBACK_MS = 2000;
+
+/** "1 person", "0 people", "2 links". */
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
 }
 
-/**
- * The count over a particle per participant, each pulsing as they tap, under a header whose QR
- * button puts up a code for the room to join from. Fills what holds it.
- */
+function counts(people: number, links: ReadonlyArray<Link>): string {
+  return `${plural(people, "person", "people")} · ${plural(links.length, "link", "links")}`;
+}
+
+/** The room's map forming as people enter their neighbours' codes, with how many and how linked. */
 export function Front({ uuid }: { uuid: string }) {
-  const { view, status } = useRoom(counter, uuid, "front");
+  const { view, status } = useRoom(seatMap, uuid, "front");
   return (
     <div className="grid min-h-64 place-self-stretch">
-      <FrontLayout status={status} storageKey={`counter.front-qr.${uuid}`}>
-        <div className="absolute inset-0 grid place-items-center overflow-hidden">
-          {/* Absent until the first view, so the particles already here appear in place rather than fly in. */}
-          {view && (
-            <div className="absolute inset-0">
-              <ParticleField
-                items={view.participants.map(({ id, taps, connected }) => ({
-                  id,
-                  present: connected,
-                  pulses: taps,
-                }))}
-                label={`${view.participants.length} participants`}
-              />
-            </div>
-          )}
-          <div className="relative flex flex-col items-center gap-2 p-6">
-            <h1 className="text-sm font-medium text-muted-foreground">Shared counter</h1>
-            <Count count={view?.count ?? 0} className="text-8xl" />
-          </div>
+      <FrontLayout status={status} storageKey={`seat-map.front-qr.${uuid}`}>
+        <div className="absolute inset-0 overflow-hidden">
+          {/* Absent until the first view, so links already made don't flash as new. */}
+          {view && <ForceGraph links={view.links} nodes={view.nodes} />}
+          <p
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 text-sm text-muted-foreground tabular-nums"
+            data-testid="map-counts"
+          >
+            {counts(view?.nodes.filter((node) => node.present).length ?? 0, view?.links ?? [])}
+          </p>
         </div>
       </FrontLayout>
     </div>
@@ -59,25 +49,108 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
   return <Participant pid={useParticipantId("participate", pid)} uuid={uuid} />;
 }
 
-/** A participant's screen: its own taps, and +1 when it can act. Without `onIncrement` it only looks on. */
-function ParticipantScreen({
-  taps,
-  status,
-  onIncrement,
+const SAYS: Record<Outcome, (code: string) => string> = {
+  linked: (code) => `Linked with ${code}`,
+  already: (code) => `Already linked with ${code}`,
+  self: () => "That's your own code",
+  unknown: (code) => `No one has ${code}`,
+};
+
+/** The last entry's outcome, for a while after it's made. */
+function useFeedback(last: Entry | undefined): Entry | undefined {
+  const [faded, setFaded] = useState<number>();
+  useEffect(() => {
+    if (last === undefined) {
+      return;
+    }
+    const timer = setTimeout(() => setFaded(last.n), FEEDBACK_MS);
+    return () => clearTimeout(timer);
+  }, [last]);
+  return last && last.n !== faded ? last : undefined;
+}
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0", "clear"] as const;
+
+function Keypad({
+  onKey,
+  disabled,
 }: {
-  taps: number;
-  status: RoomStatus;
-  onIncrement?: () => void;
+  onKey: (key: (typeof KEYS)[number]) => void;
+  disabled: boolean;
 }) {
   return (
-    <div className="relative flex size-full flex-col">
-      <PhoneHeader readOnly={!onIncrement} status={status} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
-        <h1 className="text-sm font-medium text-muted-foreground">Your counter</h1>
-        <Count count={taps} className="text-5xl" />
-        <Button disabled={!onIncrement || status !== "open"} onClick={onIncrement}>
-          +1
+    <div className="grid w-full max-w-64 grid-cols-3 gap-2">
+      {KEYS.map((key) => (
+        <Button
+          aria-label={key === "back" ? "Delete" : key === "clear" ? "Clear" : undefined}
+          className="h-14 text-2xl tabular-nums"
+          disabled={disabled}
+          key={key}
+          onClick={() => onKey(key)}
+          variant="outline"
+        >
+          {key === "back" ? <DeleteIcon /> : key === "clear" ? <XIcon /> : key}
         </Button>
+      ))}
+    </div>
+  );
+}
+
+function ParticipantScreen({
+  view,
+  status,
+  onEnter,
+}: {
+  view: ParticipantView | undefined;
+  status: RoomStatus;
+  onEnter: (code: string) => void;
+}) {
+  const [digits, setDigits] = useState("");
+  const feedback = useFeedback(view?.last);
+  const press = (key: (typeof KEYS)[number]) => {
+    if (key === "back") {
+      setDigits((d) => d.slice(0, -1));
+    } else if (key === "clear") {
+      setDigits("");
+    } else if (digits.length < 4) {
+      const next = digits + key;
+      setDigits(next.length === 4 ? "" : next);
+      if (next.length === 4) {
+        onEnter(next);
+      }
+    }
+  };
+  return (
+    <div className="relative flex size-full flex-col">
+      <PhoneHeader status={status} />
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
+        <div className="flex flex-col items-center gap-1">
+          <h1 className="text-sm font-medium text-muted-foreground">Your code</h1>
+          <output
+            className="font-mono text-5xl font-semibold tracking-[0.2em] tabular-nums"
+            data-testid="my-code"
+          >
+            {view?.code ?? "····"}
+          </output>
+        </div>
+        <p className="text-sm text-muted-foreground">Enter a neighbour&rsquo;s code</p>
+        <output
+          aria-label="Entered digits"
+          className="font-mono text-3xl tracking-[0.3em] tabular-nums"
+        >
+          {digits.padEnd(4, "·")}
+        </output>
+        <p
+          aria-live="polite"
+          className={`h-5 text-sm ${feedback?.outcome === "linked" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+          data-testid="feedback"
+        >
+          {feedback && SAYS[feedback.outcome](feedback.code)}
+        </p>
+        <Keypad disabled={status !== "open"} onKey={press} />
+        <p className="text-sm text-muted-foreground tabular-nums" data-testid="my-links">
+          {plural(view?.links ?? 0, "link", "links")}
+        </p>
       </div>
     </div>
   );
@@ -85,143 +158,55 @@ function ParticipantScreen({
 
 /** A participant's screen, as the room sees `pid`, whichever device holds it. */
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
-  const { view, status, act } = useRoom(counter, uuid, "participant", pid);
+  const { view, status, act } = useRoom(seatMap, uuid, "participant", pid);
   return (
     <ParticipantScreen
-      onIncrement={() => void act({ type: "increment" })}
+      onEnter={(code) => void act({ type: "enter", code })}
       status={status}
-      taps={view?.taps ?? 0}
+      view={view}
     />
   );
 }
 
-/** A participant's screen that only looks on: not counted, so it joins as the front does. */
-function Observer({ uuid }: { uuid: string }) {
-  const { status } = useRoom(counter, uuid, "front");
-  return <ParticipantScreen status={status} taps={0} />;
-}
-
-/**
- * The emcee's look at a participant's screen, or at the front screen. It opens observing;
- * participating, the emcee takes part as their own participant, never as the person.
- */
 function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
-      {mode === "front" ? (
-        <Front uuid={uuid} />
-      ) : mode === "participate" ? (
-        <Participant pid={pid} uuid={uuid} />
-      ) : (
-        <Observer uuid={uuid} />
-      )}
+      {mode === "participate" ? <Participant pid={pid} uuid={uuid} /> : <Front uuid={uuid} />}
     </PreviewSheet>
   );
 }
 
-/**
- * Everyone's taps, most first, each beside a bar scaled to whoever has the most: sims marked 🤖,
- * and anyone who's left greyed out.
- */
-function TallyList({ participants }: { participants: ReadonlyArray<Participant> }) {
-  if (participants.length === 0) {
-    return (
-      <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
-        <div>
-          <p className="font-medium text-foreground">No one&rsquo;s here yet</p>
-          <p>Open the participant view to join.</p>
-        </div>
-      </div>
-    );
-  }
-  const most = Math.max(1, ...participants.map((participant) => participant.taps));
-  return (
-    <ul className="flex flex-col gap-1">
-      {participants
-        .toSorted((a, b) => b.taps - a.taps)
-        .map(({ id, taps, connected }) => (
-          <li
-            className={`flex items-center gap-2 text-sm ${connected ? "" : "opacity-40"}`}
-            key={id}
-          >
-            <span aria-label={isSimId(id) ? "Sim" : "Person"} role="img">
-              {isSimId(id) ? "🤖" : "👤"}
-            </span>
-            <span className="w-16 shrink-0 font-mono text-xs text-muted-foreground">
-              {id.replace(/^sim-/, "").slice(0, 6)}
-            </span>
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-              <span
-                className="block h-full rounded-full bg-primary transition-[width]"
-                style={{ width: `${(taps / most) * 100}%` }}
-              />
-            </span>
-            <span className="w-10 text-right tabular-nums">{taps}</span>
-          </li>
-        ))}
-    </ul>
-  );
-}
-
-/** "1 person", "0 people", "2 sims". */
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-/**
- * Who's here and the total on top, everyone's taps under it (those who left too, unless hidden),
- * and a reset at the bottom.
- */
+/** How many are here and linked, and a reset that clears the map. */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
-  const { view, status, act } = useRoom(counter, uuid, "emcee");
+  const { view, status, act } = useRoom(seatMap, uuid, "emcee");
   const pid = useParticipantId("emcee", previewPid);
-  const [showLeft, setShowLeft] = useState(true);
-  const participants = view?.participants ?? [];
-  const here = participants.filter(({ connected }) => connected);
-  const sims = here.filter(({ id }) => isSimId(id)).length;
+  const here = view?.nodes.filter((node) => node.present).length ?? 0;
   return (
-    <EmceeLayout
-      title="Emcee"
-      actions={<Preview pid={pid} uuid={uuid} />}
-      status={status}
-      tools={[{ id: "emcee-tool", label: "Emcee Tool", content: <Placeholder /> }]}
-    >
-      <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-sm text-muted-foreground" data-testid="participants">
-            {plural(here.length - sims, "person", "people") +
-              (sims > 0 ? ` · ${plural(sims, "sim", "sims")}` : "")}
-          </p>
-          <p className="text-2xl font-semibold tabular-nums" aria-live="polite">
-            {`${view?.count ?? 0} taps`}
-          </p>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <TallyList participants={showLeft ? participants : here} />
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="destructive"
-            disabled={status !== "open"}
-            onClick={() => void act({ type: "reset" })}
-          >
-            Reset
-          </Button>
-          <Label className="font-normal text-muted-foreground">
-            <Checkbox
-              checked={showLeft}
-              onCheckedChange={(checked) => setShowLeft(checked === true)}
-            />
-            Show disconnected
-          </Label>
-        </div>
+    <EmceeLayout actions={<Preview pid={pid} uuid={uuid} />} status={status} title="Emcee">
+      <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto p-4">
+        {view ? (
+          <>
+            <p className="text-2xl font-semibold tabular-nums" data-testid="emcee-counts">
+              {counts(here, view.links)}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Ask everyone to enter the code of the person in front of them, then of the person
+              beside them.
+            </p>
+            <Button
+              className="self-start"
+              disabled={status !== "open"}
+              onClick={() => void act({ type: "reset" })}
+              variant="destructive"
+            >
+              Reset
+            </Button>
+          </>
+        ) : (
+          <Spinner className="self-center" />
+        )}
       </main>
     </EmceeLayout>
   );
-}
-
-/** Stands in for the counter's own emcee tools, such as its settings. */
-function Placeholder() {
-  return <p className="text-sm text-muted-foreground">[Placeholder pane]</p>;
 }

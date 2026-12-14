@@ -1,79 +1,91 @@
 import { TICK_MS, isSimId } from "simulator";
 import type { ConnectSim, SimClock } from "simulator";
 import { describe, expect, it } from "vite-plus/test";
-import { TAP_DELAY_MS, counterCrowd, tapper } from "../src/simulation/index.ts";
-
-/** When a tapper with these random draws taps, checked every 100 ms for `ms`. */
-function tapTimes(random: () => number, ms: number): Array<number> {
-  const { act } = tapper(random, "sim");
-  const times: Array<number> = [];
-  for (let t = 0; t <= ms; t += 100) {
-    if (act(t).length > 0) {
-      times.push(t);
-    }
-  }
-  return times;
-}
+import { ParticipantActionSchema, nthCode } from "../shared/seatMap.ts";
+import { DEFAULT_PLAN, seatMapCrowd, seating } from "../src/simulation/index.ts";
+import type { SimPlan } from "../src/simulation/index.ts";
 
 function noop() {}
 
-describe("tapper", () => {
-  it("taps once each wait, the waits running from the shortest to the longest", () => {
-    expect(tapTimes(() => 0, 2000)).toEqual([400, 800, 1200, 1600, 2000]);
-    expect(tapTimes(() => 0.9999, 6000)).toEqual([3000, 6000]);
-  });
-
-  it("taps +1, and nothing between taps", () => {
-    const { act } = tapper(() => 0, "sim");
-    expect(act(399)).toEqual([]);
-    expect(act(400)).toEqual([{ type: "increment" }]);
-    expect(act(401)).toEqual([]);
-  });
-
-  it("never waits outside its range", () => {
-    let seed = 1;
-    const random = () => ((seed = (seed * 16_807) % 2_147_483_647) - 1) / 2_147_483_646;
-    const times = tapTimes(random, 60_000);
-    const waits = times.map((t, i) => t - (times[i - 1] ?? 0));
-    expect(waits.every((w) => w >= TAP_DELAY_MS.min && w <= TAP_DELAY_MS.max + 100)).toBe(true);
-  });
-});
-
-describe("counterCrowd", () => {
-  it("joins as sims and sends the room's act call", () => {
-    const sockets: Array<{ id: string; calls: Array<string> }> = [];
-    const connect: ConnectSim = (id, { onOpen }) => {
-      const socket = { id, calls: [] as Array<string> };
-      sockets.push(socket);
-      queueMicrotask(onOpen);
-      return {
-        open: true,
-        call: async (method, args = []) => {
-          socket.calls.push(`${method} ${JSON.stringify(args)}`);
-        },
-        close: () => {},
-      };
-    };
-    let tick: () => void = noop;
-    let now = 0;
-    const clock: SimClock = {
-      now: () => now,
-      every: (_ms, fn) => {
-        tick = fn;
-        return () => {};
+/** A whole run on fake sockets: who entered which code, with every pid's code `code(pid)`. */
+function run(plan: SimPlan, code: (pid: string) => string | undefined) {
+  const sent: Array<{ from: string; code: string }> = [];
+  let now = 0;
+  const connect: ConnectSim = (id, { onOpen }) => {
+    queueMicrotask(onOpen);
+    return {
+      open: true,
+      call: async (_method, args = []) => {
+        const action = ParticipantActionSchema.parse(args[0]);
+        sent.push({ from: id, code: action.code });
       },
+      close: noop,
     };
-    const crowd = counterCrowd(connect, { seed: 1, clock });
-    crowd.start(3);
-    for (now = TICK_MS; now <= 10_000; now += TICK_MS) {
-      tick();
-    }
+  };
+  let tick: () => void = noop;
+  const clock: SimClock = {
+    now: () => now,
+    every: (_ms, fn) => {
+      tick = fn;
+      return noop;
+    },
+  };
+  const crowd = seatMapCrowd(connect, () => ({ plan, person: "person" }), code, {
+    seed: 1,
+    clock,
+  });
+  crowd.start(plan.rows * plan.cols - 1);
+  const ids = crowd.getState().ids;
+  for (now = TICK_MS; now <= plan.durationMs + 2 * TICK_MS; now += TICK_MS) {
+    tick();
+  }
+  return { crowd, ids, sent, seats: seating(plan, "person", ids) };
+}
 
-    expect(sockets.every((s) => isSimId(s.id))).toBe(true);
-    expect(sockets.every((s) => s.calls.length > 0)).toBe(true);
-    expect(new Set(sockets.flatMap((s) => s.calls))).toEqual(
-      new Set(['act [{"type":"increment"}]']),
+const codes = new Map<string, string>();
+const codeFor = (pid: string) => {
+  if (!codes.has(pid)) {
+    codes.set(pid, nthCode(codes.size));
+  }
+  return codes.get(pid)!;
+};
+const pidOf = (code: string) => [...codes].find(([, c]) => c === code)![0];
+
+describe("seatMapCrowd", () => {
+  it("fills every other seat, each sim entering two beside it, in front and right first", () => {
+    const { ids, sent, seats, crowd } = run(DEFAULT_PLAN, codeFor);
+    expect(ids).toHaveLength(29);
+    expect(ids.every(isSimId)).toBe(true);
+    expect(sent).toHaveLength(29 * 2);
+    expect(crowd.getState().actions).toBe(29 * 2);
+    for (const id of ids) {
+      const seat = seats.seatOf(id)!;
+      const entered = sent.filter(({ from }) => from === id).map(({ code }) => pidOf(code));
+      const beside = new Set(
+        (["front", "behind", "left", "right"] as const).flatMap((way) => {
+          const next = seats.toward(seat, way);
+          return next ? [seats.pidAt(next)] : [];
+        }),
+      );
+      expect(entered.every((pid) => beside.has(pid))).toBe(true);
+      const front = seats.toward(seat, "front");
+      const right = seats.toward(seat, "right");
+      if (front && right) {
+        expect(entered).toHaveLength(2);
+        expect(new Set(entered)).toEqual(new Set([seats.pidAt(front), seats.pidAt(right)]));
+      }
+    }
+  });
+
+  it("enters the person's code too, from behind them and from their left", () => {
+    const { sent, seats } = run(DEFAULT_PLAN, codeFor);
+    const toPerson = sent.filter(({ code }) => pidOf(code) === "person").map(({ from }) => from);
+    expect(toPerson).toHaveLength(2);
+    expect(new Set(toPerson)).toEqual(
+      new Set([
+        seats.pidAt(seats.toward(seats.person, "behind")!),
+        seats.pidAt(seats.toward(seats.person, "left")!),
+      ]),
     );
-    expect(crowd.getState().actions).toBe(sockets.flatMap((s) => s.calls).length);
   });
 });

@@ -1,64 +1,55 @@
 import { ACT, answerPing } from "room";
-import { connectAgent, crowdsByKey, policyCrowd, randomDelay } from "simulator";
-import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "simulator";
-import { useCrowd } from "simulator/react";
-import { counter } from "../../shared/counter.ts";
-import type { CounterTypes } from "../../shared/counter.ts";
+import { connectAgent, policyCrowd } from "simulator";
+import type { AgentTarget, ConnectSim, SimClock, SimCrowd } from "simulator";
+import { seatMap } from "../../shared/seatMap.ts";
+import type { Code } from "../../shared/seatMap.ts";
+import { enterNeighbours } from "./entering.ts";
+import type { SimPlan } from "./entering.ts";
+import { seating } from "./seating.ts";
 
-type Increment = CounterTypes["actions"]["participant"];
+export { DEFAULT_PLAN, easeInOut, enterNeighbours } from "./entering.ts";
+export type { SimPlan } from "./entering.ts";
+export { DIRECTIONS, STRATEGIES, seating } from "./seating.ts";
+export type { Direction, Seat, Seating, Strategy } from "./seating.ts";
 
-/** The longest and shortest a sim waits between taps, so the count climbs unevenly, as people's does. */
-export const TAP_DELAY_MS = { min: 400, max: 3000 };
+/** One run: its plan, and who sits mid-grid. */
+export interface SimRun {
+  plan: SimPlan;
+  person: string;
+}
 
-const INCREMENT: Increment = { type: "increment" };
-
-/** A counter sim taps +1, then waits a random while before the next. */
-export const tapper: SimPolicy<Increment> = (random) => {
-  let next = randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random);
-  return {
-    act: (tMs) => {
-      if (tMs < next) {
-        return [];
-      }
-      next = tMs + randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random);
-      return [INCREMENT];
-    },
-  };
-};
-
-/** Sims that join as participants and follow `tapper`. Give a seed and clock to replay a run. */
-export function counterCrowd(
+/**
+ * Sims seated around `run().person`, one per other seat, each following `enterNeighbours`. A
+ * sim's seat follows the order it was added, and `codeOf` is read when it acts.
+ */
+export function seatMapCrowd(
   connect: ConnectSim,
+  run: () => SimRun,
+  codeOf: (pid: string) => Code | undefined,
   options: { seed?: number; clock?: SimClock } = {},
 ): SimCrowd {
-  return policyCrowd({
+  const crowd: SimCrowd = policyCrowd({
     connect,
-    policy: tapper,
+    policy: (random, id) => {
+      const { plan, person } = run();
+      return enterNeighbours(plan, seating(plan, person, crowd.getState().ids), codeOf)(random, id);
+    },
     send: (socket, action) => socket.call(ACT, [action]),
     onMessage: answerPing,
     ...options,
   });
+  return crowd;
 }
 
-/** Sims connect to the session's counter as /participate does, each its own participant. */
-export function connectCounter(
+/** Sims connect as /participate does, each its own participant, asking for no views. */
+export function connectSeatMap(
   uuid: string,
   target: Pick<AgentTarget, "host" | "protocol"> = {},
 ): ConnectSim {
   return connectAgent({
-    agent: counter.name,
+    agent: seatMap.name,
     name: uuid,
     query: { role: "participant", views: "none" },
     ...target,
   });
-}
-
-/** This page's sims for each session. They outlive the pane that shows them, until stopped. */
-const sessionCrowd = crowdsByKey((uuid) => counterCrowd(connectCounter(uuid)));
-
-/** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */
-export function useCounterSims(uuid: string) {
-  const crowd = sessionCrowd(uuid);
-  const state = useCrowd(crowd);
-  return { ...state, start: (size: number) => crowd.start(size), stop: () => crowd.stop() };
 }

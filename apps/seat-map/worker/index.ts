@@ -1,13 +1,12 @@
 import { featureRoom, routeRoom } from "room/server";
-import { counter } from "../shared/counter.ts";
+import { seatMap } from "../shared/seatMap.ts";
 
-/** One counter per session, named after the session uuid. */
-export class Counter extends featureRoom(counter) {}
+export class SeatMap extends featureRoom(seatMap) {}
 
 export default {
   fetch(request, _env, ctx): Promise<Response> {
     return (
-      routeRoom(request, counter, ctx.exports.Counter) ??
+      routeRoom(request, seatMap, ctx.exports.SeatMap) ??
       Promise.resolve(new Response("Not Found", { status: 404 }))
     );
   },
