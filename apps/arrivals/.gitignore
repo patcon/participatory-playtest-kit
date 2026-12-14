@@ -1,0 +1,7 @@
+dist/
+.cloudflare/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+public/sounds/jungle/*
+!public/sounds/jungle/.gitkeep

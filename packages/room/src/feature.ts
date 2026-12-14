@@ -57,7 +57,7 @@ export interface Feature<T extends FeatureTypes> {
   actions: { [R in ActingRole]: z.ZodType<T["actions"][R]> };
   reduce(state: T["state"], event: RoomEvent<T>, room: RoomContext): Next<T["state"]>;
   views: {
-    participant(state: T["state"], me: ParticipantId): T["views"]["participant"];
+    participant(state: T["state"], me: ParticipantId, room: RoomContext): T["views"]["participant"];
     emcee(state: T["state"], room: RoomContext): T["views"]["emcee"];
     front(state: T["state"], room: RoomContext): T["views"]["front"];
   };

@@ -26,6 +26,8 @@ const Screen = z.object({
   pinged: z.boolean(),
   /** Closed by the room for not answering; its leaving is already told. */
   dropped: z.boolean(),
+  /** Asked for no views. Optional, so connections from before it still parse. */
+  views: z.literal("none").optional(),
 });
 type Screen = z.infer<typeof Screen>;
 
@@ -64,10 +66,11 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         console.error(`${feature.name}: untracked connection, bad query`, ctx.request.url);
         return;
       }
+      const { role, views } = query.data;
       const pid = query.data.pid ?? connection.id;
-      connection.setState({ role: query.data.role, pid, pinged: false, dropped: false });
+      connection.setState({ role, pid, pinged: false, dropped: false, views });
       // A reconnect can briefly hold two sockets for one participant: it joins only once.
-      if (query.data.role === "participant" && this.#screensOf(pid) === 1) {
+      if (role === "participant" && this.#screensOf(pid) === 1) {
         this.#apply({ type: "joined", id: pid });
       } else {
         this.#sendViews([connection]);
@@ -152,10 +155,10 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       };
       for (const connection of connections) {
         const screen = screenOf(connection);
-        if (screen) {
+        if (screen && screen.views !== "none") {
           connection.send(
             screen.role === "participant"
-              ? frame(feature.views.participant(this.state, screen.pid))
+              ? frame(feature.views.participant(this.state, screen.pid, room))
               : shared[screen.role],
           );
         }

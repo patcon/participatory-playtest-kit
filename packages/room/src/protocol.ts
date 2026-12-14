@@ -8,8 +8,15 @@ import type { Role } from "./feature.ts";
 
 export const RoleSchema = z.enum(["participant", "emcee", "front"]) satisfies z.ZodType<Role>;
 
-/** The socket's query. `pid` defaults to the connection id. */
-export const ConnectQuery = z.object({ role: RoleSchema, pid: z.string().min(1).optional() });
+/**
+ * The socket's query. `pid` defaults to the connection id. `views: "none"` is for a screen that
+ * shows nothing, such as a simulated participant: the room sends it no views, only pings.
+ */
+export const ConnectQuery = z.object({
+  role: RoleSchema,
+  pid: z.string().min(1).optional(),
+  views: z.literal("none").optional(),
+});
 export type ConnectQuery = z.infer<typeof ConnectQuery>;
 
 /**

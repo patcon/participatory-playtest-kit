@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useRoom } from "room/react";
+import { useParticipantId, useRoom } from "room/react";
 import type { RoomStatus } from "room/client";
 import { isSimId } from "simulator";
 import { Button } from "@workspace/ui/components/button";
@@ -54,21 +54,9 @@ export function Front({ uuid }: { uuid: string }) {
   );
 }
 
-/**
- * Who this tab's participant is: an id kept per tab and per `page`, so a reload is the same
- * participant, another tab someone else, and the emcee's preview apart from any /participate.
- */
-function tabPid(page: "participate" | "emcee"): string {
-  const key = `counter.pid.${page}`;
-  const own = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 8);
-  sessionStorage.setItem(key, own);
-  return own;
-}
-
 /** /participate. `pid` says who it is, such as the demo's person; this tab's own id by default. */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
-  const [own] = useState(() => pid ?? tabPid("participate"));
-  return <Participant pid={own} uuid={uuid} />;
+  return <Participant pid={useParticipantId("participate", pid)} uuid={uuid} />;
 }
 
 /** A participant's screen: its own taps, and +1 when it can act. Without `onIncrement` it only looks on. */
@@ -187,7 +175,7 @@ function plural(count: number, one: string, many: string): string {
  */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(counter, uuid, "emcee");
-  const [pid] = useState(() => previewPid ?? tabPid("emcee"));
+  const pid = useParticipantId("emcee", previewPid);
   const [showLeft, setShowLeft] = useState(true);
   const participants = view?.participants ?? [];
   const here = participants.filter(({ connected }) => connected);

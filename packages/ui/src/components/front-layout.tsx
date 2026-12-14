@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
 import { QrCodeIcon } from "lucide-react";
+import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
 import { RoomStatusDot, joinPage } from "@workspace/ui/components/emcee-layout";
 import type { RoomStatus } from "@workspace/ui/components/emcee-layout";
 import { FloatingQr } from "@workspace/ui/components/floating-qr";
 import { useSessionState } from "@workspace/ui/hooks/use-session-state";
 import { INITIAL_FLOATING_QR_STATE, parseFloatingQrState } from "@workspace/ui/lib/floating-qr";
+
+/**
+ * A dark scrim, a white icon and a faint light ring: reads on white, black and any colour between,
+ * as controls over a video do. Fixed, since what's under it doesn't follow the theme either.
+ */
+const OVER_ANY_COLOUR =
+  "pointer-events-auto bg-black/50 text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/70 hover:text-white aria-expanded:bg-black/70 aria-expanded:text-white dark:hover:bg-black/70";
 
 export interface FrontLayoutProps {
   /** The screen's name, if it shows one in its header. */
@@ -16,7 +24,13 @@ export interface FrontLayoutProps {
   shareUrl?: string;
   /** Where the QR code's state is kept for the tab's session; one per screen, such as per room. */
   storageKey: string;
-  /** The screen under the header, filling what's left of the layout. */
+  /**
+   * Whether the header floats over the screen, for a screen that paints all of it, such as a canvas
+   * whose colour is the point. Its QR button is then a dark scrim with a white icon, whatever the
+   * theme, so it reads on any colour, and the code starts on its tile.
+   */
+  overlaid?: boolean;
+  /** The screen under the header, filling what's left of the layout, or all of it when `overlaid`. */
   children: ReactNode;
 }
 
@@ -27,15 +41,32 @@ export interface FrontLayoutProps {
  * anything floating over the page, such as the demo shell's phone frame. Whether it's out, and
  * where, last the tab's session. It fills what holds it.
  */
-export function FrontLayout({ title, status, shareUrl, storageKey, children }: FrontLayoutProps) {
-  const [qr, setQr] = useSessionState(storageKey, parseFloatingQrState, INITIAL_FLOATING_QR_STATE);
+export function FrontLayout({
+  title,
+  status,
+  shareUrl,
+  storageKey,
+  overlaid = false,
+  children,
+}: FrontLayoutProps) {
+  // Over a screen that paints its own colours, the page's may not read, so the code starts on its tile.
+  const [qr, setQr] = useSessionState(storageKey, parseFloatingQrState, {
+    ...INITIAL_FLOATING_QR_STATE,
+    background: overlaid,
+  });
   const label = qr.open ? "Hide QR code" : "Show QR code";
   return (
-    <div className="flex size-full flex-col overflow-hidden">
-      <header className="flex h-12 shrink-0 items-center gap-2 px-2">
+    <div className="relative flex size-full flex-col overflow-hidden">
+      <header
+        className={cn(
+          "flex h-12 shrink-0 items-center gap-2 px-2",
+          overlaid && "pointer-events-none absolute inset-x-0 top-0 z-20",
+        )}
+      >
         <Button
           aria-expanded={qr.open}
           aria-label={label}
+          className={cn(overlaid && OVER_ANY_COLOUR)}
           onClick={() => setQr({ ...qr, open: !qr.open })}
           size="icon-sm"
           title={label}

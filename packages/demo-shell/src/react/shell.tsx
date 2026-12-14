@@ -39,7 +39,7 @@ import type {
   Theme,
 } from "../machine.ts";
 import { useDrag } from "./drag.ts";
-import { FloatingBar, IconButton } from "./floating-bar.tsx";
+import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
 import { useDemoSession } from "./session.ts";
 import { FloatingToolPanes, InlineToolPanes } from "./tool-panes.tsx";
@@ -276,16 +276,10 @@ const ZOOMED_SCREEN = {
   "--screen-radius": `calc((1.5rem - 10px) / ${PHONE_ZOOM})`,
 } as CSSProperties;
 
-/** Bottom right, as the frame and its button group sat before they could move. */
+/** Top right: its button group beside the front's connection dot, the frame hanging below. */
 function frameStart() {
-  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const frame = { width: 17 * rem, height: 34 * rem };
-  const margin = 1.5 * rem;
-  const controls = 2.25 * rem + 0.75 * rem; // button row plus the gap below it
-  return {
-    x: Math.max(window.innerWidth - margin - frame.width, 0),
-    y: Math.max(window.innerHeight - margin - controls - frame.height, 0),
-  };
+  const { y, inset, rem } = headerRowStart();
+  return { x: Math.max(window.innerWidth - inset - 17 * rem, 0), y };
 }
 
 function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; page: Page }) {
@@ -295,11 +289,17 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
   const [zoomed, setZoomed] = useState(true);
   return (
     <div className="relative flex min-h-svh flex-col bg-muted/40">
+      {/* First, so Tab reaches the demo's tools before anything else. Fixed, so it's placed apart from this order. */}
+      {panes && <FloatingToolPanes {...panes} />}
       {/* Shell chrome, like the phone frame's label: the bare /front route has none. */}
       <header className="border-b bg-background">
         <RoleLabel role="front" demo={front.demo} />
       </header>
-      <main className="grid flex-1 place-items-center-safe p-6" data-testid="front">
+      {/* An app's front is the screen itself, so it fills the stage as it fills the bare /front route. */}
+      <main
+        className={`grid flex-1 place-items-center-safe ${front.custom ? "" : "p-6"}`}
+        data-testid="front"
+      >
         {front.custom ? (
           <RoleView role="front" page={page} />
         ) : (
@@ -379,7 +379,6 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
           </Card>
         )}
       </aside>
-      {panes && <FloatingToolPanes {...panes} />}
     </div>
   );
 }

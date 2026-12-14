@@ -1,0 +1,4 @@
+@import "@workspace/ui/globals.css";
+@import "arrivals/styles.css";
+
+@source "../../arrivals/src";

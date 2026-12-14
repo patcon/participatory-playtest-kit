@@ -7,6 +7,19 @@ import type { useDrag } from "./drag.ts";
 import { COPY } from "./placeholders.tsx";
 
 /**
+ * Where a floating bar starts on the desktop stage: level with the front's header row
+ * (`FrontLayout`: a 2rem QR button 0.5rem in, centred in a 3rem row under the stage's 2rem label
+ * and its 1px border), `inset` from the window's side, which clears that row's QR button on the
+ * left and its connection dot on the right. In rem, since it runs before anything is laid out.
+ */
+export function headerRowStart() {
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rowMiddle = 2 * rem + 1 + 1.5 * rem;
+  const bar = 2.25 * rem; // an outline icon button's height
+  return { y: rowMiddle - bar / 2, inset: 3 * rem, rem };
+}
+
+/**
  * The button group on top of a floating unit (the phone frame, the tool
  * panes): grip, header text, any other controls, then minimize/restore. The
  * grip and the text drag the unit; arrow keys move it while focus is in here.
@@ -30,7 +43,8 @@ export function FloatingBar({
   children?: ReactNode;
 }) {
   return (
-    <ButtonGroup className="pointer-events-auto" {...drag.keys}>
+    // Opaque under the buttons, whose dark fill is translucent: the bar floats over any front, such as a canvas.
+    <ButtonGroup className="pointer-events-auto rounded-4xl bg-background" {...drag.keys}>
       <Tooltip>
         <TooltipTrigger
           render={

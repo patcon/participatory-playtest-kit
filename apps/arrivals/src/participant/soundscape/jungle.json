@@ -1,0 +1,185 @@
+{
+  "baseUrl": "sounds/jungle/",
+  "outputGainDb": -4.8,
+  "busGain": [
+    [0, -6],
+    [1, 0]
+  ],
+  "layers": [
+    {
+      "file": "treecricket",
+      "pan": -0.4,
+      "outlastsFinale": true,
+      "gain": [
+        [0, -12],
+        [0.533, -8],
+        [1, -6]
+      ]
+    },
+    {
+      "file": "treecricket2",
+      "pan": 0.5,
+      "outlastsFinale": true,
+      "gain": [
+        [0, -20],
+        [0.533, -14],
+        [1, -10]
+      ]
+    },
+    {
+      "file": "forest",
+      "gain": [
+        [0, -24],
+        [0.267, -20],
+        [0.6, -6],
+        [1, 0]
+      ]
+    },
+    {
+      "file": "pinecrickets",
+      "gain": [
+        [0.267, -80],
+        [0.4, -18],
+        [1, -6]
+      ]
+    },
+    {
+      "file": "fieldcricket",
+      "pan": 0.5,
+      "gain": [
+        [0.333, -80],
+        [0.433, -14],
+        [1, -8]
+      ]
+    },
+    {
+      "file": "katydid",
+      "pan": -0.6,
+      "gain": [
+        [0.4, -80],
+        [0.5, -12],
+        [1, -6]
+      ]
+    },
+    {
+      "file": "insects",
+      "gain": [
+        [0.5, -80],
+        [0.7, -14],
+        [1, -4]
+      ]
+    },
+    {
+      "file": "cicada",
+      "pan": 0.3,
+      "gain": [
+        [0.533, -80],
+        [0.733, -14],
+        [1, -3]
+      ]
+    },
+    {
+      "file": "cicada2",
+      "pan": -0.3,
+      "gain": [
+        [0.733, -80],
+        [0.9, -9],
+        [1, -2]
+      ]
+    },
+    {
+      "file": "frogs",
+      "gain": [
+        [0.6, -80],
+        [0.8, -12],
+        [1, -4]
+      ]
+    },
+    {
+      "file": "treefrogs-rain",
+      "gain": [
+        [0.6, -80],
+        [0.8, -6],
+        [1, 4]
+      ]
+    }
+  ],
+  "calls": {
+    "gainDb": -9.1,
+    "perSecond": { "atEmpty": 0.1, "atFull": 7.1, "curve": 2 },
+    "loudness": [
+      [0, -16],
+      [1, -6]
+    ],
+    "distance": { "min": 0.6, "max": 1, "nearingWhenFull": 0.6 },
+    "pools": [
+      {
+        "from": 0,
+        "files": [
+          "whistler-00",
+          "whistler-01",
+          "whistler-02",
+          "whistler-03",
+          "whistler-04",
+          "whistler-05",
+          "whistler-06",
+          "whistler-07",
+          "whistler-08",
+          "whistler-09",
+          "toucanA-00",
+          "toucanA-01",
+          "toucanA-02",
+          "toucanA-03",
+          "toucanA-04",
+          "toucanA-05",
+          "barbet-00",
+          "barbet-01",
+          "barbet-02",
+          "barbet-03"
+        ]
+      },
+      {
+        "from": 0.35,
+        "files": [
+          "toucanB-00",
+          "toucanB-01",
+          "toucanB-02",
+          "toucanB-03",
+          "toucanB-04",
+          "toucanB-05",
+          "toucanB-06",
+          "toucanB-07",
+          "macaw-00",
+          "macaw-01",
+          "macaw-02",
+          "macaw-03",
+          "scarlet-00",
+          "scarlet-01",
+          "scarlet-02",
+          "scarlet-03",
+          "scarlet-04",
+          "scarlet-05",
+          "kookaburra-00",
+          "kookaburra-01",
+          "kookaburra-02",
+          "kookaburra-03",
+          "kookaburra-04",
+          "kookaburra-05"
+        ]
+      }
+    ]
+  },
+  "cues": [
+    { "at": 0.493, "file": "thunder-far", "gainDb": -17.5, "pan": -0.5, "distance": 0 },
+    { "at": 0.653, "file": "howler-04", "gainDb": -23.1, "pan": -0.7, "distance": 0.8 },
+    { "at": 0.787, "file": "howler-00", "gainDb": -17.1, "pan": 0.6, "distance": 0.5 },
+    { "at": 0.893, "file": "howler-02", "gainDb": -14.1, "pan": -0.2, "distance": 0.3 },
+    { "at": 0.96, "file": "macaw-00", "gainDb": -12.1, "pan": 0.3, "distance": 0 },
+    { "at": 0.98, "file": "scarlet-00", "gainDb": -12.1, "pan": -0.4, "distance": 0 }
+  ],
+  "finale": {
+    "cutS": 0.6,
+    "hit": { "file": "thunder-clap", "gainDb": 1.7 },
+    "tail": [{ "file": "rain", "gainDb": 0 }]
+  }
+}

@@ -15,12 +15,14 @@ const INCREMENT: Increment = { type: "increment" };
 /** A counter sim taps +1, then waits a random while before the next. */
 export const tapper: SimPolicy<Increment> = (random) => {
   let next = randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random);
-  return (tMs) => {
-    if (tMs < next) {
-      return [];
-    }
-    next = tMs + randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random);
-    return [INCREMENT];
+  return {
+    act: (tMs) => {
+      if (tMs < next) {
+        return [];
+      }
+      next = tMs + randomDelay(TAP_DELAY_MS.min, TAP_DELAY_MS.max, random);
+      return [INCREMENT];
+    },
   };
 };
 
@@ -46,7 +48,7 @@ export function connectCounter(
   return connectAgent({
     agent: counter.name,
     name: uuid,
-    query: { role: "participant" },
+    query: { role: "participant", views: "none" },
     ...target,
   });
 }

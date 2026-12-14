@@ -11,7 +11,7 @@ import { useTheme } from "@workspace/ui/components/emcee-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
 import { useDrag } from "./drag.ts";
-import { FloatingBar, IconButton } from "./floating-bar.tsx";
+import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
 import { COPY } from "./placeholders.tsx";
 import type { DemoView } from "./types.ts";
 
@@ -75,13 +75,10 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
   );
 }
 
-/**
- * Top left, but below the front screen's header (the stage's header, the page's padding, and a
- * phone-height header row), so a QR button there stays in reach.
- */
+/** Top left, beside the front's QR button. */
 function panesStart() {
-  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return { x: rem, y: 8 * rem };
+  const { y, inset } = headerRowStart();
+  return { x: inset, y };
 }
 
 /**
