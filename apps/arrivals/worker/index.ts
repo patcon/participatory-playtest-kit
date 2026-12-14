@@ -1,13 +1,13 @@
 import { featureRoom, routeRoom } from "room/server";
-import { counter } from "../shared/counter.ts";
+import { arrivals } from "../shared/arrivals.ts";
 
-/** One counter per session, named after the session uuid. */
-export class Counter extends featureRoom(counter) {}
+/** One arrivals room per session, named after the session uuid. */
+export class Arrivals extends featureRoom(arrivals) {}
 
 export default {
   fetch(request, _env, ctx): Promise<Response> {
     return (
-      routeRoom(request, counter, ctx.exports.Counter) ??
+      routeRoom(request, arrivals, ctx.exports.Arrivals) ??
       Promise.resolve(new Response("Not Found", { status: 404 }))
     );
   },

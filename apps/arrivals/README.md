@@ -1,6 +1,8 @@
 # arrivals
 
-A counter per session, built as a [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. A `-demo` app can show the same screens inside the demo shell, as [`apps/counter-demo`](../counter-demo/README.md) does.
+People arriving fill the room, and every phone's light and sound with it, until the count reaches the threshold and the room moves on to the activity. Ported from the playtest kit's `examples/005-arrivals` as a [`room`](../../packages/room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/arrivals-demo`](../arrivals-demo/README.md) shows the same screens inside the demo shell.
+
+The port is under way. The feature is done; the screens and sims are stand-ins, and the [checklist](#behaviour-checklist) says what the finished port must do.
 
 ```sh
 vp run arrivals#dev     # local dev (cf dev)
@@ -12,17 +14,18 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app owns the whole experience. A `-demo` app imports it through the package's `exports`:
 
-| Import                | File                      | What                                                                                              |
-| --------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `arrivals/feature`    | `shared/counter.ts`       | The feature: state, a pure `reduce`, the actions each role may send, and each role's view.        |
-| `arrivals/screens`    | `src/views.tsx`           | `Front`, `Participate` and `Emcee`, each calling `useRoom`. The emcee's tools drawer is here too. |
-| `arrivals/simulation` | `src/simulation/index.ts` | Sims that join as participants and tap +1 at random, and `useCounterSims`.                        |
+| Import                | File                      | What                                                                                                     |
+| --------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `arrivals/feature`    | `shared/arrivals.ts`      | The feature: state, a pure `reduce`, the actions each role may send (zod schemas), and each role's view. |
+| `arrivals/screens`    | `src/views.tsx`           | `Front`, `Participate` and `Emcee`, each calling `useRoom`. Stand-ins that show the raw view.            |
+| `arrivals/simulation` | `src/simulation/index.ts` | Sims that join as participants and tap Ready as they join, and `useArrivalSims`. A stand-in.             |
 
-- `Participate` takes an optional `pid`, and `Emcee` an optional `previewPid` for its preview's participant. Without them, each uses an id kept for the tab, so a reload is the same participant and another tab someone else. A demo passes fixed ones.
-- `worker/index.ts` — `Counter`, the feature's room (`featureRoom(counter)`), routed at `/agents/counter/:uuid` with `routeRoom`.
+- `Participate` takes an optional `pid`, and `Emcee` an optional `previewPid` for its preview's participant. Without a `pid`, `Participate` uses an id kept for the tab, so a reload is the same participant and another tab someone else. A demo passes fixed ones.
+- `worker/index.ts` — `Arrivals`, the feature's room (`featureRoom(arrivals)`), routed at `/agents/arrivals/:uuid` with `routeRoom`.
 - `src/main.tsx` — the routes: which screen renders each page.
-- `src/particles/` — the front screen's particles, one per participant.
-- `src/simulation/` — lint lets this folder import only `shared/counter.ts`, `room` (the protocol a phone speaks) and `simulator`.
+- `src/participant/` — what a phone plays and shows: the finale's timings (`finale.ts`), what the sound does at each stage (`arrivalSound.ts`), the deep note, the visuals (`visualLook.ts`), and sound programs such as the jungle (`soundscape/`).
+- `src/simulation/arrivalSchedule.ts` — where in the window a sim arrives, drawn from its own `random` for each shape (bell, rush, spread).
+- `src/simulation/` — lint lets this folder import only `shared/arrivals.ts`, `room` (the protocol a phone speaks) and `simulator`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).
 
 ## Behaviour checklist

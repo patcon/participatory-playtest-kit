@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./feature": "./shared/counter.ts",
+    "./feature": "./shared/arrivals.ts",
     "./screens": "./src/views.tsx",
     "./simulation": "./src/simulation/index.ts"
   },

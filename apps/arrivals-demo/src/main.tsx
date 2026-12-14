@@ -14,7 +14,7 @@ import { Placeholder, Simulator } from "./tools.tsx";
 const DEMO_PIDS = { person: "person", emcee: "emcee" };
 
 const manifest: DemoManifest = {
-  name: "Counter",
+  name: "Arrivals",
   front: { view: Front, demo: true },
   participate: { view: ({ uuid }) => <Participate pid={DEMO_PIDS.person} uuid={uuid} /> },
   emcee: { view: ({ uuid }) => <Emcee previewPid={DEMO_PIDS.emcee} uuid={uuid} /> },

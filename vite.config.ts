@@ -39,7 +39,7 @@ export default defineConfig({
         rules: { "import/no-namespace": "off" },
       },
       {
-        // An app's sims act like a phone: they may import its shared/counter.ts, the room's protocol and simulator, nothing else.
+        // An app's sims act like a phone: they may import its shared/<feature>.ts, the room's protocol and simulator, nothing else.
         files: ["apps/*/src/simulation/**"],
         rules: {
           "no-restricted-imports": [
@@ -54,9 +54,10 @@ export default defineConfig({
                     "!room",
                     "!./*",
                     "!../../shared/counter.ts",
+                    "!../../shared/arrivals.ts",
                   ],
                   message:
-                    "src/simulation may only import ../../shared/counter.ts, room (its protocol) and simulator.",
+                    "src/simulation may only import its app's ../../shared/<feature>.ts, room (its protocol) and simulator.",
                 },
               ],
             },
