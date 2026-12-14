@@ -21,6 +21,14 @@ function placed(nodes: ReadonlyArray<GraphNode>): Positions {
   );
 }
 
+/** Flashes a new link once, as it mounts: SMIL's clock starts with the page, so it can't. */
+function flash(line: SVGLineElement | null) {
+  line?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], {
+    duration: FLASH_MS,
+    fill: "forwards",
+  });
+}
+
 const linkKey = ([a, b]: Link) => `${a}|${b}`;
 
 /**
@@ -100,14 +108,13 @@ export function ForceGraph({ nodes, links }: FrontView) {
               <g key={linkKey(link)}>
                 <line {...line} />
                 {!atFirstView.has(linkKey(link)) && (
-                  <line {...line} className="stroke-amber-400" opacity={0} strokeWidth={4}>
-                    <animate
-                      attributeName="opacity"
-                      dur={`${FLASH_MS}ms`}
-                      fill="freeze"
-                      values="1;1;0"
-                    />
-                  </line>
+                  <line
+                    {...line}
+                    className="stroke-amber-400"
+                    opacity={0}
+                    ref={flash}
+                    strokeWidth={4}
+                  />
                 )}
               </g>
             );

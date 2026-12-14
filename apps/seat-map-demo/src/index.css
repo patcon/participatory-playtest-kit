@@ -1,4 +1,4 @@
 @import "@workspace/ui/globals.css";
 
-/* The screens come from apps/counter. Tailwind only scans this app's own folder, so point it there too. */
+/* The screens come from apps/seat-map. Tailwind only scans this app's own folder, so point it there too. */
 @source "../../seat-map/src";
