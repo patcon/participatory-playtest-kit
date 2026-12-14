@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { toast } from "@workspace/ui/components/toast";
-import { DIRECTIONS } from "seat-map/simulation";
-import type { Direction } from "seat-map/simulation";
-import { useSeatMapSims } from "./sims.ts";
+import { DIRECTIONS } from "@workspace/seat-map/simulation";
+import type { Direction } from "@workspace/seat-map/simulation";
+import { useSeatMapSims } from "@workspace/seat-map/sims";
 
 const WHERE: Record<Direction, string> = {
   front: "In front of you",

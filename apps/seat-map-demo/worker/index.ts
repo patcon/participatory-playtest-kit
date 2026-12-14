@@ -1,6 +1,6 @@
 import { DemoRoom, routeDemoRoom } from "@workspace/demo-shell/room";
 import { featureRoom, routeRoom } from "@workspace/room/server";
-import { seatMap } from "seat-map/feature";
+import { seatMap } from "@workspace/seat-map/feature";
 
 export class SeatMap extends featureRoom(seatMap) {}
 

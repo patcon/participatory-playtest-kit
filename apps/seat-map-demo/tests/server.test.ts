@@ -1,11 +1,11 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { connectRoom } from "@workspace/room/client";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { seatMap } from "seat-map/feature";
-import type { SeatMapTypes } from "seat-map/feature";
+import { seatMap } from "@workspace/seat-map/feature";
+import type { SeatMapTypes } from "@workspace/seat-map/feature";
 
 // Runs the app's own Worker, built by the package's test script. The feature's own behaviour is
-// tested in apps/seat-map; this checks the demo's Worker serves its room beside the demo room.
+// tested in packages/features/seat-map; this checks the demo's Worker serves its room beside the demo room.
 const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
 let host = "";
 beforeAll(async () => {

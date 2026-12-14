@@ -14,13 +14,11 @@
   "dependencies": {
     "@workspace/demo-shell": "workspace:*",
     "@workspace/room": "workspace:*",
-    "@workspace/simulator": "workspace:*",
+    "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
-    "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "seat-map": "workspace:*"
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "catalog:",

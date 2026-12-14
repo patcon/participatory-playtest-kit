@@ -60,7 +60,7 @@ export default defineConfig({
         rules: { "import/no-namespace": "off" },
       },
       {
-        files: ["apps/*-app/**", "apps/seat-map/**", "packages/features/**"],
+        files: ["apps/*-app/**", "packages/features/**"],
         rules: { "no-restricted-imports": ["error", { patterns: [NO_DEMO_IMPORTS] }] },
       },
       {

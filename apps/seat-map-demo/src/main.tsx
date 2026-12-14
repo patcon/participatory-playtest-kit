@@ -3,11 +3,11 @@ import { createRoot } from "react-dom/client";
 import { DemoApp } from "@workspace/demo-shell/react";
 import type { DemoManifest } from "@workspace/demo-shell/react";
 import { Toaster } from "@workspace/ui/components/toast";
-import { Emcee, Front, Participate } from "seat-map/screens";
+import { Emcee, Front, Participate } from "@workspace/seat-map/screens";
 
 import "./index.css";
 import { NeighbourToasts } from "./neighbourToasts.tsx";
-import { PERSON, ResetDemo, Simulator } from "./tools.tsx";
+import { PERSON, ResetDemo, Simulator } from "@workspace/seat-map/tools";
 
 const manifest: DemoManifest = {
   name: "Seat Mapping",

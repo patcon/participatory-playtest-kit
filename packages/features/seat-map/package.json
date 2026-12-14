@@ -1,0 +1,42 @@
+{
+  "name": "@workspace/seat-map",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The seat-map feature: each person finds who sits around them; its screens, sims and tool panes.",
+  "type": "module",
+  "exports": {
+    "./feature": "./src/feature.ts",
+    "./screens": "./src/screens.tsx",
+    "./simulation": "./src/simulation/index.ts",
+    "./sims": "./src/sims.ts",
+    "./tools": "./src/tools.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
+  },
+  "dependencies": {
+    "@workspace/room": "workspace:*",
+    "@workspace/simulator": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "agents": "catalog:",
+    "d3-force": "catalog:",
+    "lucide-react": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/test-server": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@types/d3-force": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "cf": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}
