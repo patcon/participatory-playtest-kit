@@ -24,3 +24,57 @@ This app owns the whole experience. A `-demo` app imports it through the package
 - `src/particles/` — the front screen's particles, one per participant.
 - `src/simulation/` — lint lets this folder import only `shared/counter.ts`, `room` (the protocol a phone speaks) and `simulator`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).
+
+## Behaviour checklist
+
+What the port must do, from the playtest kit's `examples/005-arrivals` README. Each item is one behaviour a test or a browser check can confirm. The kit's roles map here as host → emcee and viewer → front.
+
+### Counting
+
+1. A phone with `/participate` open counts under **Connected** as soon as the page loads, before any tap.
+2. Tapping **Ready for Demo** counts the phone under **Ready**.
+3. **Count source** picks which phones count: **Ready** (the default) counts phones here now that tapped Ready; **Connected** counts every phone here now.
+4. A phone counts once, however often it taps Ready and however many screens share its pid.
+5. A phone that leaves stops counting. Back with the same pid, it counts as Ready again without tapping.
+6. `/front` never counts, under either source, and the room refuses any action it sends.
+7. Simulated people are participants, so they count like phones under either source.
+
+### Phases and finales
+
+8. A new room is on **Arriving**, with a threshold of 20.
+9. On Arriving, once the count reaches the threshold, the room moves on to **Activity** by itself, and its finale count goes up by one.
+10. On Arriving, lowering the threshold to the count or below moves it on the same way.
+11. The emcee can move on to Activity early, and that counts a finale too.
+12. **Back** onto a full room moves straight on again, with one more finale, so every phone replays it.
+13. Picking the phase the room is already on changes nothing.
+14. On Activity, arrivals and threshold changes count no finale.
+15. **Reset** puts the room back on Arriving. Phones here stay in the room and keep counting. Phones that left are forgotten, and connections that don't answer the reset's ping are dropped.
+
+### Settings
+
+16. The threshold is a whole number from 1 to 1000. The room refuses anything else.
+17. **Audio** is **THX Deep Note** (the default) or **Jungle**. **Orchestra Tuning** is listed, disabled.
+18. **Sound before first join** (on by default) plays the sound's opening quietly while the room is empty. Off, phones start silent.
+19. **Visual** is **Dark to Light** (the default, black to white) or **Sundown Lightning** (mid-sunset down into night). Either visual plays with either audio.
+20. **Show numbers** (on by default) shows the count over the threshold on phones and `/front`. Off, they show only the colour.
+21. **Sound dispersal** shows **All phones**, with **No phones** and **Distributed** listed, disabled. **Haptic** shows **None**, with **Strength increasing** and **Rate increasing** listed, disabled.
+
+### A phone
+
+22. `/participate` opens on a start screen. Its tap unlocks audio and holds a screen wake lock, then shows the canvas.
+23. The screen's colour and the sound follow the fill, the count over the threshold.
+24. Each time the finale count goes up, the phone's count climbs to the threshold, from the count it last showed on Arriving, or from 0 after Back onto a full room. A climb from 0 takes `CLIMB_MS`; a shorter one takes its share.
+25. The finale shows for `FINALE_MS`. The numbers fade into the full screen first, then the activity placeholder fades in while the sound rings out under it.
+26. The deep note's thirty tones glide from a random cluster into one chord as the room fills. At the finale the chord lands, holds for `SUSTAIN_MS`, and fades over `FADE_OUT_S`.
+27. The jungle starts as crickets and fills into a dense rainforest. Distant thunder plays as the fill passes about half. The finale's thunderclap silences all but the layers that outlast it.
+28. With Sundown Lightning, a flash of lightning comes just ahead of the thunderclap, then the screen goes back to dark.
+29. A phone that opens on Activity stays silent.
+30. `/front` shows exactly what `/participate` shows, start screen included, without counting.
+
+### The emcee
+
+31. The emcee sees a stepper through Arriving → Activity, with Back and Next arrows and tappable steps, the count against the threshold, and the threshold.
+32. The emcee sees how many phones are connected, how many are ready, and every setting.
+33. **Simulate participants** takes how many people (1 to 1000), over how many seconds (1 to 600), and in what shape: **Bell**, **Rush** or **Spread**. Each sim arrives at its own time drawn from the shape. Start begins a fresh run. Cancel removes every simulated person.
+34. The emcee shows a QR code for `/participate` and a link to `/front`, and its footer links to the jungle's credits.
+35. The jungle's files load only when a phone plays the jungle.
