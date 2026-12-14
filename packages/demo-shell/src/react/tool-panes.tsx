@@ -22,6 +22,24 @@ export interface ToolPanesProps {
   send: (event: DemoShellEvent) => void;
 }
 
+/** Sets `data-fade-start` / `data-fade-end` on a sideways scroller while there's more to scroll to that way. */
+function markScrolledEdges(el: HTMLElement | null) {
+  if (!el) {
+    return;
+  }
+  const update = () => {
+    el.toggleAttribute("data-fade-start", el.scrollLeft > 1);
+    el.toggleAttribute("data-fade-end", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  };
+  const observer = new ResizeObserver(update);
+  observer.observe(el);
+  el.addEventListener("scroll", update, { passive: true });
+  return () => {
+    observer.disconnect();
+    el.removeEventListener("scroll", update);
+  };
+}
+
 /** Tabs when there are several panes, the lone pane's view otherwise. */
 function PaneBody({ panes, views, uuid, send }: ToolPanesProps) {
   const view = (id: string) => {
@@ -40,7 +58,10 @@ function PaneBody({ panes, views, uuid, send }: ToolPanesProps) {
         }
       }}
     >
-      <TabsList>
+      <TabsList
+        ref={markScrolledEdges}
+        className="max-w-full scroll-px-6 justify-start overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)] [scrollbar-width:none] [--fade-end:0px] [--fade-start:0px] data-fade-end:[--fade-end:1.5rem] data-fade-start:[--fade-start:1.5rem]"
+      >
         {panes.panes.map((pane) => (
           <TabsTrigger key={pane.id} value={pane.id}>
             {pane.label}
