@@ -1,8 +1,26 @@
-# Vite+ Monorepo Starter
+# Participatory Playtest Kit
 
 [![Deploy](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml/badge.svg)](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml)
 
-A starter for creating a Vite+ monorepo.
+Features for participatory events, where a room of people take part from their phones while an emcee runs the session and a front screen shows everyone. Each feature runs on a shared room, one Cloudflare Durable Object per session, and can be tried in a demo shell that pairs a phone with a desktop.
+
+**Try it:** <https://kitchen-sink-demo.patcon.workers.dev> lists every feature's demo.
+
+_This README is a stub._
+
+## Layout
+
+| Where                                                 | What                                                                                            |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `packages/features/*`                                 | The features: `counter`, `arrivals`, `seat-map`. Each holds its logic, screens, sims and tests. |
+| `packages/room`                                       | The room every feature runs on: participants, connections, storage, and a view per screen.      |
+| `packages/demo-shell`                                 | The demo shell: pairs devices, swaps roles, and hosts tool panes.                               |
+| `packages/demos`                                      | Each feature's demo manifest for the demo shell.                                                |
+| `packages/simulator`, `packages/ui`, `packages/utils` | Simulated participants, shared components, helpers.                                             |
+| `apps/<feature>-app`, `apps/<feature>-demo`           | Each feature served plainly, and in the demo shell.                                             |
+| `apps/kitchen-sink-demo`                              | Every feature's demo on one site, the one that's deployed.                                      |
+| `tools/cf-agent-app`                                  | Generates a new feature package and its apps.                                                   |
+| `docs/intent`, `docs/research`                        | Why the design is the way it is.                                                                |
 
 ## Development
 
