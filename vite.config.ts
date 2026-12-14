@@ -1,6 +1,16 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
+/**
+ * A feature's app runs without the demo: the demo shell and the `-demo` apps import it, never the
+ * other way round. Matches `demo-shell` and its subpaths, and any `-demo` package or folder.
+ */
+const NO_DEMO_IMPORTS = {
+  group: ["demo-shell", "demo-shell/**", "*-demo", "*-demo/**", "**/*-demo", "**/*-demo/**"],
+  message:
+    "A feature's app can't import the demo shell or a -demo app; the -demo app imports the feature instead.",
+};
+
 export default defineConfig({
   create: {
     templates: [
@@ -39,6 +49,10 @@ export default defineConfig({
         rules: { "import/no-namespace": "off" },
       },
       {
+        files: ["apps/arrivals/**", "apps/counter/**"],
+        rules: { "no-restricted-imports": ["error", { patterns: [NO_DEMO_IMPORTS] }] },
+      },
+      {
         // An app's sims act like a phone: they may import its shared/<feature>.ts, the room's protocol and simulator, nothing else.
         files: ["apps/*/src/simulation/**"],
         rules: {
@@ -46,16 +60,10 @@ export default defineConfig({
             "error",
             {
               patterns: [
+                // An override replaces the one above for its files, so this one repeats the demo rule.
+                NO_DEMO_IMPORTS,
                 {
-                  group: [
-                    "*",
-                    "!simulator",
-                    "!simulator/*",
-                    "!room",
-                    "!./*",
-                    "!../../shared/counter.ts",
-                    "!../../shared/arrivals.ts",
-                  ],
+                  group: ["*", "!simulator", "!simulator/*", "!room", "!./*", "!../../shared/*.ts"],
                   message:
                     "src/simulation may only import its app's ../../shared/<feature>.ts, room (its protocol) and simulator.",
                 },
