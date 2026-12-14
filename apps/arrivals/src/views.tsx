@@ -86,7 +86,8 @@ function frontPage(): string {
 /**
  * Running the room: the steps, Arriving then Activity, how many have arrived against the threshold,
  * and the threshold. Reaching it moves the room on by itself, and so does Back onto a full room,
- * which plays the finale again on every phone. The configuration is in the tools drawer.
+ * which plays the finale again on every phone. The configuration and the jungle's credits are in
+ * the tools drawer.
  */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(arrivals, uuid, "emcee");
@@ -104,6 +105,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
           label: "Configuration",
           content: view ? <Configuration act={send} view={view} /> : <Spinner />,
         },
+        { id: "meta", label: "Meta", content: <Credits /> },
       ]}
     >
       <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto p-4">
@@ -135,7 +137,6 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
               {front.replace(/^https?:\/\//, "")}
             </a>
           </p>
-          <Credits />
         </footer>
       </main>
     </EmceeLayout>

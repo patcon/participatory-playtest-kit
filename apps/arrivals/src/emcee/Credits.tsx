@@ -45,8 +45,9 @@ function Markdown({ text }: { text: string }) {
 }
 
 /**
- * The jungle's credits, which its CC BY and BY-SA recordings ask for: a line, and a link opening
- * `scripts/jungle/CREDITS.md`. Bundled, so it reads the same in every app showing the emcee.
+ * The jungle's credits, which its CC BY and BY-SA recordings ask for, in the emcee's Meta tool: a
+ * line, and a link opening `scripts/jungle/CREDITS.md`. Bundled, so it reads the same in every app
+ * showing the emcee.
  */
 export function Credits() {
   return (
