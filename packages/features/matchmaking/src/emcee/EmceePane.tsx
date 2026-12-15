@@ -1,0 +1,148 @@
+import { ChevronLeftIcon } from "lucide-react";
+import { Badge } from "@workspace/ui/components/badge";
+import { Button } from "@workspace/ui/components/button";
+import { Progress } from "@workspace/ui/components/progress";
+import { ActivityCard } from "../ActivityCard.tsx";
+import { CUE_TYPES, cueLabel } from "../cues/cueTypes.ts";
+import type { EmceeAction, MatchConfig, Phase, RoomSnapshot } from "../feature.ts";
+import { startBlocker } from "../matching/split.ts";
+import { GroupSegmentWizard } from "./GroupSegmentWizard.tsx";
+import { PhaseFlow } from "./PhaseFlow.tsx";
+import { progressOf } from "./progressOf.ts";
+import type { RoomProgress } from "./progressOf.ts";
+
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** The algorithm and cue. Not the grouping: in the lobby the wizard shows the split, and in a round the stages show the groups. */
+function describeConfig({ cue }: MatchConfig): string {
+  return `Random · ${cueLabel(cue)}`;
+}
+
+/**
+ * How many are ready, in the lobby; how many have found their group, in a round and the activity.
+ * Always the same height, so the stages below don't move as the phase changes.
+ */
+export function Status({ phase, progress }: { phase: Phase; progress: RoomProgress }) {
+  return (
+    <div className="flex h-10 flex-col justify-center" data-testid="status">
+      {phase === "lobby" ? (
+        <p className="text-3xl font-semibold">{progress.ready} ready</p>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex justify-between text-sm">
+            <span className="font-medium">People found</span>
+            <span className="tabular-nums">{`${progress.peopleFound} of ${progress.people}`}</span>
+          </div>
+          <Progress
+            aria-label="People found"
+            max={Math.max(1, progress.people)}
+            value={progress.peopleFound}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const PHASE_BADGE: Record<
+  Phase,
+  { variant: "default" | "secondary" | "outline"; label: (round: number) => string }
+> = {
+  activity: { label: (round) => `Round ${round} · Activity`, variant: "outline" },
+  lobby: { label: () => "Lobby", variant: "secondary" },
+  round: { label: (round) => `Round ${round}`, variant: "default" },
+};
+
+export function PhaseBadge({ snapshot }: { snapshot: RoomSnapshot }) {
+  const badge = PHASE_BADGE[snapshot.phase];
+  return (
+    <Badge data-testid="phase" variant={badge.variant}>
+      {badge.label(snapshot.round)}
+    </Badge>
+  );
+}
+
+/** Forward from each phase, and what back does from it (for screen readers; the button is an arrow). */
+const STEPS: Record<Phase, { forward: EmceeAction["type"]; label: string; back: string }> = {
+  activity: { back: "Back to the round", forward: "moveOn", label: "End activity" },
+  lobby: { back: "Back", forward: "start", label: "Start matchmaking" },
+  round: { back: "Back to the lobby", forward: "moveOn", label: "Start activity" },
+};
+
+function randomSeed(): number {
+  return Math.floor(Math.random() * 2 ** 32);
+}
+
+/**
+ * The emcee's controls and the room's progress: how many are ready and how the round is going at
+ * the top, and back and forward at the bottom, where a thumb reaches. Start activity never waits for
+ * every group. In the lobby, `GroupSegmentWizard` sets how the room divides.
+ */
+export function EmceePane({
+  snapshot,
+  act,
+}: {
+  snapshot: RoomSnapshot;
+  act: (action: EmceeAction) => void;
+}) {
+  const progress = progressOf(snapshot);
+  const { maxDistinct } = CUE_TYPES[snapshot.config.cue];
+  const blocker = startBlocker(progress.nextRound, snapshot.config.grouping, maxDistinct);
+  const step = STEPS[snapshot.phase];
+  const inLobby = snapshot.phase === "lobby";
+  const forward = () =>
+    act(step.forward === "start" ? { type: "start", seed: randomSeed() } : { type: "moveOn" });
+  return (
+    <div className="flex min-h-full w-full flex-1 flex-col gap-5">
+      <div className="flex items-center justify-between gap-2">
+        <Button onClick={() => act({ type: "reset" })} size="xs" variant="destructive">
+          Reset
+        </Button>
+        <PhaseBadge snapshot={snapshot} />
+      </div>
+      <Status phase={snapshot.phase} progress={progress} />
+      <PhaseFlow snapshot={snapshot} />
+      {snapshot.phase === "activity" && (
+        <ActivityCard>
+          <p className="font-medium">{`${plural(progress.groups, "group", "groups")} · ${plural(progress.people, "person", "people")}`}</p>
+        </ActivityCard>
+      )}
+      <p className="text-sm text-muted-foreground" data-testid="this-round">
+        This round: {describeConfig(snapshot.roundConfig ?? snapshot.config)}
+      </p>
+      <div className="mt-auto flex flex-col gap-5">
+        {inLobby && (
+          <GroupSegmentWizard
+            grouping={snapshot.config.grouping}
+            maxDistinct={maxDistinct}
+            onChange={(grouping) =>
+              act({ type: "config", config: { ...snapshot.config, grouping } })
+            }
+            ready={progress.nextRound}
+          />
+        )}
+        <div className="flex gap-2">
+          <Button
+            aria-label={step.back}
+            disabled={inLobby}
+            onClick={() => act({ type: "back" })}
+            size="icon-lg"
+            variant="secondary"
+          >
+            <ChevronLeftIcon />
+          </Button>
+          <Button
+            className="flex-1"
+            disabled={inLobby && blocker !== null}
+            onClick={forward}
+            size="lg"
+          >
+            {step.label}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
