@@ -93,13 +93,13 @@ export function Configuration({
       <p className="text-muted-foreground">Changes made during a round apply to the next one.</p>
       <label className="flex items-center gap-2" htmlFor={foundId}>
         <Switch
-          checked={config.showFoundCount}
+          checked={!config.showFoundCount}
           id={foundId}
-          onCheckedChange={(showFoundCount) =>
-            act({ type: "config", config: { ...config, showFoundCount } })
+          onCheckedChange={(hide) =>
+            act({ type: "config", config: { ...config, showFoundCount: !hide } })
           }
         />
-        Display found count
+        Hide found count from participants
       </label>
     </div>
   );

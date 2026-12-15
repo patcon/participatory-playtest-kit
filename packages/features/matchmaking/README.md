@@ -53,7 +53,7 @@ What the port must do, from the kit's intent, spec and tests. The kit's roles ma
 
 ### Settings and the emcee
 
-13. Config changed mid-round applies to the next round, except **Display found count**, which shows on phones at once.
+13. Config changed mid-round applies to the next round, except **Hide found count from participants**, which takes effect on phones at once.
 14. The emcee sees "People found x of y" during the round, and "This round: Random · <cue>" for the round's settings.
 
 ## What the port dropped
