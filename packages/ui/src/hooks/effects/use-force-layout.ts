@@ -28,6 +28,7 @@ export function useForceLayout(
 ): ReadonlyMap<string, Placed> {
   const [positions, setPositions] = useState<ReadonlyMap<string, Placed>>(new Map());
   const layout = useRef<ForceLayout | undefined>(undefined);
+  const laidOut = useRef(false);
   const sized = width > 0 && height > 0;
 
   useEffect(
@@ -59,7 +60,8 @@ export function useForceLayout(
     if (!sized || !current) {
       return;
     }
-    const first = current.simulation.nodes().length === 0;
+    const first = !laidOut.current;
+    laidOut.current = true;
     current.update(nodes, links, first || reducedMotion() ? "place" : "fly", Math.random);
     current.simulation.restart();
   }, [sized, nodes, links]);
