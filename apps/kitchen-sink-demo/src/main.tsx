@@ -6,7 +6,9 @@ import { DemoApp } from "@workspace/demo-shell/react";
 import type { DemoManifest } from "@workspace/demo-shell/react";
 import { demo as arrivalsDemo } from "@workspace/demos/arrivals";
 import { demo as counterDemo } from "@workspace/demos/counter";
+import { demo as matchmakingDemo } from "@workspace/demos/matchmaking";
 import { demo as seatMapDemo } from "@workspace/demos/seat-map";
+import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 
 import "./index.css";
@@ -16,6 +18,7 @@ const DEMOS = new Map<string, DemoManifest>([
   [counter.name, counterDemo],
   [arrivals.name, arrivalsDemo],
   [seatMap.name, seatMapDemo],
+  [matchmaking.name, matchmakingDemo],
 ]);
 
 /** `/` lists the demos; `/<feature>/...` is that feature's demo app; anything else is not found. */

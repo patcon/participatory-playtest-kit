@@ -16,6 +16,7 @@
     "@workspace/counter": "workspace:*",
     "@workspace/demo-shell": "workspace:*",
     "@workspace/demos": "workspace:*",
+    "@workspace/matchmaking": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",

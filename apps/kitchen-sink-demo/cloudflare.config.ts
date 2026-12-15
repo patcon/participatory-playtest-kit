@@ -16,6 +16,7 @@ export default defineConfig({
       Counter: exports.durableObject({ storage: "sqlite" }),
       Arrivals: exports.durableObject({ storage: "sqlite" }),
       SeatMap: exports.durableObject({ storage: "sqlite" }),
+      Matchmaking: exports.durableObject({ storage: "sqlite" }),
       DemoRoom: exports.durableObject({ storage: "sqlite" }),
     },
   },
