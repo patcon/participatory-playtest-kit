@@ -18,20 +18,18 @@ export const READY_AGAIN_MS = 1000;
 const READY: ParticipantAction = { type: "ready" };
 const FOUND: ParticipantAction = { type: "found", found: true };
 
-/** What a sim reads from outside: where the room has it, and what the Simulator pane says. */
+/** What a sim reads from outside: where the room has it, and any tap on its card. */
 export interface SimDriver {
   /** This sim's status as the emcee's view last listed it, or undefined before it's listed. */
   statusOf: (id: string) => ParticipantStatus | undefined;
-  autoConfirm: () => boolean;
   /** True, once, for each "Found them" tapped on this sim's card. */
   takeTap: (id: string) => boolean;
 }
 
 /**
  * A matchmaking sim: the protocol a phone speaks, with no screen. Ready as soon as it's in, and
- * again whenever the room lists it as not ready. Once matched with auto-confirm on, it ticks
- * "Found them" after a random 2–8 s; turning auto-confirm on later starts the wait then. A tap on
- * its card ticks it at once.
+ * again whenever the room lists it as not ready. Once matched, it ticks "Found them" after a
+ * random 2–8 s, as a person would once they'd found their group. A tap on its card ticks it at once.
  */
 export function matchmaker(driver: SimDriver): SimPolicy<ParticipantAction> {
   return (random, id) => {
@@ -47,14 +45,13 @@ export function matchmaker(driver: SimDriver): SimPolicy<ParticipantAction> {
       readyAt = tMs;
       return [READY];
     };
-    /** Matched: a card's tap at once, or with auto-confirm on, a tap once its wait is up. */
+    /** Matched: a card's tap at once, or a tap once its wait is up. */
     const find = (tMs: number): Array<ParticipantAction> => {
       if (driver.takeTap(id)) {
         tapped = true;
         return [FOUND];
       }
-      if (tapped || !driver.autoConfirm()) {
-        armedAt = undefined;
+      if (tapped) {
         return [];
       }
       if (armedAt === undefined) {

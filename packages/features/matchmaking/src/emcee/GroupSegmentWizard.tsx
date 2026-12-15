@@ -159,36 +159,34 @@ export function GroupSegmentWizard({
   const noun = grouping.by === "groupCount" ? "groups" : "people per group";
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3 pt-4">
-        <div className="min-w-0 flex-1">
-          <ModeToggle grouping={grouping} onSwitch={() => act("switch")} />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-7 pt-4">
+        <ModeToggle grouping={grouping} onSwitch={() => act("switch")} />
+        <div className="ml-auto flex items-center gap-3">
+          <Button
+            aria-label={`Fewer ${noun}`}
+            disabled={!canStep(grouping, -1)}
+            onClick={() => act("fewer")}
+            size="icon"
+            variant="outline"
+          >
+            <MinusIcon />
+          </Button>
+          <span
+            className={`w-10 text-center text-2xl font-semibold tabular-nums ${warn ? "text-orange-500" : ""}`}
+            data-testid="grouping-number"
+          >
+            <NumberWithFit grouping={grouping} onCycle={() => act("cycleFit")} />
+          </span>
+          <Button
+            aria-label={`More ${noun}`}
+            disabled={!canStep(grouping, 1)}
+            onClick={() => act("more")}
+            size="icon"
+            variant="outline"
+          >
+            <PlusIcon />
+          </Button>
         </div>
-        <Button
-          aria-label={`Fewer ${noun}`}
-          className="rounded-full"
-          disabled={!canStep(grouping, -1)}
-          onClick={() => act("fewer")}
-          size="icon"
-          variant="outline"
-        >
-          <MinusIcon />
-        </Button>
-        <span
-          className={`w-10 text-center text-2xl font-semibold tabular-nums ${warn ? "text-orange-500" : ""}`}
-          data-testid="grouping-number"
-        >
-          <NumberWithFit grouping={grouping} onCycle={() => act("cycleFit")} />
-        </span>
-        <Button
-          aria-label={`More ${noun}`}
-          className="rounded-full"
-          disabled={!canStep(grouping, 1)}
-          onClick={() => act("more")}
-          size="icon"
-          variant="outline"
-        >
-          <PlusIcon />
-        </Button>
       </div>
       <SplitBar
         concerns={groupConcerns(sizes, grouping, maxDistinct)}

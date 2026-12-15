@@ -6,24 +6,20 @@ import { READY_AGAIN_MS, TAP_DELAY_MS, matchmaker } from "../src/simulation/inde
  * Ported from the playtest kit's `SimulatedParticipant.test.ts`. A sim there read its own view and
  * set timers; here it's a policy stepped through made-up times, reading its status from the
  * emcee's view. Closing a sim's socket and dropping what it would have sent is `policyCrowd`'s
- * job, tested in packages/simulator.
+ * job, tested in packages/simulator. The kit's auto-confirm switch is gone, so its test for
+ * waiting on a manual tap with it off went too: every sim ticks Found them by itself.
  */
-function simulated({ autoConfirm = true } = {}) {
+function simulated() {
   let status: ParticipantStatus | undefined;
-  let auto = autoConfirm;
   let taps = 0;
   const sim = matchmaker({
     statusOf: () => status,
-    autoConfirm: () => auto,
     takeTap: () => taps-- > 0,
   })(() => 0, "sim-1");
   return {
     at: (tMs: number) => sim.act(tMs),
     set: (next: ParticipantStatus | undefined) => {
       status = next;
-    },
-    setAutoConfirm: (on: boolean) => {
-      auto = on;
     },
     tap: () => {
       taps += 1;
@@ -46,7 +42,7 @@ describe("matchmaker", () => {
     expect(sim.at(5 * READY_AGAIN_MS)).toEqual([]);
   });
 
-  it("taps found once, after the delay, when matched with auto-confirm on", () => {
+  it("taps found once, after the delay, when matched", () => {
     const sim = simulated();
     sim.set("matched");
     expect(sim.at(0)).toEqual([]);
@@ -63,19 +59,8 @@ describe("matchmaker", () => {
     expect(sim.at(DELAY)).toEqual([]);
   });
 
-  it("waits for a manual tap with auto-confirm off, and starts the delay when it is turned on", () => {
-    const sim = simulated({ autoConfirm: false });
-    sim.set("matched");
-    expect(sim.at(0)).toEqual([]);
-    expect(sim.at(DELAY)).toEqual([]);
-    sim.setAutoConfirm(true);
-    expect(sim.at(DELAY + 1)).toEqual([]);
-    expect(sim.at(2 * DELAY)).toEqual([]);
-    expect(sim.at(2 * DELAY + 1)).toEqual(FOUND);
-  });
-
   it("taps at once when its card's Found them is tapped", () => {
-    const sim = simulated({ autoConfirm: false });
+    const sim = simulated();
     sim.set("matched");
     sim.tap();
     expect(sim.at(0)).toEqual(FOUND);

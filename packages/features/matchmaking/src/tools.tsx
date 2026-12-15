@@ -1,16 +1,15 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Spinner } from "@workspace/ui/components/spinner";
-import { Switch } from "@workspace/ui/components/switch";
 import { CueChip } from "./cues/CueChip.tsx";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";
 import { useMatchmakingSims } from "./sims.ts";
-import { DEFAULT_SIMS, MAX_SIMS, TAP_DELAY_MS } from "./simulation/index.ts";
+import { DEFAULT_SIMS, MAX_SIMS } from "./simulation/index.ts";
 
 /**
- * How many simulated participants, and whether they tick "Found them" by themselves. Start brings
+ * How many simulated participants. Each ticks "Found them" 2–8 s after it's matched. Start brings
  * them in, Stop takes them all out. While they run, + and − add or take out one, leaving the rest in
  * their groups.
  */
@@ -18,7 +17,6 @@ export function Simulator({ uuid }: { uuid: string }) {
   const sims = useMatchmakingSims(uuid);
   const [planned, setPlanned] = useState(DEFAULT_SIMS);
   const count = sims.running ? sims.ids.length : planned;
-  const autoId = useId();
   const change = (next: number) => {
     setPlanned(next);
     if (sims.running) {
@@ -54,10 +52,6 @@ export function Simulator({ uuid }: { uuid: string }) {
           <PlusIcon />
         </Button>
       </div>
-      <label className="flex items-center gap-2" htmlFor={autoId}>
-        <Switch checked={sims.autoConfirm} id={autoId} onCheckedChange={sims.setAutoConfirm} />
-        {`Tick “Found them” by themselves (after ${TAP_DELAY_MS.min / 1000}–${TAP_DELAY_MS.max / 1000} s)`}
-      </label>
       <div className="flex gap-2">
         <Button disabled={sims.running} onClick={() => sims.start(planned)}>
           Start

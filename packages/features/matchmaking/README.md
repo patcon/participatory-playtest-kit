@@ -13,7 +13,7 @@ vp run @workspace/matchmaking#typecheck
 | ----------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@workspace/matchmaking/feature`    | `src/feature.ts`          | The feature: state, a pure `reduce`, the actions each role may send (zod schemas), and each role's view.                                                        |
 | `@workspace/matchmaking/screens`    | `src/screens.tsx`         | `Front` (for now only the activity's name), `Participate` and `Emcee`, each calling `useRoom`. The emcee's Configuration tool is here too.                      |
-| `@workspace/matchmaking/simulation` | `src/simulation/index.ts` | Sims that join as participants, ready themselves, and tick "Found them" by a card's tap or after 2–8 s by themselves.                                           |
+| `@workspace/matchmaking/simulation` | `src/simulation/index.ts` | Sims that join as participants, ready themselves, and tick "Found them" 2–8 s after they're matched, or at once from their card.                                |
 | `@workspace/matchmaking/tools`      | `src/tools.tsx`           | Tool panes: `Simulator` (how many sims, Start and Stop, and + or − one while they run), `Participants` (a card each) and `ResetDemo` (stops them, then resets). |
 | `@workspace/matchmaking/styles.css` | `src/styles.css`          | The `@source` that points Tailwind at the screens. Import it after `@workspace/ui`'s CSS.                                                                       |
 

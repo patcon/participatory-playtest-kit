@@ -145,7 +145,7 @@ test(
       emcee.seen()?.participants.find((p) => p.id === id)?.status;
     const crowd = matchmakingCrowd(
       connectMatchmaking(uuid, { host, protocol: "ws" }),
-      { statusOf: status, autoConfirm: () => true, takeTap: () => false },
+      { statusOf: status, takeTap: () => false },
       { seed: 1 },
     );
     crowd.start(20);
