@@ -1,10 +1,19 @@
-# Deploys apps/kitchen-sink-demo to Cloudflare on every push to main.
+# Deploys apps/kitchen-sink-demo to Cloudflare on every push to main, except one that only
+# touches docs. GitHub itself skips a push whose commit message holds [skip ci].
 # Needs the repo secrets CLOUDFLARE_API_TOKEN (Workers edit) and CLOUDFLARE_ACCOUNT_ID.
 name: Deploy
 
 on:
   push:
     branches: [main]
+    # Later patterns win. CREDITS.md is built into arrivals, so it comes back in.
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "!.zed/**"
+      - "!.claude/**"
+      - "packages/features/arrivals/scripts/jungle/CREDITS.md"
   workflow_dispatch:
 
 concurrency:
