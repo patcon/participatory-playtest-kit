@@ -38,11 +38,27 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   return <ArrivalFlow ready={ready} status={status} view={view} />;
 }
 
+/** A phone's screen that only looks on: it joins as the front does, so it never counts. */
+function Observer({ uuid }: { uuid: string }) {
+  const { view, status } = useRoom(arrivals, uuid, "front");
+  return <ArrivalFlow status={status} view={view} />;
+}
+
+/**
+ * The emcee's look at a phone's screen, or at the front screen. It opens observing; participating,
+ * the emcee takes part as their own participant, never as the person.
+ */
 function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
-      {mode === "participate" ? <Participant pid={pid} uuid={uuid} /> : <Front uuid={uuid} />}
+      {mode === "front" ? (
+        <Front uuid={uuid} />
+      ) : mode === "participate" ? (
+        <Participant pid={pid} uuid={uuid} />
+      ) : (
+        <Observer uuid={uuid} />
+      )}
     </PreviewSheet>
   );
 }

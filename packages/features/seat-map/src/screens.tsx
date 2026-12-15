@@ -89,7 +89,8 @@ function ParticipantScreen({
 }: {
   view: ParticipantView | undefined;
   status: RoomStatus;
-  onEnter: (code: string) => void;
+  /** Sends a neighbour's code. Without it, the screen only looks on: no code, and a keypad that does nothing. */
+  onEnter?: (code: string) => void;
 }) {
   const [digits, setDigits] = useState("");
   const feedback = useFeedback(view?.last);
@@ -102,13 +103,13 @@ function ParticipantScreen({
       const next = digits + key;
       setDigits(next.length === 4 ? "" : next);
       if (next.length === 4) {
-        onEnter(next);
+        onEnter?.(next);
       }
     }
   };
   return (
     <div className="relative flex size-full flex-col">
-      <PhoneHeader status={status} />
+      <PhoneHeader readOnly={!onEnter} status={status} />
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
         <div className="flex flex-col items-center gap-1">
           <h1 className="text-sm font-medium text-muted-foreground">Your code</h1>
@@ -133,7 +134,7 @@ function ParticipantScreen({
         >
           {feedback && SAYS[feedback.outcome](feedback.code)}
         </p>
-        <Keypad disabled={status !== "open"} onKey={press} />
+        <Keypad disabled={!onEnter || status !== "open"} onKey={press} />
         <p className="text-sm text-muted-foreground tabular-nums" data-testid="my-links">
           {plural(view?.links ?? 0, "link", "links")}
         </p>
@@ -154,12 +155,27 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-// TODO: in "observe" mode, show a phone's code and keypad that do nothing, not the front screen.
+/** A phone's screen that only looks on: it joins as the front does, so it has no code and can't link. */
+function Observer({ uuid }: { uuid: string }) {
+  const { status } = useRoom(seatMap, uuid, "front");
+  return <ParticipantScreen status={status} view={undefined} />;
+}
+
+/**
+ * The emcee's look at a phone's screen, or at the front screen. It opens observing; participating,
+ * the emcee takes part as their own participant, never as the person.
+ */
 function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
-      {mode === "participate" ? <Participant pid={pid} uuid={uuid} /> : <Front uuid={uuid} />}
+      {mode === "front" ? (
+        <Front uuid={uuid} />
+      ) : mode === "participate" ? (
+        <Participant pid={pid} uuid={uuid} />
+      ) : (
+        <Observer uuid={uuid} />
+      )}
     </PreviewSheet>
   );
 }
