@@ -77,4 +77,30 @@ describe("SimCrowd", () => {
     expect(sims.every((s) => s.disposed)).toBe(true);
     expect(crowd.getState().running).toBe(false);
   });
+
+  it("resizes a running crowd, keeping the sims already in and their counts", () => {
+    const { crowd, sims } = fakeSims();
+    crowd.start(2);
+    sims[0].events.opened();
+    sims[0].events.acted();
+    crowd.resize(4);
+    expect(crowd.getState()).toEqual({
+      running: true,
+      ids: ["sim-1", "sim-2", "sim-3", "sim-4"],
+      open: 1,
+      actions: 1,
+    });
+    sims[3].events.opened();
+    crowd.resize(1);
+    expect(sims.map((s) => s.disposed)).toEqual([false, true, true, true]);
+    expect(crowd.getState()).toMatchObject({ ids: ["sim-1"], open: 2 });
+    sims[3].events.closed();
+    expect(crowd.getState().open).toBe(1);
+  });
+
+  it("starts a crowd that isn't running when resized", () => {
+    const { crowd } = fakeSims();
+    crowd.resize(2);
+    expect(crowd.getState()).toMatchObject({ running: true, ids: ["sim-1", "sim-2"] });
+  });
 });
