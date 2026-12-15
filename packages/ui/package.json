@@ -17,14 +17,17 @@
     "@fontsource-variable/inter": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
+    "@workspace/simulator": "workspace:*",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
+    "d3-force": "catalog:",
     "lucide-react": "catalog:",
     "qrcode": "catalog:",
     "shadcn": "catalog:",
     "tw-animate-css": "catalog:"
   },
   "devDependencies": {
+    "@types/d3-force": "catalog:",
     "@types/qrcode": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

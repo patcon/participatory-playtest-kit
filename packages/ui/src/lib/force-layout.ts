@@ -3,7 +3,9 @@ import type { Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-fo
 import { seededRandom } from "@workspace/simulator";
 import { offEdge } from "@workspace/ui/lib/edges";
 import type { Bounds } from "@workspace/ui/lib/edges";
-import type { Link } from "../feature.ts";
+
+/** Two ids drawn together. */
+export type Link = readonly [string, string];
 
 /** How a node comes in: from just off an edge, or already at its home. */
 export type Arrival = "fly" | "place";
@@ -118,7 +120,7 @@ function aim(
   }
 }
 
-export function seatLayout(bounds: Bounds) {
+export function forceLayout(bounds: Bounds) {
   let stage = bounds;
   const link = forceLink<LayoutNode, LayoutLink>().id((node) => node.id);
   const charge = forceManyBody<LayoutNode>();
@@ -222,4 +224,4 @@ export function seatLayout(bounds: Bounds) {
   };
 }
 
-export type SeatLayout = ReturnType<typeof seatLayout>;
+export type ForceLayout = ReturnType<typeof forceLayout>;
