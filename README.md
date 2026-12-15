@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/counter-desktop.png" width="50%" alt="The counter's desktop demo: the front screen shows a shared count of 40, with the simulator's tool pane on the left and the emcee's phone on the right">
+</p>
+
 # Participatory Playtest Kit
 
 [![Deploy](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml/badge.svg)](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml)
@@ -10,17 +14,17 @@ _This README is a stub._
 
 ## Layout
 
-| Where                                                 | What                                                                                            |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `packages/features/*`                                 | The features: `counter`, `arrivals`, `seat-map`. Each holds its logic, screens, sims and tests. |
-| `packages/room`                                       | The room every feature runs on: participants, connections, storage, and a view per screen.      |
-| `packages/demo-shell`                                 | The demo shell: pairs devices, swaps roles, and hosts tool panes.                               |
-| `packages/demos`                                      | Each feature's demo manifest for the demo shell.                                                |
-| `packages/simulator`, `packages/ui`, `packages/utils` | Simulated participants, shared components, helpers.                                             |
-| `apps/<feature>-app`, `apps/<feature>-demo`           | Each feature served plainly, and in the demo shell.                                             |
-| `apps/kitchen-sink-demo`                              | Every feature's demo on one site, the one that's deployed.                                      |
-| `tools/cf-agent-app`                                  | Generates a new feature package and its apps.                                                   |
-| `docs/intent`, `docs/research`                        | Why the design is the way it is.                                                                |
+| Where                                                     | What                                                                                            |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `packages/features/*`                                     | The features: `counter`, `arrivals`, `seat-map`. Each holds its logic, screens, sims and tests. |
+| `packages/room`                                           | The room every feature runs on: participants, connections, storage, and a view per screen.      |
+| `packages/demo-shell`                                     | The demo shell: pairs devices, swaps roles, and hosts tool panes.                               |
+| `packages/demos`                                          | Each feature's demo manifest for the demo shell.                                                |
+| `packages/simulator`<br>`packages/ui`<br>`packages/utils` | Simulated participants, shared components, helpers.                                             |
+| `apps/<feature>-app`<br>`apps/<feature>-demo`             | Each feature served plainly, and in the demo shell.                                             |
+| `apps/kitchen-sink-demo`                                  | Every feature's demo on one site, the one that's deployed.                                      |
+| `tools/cf-agent-app`                                      | Generates a new feature package and its apps.                                                   |
+| `docs/intent`<br>`docs/research`                          | Why the design is the way it is.                                                                |
 
 ## Development
 
@@ -60,3 +64,5 @@ CSS files run Zed's built-in Tailwind language server in place of the default CS
 ## Deploy
 
 Every push to `main` deploys `apps/kitchen-sink-demo` to <https://kitchen-sink-demo.patcon.workers.dev> (`.github/workflows/deploy.yml`). It needs the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The job builds arrivals' jungle sounds from Wikimedia Commons and caches the recordings between runs. If Commons rate-limits a run, rerun it: each run keeps what it fetched.
+
+A push that only changes docs (Markdown files, `docs/`, `.zed/`, `.claude/`) doesn't deploy. To skip the deploy for any other push, put `[skip ci]` in the commit message.
