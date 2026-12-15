@@ -7,7 +7,8 @@ import { useWakeLock } from "@workspace/ui/hooks/effects/use-wake-lock";
 import { unlockAudio } from "@workspace/ui/lib/audio";
 import { CUE_TYPES } from "../cues/cueTypes.ts";
 import type { CueSense } from "../cues/cueTypes.ts";
-import type { PhoneView } from "../feature.ts";
+import type { PhoneView, RoomSnapshot } from "../feature.ts";
+import { observerView } from "./observerView.ts";
 import { ParticipantScreen } from "./ParticipantScreen.tsx";
 import { RoundNotice, roundWarning } from "./RoundNotice.tsx";
 
@@ -43,6 +44,27 @@ function startWarning(senseNext: CueSense | null, canKeepAwake: boolean): string
   return warnings.length > 0 ? warnings.join(" ") : null;
 }
 
+const PHONE =
+  "relative isolate min-h-64 place-self-stretch overflow-hidden bg-background text-foreground";
+
+/**
+ * A phone's screen for someone only looking on: no start screen, no socket of its own, and nothing
+ * to tick. It follows the room as the front sees it (`observerView`).
+ */
+export function ObserverPhone({ snapshot }: { snapshot: RoomSnapshot | undefined }) {
+  const view = snapshot && observerView(snapshot);
+  return (
+    <div className={PHONE}>
+      <ParticipantScreen
+        note={null}
+        notice={view && <RoundNotice sense={CUE_TYPES[view.nextCue].sense} />}
+        showFoundCount={view?.showFoundCount ?? false}
+        view={view?.me}
+      />
+    </div>
+  );
+}
+
 interface PhoneFlowProps {
   view: PhoneView | undefined;
   status: RoomStatus;
@@ -61,7 +83,7 @@ export function PhoneFlow({ view, status, ready, found }: PhoneFlowProps) {
   const senseNext = view ? CUE_TYPES[view.nextCue].sense : null;
 
   return (
-    <div className="relative isolate min-h-64 place-self-stretch overflow-hidden bg-background text-foreground">
+    <div className={PHONE}>
       {started ? (
         <ParticipantScreen
           note={wakeLock.supported && !wakeLock.acquired ? LOST_WAKE_LOCK : null}
@@ -74,8 +96,8 @@ export function PhoneFlow({ view, status, ready, found }: PhoneFlowProps) {
         <StartScreen
           instruction="When the round starts you'll get a cue. Find everyone with the same one."
           onStart={start}
-          startLabel="Start"
-          title="Matchmaking"
+          startLabel="Ready for Demo"
+          title="Matchmaking Demo"
           warning={startWarning(senseNext, wakeLock.supported)}
         />
       )}

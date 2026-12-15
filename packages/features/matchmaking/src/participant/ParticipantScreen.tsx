@@ -10,8 +10,8 @@ import type { GroupProgress, ParticipantView } from "../feature.ts";
 interface ParticipantScreenProps {
   /** Undefined until the room's first view. */
   view: ParticipantView | undefined;
-  /** Ticks (or unticks) "Found them". */
-  onFound: (found: boolean) => void;
+  /** Ticks (or unticks) "Found them". Without it, the screen only looks on and can't be ticked. */
+  onFound?: (found: boolean) => void;
   /** Something to know while waiting, such as the screen may sleep, or null. */
   note: string | null;
   /** Something to get ready for the next round, such as turning the sound up. */
@@ -54,7 +54,7 @@ function CueScreen({
   cue: Cue;
   group: GroupProgress;
   found: boolean;
-  onFound: (found: boolean) => void;
+  onFound: ((found: boolean) => void) | undefined;
   showFoundCount: boolean;
 }) {
   return (
@@ -62,8 +62,14 @@ function CueScreen({
       <p className={`text-2xl font-semibold ${found ? "" : "invisible"}`}>
         {`You're a group of ${group.size}`}
       </p>
-      <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-background px-5 py-3 font-medium text-foreground shadow-md">
-        <Checkbox checked={found} onCheckedChange={(checked) => onFound(checked === true)} />
+      <label
+        className={`flex items-center gap-3 rounded-lg bg-background px-5 py-3 font-medium text-foreground shadow-md ${onFound ? "cursor-pointer" : ""}`}
+      >
+        <Checkbox
+          checked={found}
+          disabled={!onFound}
+          onCheckedChange={(checked) => onFound?.(checked === true)}
+        />
         Found them
       </label>
       {showFoundCount && <p className="text-lg">{`${group.found} found`}</p>}

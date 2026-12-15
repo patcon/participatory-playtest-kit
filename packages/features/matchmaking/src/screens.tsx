@@ -9,7 +9,7 @@ import { Configuration } from "./emcee/Configuration.tsx";
 import { EmceePane } from "./emcee/EmceePane.tsx";
 import { matchmaking } from "./feature.ts";
 import type { EmceeAction } from "./feature.ts";
-import { PhoneFlow } from "./participant/PhoneFlow.tsx";
+import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
 
 /** The room for everyone to see: for now, only the activity's name. */
 export function Front({ uuid }: { uuid: string }) {
@@ -37,11 +37,27 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   return <PhoneFlow found={found} ready={ready} status={status} view={view} />;
 }
 
+/** A phone's screen that only looks on: it joins as the front does, so it's in no group and can't act. */
+function Observer({ uuid }: { uuid: string }) {
+  const { view } = useRoom(matchmaking, uuid, "front");
+  return <ObserverPhone snapshot={view} />;
+}
+
+/**
+ * The emcee's look at a phone's screen, or at the front screen. It opens observing; participating,
+ * the emcee takes part as their own participant, never as the person.
+ */
 function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
-      {mode === "participate" ? <Participant pid={pid} uuid={uuid} /> : <Front uuid={uuid} />}
+      {mode === "front" ? (
+        <Front uuid={uuid} />
+      ) : mode === "participate" ? (
+        <Participant pid={pid} uuid={uuid} />
+      ) : (
+        <Observer uuid={uuid} />
+      )}
     </PreviewSheet>
   );
 }
