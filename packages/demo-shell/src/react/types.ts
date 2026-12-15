@@ -17,6 +17,8 @@ export interface DemoManifest extends RoleManifest {
   participate?: DemoRole;
   emcee?: DemoRole;
   toolPanes: Array<ToolPane & { view: DemoView }>;
+  /** The demo's reset, usually a `ResetDemoButton`: the shell floats it beside the tool panes. */
+  reset?: DemoView;
   /** Rendered beside the shell on `/:uuid/demo` only, such as toasts the demo shows over every screen. */
   overlay?: DemoView;
 }

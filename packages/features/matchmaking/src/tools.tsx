@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
+import { MinusIcon, PlusIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { CueChip } from "./cues/CueChip.tsx";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";
@@ -152,21 +153,13 @@ export function Participants({ uuid }: { uuid: string }) {
 export function ResetDemo({ uuid }: { uuid: string }) {
   const sims = useMatchmakingSims(uuid);
   return (
-    <div className="flex flex-col items-start gap-3 text-sm">
-      <p className="text-muted-foreground">
-        Back to the lobby at round 0, cancelling any simulated participants.
-      </p>
-      <Button
-        disabled={sims.snapshot === undefined}
-        onClick={() => {
-          sims.stop();
-          void sims.act({ type: "reset" });
-        }}
-        variant="destructive"
-      >
-        <RotateCcwIcon />
-        Reset demo
-      </Button>
-    </div>
+    <ResetDemoButton
+      description="back to the lobby at round 0, cancelling any simulated participants."
+      disabled={sims.snapshot === undefined}
+      onReset={() => {
+        sims.stop();
+        void sims.act({ type: "reset" });
+      }}
+    />
   );
 }

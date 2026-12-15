@@ -239,7 +239,7 @@ function panesProps(panes: PanesLayout, page: Page): ToolPanesProps | null {
     return null;
   }
   const views = Object.fromEntries(page.manifest.toolPanes.map((pane) => [pane.id, pane.view]));
-  return { panes, views, uuid: page.uuid, send: page.send };
+  return { panes, views, reset: page.manifest.reset, uuid: page.uuid, send: page.send };
 }
 
 /**
@@ -420,11 +420,18 @@ function PhoneRoleScreen({
   );
   const emcee = layout.role === "emcee";
   const view = <RoleView role={layout.role} page={page} />;
-  const tools = page.manifest.toolPanes.map(({ id, label, view: View }) => ({
-    id,
-    label,
-    content: <View uuid={page.uuid} />,
-  }));
+  const Reset = page.manifest.reset;
+  // The drawer has no corner to float a reset in, so it keeps a tab of its own here.
+  const tools = [
+    ...page.manifest.toolPanes.map(({ id, label, view: View }) => ({
+      id,
+      label,
+      content: <View uuid={page.uuid} />,
+    })),
+    ...(Reset
+      ? [{ id: "demo-shell.reset", label: COPY.resetDemo, content: <Reset uuid={page.uuid} /> }]
+      : []),
+  ];
   return (
     <main
       className="flex min-h-svh flex-col gap-4 has-[>section]:pb-6"

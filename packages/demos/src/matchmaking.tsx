@@ -10,7 +10,7 @@ const DEMO_PIDS = { person: "person", emcee: "emcee" };
 
 /**
  * Matchmaking in the demo shell: which screen plays each role, and the tool panes that were the
- * playtest kit's /demo page: the sims and a card for everyone in the room, then Reset demo. The
+ * playtest kit's /demo page: the sims and a card for everyone in the room, with Reset demo beside them. The
  * next round's config is the emcee's Configuration tool.
  */
 export const demo: DemoManifest = {
@@ -21,6 +21,6 @@ export const demo: DemoManifest = {
   toolPanes: [
     { id: "sim", label: "Simulator", view: Simulator },
     { id: "participants", label: "Participants", view: Participants },
-    { id: "reset", label: "Reset demo", view: ResetDemo },
   ],
+  reset: ResetDemo,
 };
