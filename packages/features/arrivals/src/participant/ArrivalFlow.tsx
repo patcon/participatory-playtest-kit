@@ -4,12 +4,12 @@ import { Badge } from "@workspace/ui/components/badge";
 import type { ArrivalView } from "../feature.ts";
 import { ActivityCard } from "./ActivityCard.tsx";
 import { ArrivalCanvas, fillOf } from "./ArrivalCanvas.tsx";
-import { unlockAudio } from "./audio.ts";
-import { StartScreen } from "./StartScreen.tsx";
+import { unlockAudio } from "@workspace/ui/lib/audio";
+import { StartScreen } from "@workspace/ui/components/start-screen";
 import { useArrivalSound } from "../hooks/effects/useArrivalSound.ts";
 import { usePlayback } from "../hooks/effects/usePlayback.ts";
-import { useReadyOnceStarted } from "../hooks/effects/useReadyOnceStarted.ts";
-import { useWakeLock } from "../hooks/effects/useWakeLock.ts";
+import { useReadyOnceStarted } from "@workspace/ui/hooks/effects/use-ready-once-started";
+import { useWakeLock } from "@workspace/ui/hooks/effects/use-wake-lock";
 
 interface ArrivalFlowProps {
   view: ArrivalView | undefined;
@@ -40,7 +40,7 @@ function subscribe(listener: () => void): () => void {
 export function ArrivalFlow({ view, status, ready }: ArrivalFlowProps) {
   const started = useSyncExternalStore(subscribe, () => pastStart);
   const wakeLock = useWakeLock(started);
-  useReadyOnceStarted(started, status, ready);
+  useReadyOnceStarted(started, status === "open", ready);
 
   return (
     <div className="@container relative isolate min-h-64 place-self-stretch overflow-hidden bg-background text-foreground">
