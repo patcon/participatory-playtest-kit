@@ -45,7 +45,7 @@ export function ArrivalFlow({ view, status, ready, header }: ArrivalFlowProps) {
   useReadyOnceStarted(started, status === "open", ready);
 
   return (
-    <div className="@container relative isolate min-h-64 place-self-stretch overflow-hidden bg-background text-foreground">
+    <div className="@container relative isolate flex min-h-64 flex-col place-self-stretch overflow-hidden bg-background text-foreground">
       {started ? (
         view && <ArrivalScreen view={view} />
       ) : (

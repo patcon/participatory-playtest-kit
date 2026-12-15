@@ -45,7 +45,7 @@ function startWarning(senseNext: CueSense | null, canKeepAwake: boolean): string
 }
 
 const PHONE =
-  "relative isolate min-h-64 place-self-stretch overflow-hidden bg-background text-foreground";
+  "relative isolate flex min-h-64 flex-col place-self-stretch overflow-hidden bg-background text-foreground";
 
 /**
  * A phone's screen for someone only looking on: no start screen, no socket of its own, and nothing

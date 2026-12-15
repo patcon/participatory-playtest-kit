@@ -141,7 +141,8 @@ export interface PhoneHeaderProps {
   /**
    * Whether the header floats over the page, for a screen that paints all of it, such as a cue's
    * colour. Its QR button and dot then sit on frosted tiles that read on the page and on any colour.
-   * Put it in a positioned box, after the screen.
+   * Put it in a positioned flex box, after a screen drawn `absolute inset-0`. It floats by its
+   * z-index, not by being positioned, so its QR dialog fills that box rather than the header.
    */
   overlaid?: boolean;
 }
@@ -161,7 +162,7 @@ export function PhoneHeader({
     <header
       className={cn(
         "flex h-12 shrink-0 items-center gap-2 px-2",
-        overlaid && "pointer-events-none absolute inset-x-0 top-0 z-20",
+        overlaid && "pointer-events-none z-20",
       )}
     >
       <JoinQrButton
