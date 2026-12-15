@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { ArrowDownUpIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { FITS } from "../matching/match.ts";
@@ -15,60 +14,44 @@ const MODE_LABELS = ["Groups", "People per group"];
 const MAX_LABELLED_GROUPS = 12;
 
 /**
- * A one-option window styled like segmented tabs. The pill stays put and the labels slide up or
- * down through it, so cycling reads as rolling to the next option.
+ * The current label in a window one row high, the others rolling through it, so cycling reads as
+ * rolling to the next option. All labels stack in one column, so the window is as wide as the
+ * widest and never jumps.
  */
-function CycleTrack({
-  labels,
-  at,
-  row,
-  className = "",
-  icon,
-}: {
-  labels: ReadonlyArray<string>;
-  at: number;
-  row: number;
-  className?: string;
-  icon?: ReactNode;
-}) {
+function Roll({ labels, at, row }: { labels: ReadonlyArray<string>; at: number; row: number }) {
   return (
-    <span className={`block rounded-lg bg-muted p-0.5 ${className}`}>
+    <span className="relative block overflow-hidden" style={{ height: row }}>
       <span
-        className="relative flex overflow-hidden rounded-md bg-background shadow-sm ring ring-border"
-        style={{ height: row }}
+        className="flex flex-col transition-transform duration-200 ease-out motion-reduce:transition-none"
+        style={{ transform: `translateY(-${at * row}px)` }}
       >
-        {icon && (
-          <span className="pointer-events-none absolute inset-y-0 left-2 z-1 flex items-center text-muted-foreground">
-            {icon}
+        {labels.map((label) => (
+          <span
+            aria-hidden={label !== labels[at]}
+            className="flex shrink-0 items-center justify-center whitespace-nowrap"
+            key={label}
+            style={{ height: row }}
+          >
+            {label}
           </span>
-        )}
-        <span
-          className="flex w-full flex-col transition-transform duration-200 ease-out motion-reduce:transition-none"
-          style={{ transform: `translateY(-${at * row}px)` }}
-        >
-          {labels.map((label) => (
-            <span
-              className={`flex shrink-0 items-center font-medium whitespace-nowrap ${icon ? "pl-7" : "justify-center"}`}
-              key={label}
-              style={{ height: row }}
-            >
-              {label}
-            </span>
-          ))}
-        </span>
+        ))}
       </span>
     </span>
   );
 }
 
+const FIT_PILL =
+  "absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-full border bg-background px-2 text-[0.6875rem] font-medium shadow-xs";
+
 /** The number, with the fit above it; clicking it cycles Smart → Min → Max. With groups set, the fit is hidden but keeps its space. */
 function NumberWithFit({ grouping, onCycle }: { grouping: Grouping; onCycle: () => void }) {
-  const fitClass = "absolute bottom-full left-1/2 mb-1 w-16 -translate-x-1/2 text-[0.6875rem]";
   if (grouping.by === "groupCount") {
     return (
       <span className="relative block">
         {grouping.groupCount}
-        <CycleTrack at={0} className={`invisible ${fitClass}`} labels={["Smart"]} row={18} />
+        <span className={`invisible ${FIT_PILL}`}>
+          <Roll at={0} labels={["Smart"]} row={18} />
+        </span>
       </span>
     );
   }
@@ -83,37 +66,28 @@ function NumberWithFit({ grouping, onCycle }: { grouping: Grouping; onCycle: () 
     >
       <span className="relative block">
         {grouping.groupSize}
-        <CycleTrack
-          at={at}
-          className={fitClass}
-          labels={FITS.map((fit) => FIT_LABELS[fit])}
-          row={18}
-        />
+        <span className={FIT_PILL}>
+          <Roll at={at} labels={FITS.map((fit) => FIT_LABELS[fit])} row={18} />
+        </span>
       </span>
     </button>
   );
 }
 
-/** Groups or people per group, in a segmented-style window; clicking rolls to the other. */
+/** Groups or people per group; clicking rolls to the other. */
 function ModeToggle({ grouping, onSwitch }: { grouping: Grouping; onSwitch: () => void }) {
   const at = grouping.by === "groupCount" ? 0 : 1;
   const current = (MODE_LABELS[at] ?? "").toLowerCase();
   const next = (MODE_LABELS[1 - at] ?? "").toLowerCase();
   return (
-    <button
+    <Button
       aria-label={`Setting ${current}. Switch to ${next}`}
-      className="cursor-pointer rounded-lg text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
       onClick={onSwitch}
-      type="button"
+      variant="outline"
     >
-      <CycleTrack
-        at={at}
-        className="w-37"
-        icon={<ArrowDownUpIcon className="size-3.5" />}
-        labels={MODE_LABELS}
-        row={32}
-      />
-    </button>
+      <ArrowDownUpIcon />
+      <Roll at={at} labels={MODE_LABELS} row={20} />
+    </Button>
   );
 }
 
@@ -186,7 +160,7 @@ export function GroupSegmentWizard({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3 pt-4">
-        <div className="min-w-0 flex-1 text-sm">
+        <div className="min-w-0 flex-1">
           <ModeToggle grouping={grouping} onSwitch={() => act("switch")} />
         </div>
         <Button
@@ -195,7 +169,7 @@ export function GroupSegmentWizard({
           disabled={!canStep(grouping, -1)}
           onClick={() => act("fewer")}
           size="icon"
-          variant="secondary"
+          variant="outline"
         >
           <MinusIcon />
         </Button>
@@ -211,7 +185,7 @@ export function GroupSegmentWizard({
           disabled={!canStep(grouping, 1)}
           onClick={() => act("more")}
           size="icon"
-          variant="secondary"
+          variant="outline"
         >
           <PlusIcon />
         </Button>
