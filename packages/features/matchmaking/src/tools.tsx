@@ -1,38 +1,37 @@
-import { useId } from "react";
-import { MinusIcon, PlusIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Field, FieldLabel } from "@workspace/ui/components/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { Switch } from "@workspace/ui/components/switch";
 import { CueChip } from "./cues/CueChip.tsx";
-import { CUE_TYPE_IDS, CUE_TYPES, SENSE_NAMES } from "./cues/cueTypes.ts";
-import type { CueSense, CueTypeId } from "./cues/cueTypes.ts";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";
 import { useMatchmakingSims } from "./sims.ts";
-import { MAX_SIMS, TAP_DELAY_MS } from "./simulation/index.ts";
+import { DEFAULT_SIMS, MAX_SIMS, TAP_DELAY_MS } from "./simulation/index.ts";
 
-/** How many simulated participants are in the room, and whether they tick "Found them" by themselves. */
+/**
+ * How many simulated participants, and whether they tick "Found them" by themselves. Start brings
+ * them in, Stop takes them all out. While they run, + and − add or take out one, leaving the rest in
+ * their groups.
+ */
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useMatchmakingSims(uuid);
-  const count = sims.ids.length;
+  const [planned, setPlanned] = useState(DEFAULT_SIMS);
+  const count = sims.running ? sims.ids.length : planned;
   const autoId = useId();
+  const change = (next: number) => {
+    setPlanned(next);
+    if (sims.running) {
+      sims.setCount(next);
+    }
+  };
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div className="flex items-center gap-3">
         <Button
           aria-label="Remove a simulated participant"
-          disabled={count === 0}
-          onClick={() => sims.setCount(count - 1)}
+          disabled={count === (sims.running ? 0 : 1)}
+          onClick={() => change(count - 1)}
           size="icon"
           variant="outline"
         >
@@ -48,7 +47,7 @@ export function Simulator({ uuid }: { uuid: string }) {
         <Button
           aria-label="Add a simulated participant"
           disabled={count === MAX_SIMS}
-          onClick={() => sims.setCount(count + 1)}
+          onClick={() => change(count + 1)}
           size="icon"
           variant="outline"
         >
@@ -59,8 +58,16 @@ export function Simulator({ uuid }: { uuid: string }) {
         <Switch checked={sims.autoConfirm} id={autoId} onCheckedChange={sims.setAutoConfirm} />
         {`Tick “Found them” by themselves (after ${TAP_DELAY_MS.min / 1000}–${TAP_DELAY_MS.max / 1000} s)`}
       </label>
+      <div className="flex gap-2">
+        <Button disabled={sims.running} onClick={() => sims.start(planned)}>
+          Start
+        </Button>
+        <Button disabled={!sims.running} onClick={sims.stop} variant="outline">
+          Stop
+        </Button>
+      </div>
       <p className="text-muted-foreground tabular-nums" data-testid="sim-status">
-        {`${sims.open}/${count} connected`}
+        {sims.running ? `${sims.open}/${count} connected` : `1 to ${MAX_SIMS} sims`}
       </p>
     </div>
   );
@@ -147,91 +154,25 @@ export function Participants({ uuid }: { uuid: string }) {
   );
 }
 
-/** A cue by name and how many groups it can tell apart: "Colour (12)". */
-function labelOf(id: CueTypeId): string {
-  const { name, maxDistinct } = CUE_TYPES[id];
-  return `${name} (${Number.isFinite(maxDistinct) ? maxDistinct : "no limit"})`;
-}
-
-const CUE_ITEMS = CUE_TYPE_IDS.map((id) => ({ label: labelOf(id), value: id })).toSorted((a, b) =>
-  a.label.localeCompare(b.label),
-);
-
-const SENSES: ReadonlyArray<CueSense> = ["audio", "visual", "haptic"];
-
-const ALGORITHM_ITEMS = [
-  { label: "Random", value: "random", disabled: false },
-  { label: "Perspective Diversity (Max)", value: "maxDiversity", disabled: true },
-  { label: "Perspective Diversity (Min)", value: "minDiversity", disabled: true },
-];
-
-/**
- * How the next round is matched and cued, and whether phones show the found count. Shows the room's
- * config, and sends any change straight back. How the room divides is set on the emcee's screen.
- */
-export function NextRound({ uuid }: { uuid: string }) {
-  const { snapshot, act } = useMatchmakingSims(uuid);
-  const algorithmId = useId();
-  const cueId = useId();
-  const foundId = useId();
-  if (!snapshot) {
-    return <Spinner />;
-  }
-  const { config } = snapshot;
+/** Back to the lobby at round 0, taking out every simulated participant. */
+export function ResetDemo({ uuid }: { uuid: string }) {
+  const sims = useMatchmakingSims(uuid);
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <Field>
-        <FieldLabel htmlFor={algorithmId}>Matching algorithm</FieldLabel>
-        <Select items={ALGORITHM_ITEMS} value={config.algorithm}>
-          <SelectTrigger className="w-full" id={algorithmId}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {ALGORITHM_ITEMS.map((item) => (
-              <SelectItem disabled={item.disabled} key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-      <Field>
-        <FieldLabel htmlFor={cueId}>Cue (max groups)</FieldLabel>
-        <Select<CueTypeId>
-          items={CUE_ITEMS}
-          onValueChange={(cue) =>
-            cue !== null && void act({ type: "config", config: { ...config, cue } })
-          }
-          value={config.cue}
-        >
-          <SelectTrigger className="w-full" data-testid="cue-select" id={cueId}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SENSES.map((sense) => (
-              <SelectGroup key={sense}>
-                <SelectLabel>{SENSE_NAMES[sense]}</SelectLabel>
-                {CUE_ITEMS.filter(({ value }) => CUE_TYPES[value].sense === sense).map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-      <p className="text-muted-foreground">Changes made during a round apply to the next one.</p>
-      <label className="flex items-center gap-2" htmlFor={foundId}>
-        <Switch
-          checked={config.showFoundCount}
-          id={foundId}
-          onCheckedChange={(showFoundCount) =>
-            void act({ type: "config", config: { ...config, showFoundCount } })
-          }
-        />
-        Display found count
-      </label>
+    <div className="flex flex-col items-start gap-3 text-sm">
+      <p className="text-muted-foreground">
+        Back to the lobby at round 0, cancelling any simulated participants.
+      </p>
+      <Button
+        disabled={sims.snapshot === undefined}
+        onClick={() => {
+          sims.stop();
+          void sims.act({ type: "reset" });
+        }}
+        variant="destructive"
+      >
+        <RotateCcwIcon />
+        Reset demo
+      </Button>
     </div>
   );
 }

@@ -12,7 +12,7 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app holds only what the demo adds. The screens, the feature, the sims, the tool panes and the birdsong recordings come from `@workspace/matchmaking`, and the demo manifest from [`@workspace/demos/matchmaking`](../../packages/demos/README.md); fix them there.
 
-- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, and the tool panes, Simulator first, then Participants and Next round. It gives the demo's two participants fixed pids, `person` and `emcee`, so a phone's group follows a swap between devices.
+- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, and the tool panes, Simulator first, then Participants and Reset demo. It gives the demo's two participants fixed pids, `person` and `emcee`, so a phone's group follows a swap between devices.
 - `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/matchmaking/styles.css`, the screens' Tailwind source, and `@workspace/demos/styles.css`.
 - `worker/index.ts` — `Matchmaking`, the matchmaking room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the matchmaking room. The feature's own behaviour is tested in `packages/features/matchmaking`.

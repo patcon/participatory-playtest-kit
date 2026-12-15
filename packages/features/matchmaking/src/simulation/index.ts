@@ -6,6 +6,8 @@ import type { ParticipantAction, ParticipantStatus } from "../feature.ts";
 
 /** The most simulated participants a page runs at once. */
 export const MAX_SIMS = 50;
+/** How many sims the Simulator starts with, as in the scenario of 7 in two groups. */
+export const DEFAULT_SIMS = 7;
 
 /** How long a sim waits before ticking "Found them" by itself: long enough to watch the counts go up, short enough not to wait on. */
 export const TAP_DELAY_MS = { min: 2000, max: 8000 };

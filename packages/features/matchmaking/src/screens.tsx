@@ -5,31 +5,21 @@ import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/spinner";
-import { EmceePane, PhaseBadge, Status } from "./emcee/EmceePane.tsx";
-import { PhaseFlow } from "./emcee/PhaseFlow.tsx";
-import { progressOf } from "./emcee/progressOf.ts";
+import { Configuration } from "./emcee/Configuration.tsx";
+import { EmceePane } from "./emcee/EmceePane.tsx";
 import { matchmaking } from "./feature.ts";
 import type { EmceeAction } from "./feature.ts";
 import { PhoneFlow } from "./participant/PhoneFlow.tsx";
 
-/** The room for everyone to see: how far the round has got, and where everyone is. */
+/** The room for everyone to see: for now, only the activity's name. */
 export function Front({ uuid }: { uuid: string }) {
-  const { view, status } = useRoom(matchmaking, uuid, "front");
+  const { status } = useRoom(matchmaking, uuid, "front");
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`matchmaking.front-qr.${uuid}`}>
-        {view ? (
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-6 p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h1 className="text-2xl font-semibold">Matchmaking</h1>
-              <PhaseBadge snapshot={view} />
-            </div>
-            <Status phase={view.phase} progress={progressOf(view)} />
-            <PhaseFlow snapshot={view} />
-          </div>
-        ) : (
-          <Spinner className="self-center" />
-        )}
+        <div className="grid size-full place-items-center p-6">
+          <h1 className="text-center text-5xl font-semibold">Matchmaking</h1>
+        </div>
       </FrontLayout>
     </div>
   );
@@ -61,7 +51,18 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   const pid = useParticipantId("emcee", previewPid);
   const send = (action: EmceeAction) => void act(action);
   return (
-    <EmceeLayout actions={<Preview pid={pid} uuid={uuid} />} status={status} title="Emcee">
+    <EmceeLayout
+      actions={<Preview pid={pid} uuid={uuid} />}
+      status={status}
+      title="Emcee"
+      tools={[
+        {
+          id: "configuration",
+          label: "Configuration",
+          content: view ? <Configuration act={send} snapshot={view} /> : <Spinner />,
+        },
+      ]}
+    >
       <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto p-4">
         {view ? <EmceePane act={send} snapshot={view} /> : <Spinner className="self-center" />}
       </main>

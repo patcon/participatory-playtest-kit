@@ -2,25 +2,25 @@
 
 Splits a room into small groups at random. Each group gets a cue (a colour, an avatar, a birdsong or a vibration), and people find everyone else with the same cue, then tick "Found them". Ported from the playtest kit's `examples/002-matchmaking` as a [`room`](../../room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). This package is the feature, its screens, its sims, its tool panes and its birdsong recordings. It deploys nothing itself. Two thin apps wrap it: [`apps/matchmaking-app`](../../../apps/matchmaking-app/README.md) serves the plain screens, and [`apps/matchmaking-demo`](../../../apps/matchmaking-demo/README.md) shows them inside the demo shell.
 
-The [checklist](#behaviour-checklist) says what the port must do.
+The [checklist](#behaviour-checklist) says what the port must do, and [TODO.md](TODO.md) what comes next.
 
 ```sh
 vp run @workspace/matchmaking#test       # build the test Worker, then unit tests and the workerd tests in tests/
 vp run @workspace/matchmaking#typecheck
 ```
 
-| Import                              | File                      | What                                                                                                                         |
-| ----------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `@workspace/matchmaking/feature`    | `src/feature.ts`          | The feature: state, a pure `reduce`, the actions each role may send (zod schemas), and each role's view.                     |
-| `@workspace/matchmaking/screens`    | `src/screens.tsx`         | `Front`, `Participate` and `Emcee`, each calling `useRoom`.                                                                  |
-| `@workspace/matchmaking/simulation` | `src/simulation/index.ts` | Sims that join as participants, ready themselves, and tick "Found them" by a card's tap or after 2–8 s by themselves.        |
-| `@workspace/matchmaking/tools`      | `src/tools.tsx`           | Tool panes: `Simulator` (+/− one sim, up to 50), `Participants` (a card each) and `NextRound` (algorithm, cue, found count). |
-| `@workspace/matchmaking/styles.css` | `src/styles.css`          | The `@source` that points Tailwind at the screens. Import it after `@workspace/ui`'s CSS.                                    |
+| Import                              | File                      | What                                                                                                                                                            |
+| ----------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@workspace/matchmaking/feature`    | `src/feature.ts`          | The feature: state, a pure `reduce`, the actions each role may send (zod schemas), and each role's view.                                                        |
+| `@workspace/matchmaking/screens`    | `src/screens.tsx`         | `Front` (for now only the activity's name), `Participate` and `Emcee`, each calling `useRoom`. The emcee's Configuration tool is here too.                      |
+| `@workspace/matchmaking/simulation` | `src/simulation/index.ts` | Sims that join as participants, ready themselves, and tick "Found them" by a card's tap or after 2–8 s by themselves.                                           |
+| `@workspace/matchmaking/tools`      | `src/tools.tsx`           | Tool panes: `Simulator` (how many sims, Start and Stop, and + or − one while they run), `Participants` (a card each) and `ResetDemo` (stops them, then resets). |
+| `@workspace/matchmaking/styles.css` | `src/styles.css`          | The `@source` that points Tailwind at the screens. Import it after `@workspace/ui`'s CSS.                                                                       |
 
 - `Participate` takes an optional `pid`, and `Emcee` an optional `previewPid` for its preview's participant. Without a `pid`, `Participate` uses an id kept for the tab, so a reload is the same participant and another tab someone else. A demo passes fixed ones.
 - `src/matching/` and `src/cues/*Cue.ts` — the matching engine and cue assignment, kept pure: no React and no room imports. `split.ts` turns a head count into group sizes, `match.ts` deals people into them, and each cue type deals distinct cues to groups. Randomness comes from `rng.ts`, seeded by the emcee's `start` action, so `reduce` stays pure and a seed always gives the same groups.
 - `src/cues/birdsong/recordings/` — the six birdsong recordings and their `ATTRIBUTION.md`. `recordings.ts` imports each with Vite's `?url`, so an app bundles them with no config of its own, and a phone fetches only the one it plays.
-- `src/emcee/` — the emcee's parts: the phase flow, the progress bar, the group-segment wizard (people per group or number of groups, with a fit), and the pure `phaseFlow`, `progressOf` and `nextGrouping` they use.
+- `src/emcee/` — the emcee's parts: the Configuration tool (algorithm, cue and found count), the phase flow, the progress bar, the group-segment wizard (people per group or number of groups, with a fit), and the pure `phaseFlow`, `progressOf` and `nextGrouping` they use.
 - `src/participant/` — what a phone shows: the start screen (from `@workspace/ui`), waiting and late messages, the cue, "Found them", and the activity card.
 - `src/sims.ts` — the session's crowd: one emcee connection per tab reads every sim's status, and the sims connect with `views: "none"`.
 - `src/simulation/` — lint lets this folder import only `../feature.ts`, `@workspace/room` and `@workspace/simulator`.

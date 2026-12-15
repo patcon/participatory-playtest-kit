@@ -24,7 +24,7 @@ function describeConfig({ cue }: MatchConfig): string {
  * How many are ready, in the lobby; how many have found their group, in a round and the activity.
  * Always the same height, so the stages below don't move as the phase changes.
  */
-export function Status({ phase, progress }: { phase: Phase; progress: RoomProgress }) {
+function Status({ phase, progress }: { phase: Phase; progress: RoomProgress }) {
   return (
     <div className="flex h-10 flex-col justify-center" data-testid="status">
       {phase === "lobby" ? (
@@ -55,7 +55,7 @@ const PHASE_BADGE: Record<
   round: { label: (round) => `Round ${round}`, variant: "default" },
 };
 
-export function PhaseBadge({ snapshot }: { snapshot: RoomSnapshot }) {
+function PhaseBadge({ snapshot }: { snapshot: RoomSnapshot }) {
   const badge = PHASE_BADGE[snapshot.phase];
   return (
     <Badge data-testid="phase" variant={badge.variant}>

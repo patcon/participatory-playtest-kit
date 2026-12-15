@@ -9,6 +9,8 @@ import { MAX_SIMS, connectMatchmaking, matchmakingCrowd } from "./simulation/ind
 
 type EmceeRoom = RoomConnection<MatchmakingTypes, "emcee">;
 
+const clamp = (count: number) => Math.max(0, Math.min(MAX_SIMS, count));
+
 const statusIn = (room: EmceeRoom, id: string) =>
   room.getSnapshot().view?.participants.find((p) => p.id === id)?.status;
 
@@ -49,7 +51,7 @@ const sessionSims = crowdsByKey((uuid) => {
 });
 
 /**
- * The session's sims, the room as the emcee sees it, and the controls: how many sims, whether they
+ * The session's sims, the room as the emcee sees it, and the controls: start, stop, how many sims, whether they
  * tick "Found them" by themselves, and a tap for one. Reading them doesn't own them, so hiding the
  * pane leaves them running.
  */
@@ -67,7 +69,11 @@ export function useMatchmakingSims(uuid: string) {
     autoConfirm,
     /** "Sim 1", "Sim 2"…, by position, for each of this page's sims. */
     names: new Map(state.ids.map((id, i) => [id, `Sim ${i + 1}`])),
-    setCount: (count: number) => sims.crowd.resize(Math.max(0, Math.min(MAX_SIMS, count))),
+    /** Brings in `count` sims, taking out any running ones first. */
+    start: (count: number) => sims.crowd.start(clamp(count)),
+    stop: () => sims.crowd.stop(),
+    /** Adds or takes out sims to make `count`, leaving the rest where they are. */
+    setCount: (count: number) => sims.crowd.resize(clamp(count)),
     setAutoConfirm: sims.setAutoConfirm,
     tap: sims.tap,
     act: sims.room.act,

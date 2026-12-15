@@ -1,6 +1,6 @@
 import type { DemoManifest } from "@workspace/demo-shell/react";
 import { Emcee, Front, Participate } from "@workspace/matchmaking/screens";
-import { NextRound, Participants, Simulator } from "@workspace/matchmaking/tools";
+import { Participants, ResetDemo, Simulator } from "@workspace/matchmaking/tools";
 
 /**
  * The demo's two participants: the session's person, and the emcee taking part from their
@@ -10,7 +10,8 @@ const DEMO_PIDS = { person: "person", emcee: "emcee" };
 
 /**
  * Matchmaking in the demo shell: which screen plays each role, and the tool panes that were the
- * playtest kit's /demo page: the sims, a card for everyone in the room, and the next round's config.
+ * playtest kit's /demo page: the sims and a card for everyone in the room, then Reset demo. The
+ * next round's config is the emcee's Configuration tool.
  */
 export const demo: DemoManifest = {
   name: "Matchmaking",
@@ -20,6 +21,6 @@ export const demo: DemoManifest = {
   toolPanes: [
     { id: "sim", label: "Simulator", view: Simulator },
     { id: "participants", label: "Participants", view: Participants },
-    { id: "next-round", label: "Next round", view: NextRound },
+    { id: "reset", label: "Reset demo", view: ResetDemo },
   ],
 };
