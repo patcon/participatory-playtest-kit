@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { RoomStatus } from "@workspace/room/client";
-import { Badge } from "@workspace/ui/components/badge";
+import { PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { StartScreen } from "@workspace/ui/components/start-screen";
 import { useReadyOnceStarted } from "@workspace/ui/hooks/effects/use-ready-once-started";
 import { useWakeLock } from "@workspace/ui/hooks/effects/use-wake-lock";
@@ -51,7 +51,13 @@ const PHONE =
  * A phone's screen for someone only looking on: no start screen, no socket of its own, and nothing
  * to tick. It follows the room as the front sees it (`observerView`).
  */
-export function ObserverPhone({ snapshot }: { snapshot: RoomSnapshot | undefined }) {
+export function ObserverPhone({
+  snapshot,
+  status,
+}: {
+  snapshot: RoomSnapshot | undefined;
+  status: RoomStatus;
+}) {
   const view = snapshot && observerView(snapshot);
   return (
     <div className={PHONE}>
@@ -61,6 +67,7 @@ export function ObserverPhone({ snapshot }: { snapshot: RoomSnapshot | undefined
         showFoundCount={view?.showFoundCount ?? false}
         view={view?.me}
       />
+      <PhoneHeader overlaid readOnly status={status} />
     </div>
   );
 }
@@ -74,7 +81,7 @@ interface PhoneFlowProps {
 
 /**
  * A participant's phone: the start screen (whose tap unlocks audio and keeps the screen awake),
- * then whatever the room says. Only past Start does it tell the room it's ready to be matched.
+ * then whatever the room says, under a floating header with the QR invite and the connection dot. Only past Start does it tell the room it's ready to be matched.
  */
 export function PhoneFlow({ view, status, ready, found }: PhoneFlowProps) {
   const started = useSyncExternalStore(subscribe, () => pastStart);
@@ -101,11 +108,7 @@ export function PhoneFlow({ view, status, ready, found }: PhoneFlowProps) {
           warning={startWarning(senseNext, wakeLock.supported)}
         />
       )}
-      {started && status !== "open" && (
-        <Badge className="absolute top-4 left-1/2 -translate-x-1/2 bg-destructive text-white">
-          Reconnecting
-        </Badge>
-      )}
+      <PhoneHeader overlaid status={status} />
     </div>
   );
 }

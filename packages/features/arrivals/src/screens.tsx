@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
-import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
+import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
@@ -35,13 +35,26 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   const { view, status, act } = useRoom(arrivals, uuid, "participant", pid);
   const ready = useCallback(() => act({ type: "ready" }), [act]);
-  return <ArrivalFlow ready={ready} status={status} view={view} />;
+  return (
+    <ArrivalFlow
+      header={<PhoneHeader overlaid status={status} />}
+      ready={ready}
+      status={status}
+      view={view}
+    />
+  );
 }
 
 /** A phone's screen that only looks on: it joins as the front does, so it never counts. */
 function Observer({ uuid }: { uuid: string }) {
   const { view, status } = useRoom(arrivals, uuid, "front");
-  return <ArrivalFlow status={status} view={view} />;
+  return (
+    <ArrivalFlow
+      header={<PhoneHeader overlaid readOnly status={status} />}
+      status={status}
+      view={view}
+    />
+  );
 }
 
 /**

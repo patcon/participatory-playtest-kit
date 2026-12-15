@@ -39,8 +39,8 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
 
 /** A phone's screen that only looks on: it joins as the front does, so it's in no group and can't act. */
 function Observer({ uuid }: { uuid: string }) {
-  const { view } = useRoom(matchmaking, uuid, "front");
-  return <ObserverPhone snapshot={view} />;
+  const { view, status } = useRoom(matchmaking, uuid, "front");
+  return <ObserverPhone snapshot={view} status={status} />;
 }
 
 /**
