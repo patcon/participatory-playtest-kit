@@ -7,6 +7,7 @@
   "exports": {
     "./arrivals": "./src/arrivals.tsx",
     "./counter": "./src/counter.tsx",
+    "./matchmaking": "./src/matchmaking.tsx",
     "./seat-map": "./src/seat-map.tsx",
     "./styles.css": "./src/styles.css"
   },
@@ -17,6 +18,7 @@
     "@workspace/arrivals": "workspace:*",
     "@workspace/counter": "workspace:*",
     "@workspace/demo-shell": "workspace:*",
+    "@workspace/matchmaking": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*"
   },
@@ -24,7 +26,8 @@
     "@types/react": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "react": ">=19"

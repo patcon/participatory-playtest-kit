@@ -1,0 +1,37 @@
+{
+  "name": "matchmaking-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "cf workers types && tsc -b && cf build",
+    "deploy": "cf deploy",
+    "typecheck": "cf workers types && tsc -b",
+    "test": "cf build -q && vp test --run -r tests"
+  },
+  "dependencies": {
+    "@workspace/matchmaking": "workspace:*",
+    "@workspace/room": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "agents": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/plugin-proposal-decorators": "catalog:",
+    "@cloudflare/test-server": "catalog:",
+    "@cloudflare/vite-plugin": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-basic-ssl": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "cf": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
