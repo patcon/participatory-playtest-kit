@@ -13,20 +13,17 @@ import { FoundField } from "./front/FoundField.tsx";
 import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
 
 /**
- * The room for everyone to see: the activity's name over a dot per person, the dots of a group
- * drawn together as its people find each other.
+ * The room for everyone to see: a dot per person, the dots of a group drawn together as its people
+ * find each other.
  */
 export function Front({ uuid }: { uuid: string }) {
   const { view, status } = useRoom(matchmaking, uuid, "front");
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`matchmaking.front-qr.${uuid}`}>
-        <div className="absolute inset-0 grid place-items-center overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so the people already here appear in place rather than fly in. */}
           {view && <FoundField participants={view.participants} />}
-          <h1 className="pointer-events-none relative p-6 text-center text-5xl font-semibold">
-            Matchmaking
-          </h1>
         </div>
       </FrontLayout>
     </div>
