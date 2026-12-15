@@ -18,6 +18,8 @@ import type { DemoView } from "./types.ts";
 export interface ToolPanesProps {
   panes: NonNullable<PanesLayout>;
   views: Record<string, DemoView>;
+  /** The demo's reset, floated outside the panes' top-right corner; in the header on a phone. */
+  reset?: DemoView;
   uuid: string;
   send: (event: DemoShellEvent) => void;
 }
@@ -110,7 +112,7 @@ function panesStart() {
 export function FloatingToolPanes(props: ToolPanesProps) {
   const drag = useDrag(panesStart);
   const theme = useTheme();
-  const { panes, send } = props;
+  const { panes, send, reset: Reset } = props;
   return (
     <aside
       ref={drag.ref}
@@ -138,11 +140,18 @@ export function FloatingToolPanes(props: ToolPanesProps) {
         )}
       </FloatingBar>
       {!panes.minimized && (
-        <Card size="sm" className="pointer-events-auto w-full gap-0 py-0">
-          <CardContent className="py-(--card-spacing)">
-            <PaneBody {...props} />
-          </CardContent>
-        </Card>
+        <div className="relative w-full">
+          <Card size="sm" className="pointer-events-auto w-full gap-0 py-0">
+            <CardContent className="py-(--card-spacing)">
+              <PaneBody {...props} />
+            </CardContent>
+          </Card>
+          {Reset && (
+            <div className="pointer-events-auto absolute top-0 left-full ml-2">
+              <Reset uuid={props.uuid} />
+            </div>
+          )}
+        </div>
       )}
     </aside>
   );
@@ -150,11 +159,13 @@ export function FloatingToolPanes(props: ToolPanesProps) {
 
 /** Phone solo: the panes sit in the page under the emcee view. */
 export function InlineToolPanes(props: ToolPanesProps) {
+  const Reset = props.reset;
   return (
     <Card size="sm" data-testid="tool-panes" data-minimized={props.panes.minimized}>
       <CardHeader>
         <CardTitle className="leading-8">{title(props.panes)}</CardTitle>
-        <CardAction>
+        <CardAction className="flex items-center gap-1">
+          {Reset && <Reset uuid={props.uuid} />}
           <MinimizeButton panes={props.panes} send={props.send} />
         </CardAction>
       </CardHeader>

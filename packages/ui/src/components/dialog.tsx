@@ -49,7 +49,7 @@ function DialogContent({
 }) {
   return (
     <>
-      <DialogOverlay className={cn(inline && "absolute")} />
+      <DialogOverlay className={cn(inline && "absolute z-10")} />
       <DialogPrimitive.DialogContent
         inline={inline}
         className={cn(

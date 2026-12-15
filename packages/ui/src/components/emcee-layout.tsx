@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { MoonIcon, QrCodeIcon, SettingsIcon, SunIcon } from "lucide-react";
+import { cn } from "cn";
 import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
@@ -65,11 +66,27 @@ export function joinPage(): string {
  * from another phone. The dialog and its dim stay inside `frame`, a phone frame's screen on desktop;
  * with none, inside the nearest positioned box around the button.
  */
-function JoinQrButton({ url, frame }: { url?: string; frame?: HTMLElement | null }) {
+function JoinQrButton({
+  url,
+  frame,
+  className,
+}: {
+  url?: string;
+  frame?: HTMLElement | null;
+  className?: string;
+}) {
   return (
     <Dialog container={frame ?? undefined} modal="trap-focus">
       <DialogTrigger
-        render={<Button aria-label="Join" size="icon-sm" title="Join" variant="ghost" />}
+        render={
+          <Button
+            aria-label="Join"
+            className={className}
+            size="icon-sm"
+            title="Join"
+            variant="ghost"
+          />
+        }
       >
         <QrCodeIcon />
       </DialogTrigger>
@@ -99,6 +116,13 @@ function JoinQr({ url = joinPage() }: { url?: string }) {
   );
 }
 
+/**
+ * A frosted tile in the page's own theme: on a plain page it looks like any outline button, and
+ * over a colour (a cue, a canvas) it still reads, as the blur and the border lift it off.
+ */
+const FROSTED =
+  "pointer-events-auto bg-background/70 shadow-xs ring-1 ring-border backdrop-blur-sm";
+
 export interface PhoneHeaderProps {
   /** This device's connection to the room, for the dot at the end. */
   status: RoomStatus;
@@ -114,6 +138,13 @@ export interface PhoneHeaderProps {
   shareUrl?: string;
   /** The box the QR code's dialog stays in, such as the whole phone page. */
   frame?: HTMLElement | null;
+  /**
+   * Whether the header floats over the page, for a screen that paints all of it, such as a cue's
+   * colour. Its QR button and dot then sit on frosted tiles that read on the page and on any colour.
+   * Put it in a positioned flex box, after a screen drawn `absolute inset-0`. It floats by its
+   * z-index, not by being positioned, so its QR dialog fills that box rather than the header.
+   */
+  overlaid?: boolean;
 }
 
 /** A phone page's top row: the QR code for joining, its title, any actions, any controls, and a dot for the connection. */
@@ -125,16 +156,31 @@ export function PhoneHeader({
   readOnly = false,
   shareUrl,
   frame,
+  overlaid = false,
 }: PhoneHeaderProps) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 px-2">
-      <JoinQrButton frame={frame} url={shareUrl} />
+    <header
+      className={cn(
+        "flex h-12 shrink-0 items-center gap-2 px-2",
+        overlaid && "pointer-events-none z-20",
+      )}
+    >
+      <JoinQrButton
+        className={overlaid ? `${FROSTED} hover:bg-background/90` : undefined}
+        frame={frame}
+        url={shareUrl}
+      />
       <div className="min-w-0 flex-1">
         {title && <h1 className="truncate text-base font-semibold">{title}</h1>}
       </div>
       {actions}
       {controls}
-      <span className="flex size-8 shrink-0 items-center justify-center">
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center",
+          overlaid && `rounded-full ${FROSTED}`,
+        )}
+      >
         <RoomStatusDot readOnly={readOnly} status={status} />
       </span>
     </header>

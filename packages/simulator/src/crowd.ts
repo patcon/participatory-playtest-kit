@@ -36,8 +36,8 @@ export class SimCrowd {
   #listeners = new Set<() => void>();
   #sims: Array<Sim> = [];
   #state: CrowdState = STOPPED;
-  /** The current run, so a stopped run's late socket events are ignored. */
-  #run: object | undefined;
+  /** The current run's sim events, so a stopped run's late socket events are ignored. */
+  #events: SimEvents | undefined;
 
   constructor(build: BuildSim, newId: () => string = newSimId) {
     this.#build = build;
@@ -54,26 +54,35 @@ export class SimCrowd {
   /** Brings `size` sims in, replacing any already running. */
   start(size: number): void {
     this.stop();
-    const run = {};
-    this.#run = run;
-    const ids = Array.from({ length: size }, () => this.#newId());
-    this.#set({ running: true, ids, open: 0, actions: 0 });
-    const bump = (key: "open" | "actions", by: number) => () => {
-      if (this.#run === run) {
-        this.#set({ ...this.#state, [key]: this.#state[key] + by });
+    const events = this.#runEvents();
+    this.#events = events;
+    this.#add(size, events, { running: true, ids: [], open: 0, actions: 0 });
+  }
+
+  /**
+   * Makes the running crowd `size` sims, keeping those already in: new ones join, or the newest
+   * leave. Starts a crowd that isn't running.
+   */
+  resize(size: number): void {
+    const events = this.#events;
+    if (events === undefined) {
+      this.start(size);
+      return;
+    }
+    const extra = this.#sims.length - size;
+    if (extra > 0) {
+      for (const sim of this.#sims.splice(size)) {
+        sim.dispose();
       }
-    };
-    const events: SimEvents = {
-      opened: bump("open", 1),
-      closed: bump("open", -1),
-      acted: bump("actions", 1),
-    };
-    this.#sims = ids.map((id) => this.#build(id, events));
+      this.#set({ ...this.#state, ids: this.#state.ids.slice(0, size) });
+    } else {
+      this.#add(-extra, events);
+    }
   }
 
   /** Takes every sim out. Totals stay readable until the next start. */
   stop(): void {
-    this.#run = undefined;
+    this.#events = undefined;
     for (const sim of this.#sims.splice(0)) {
       sim.dispose();
     }
@@ -84,6 +93,26 @@ export class SimCrowd {
 
   dispose(): void {
     this.stop();
+  }
+
+  #runEvents(): SimEvents {
+    const bump = (key: "open" | "actions", by: number) => () => {
+      if (this.#events === events) {
+        this.#set({ ...this.#state, [key]: this.#state[key] + by });
+      }
+    };
+    const events: SimEvents = {
+      opened: bump("open", 1),
+      closed: bump("open", -1),
+      acted: bump("actions", 1),
+    };
+    return events;
+  }
+
+  #add(count: number, events: SimEvents, from: CrowdState = this.#state): void {
+    const ids = Array.from({ length: count }, () => this.#newId());
+    this.#set({ ...from, ids: [...from.ids, ...ids] });
+    this.#sims.push(...ids.map((id) => this.#build(id, events)));
   }
 
   #set(state: CrowdState): void {

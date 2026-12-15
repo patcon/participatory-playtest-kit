@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
-import { RotateCcwIcon } from "lucide-react";
 import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/button";
+import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Field, FieldLabel } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
 import {
@@ -155,21 +155,13 @@ export function ResetDemo({ uuid }: { uuid: string }) {
   const sims = useSeatMapSims(uuid);
   const { status, act } = useRoom(seatMap, uuid, "emcee");
   return (
-    <div className="flex flex-col items-start gap-3 text-sm">
-      <p className="text-muted-foreground">
-        Clears the map and its links, cancelling any simulated participants.
-      </p>
-      <Button
-        disabled={status !== "open"}
-        onClick={() => {
-          sims.stop();
-          void act({ type: "reset" });
-        }}
-        variant="destructive"
-      >
-        <RotateCcwIcon />
-        Reset demo
-      </Button>
-    </div>
+    <ResetDemoButton
+      description="clears the map and its links, cancelling any simulated participants."
+      disabled={status !== "open"}
+      onReset={() => {
+        sims.stop();
+        void act({ type: "reset" });
+      }}
+    />
   );
 }

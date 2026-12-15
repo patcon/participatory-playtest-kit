@@ -1,4 +1,4 @@
-import { unlockedAudio } from "../../participant/audio.ts";
+import { unlockedAudio } from "@workspace/ui/lib/audio";
 import { useEffect, useRef } from "react";
 import { CuedSound } from "../../participant/arrivalSound.ts";
 import type { ArrivalSound } from "../../participant/arrivalSound.ts";

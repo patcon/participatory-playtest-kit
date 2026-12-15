@@ -23,9 +23,7 @@ export const demo: DemoManifest = {
   front: { view: Front },
   participate: { view: ({ uuid }) => <Participate pid={PERSON} uuid={uuid} /> },
   emcee: { view: ({ uuid }) => <Emcee previewPid="emcee" uuid={uuid} /> },
-  toolPanes: [
-    { id: "sim", label: "Simulator", view: Simulator },
-    { id: "reset", label: "Reset demo", view: ResetDemo },
-  ],
+  toolPanes: [{ id: "sim", label: "Simulator", view: Simulator }],
+  reset: ResetDemo,
   overlay: Overlay,
 };

@@ -1,0 +1,95 @@
+import { useCallback, useState } from "react";
+import { useParticipantId, useRoom } from "@workspace/room/react";
+import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
+import { FrontLayout } from "@workspace/ui/components/front-layout";
+import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
+import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
+import { Spinner } from "@workspace/ui/components/spinner";
+import { Configuration } from "./emcee/Configuration.tsx";
+import { EmceePane } from "./emcee/EmceePane.tsx";
+import { matchmaking } from "./feature.ts";
+import type { EmceeAction } from "./feature.ts";
+import { FoundField } from "./front/FoundField.tsx";
+import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
+
+/**
+ * The room for everyone to see: the activity's name over a dot per person, the dots of a group
+ * drawn together as its people find each other.
+ */
+export function Front({ uuid }: { uuid: string }) {
+  const { view, status } = useRoom(matchmaking, uuid, "front");
+  return (
+    <div className="grid min-h-64 place-self-stretch">
+      <FrontLayout status={status} storageKey={`matchmaking.front-qr.${uuid}`}>
+        <div className="absolute inset-0 grid place-items-center overflow-hidden">
+          {/* Absent until the first view, so the people already here appear in place rather than fly in. */}
+          {view && <FoundField participants={view.participants} />}
+          <h1 className="pointer-events-none relative p-6 text-center text-5xl font-semibold">
+            Matchmaking
+          </h1>
+        </div>
+      </FrontLayout>
+    </div>
+  );
+}
+
+/** /participate. `pid` says who it is, such as the demo's person; this tab's own id by default. */
+export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
+  return <Participant pid={useParticipantId("participate", pid)} uuid={uuid} />;
+}
+
+function Participant({ uuid, pid }: { uuid: string; pid: string }) {
+  const { view, status, act } = useRoom(matchmaking, uuid, "participant", pid);
+  const ready = useCallback(() => act({ type: "ready" }), [act]);
+  const found = (next: boolean) => void act({ type: "found", found: next });
+  return <PhoneFlow found={found} ready={ready} status={status} view={view} />;
+}
+
+/** A phone's screen that only looks on: it joins as the front does, so it's in no group and can't act. */
+function Observer({ uuid }: { uuid: string }) {
+  const { view, status } = useRoom(matchmaking, uuid, "front");
+  return <ObserverPhone snapshot={view} status={status} />;
+}
+
+/**
+ * The emcee's look at a phone's screen, or at the front screen. It opens observing; participating,
+ * the emcee takes part as their own participant, never as the person.
+ */
+function Preview({ uuid, pid }: { uuid: string; pid: string }) {
+  const [mode, setMode] = useState<PreviewMode>("observe");
+  return (
+    <PreviewSheet mode={mode} onModeChange={setMode}>
+      {mode === "front" ? (
+        <Front uuid={uuid} />
+      ) : mode === "participate" ? (
+        <Participant pid={pid} uuid={uuid} />
+      ) : (
+        <Observer uuid={uuid} />
+      )}
+    </PreviewSheet>
+  );
+}
+
+export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
+  const { view, status, act } = useRoom(matchmaking, uuid, "emcee");
+  const pid = useParticipantId("emcee", previewPid);
+  const send = (action: EmceeAction) => void act(action);
+  return (
+    <EmceeLayout
+      actions={<Preview pid={pid} uuid={uuid} />}
+      status={status}
+      title="Emcee"
+      tools={[
+        {
+          id: "configuration",
+          label: "Configuration",
+          content: view ? <Configuration act={send} snapshot={view} /> : <Spinner />,
+        },
+      ]}
+    >
+      <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto p-4">
+        {view ? <EmceePane act={send} snapshot={view} /> : <Spinner className="self-center" />}
+      </main>
+    </EmceeLayout>
+  );
+}

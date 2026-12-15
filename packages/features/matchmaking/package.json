@@ -1,0 +1,43 @@
+{
+  "name": "@workspace/matchmaking",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The matchmaking feature: the room splits into groups at random, each with a cue to find each other by; its screens, sims, tool panes and birdsong recordings.",
+  "type": "module",
+  "exports": {
+    "./feature": "./src/feature.ts",
+    "./screens": "./src/screens.tsx",
+    "./simulation": "./src/simulation/index.ts",
+    "./tools": "./src/tools.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
+  },
+  "dependencies": {
+    "@dicebear/collection": "catalog:",
+    "@dicebear/core": "catalog:",
+    "@workspace/room": "workspace:*",
+    "@workspace/simulator": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "agents": "catalog:",
+    "lucide-react": "catalog:",
+    "web-haptics": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/test-server": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "cf": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

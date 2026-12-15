@@ -10,6 +10,8 @@ import { counter } from "@workspace/counter/feature";
 import type { CounterTypes } from "@workspace/counter/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 import type { SeatMapTypes } from "@workspace/seat-map/feature";
+import { matchmaking } from "@workspace/matchmaking/feature";
+import type { MatchmakingTypes } from "@workspace/matchmaking/feature";
 
 // Runs the app's own Worker, built by the package's test script. Each feature's own behaviour is
 // tested in its package; this checks one Worker serves every feature's room beside the demo room.
@@ -74,6 +76,23 @@ test("the Worker serves the seat map's room", async () => {
   });
   await until(() => emcee.getSnapshot().view?.nodes.length === 1, "the emcee sees the person");
   expect(emcee.getSnapshot().view?.nodes[0]).toMatchObject({ id: "person", present: true });
+  emcee.close();
+  person.close();
+});
+
+test("the Worker serves the matchmaking room", async () => {
+  const at = target(matchmaking);
+  const emcee = connectRoom<MatchmakingTypes, "emcee">({ ...at, role: "emcee" });
+  const person = connectRoom<MatchmakingTypes, "participant">({
+    ...at,
+    role: "participant",
+    pid: "person",
+  });
+  await person.act({ type: "ready" });
+  await until(
+    () => emcee.getSnapshot().view?.participants[0]?.status === "waiting",
+    "the emcee sees the person waiting",
+  );
   emcee.close();
   person.close();
 });

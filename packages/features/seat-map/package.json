@@ -21,14 +21,12 @@
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
-    "d3-force": "catalog:",
     "lucide-react": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/test-server": "catalog:",
     "@cloudflare/workers-types": "catalog:",
-    "@types/d3-force": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "cf": "catalog:",

@@ -31,6 +31,7 @@ export const COPY = {
   minimizePanes: "[Minimize tools]",
   restorePanes: "[Show tools]",
   messages: "[Messages]",
+  resetDemo: "[Reset demo]",
   messageCount: (n: number) => `[${n} messages, newest first]`,
   clearMessages: "[Clear]",
   received: "[Received]",

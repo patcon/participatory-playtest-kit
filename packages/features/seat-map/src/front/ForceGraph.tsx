@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import type { FrontView, Link } from "../feature.ts";
-import { useSeatLayout } from "../hooks/effects/useSeatLayout.ts";
-import { nodeRadius } from "./layout.ts";
+import { useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
+import { nodeRadius } from "@workspace/ui/lib/force-layout";
 
 const FLASH_MS = 1500;
 const FADE_MS = 500;
@@ -29,7 +29,7 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
  */
 export function ForceGraph({ nodes, links }: FrontView) {
   const [ref, size] = useElementSize();
-  const positions = useSeatLayout(nodes, links, size);
+  const positions = useForceLayout(nodes, links, size);
   const radius = nodeRadius(size);
   const [atFirstView] = useState(() => new Set(links.map(linkKey)));
   return (
