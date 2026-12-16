@@ -5,6 +5,7 @@ import { Button } from "@workspace/ui/components/button";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { CueChip } from "./cues/CueChip.tsx";
+import { DataPane } from "./data/DataPane.tsx";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";
 import { useMatchmakingSims } from "./sims.ts";
 import { DEFAULT_SIMS, MAX_SIMS } from "./simulation/index.ts";
@@ -147,6 +148,15 @@ export function Participants({ uuid }: { uuid: string }) {
       ))}
     </div>
   );
+}
+
+/** The room's data inputs: samples and imported datasets, each summarised over the people here. */
+export function Data({ uuid }: { uuid: string }) {
+  const { snapshot, act } = useMatchmakingSims(uuid);
+  if (!snapshot) {
+    return <Spinner />;
+  }
+  return <DataPane act={(action) => void act(action)} snapshot={snapshot} />;
 }
 
 /** Back to the lobby at round 0, taking out every simulated participant. */
