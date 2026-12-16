@@ -13,6 +13,7 @@ import { Switch } from "@workspace/ui/components/switch";
 import { CUE_TYPE_IDS, CUE_TYPES, SENSE_NAMES } from "../cues/cueTypes.ts";
 import type { CueSense, CueTypeId } from "../cues/cueTypes.ts";
 import type { EmceeAction, RoomSnapshot } from "../feature.ts";
+import type { Algorithm } from "../matching/match.ts";
 
 /** A cue by name and how many groups it can tell apart: "Colour (12)". */
 function labelOf(id: CueTypeId): string {
@@ -28,9 +29,12 @@ const SENSES: ReadonlyArray<CueSense> = ["audio", "visual", "haptic"];
 
 const ALGORITHM_ITEMS = [
   { label: "Random", value: "random", disabled: false },
-  { label: "Perspective Diversity (Max)", value: "maxDiversity", disabled: true },
-  { label: "Perspective Diversity (Min)", value: "minDiversity", disabled: true },
+  { label: "Perspective Diversity (Max)", value: "max", disabled: true },
+  { label: "Perspective Diversity (Min)", value: "min", disabled: true },
 ];
+
+/** The algorithm's item: random, or diversity by its aim. */
+const itemOf = (algorithm: Algorithm) => (algorithm.by === "random" ? "random" : algorithm.aim);
 
 /**
  * The emcee's Configuration tool: how the next round is matched and cued, and whether phones show
@@ -51,7 +55,7 @@ export function Configuration({
     <div className="flex flex-col gap-3 text-sm">
       <Field>
         <FieldLabel htmlFor={algorithmId}>Matching algorithm</FieldLabel>
-        <Select items={ALGORITHM_ITEMS} value={config.algorithm}>
+        <Select items={ALGORITHM_ITEMS} value={itemOf(config.algorithm)}>
           <SelectTrigger className="w-full" id={algorithmId}>
             <SelectValue />
           </SelectTrigger>

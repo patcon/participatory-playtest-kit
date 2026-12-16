@@ -45,6 +45,11 @@ describe("emcee actions", () => {
       config: DEFAULT_CONFIG,
       type: "config",
     });
+    const diverse = {
+      ...DEFAULT_CONFIG,
+      algorithm: { by: "diversity", aim: "max", fields: [{ dataset: "s", column: "c" }] },
+    };
+    expect(emcee({ config: diverse, type: "config" })).toEqual({ config: diverse, type: "config" });
   });
 
   it("rejects a start without a whole, unsigned 32-bit seed", () => {
@@ -62,7 +67,9 @@ describe("emcee actions", () => {
       { ...DEFAULT_CONFIG, grouping: { by: "groupSize", groupSize: 3 } },
       { ...DEFAULT_CONFIG, grouping: { by: "groupSize", fit: "nearest", groupSize: 3 } },
       { ...DEFAULT_CONFIG, grouping: { by: "size", fit: "smart", size: 3 } },
-      { ...DEFAULT_CONFIG, algorithm: "smart" },
+      { ...DEFAULT_CONFIG, algorithm: "random" },
+      { ...DEFAULT_CONFIG, algorithm: { by: "diversity", aim: "most", fields: [] } },
+      { ...DEFAULT_CONFIG, algorithm: { by: "diversity", aim: "max", fields: [{ dataset: "a" }] } },
       { ...DEFAULT_CONFIG, cue: "smell" },
       { ...DEFAULT_CONFIG, cue: "toString" },
       { ...DEFAULT_CONFIG, showFoundCount: "yes" },

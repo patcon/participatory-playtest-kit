@@ -7,7 +7,7 @@ import { groupSizes } from "../src/matching/split.ts";
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
 
 function sizes(n: number, grouping: Grouping): Array<number> {
-  return match(ids(n), { algorithm: "random", grouping }, seededRng(1))
+  return match(ids(n), { algorithm: { by: "random" }, grouping }, seededRng(1))
     .map((group) => group.length)
     .toSorted((a, b) => b - a);
 }
@@ -44,7 +44,7 @@ describe("match", () => {
   it("deals exactly the sizes groupSizes gives, for every headcount up to 50", () => {
     for (let n = 2; n <= 50; n += 1) {
       for (const grouping of groupings) {
-        const groups = match(ids(n), { algorithm: "random", grouping }, seededRng(n));
+        const groups = match(ids(n), { algorithm: { by: "random" }, grouping }, seededRng(n));
         expect(groups.map((g) => g.length)).toEqual(groupSizes(n, grouping));
       }
     }
@@ -53,7 +53,7 @@ describe("match", () => {
   it("places everyone exactly once", () => {
     const groups = match(
       ids(17),
-      { algorithm: "random", grouping: { by: "groupSize", fit: "smart", groupSize: 4 } },
+      { algorithm: { by: "random" }, grouping: { by: "groupSize", fit: "smart", groupSize: 4 } },
       seededRng(7),
     );
     expect(groups.flat().toSorted()).toEqual(ids(17).toSorted());
@@ -61,7 +61,7 @@ describe("match", () => {
 
   it("gives the same groups for the same seed, and different groups for another", () => {
     const config = {
-      algorithm: "random",
+      algorithm: { by: "random" },
       grouping: { by: "groupSize", fit: "smart", groupSize: 2 },
     } as const;
     expect(match(ids(10), config, seededRng(3))).toEqual(match(ids(10), config, seededRng(3)));

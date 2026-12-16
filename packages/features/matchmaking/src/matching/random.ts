@@ -1,7 +1,7 @@
 import { shuffle } from "@workspace/datasets";
-import type { Rng } from "@workspace/datasets";
+import { place, runs } from "./groups.ts";
+import type { Matcher } from "./groups.ts";
 
 /** The `random` algorithm: any order is as good as another, so groups are whoever lands together. */
-export function random(ids: ReadonlyArray<string>, rng: Rng): Array<string> {
-  return shuffle(ids, rng);
-}
+export const random: Matcher = (ids, sizes, rng) =>
+  place(shuffle(ids, rng), runs(sizes), sizes.length);

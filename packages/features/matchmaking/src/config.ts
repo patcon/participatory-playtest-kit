@@ -9,6 +9,17 @@ export const MAX_GROUPING = 50;
 
 const whole = (min: number) => z.int().min(min).max(MAX_GROUPING);
 
+const ColumnRefSchema = z.object({ dataset: z.string(), column: z.string() });
+
+export const AlgorithmSchema = z.discriminatedUnion("by", [
+  z.object({ by: z.literal("random") }),
+  z.object({
+    by: z.literal("diversity"),
+    aim: z.enum(["max", "min"]),
+    fields: z.array(ColumnRefSchema),
+  }),
+]) satisfies z.ZodType<Algorithm>;
+
 export const GroupingSchema = z.discriminatedUnion("by", [
   z.object({ by: z.literal("groupSize"), groupSize: whole(2), fit: z.enum(FITS) }),
   z.object({ by: z.literal("groupCount"), groupCount: whole(1) }),
@@ -19,7 +30,7 @@ export const GroupingSchema = z.discriminatedUnion("by", [
  * change mid-round applies to the next one, except `showFoundCount`, which phones pick up straight away.
  */
 export const MatchConfigSchema = z.object({
-  algorithm: z.literal("random") satisfies z.ZodType<Algorithm>,
+  algorithm: AlgorithmSchema,
   grouping: GroupingSchema,
   cue: z.enum(CUE_TYPE_IDS) satisfies z.ZodType<CueTypeId>,
   showFoundCount: z.boolean(),
@@ -27,7 +38,7 @@ export const MatchConfigSchema = z.object({
 export type MatchConfig = z.infer<typeof MatchConfigSchema>;
 
 export const DEFAULT_CONFIG: MatchConfig = {
-  algorithm: "random",
+  algorithm: { by: "random" },
   cue: "colour",
   grouping: { by: "groupSize", fit: "smart", groupSize: 3 },
   showFoundCount: false,

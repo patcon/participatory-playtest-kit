@@ -1,8 +1,15 @@
+import type { ColumnRef, Rng } from "@workspace/datasets";
+import { diversity } from "./diversity.ts";
+import type { Aim } from "./diversity.ts";
+import type { Matcher, Vectors } from "./groups.ts";
 import { random } from "./random.ts";
-import type { Rng } from "@workspace/datasets";
 import { groupSizes } from "./split.ts";
 
-export type Algorithm = "random";
+export type { Aim } from "./diversity.ts";
+export type { Vectors } from "./groups.ts";
+
+/** How people are put together: at random, or by how alike they are on the `fields` the emcee picked. */
+export type Algorithm = { by: "random" } | { by: "diversity"; aim: Aim; fields: Array<ColumnRef> };
 
 /**
  * How people per group handles people who don't divide evenly: `smart` aims for the average closest
@@ -16,26 +23,32 @@ export type Grouping =
   | { by: "groupSize"; groupSize: number; fit: Fit }
   | { by: "groupCount"; groupCount: number };
 
-/**
- * Each algorithm orders the ids so that neighbours suit each other; `match` cuts that order into
- * groups, so neighbours end up together. Adding an algorithm is a file that exports one of these,
- * plus a line here.
- */
-const ALGORITHMS: Record<Algorithm, (ids: ReadonlyArray<string>, rng: Rng) => Array<string>> = {
-  random,
+type By = Algorithm["by"];
+
+/** For each `by`, the matcher for an algorithm with it. */
+type Registry = { [K in By]: (algorithm: Extract<Algorithm, { by: K }>) => Matcher };
+
+/** Each algorithm by its `by`. Adding one is a file that exports a `Matcher`, plus a line here. */
+const ALGORITHMS: Registry = {
+  diversity: ({ aim }) => diversity(aim),
+  random: () => random,
 };
+
+function matcherOf<K extends By>(algorithm: Extract<Algorithm, { by: K }>): Matcher {
+  const make: (algorithm: Extract<Algorithm, { by: K }>) => Matcher = ALGORITHMS[algorithm.by];
+  return make(algorithm);
+}
 
 /**
  * Splits `ids` into groups of exactly the sizes `groupSizes` gives, so a round's groups are the ones
- * the emcee's bar showed. Only called once `startBlocker` allows the start.
+ * the emcee's bar showed. Only called once `startBlocker` allows the start. `vectors` are what a
+ * diversity algorithm reads; random ignores them.
  */
 export function match(
   ids: ReadonlyArray<string>,
   { algorithm, grouping }: { algorithm: Algorithm; grouping: Grouping },
   rng: Rng,
+  vectors: Vectors = new Map(),
 ): Array<Array<string>> {
-  const ordered = ALGORITHMS[algorithm](ids, rng);
-  const sizes = groupSizes(ordered.length, grouping);
-  const starts = sizes.map((_, g) => sizes.slice(0, g).reduce((a, b) => a + b, 0));
-  return sizes.map((size, g) => ordered.slice(starts[g], (starts[g] ?? 0) + size));
+  return matcherOf(algorithm)(ids, groupSizes(ids.length, grouping), rng, vectors);
 }
