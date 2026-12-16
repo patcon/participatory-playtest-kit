@@ -9,6 +9,7 @@ const snapshot = (over: Partial<RoomSnapshot>): RoomSnapshot => ({
   phase: "lobby",
   round: 0,
   config: DEFAULT_CONFIG,
+  inputs: [],
   roundConfig: null,
   participants: [],
   groups: [],

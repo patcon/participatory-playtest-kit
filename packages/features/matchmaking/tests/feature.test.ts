@@ -1,10 +1,11 @@
+import type { Dataset } from "@workspace/datasets";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { MatchConfig } from "../src/config.ts";
 import { PALETTE } from "../src/cues/colour/colourCue.ts";
 import { matchmaking, snapshotOf, viewFor } from "../src/feature.ts";
-import type { EmceeAction, MatchmakingState, MatchmakingTypes } from "../src/feature.ts";
+import type { DataInput, EmceeAction, MatchmakingState, MatchmakingTypes } from "../src/feature.ts";
 
 /**
  * Ported from the playtest kit's `src/room/matchRoom.test.ts`, case for case. The old reducer kept a
@@ -389,5 +390,83 @@ describe("the room around the reducer", () => {
       nextCue: "birdsong",
       showFoundCount: true,
     });
+  });
+});
+
+/** Nine people, three of each upbringing: r0 r1 r2 rural, s0… suburban, u0… urban. */
+const NINE = ["r", "s", "u"].flatMap((level) => [0, 1, 2].map((i) => `${level}${i}`));
+
+const SURVEY: Dataset = {
+  producedBy: "Survey",
+  ids: NINE,
+  columns: {
+    upbringing: {
+      kind: "label",
+      levels: ["rural", "suburban", "urban"],
+      ordered: false,
+      codes: NINE.map((id) => ["r", "s", "u"].indexOf(id[0] ?? "")),
+    },
+  },
+};
+
+const INPUTS: Array<DataInput> = [
+  { id: "survey", source: { kind: "table", dataset: SURVEY } },
+  { id: "opinions", source: { kind: "sample", sample: "opinions", seed: 4 } },
+];
+
+const loaded: Step = { type: "inputs", inputs: INPUTS };
+
+const diverse = (aim: "max" | "min"): Step =>
+  configure({
+    ...DEFAULT_CONFIG,
+    algorithm: { by: "diversity", aim, fields: [{ dataset: "survey", column: "upbringing" }] },
+    grouping: { by: "groupCount", groupCount: 3 },
+  });
+
+/** Each group's upbringings, as their initials, sorted. */
+function levelsIn({ state }: Room): Array<string> {
+  return state.groups.map((_, g) =>
+    state.participants
+      .filter((p) => p.group === g)
+      .map((p) => p.id[0])
+      .toSorted()
+      .join(""),
+  );
+}
+
+describe("data inputs", () => {
+  it("replaces the inputs, the same each time, and shows them to the emcee", () => {
+    const once = run([loaded]);
+    expect(run([loaded], once).state).toEqual(once.state);
+    expect(snapshot(once).inputs).toEqual(INPUTS);
+    expect(snapshot(run([{ type: "inputs", inputs: [] }], once)).inputs).toEqual([]);
+  });
+
+  it("keeps the inputs through a reset", () => {
+    const round = run([loaded, ...readied("a", "b", "c", "d"), START, { type: "reset" }]);
+    expect(round.state.inputs).toEqual(INPUTS);
+  });
+
+  it("at max diversity, puts one of each upbringing in each group", () => {
+    for (const seed of [1, 2, 3]) {
+      const room = run([loaded, diverse("max"), ...readied(...NINE), { type: "start", seed }]);
+      expect(levelsIn(room)).toEqual(["rsu", "rsu", "rsu"]);
+    }
+  });
+
+  it("at min diversity, puts each upbringing in a group of its own", () => {
+    const room = run([loaded, diverse("min"), ...readied(...NINE), START]);
+    expect(levelsIn(room).toSorted()).toEqual(["rrr", "sss", "uuu"]);
+  });
+
+  it("matches anyone the data lacks into the places left over", () => {
+    const room = run([loaded, diverse("max"), ...readied(...NINE, "x0", "x1", "x2"), START]);
+    expect(snapshot(room).groups.map((g) => g.size)).toEqual([4, 4, 4]);
+    expect(room.state.participants.every((p) => p.group !== null)).toBe(true);
+  });
+
+  it("still starts when the picked input is gone", () => {
+    const room = run([diverse("max"), ...readied(...NINE), START]);
+    expect(snapshot(room).groups.map((g) => g.size)).toEqual([3, 3, 3]);
   });
 });

@@ -10,6 +10,7 @@ describe("progressOf", () => {
   it("counts who is ready in the lobby", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      inputs: [],
       groups: [],
       participants: [
         { group: null, id: "a", status: "waiting" },
@@ -26,6 +27,7 @@ describe("progressOf", () => {
   it("counts people found one by one", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      inputs: [],
       groups: [
         { cue: red, found: 2, size: 3 },
         { cue: blue, found: 0, size: 2 },

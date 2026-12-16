@@ -79,3 +79,38 @@ describe("emcee actions", () => {
     }
   });
 });
+
+describe("inputs", () => {
+  const sample = { kind: "sample", sample: "upbringing", seed: 3 };
+  const table = {
+    kind: "table",
+    dataset: {
+      producedBy: "Check-in",
+      ids: ["a"],
+      columns: { age: { kind: "number", values: [30] } },
+    },
+  };
+
+  it("reads a list of samples and tables, each with its own id", () => {
+    const inputs = [
+      { id: "upbringing", source: sample },
+      { id: "check-in", source: table },
+    ];
+    expect(emcee({ inputs, type: "inputs" })).toEqual({ inputs, type: "inputs" });
+  });
+
+  it("rejects two inputs with one id, an unknown sample, or a table whose columns don't fit its ids", () => {
+    const bad = [
+      [
+        { id: "x", source: sample },
+        { id: "x", source: table },
+      ],
+      [{ id: "x", source: { ...sample, sample: "weather" } }],
+      [{ id: "x", source: { ...table, dataset: { ...table.dataset, ids: ["a", "b"] } } }],
+      [{ id: "", source: sample }],
+    ];
+    for (const inputs of bad) {
+      expect(emcee({ inputs, type: "inputs" })).toBeNull();
+    }
+  });
+});
