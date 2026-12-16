@@ -1,6 +1,6 @@
 import type { Vibration } from "web-haptics";
-import { deal } from "../../matching/rng.ts";
-import type { Rng } from "../../matching/rng.ts";
+import { deal } from "@workspace/datasets";
+import type { Rng } from "@workspace/datasets";
 
 /** A vibration at full strength, `delay` ms after the one before it ends. */
 const buzz = (duration: number, delay = 0): Vibration => ({ delay, duration, intensity: 1 });

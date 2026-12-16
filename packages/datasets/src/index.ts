@@ -1,0 +1,10 @@
+export { DatasetSchema, rowsFor } from "./dataset.ts";
+export type { Column, ColumnKind, Dataset } from "./dataset.ts";
+export { deal, seededRng, shuffle } from "./rng.ts";
+export type { Rng } from "./rng.ts";
+export { SAMPLE_IDS, SAMPLES } from "./samples/index.ts";
+export type { Sample, SampleId } from "./samples/index.ts";
+export { aboutSource, datasetOf, DatasetSourceSchema } from "./source.ts";
+export type { DatasetSource, SourceInfo } from "./source.ts";
+export { vectorsFor } from "./vectors.ts";
+export type { ColumnRef } from "./vectors.ts";

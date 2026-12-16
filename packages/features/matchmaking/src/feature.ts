@@ -5,7 +5,7 @@ import type { MatchConfig } from "./config.ts";
 import { assignCues, CUE_TYPES } from "./cues/cueTypes.ts";
 import type { Cue, CueTypeId } from "./cues/cueTypes.ts";
 import { match } from "./matching/match.ts";
-import { seededRng } from "./matching/rng.ts";
+import { seededRng } from "@workspace/datasets";
 import { startBlocker } from "./matching/split.ts";
 
 export type { MatchConfig } from "./config.ts";

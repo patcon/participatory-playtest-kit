@@ -1,5 +1,5 @@
 import { random } from "./random.ts";
-import type { Rng } from "./rng.ts";
+import type { Rng } from "@workspace/datasets";
 import { groupSizes } from "./split.ts";
 
 export type Algorithm = "random";

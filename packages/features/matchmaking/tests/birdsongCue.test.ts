@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
-import { seededRng } from "../src/matching/rng.ts";
+import { seededRng } from "@workspace/datasets";
 import { assignBirdsongs, BIRDSONG_COUNT, SPECIES_IDS } from "../src/cues/birdsong/birdsongCue.ts";
 
 describe("assignBirdsongs", () => {

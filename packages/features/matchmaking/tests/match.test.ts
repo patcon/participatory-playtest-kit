@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { FITS, match } from "../src/matching/match.ts";
 import type { Grouping } from "../src/matching/match.ts";
-import { seededRng } from "../src/matching/rng.ts";
+import { seededRng } from "@workspace/datasets";
 import { groupSizes } from "../src/matching/split.ts";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);

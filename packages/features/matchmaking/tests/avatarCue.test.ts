@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { seededRng } from "../src/matching/rng.ts";
+import { seededRng } from "@workspace/datasets";
 import { AVATAR_STYLES, avatarAssigner } from "../src/cues/avatar/avatarCue.ts";
 
 const assignAvatars = avatarAssigner(AVATAR_STYLES);

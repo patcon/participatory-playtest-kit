@@ -1,0 +1,14 @@
+# @workspace/datasets
+
+Per-person data that one activity produces and another takes as an input. For now the data comes from made-up samples or an imported JSON file, and matchmaking reads it to group people by how alike they are. Pure TypeScript: no React, and no room or shell imports.
+
+```sh
+vp run @workspace/datasets#test
+vp run @workspace/datasets#typecheck
+```
+
+- `src/dataset.ts` — a `Dataset` lines up any number of columns with a list of participant ids, as AnnData does. A column is a `label` (levels and a code per person, -1 for missing), a `number`, or a `vector` (`geo` for [latitude, longitude]). `DatasetSchema` checks one from outside.
+- `src/source.ts` — a `DatasetSource` is a sample with a seed, or a table. `datasetOf` gives its rows for any ids.
+- `src/samples/` — the samples, one file each, in the `SAMPLES` registry. A person's row comes from a seeded RNG of their id and the sample's seed, so a phone or a sim gets the same values in any crowd.
+- `src/vectors.ts` — `vectorsFor` turns picked columns into one vector per person, each pick scaled to the same total variance.
+- `src/rng.ts` — the seeded RNG (mulberry32) and the shuffles built on it, shared with matchmaking.

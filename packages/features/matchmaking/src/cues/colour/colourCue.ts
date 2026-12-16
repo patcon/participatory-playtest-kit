@@ -1,5 +1,5 @@
-import { shuffle } from "../../matching/rng.ts";
-import type { Rng } from "../../matching/rng.ts";
+import { shuffle } from "@workspace/datasets";
+import type { Rng } from "@workspace/datasets";
 
 /** A group's colour, named, so people who can't tell two colours apart can still read it. */
 export interface ColourCue {

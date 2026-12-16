@@ -1,4 +1,4 @@
-import type { Rng } from "../matching/rng.ts";
+import type { Rng } from "@workspace/datasets";
 import { AVATAR_STYLES, avatarAssigner } from "./avatar/avatarCue.ts";
 import type { AvatarCue } from "./avatar/avatarCue.ts";
 import { assignBirdsongs, BIRDSONG_COUNT } from "./birdsong/birdsongCue.ts";

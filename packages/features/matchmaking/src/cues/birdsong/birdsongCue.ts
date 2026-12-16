@@ -1,5 +1,5 @@
-import { deal } from "../../matching/rng.ts";
-import type { Rng } from "../../matching/rng.ts";
+import { deal } from "@workspace/datasets";
+import type { Rng } from "@workspace/datasets";
 
 /**
  * The bundled recordings (`recordings/<id>.mp3`, credited in its ATTRIBUTION.md), chosen to
