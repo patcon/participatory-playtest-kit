@@ -6,6 +6,7 @@ import { ActivityCard } from "../ActivityCard.tsx";
 import { CUE_TYPES, cueLabel } from "../cues/cueTypes.ts";
 import type { EmceeAction, MatchConfig, Phase, RoomSnapshot } from "../feature.ts";
 import { startBlocker } from "../matching/split.ts";
+import { algorithmLabel } from "./Configuration.tsx";
 import { GroupSegmentWizard } from "./GroupSegmentWizard.tsx";
 import { PhaseFlow } from "./PhaseFlow.tsx";
 import { progressOf } from "./progressOf.ts";
@@ -16,8 +17,8 @@ function plural(n: number, one: string, many: string): string {
 }
 
 /** The algorithm and cue. Not the grouping: in the lobby the wizard shows the split, and in a round the stages show the groups. */
-function describeConfig({ cue }: MatchConfig): string {
-  return `Random · ${cueLabel(cue)}`;
+function describeConfig({ algorithm, cue }: MatchConfig): string {
+  return `${algorithmLabel(algorithm)} · ${cueLabel(cue)}`;
 }
 
 /**

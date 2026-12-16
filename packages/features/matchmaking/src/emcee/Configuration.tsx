@@ -1,5 +1,8 @@
 import { useId } from "react";
-import { Field, FieldLabel } from "@workspace/ui/components/field";
+import { aboutSource } from "@workspace/datasets";
+import type { ColumnRef } from "@workspace/datasets";
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@workspace/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -12,8 +15,8 @@ import {
 import { Switch } from "@workspace/ui/components/switch";
 import { CUE_TYPE_IDS, CUE_TYPES, SENSE_NAMES } from "../cues/cueTypes.ts";
 import type { CueSense, CueTypeId } from "../cues/cueTypes.ts";
-import type { EmceeAction, RoomSnapshot } from "../feature.ts";
-import type { Algorithm } from "../matching/match.ts";
+import type { DataInput, EmceeAction, RoomSnapshot } from "../feature.ts";
+import type { Aim, Algorithm } from "../matching/match.ts";
 
 /** A cue by name and how many groups it can tell apart: "Colour (12)". */
 function labelOf(id: CueTypeId): string {
@@ -27,14 +30,72 @@ const CUE_ITEMS = CUE_TYPE_IDS.map((id) => ({ label: labelOf(id), value: id })).
 
 const SENSES: ReadonlyArray<CueSense> = ["audio", "visual", "haptic"];
 
-const ALGORITHM_ITEMS = [
-  { label: "Random", value: "random", disabled: false },
-  { label: "Perspective Diversity (Max)", value: "max", disabled: true },
-  { label: "Perspective Diversity (Min)", value: "min", disabled: true },
+type AlgorithmItem = "random" | Aim;
+
+const ALGORITHM_ITEMS: Array<{ label: string; value: AlgorithmItem }> = [
+  { label: "Random", value: "random" },
+  { label: "Perspective Diversity (Max)", value: "max" },
+  { label: "Perspective Diversity (Min)", value: "min" },
 ];
 
 /** The algorithm's item: random, or diversity by its aim. */
-const itemOf = (algorithm: Algorithm) => (algorithm.by === "random" ? "random" : algorithm.aim);
+const itemOf = (algorithm: Algorithm): AlgorithmItem =>
+  algorithm.by === "random" ? "random" : algorithm.aim;
+
+/** The algorithm's name, as its item shows it. */
+export function algorithmLabel(algorithm: Algorithm): string {
+  return ALGORITHM_ITEMS.find((item) => item.value === itemOf(algorithm))?.label ?? "";
+}
+
+/** The algorithm an item picks, keeping the fields already picked when only the aim changes. */
+function algorithmFor(item: AlgorithmItem, current: Algorithm): Algorithm {
+  if (item === "random") {
+    return { by: "random" };
+  }
+  return { by: "diversity", aim: item, fields: current.by === "diversity" ? current.fields : [] };
+}
+
+const sameRef = (a: ColumnRef, b: ColumnRef) => a.dataset === b.dataset && a.column === b.column;
+
+/** A checkbox for every column of every input, grouped by input, for the fields diversity reads. */
+function FieldPicker({
+  inputs,
+  fields,
+  onChange,
+}: {
+  inputs: ReadonlyArray<DataInput>;
+  fields: ReadonlyArray<ColumnRef>;
+  onChange: (fields: Array<ColumnRef>) => void;
+}) {
+  return inputs.map(({ id, source }) => {
+    const about = aboutSource(source);
+    return (
+      <FieldSet className="gap-1.5" key={id}>
+        <FieldLegend className="mb-0" variant="label">
+          {about.name ?? id}
+        </FieldLegend>
+        {Object.entries(about.columns).map(([column, kind]) => {
+          const ref = { dataset: id, column };
+          const checked = fields.some((field) => sameRef(field, ref));
+          return (
+            <label className="flex items-center gap-2" key={column}>
+              <Checkbox
+                checked={checked}
+                onCheckedChange={(on) =>
+                  onChange(
+                    on === true ? [...fields, ref] : fields.filter((field) => !sameRef(field, ref)),
+                  )
+                }
+              />
+              {column}
+              <span className="text-muted-foreground">{kind}</span>
+            </label>
+          );
+        })}
+      </FieldSet>
+    );
+  });
+}
 
 /**
  * The emcee's Configuration tool: how the next round is matched and cued, and whether phones show
@@ -51,23 +112,50 @@ export function Configuration({
   const cueId = useId();
   const foundId = useId();
   const { config } = snapshot;
+  const { algorithm } = config;
+  const noData = snapshot.inputs.length === 0;
   return (
     <div className="flex flex-col gap-3 text-sm">
       <Field>
         <FieldLabel htmlFor={algorithmId}>Matching algorithm</FieldLabel>
-        <Select items={ALGORITHM_ITEMS} value={itemOf(config.algorithm)}>
+        <Select<AlgorithmItem>
+          items={ALGORITHM_ITEMS}
+          onValueChange={(item) =>
+            item !== null &&
+            act({ type: "config", config: { ...config, algorithm: algorithmFor(item, algorithm) } })
+          }
+          value={itemOf(algorithm)}
+        >
           <SelectTrigger className="w-full" id={algorithmId}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {ALGORITHM_ITEMS.map((item) => (
-              <SelectItem disabled={item.disabled} key={item.value} value={item.value}>
+              <SelectItem
+                disabled={item.value !== "random" && noData}
+                key={item.value}
+                value={item.value}
+              >
                 {item.label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </Field>
+      {noData && (
+        <p className="text-muted-foreground">
+          {"No data loaded. Add some in the demo's Data pane."}
+        </p>
+      )}
+      {algorithm.by === "diversity" && (
+        <FieldPicker
+          fields={algorithm.fields}
+          inputs={snapshot.inputs}
+          onChange={(fields) =>
+            act({ type: "config", config: { ...config, algorithm: { ...algorithm, fields } } })
+          }
+        />
+      )}
       <Field>
         <FieldLabel htmlFor={cueId}>Cue (max groups)</FieldLabel>
         <Select<CueTypeId>

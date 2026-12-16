@@ -21,7 +21,7 @@ vp run @workspace/matchmaking#typecheck
 - `src/matching/` and `src/cues/*Cue.ts` — the matching engine and cue assignment, kept pure: no React and no room imports. `split.ts` turns a head count into group sizes, `match.ts` hands them to the algorithm (`random.ts`, or `diversity.ts`, which orders people along the first principal component of their data and cuts that order into runs or deals it in a snake), and each cue type deals distinct cues to groups. Randomness comes from the seeded RNG in [`@workspace/datasets`](../../datasets/README.md), seeded by the emcee's `start` action, so `reduce` stays pure and a seed always gives the same groups.
 - `src/cues/birdsong/recordings/` — the six birdsong recordings and their `ATTRIBUTION.md`. `recordings.ts` imports each with Vite's `?url`, so an app bundles them with no config of its own, and a phone fetches only the one it plays.
 - Data inputs: the emcee's `inputs` action replaces the room's list of datasets, each a sample or a table from [`@workspace/datasets`](../../datasets/README.md). A diversity round reads its picked fields from them for everyone ready. A reset keeps them.
-- `src/emcee/` — the emcee's parts: the Configuration tool (algorithm, cue and found count), the phase flow, the progress bar, the group-segment wizard (people per group or number of groups, with a fit), and the pure `phaseFlow`, `progressOf` and `nextGrouping` they use.
+- `src/emcee/` — the emcee's parts: the Configuration tool (algorithm and the data fields diversity reads, cue and found count), the phase flow, the progress bar, the group-segment wizard (people per group or number of groups, with a fit), and the pure `phaseFlow`, `progressOf` and `nextGrouping` they use.
 - `src/participant/` — what a phone shows: the start screen (from `@workspace/ui`), waiting and late messages, the cue, "Found them", and the activity card.
 - `src/sims.ts` — the session's crowd: one emcee connection per tab reads every sim's status, and the sims connect with `views: "none"`.
 - `src/simulation/` — lint lets this folder import only `../feature.ts`, `@workspace/room` and `@workspace/simulator`.
@@ -55,7 +55,7 @@ What the port must do, from the kit's intent, spec and tests. The kit's roles ma
 ### Settings and the emcee
 
 13. Config changed mid-round applies to the next round, except **Hide found count from participants**, which takes effect on phones at once.
-14. The emcee sees "People found x of y" during the round, and "This round: Random · <cue>" for the round's settings.
+14. The emcee sees "People found x of y" during the round, and "This round: <algorithm> · <cue>" for the round's settings.
 
 ## What the port dropped
 
