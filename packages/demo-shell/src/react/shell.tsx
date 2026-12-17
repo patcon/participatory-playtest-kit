@@ -303,9 +303,8 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
           )}
           <QrButton page={page} qr={controls.qr} />
         </FloatingBar>
-        {frame && !frame.minimized && (
-          <PhoneFrame drag={drag} frame={frame} page={page} zoomed={zoomed} />
-        )}
+        {/* Minimized, the frame is only hidden: its screen stays mounted, so its socket stays open and its role stays in the room. */}
+        {frame && <PhoneFrame drag={drag} frame={frame} page={page} zoomed={zoomed} />}
       </aside>
     </div>
   );
@@ -369,7 +368,7 @@ function QrButton({
 
 type StageFrame = NonNullable<Extract<Screen, { kind: "stage" }>["frame"]>;
 
-/** The phone's frame on the stage: dragged by its bezel or label, its screen zoomed to fit or not. */
+/** The phone's frame on the stage: dragged by its bezel or label, its screen zoomed to fit or not. Hidden while minimized. */
 function PhoneFrame({
   frame,
   drag,
@@ -384,6 +383,7 @@ function PhoneFrame({
   return (
     <Card
       data-testid="phone-frame"
+      hidden={frame.minimized}
       data-role={frame.role}
       {...drag.handle}
       onPointerDown={(event) => {
