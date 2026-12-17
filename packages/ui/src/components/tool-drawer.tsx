@@ -190,6 +190,8 @@ export function ToolDrawer({
           className="rounded-b-none border-border border-b-0 shadow-(--drawer-stacked-shadow)"
           keepMounted
           ref={content}
+          // Its tools' dialogs open over it, in the box it's in, rather than stacking on it as drawers.
+          stacks={false}
           style={{ height: open }}
         >
           <ToolDrawerHeader

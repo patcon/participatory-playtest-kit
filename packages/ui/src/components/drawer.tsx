@@ -109,12 +109,19 @@ function DrawerSwipeHandle({
   );
 }
 
+/**
+ * `stacks` (on by default) dims the drawer and fades out what's in it while a dialog opened from
+ * inside it is open, as for a drawer that slides up over it. Turn it off for a drawer whose dialogs
+ * open over it, such as a centred modal, so it stays as it was behind that modal's dim.
+ */
 function DrawerContent({
   className,
   children,
+  stacks = true,
   ...props
 }: Omit<React.ComponentProps<typeof DrawerPrimitive.DrawerContent>, "children"> & {
   children?: React.ReactNode;
+  stacks?: boolean;
 }) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer();
   const swipeAxis = swipeDirection === "down" || swipeDirection === "up" ? "y" : "x";
@@ -127,7 +134,9 @@ function DrawerContent({
         data-swipe-direction={swipeDirection}
         data-snap-points={hasSnapPoints ? "" : undefined}
         className={cn(
-          "group/drawer-popup flex max-h-(--drawer-content-max-height,none) min-h-0 flex-col bg-popover text-sm text-popover-foreground outline-none [--drawer-stacked-shadow:0_-20px_25px_-5px_rgb(0_0_0/0.1),0_-8px_10px_-6px_rgb(0_0_0/0.1)] data-nested-open:overflow-hidden data-nested-open:not-has-[[data-nested]]:brightness-95 data-[swipe-axis=x]:h-full data-[swipe-axis=x]:w-3/4 data-[swipe-axis=x]:flex-row data-[swipe-axis=y]:w-full data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-6rem)] data-[swipe-direction=down]:rounded-t-xl data-[swipe-direction=down]:border-t data-[swipe-direction=left]:rounded-r-xl data-[swipe-direction=left]:border-r data-[swipe-direction=right]:rounded-l-xl data-[swipe-direction=right]:border-l data-[swipe-direction=up]:rounded-b-xl data-[swipe-direction=up]:border-b data-[swipe-axis=x]:sm:max-w-sm",
+          "group/drawer-popup flex max-h-(--drawer-content-max-height,none) min-h-0 flex-col bg-popover text-sm text-popover-foreground outline-none [--drawer-stacked-shadow:0_-20px_25px_-5px_rgb(0_0_0/0.1),0_-8px_10px_-6px_rgb(0_0_0/0.1)] data-[swipe-axis=x]:h-full data-[swipe-axis=x]:w-3/4 data-[swipe-axis=x]:flex-row data-[swipe-axis=y]:w-full data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-6rem)] data-[swipe-direction=down]:rounded-t-xl data-[swipe-direction=down]:border-t data-[swipe-direction=left]:rounded-r-xl data-[swipe-direction=left]:border-r data-[swipe-direction=right]:rounded-l-xl data-[swipe-direction=right]:border-l data-[swipe-direction=up]:rounded-b-xl data-[swipe-direction=up]:border-b data-[swipe-axis=x]:sm:max-w-sm",
+          stacks &&
+            "data-nested-open:overflow-hidden data-nested-open:not-has-[[data-nested]]:brightness-95",
           className,
         )}
         {...props}
@@ -135,7 +144,10 @@ function DrawerContent({
         {showSwipeHandle && <DrawerSwipeHandle />}
         <div
           data-slot="drawer-content"
-          className="flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-dragging/drawer-popup:select-none group-data-nested-open/drawer-popup:not-has-[[data-nested]]:opacity-0"
+          className={cn(
+            "flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-dragging/drawer-popup:select-none",
+            stacks && "group-data-nested-open/drawer-popup:not-has-[[data-nested]]:opacity-0",
+          )}
         >
           {children}
         </div>
