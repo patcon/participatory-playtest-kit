@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run complexity && vp run -r test && vp run -r build",
+    "ready": "vp check && vp run complexity && vp run react-compiler && vp run -r test && vp run -r build",
     "complexity": "scripts/cccc.sh apps packages",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "react-compiler": "vpx scripts/react-compiler.ts"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
+    "oxc-transform-react": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

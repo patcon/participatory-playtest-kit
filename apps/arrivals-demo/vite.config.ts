@@ -14,7 +14,7 @@ export default defineConfig({
   plugins: lazyPlugins(() => [
     arrivalsAssets(),
     agents(),
-    react(),
+    react({ compiler: true }),
     tailwindcss(),
     cloudflare({ tunnel: share }),
     ...(share ? [] : [basicSsl()]),

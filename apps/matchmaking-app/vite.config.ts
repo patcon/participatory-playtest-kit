@@ -12,7 +12,7 @@ const share = process.env.SHARE === "1";
 export default defineConfig({
   plugins: lazyPlugins(() => [
     agents(),
-    react(),
+    react({ compiler: true }),
     tailwindcss(),
     cloudflare({ tunnel: share }),
     ...(share ? [] : [basicSsl()]),
