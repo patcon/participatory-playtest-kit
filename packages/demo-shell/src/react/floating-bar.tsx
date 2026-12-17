@@ -8,8 +8,8 @@ import { COPY } from "./placeholders.tsx";
 
 /**
  * Where a floating bar starts on the desktop stage: level with the front's header row
- * (`FrontLayout`: a 1.75rem QR button 0.5rem in, centred in a 3rem row under the stage's label, a
- * 1.25rem badge in 0.5rem of padding, and its 1px border), `inset` from the window's side, which
+ * (`FrontLayout`: a 1.75rem QR button 0.5rem in, centred in a 3rem row under the stage's 2.25rem label
+ * (`RoleLabel`, badge or not) and its 1px border), `inset` from the window's side, which
  * clears that row's QR button on the left and its connection dot on the right. In rem, since it
  * runs before anything is laid out.
  */

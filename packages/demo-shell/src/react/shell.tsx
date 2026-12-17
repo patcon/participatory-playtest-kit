@@ -225,9 +225,10 @@ function RoleView({ role, page }: { role: Role; page: Page }) {
   return View ? <View uuid={page.uuid} /> : null;
 }
 
+/** A role's label row, 2.25rem tall with its `[demo]` badge or without, so what sits under it lines up in every app (`headerRowStart`). */
 function RoleLabel({ role, demo }: { role: Role; demo: boolean }) {
   return (
-    <p className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
+    <p className="flex h-9 shrink-0 items-center justify-center gap-2 text-xs text-muted-foreground">
       {COPY.role[role]}
       {demo && <DemoBadge />}
     </p>
