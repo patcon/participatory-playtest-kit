@@ -1,6 +1,6 @@
 import { forceCollide, forceLink, forceManyBody, forceSimulation } from "d3-force";
 import type { Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
-import { seededRandom } from "@workspace/simulator";
+import { seededRng } from "@workspace/datasets";
 import { MARGIN, offEdge, towardNearestEdge } from "@workspace/ui/lib/edges";
 import type { Bounds } from "@workspace/ui/lib/edges";
 
@@ -70,7 +70,7 @@ function hash(id: string): number {
 
 /** A spot scattered over the stage, the same for an id every time. */
 export function homeOf(id: string): Pick<LayoutNode, "homeX" | "homeY"> {
-  const random = seededRandom(hash(id));
+  const random = seededRng(hash(id));
   return {
     homeX: PADDING + random() * (1 - 2 * PADDING),
     homeY: PADDING + random() * (1 - 2 * PADDING),

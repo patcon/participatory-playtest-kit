@@ -1,10 +1,10 @@
-import { seededRandom } from "@workspace/simulator";
+import { seededRng } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
 import { ARRIVAL_SHAPES, arrivalFraction } from "../src/simulation/arrivalSchedule.ts";
 import type { ArrivalShape } from "../src/simulation/arrivalSchedule.ts";
 
 function arrivals(shape: ArrivalShape, count: number, seed: number): Array<number> {
-  const random = seededRandom(seed);
+  const random = seededRng(seed);
   return Array.from({ length: count }, () => arrivalFraction[shape](random));
 }
 

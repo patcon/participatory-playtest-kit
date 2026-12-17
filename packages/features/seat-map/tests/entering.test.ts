@@ -1,4 +1,5 @@
-import { TICK_MS, seededRandom } from "@workspace/simulator";
+import { seededRng } from "@workspace/datasets";
+import { TICK_MS } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_PLAN, enterNeighbours } from "../src/simulation/entering.ts";
 import type { SimPlan } from "../src/simulation/entering.ts";
@@ -14,7 +15,7 @@ function entries(
   id: string,
   { plan = DEFAULT_PLAN, seed = 1, codeOf = (pid: string) => codes.get(pid) } = {},
 ) {
-  const { joinAtMs = 0, act } = enterNeighbours(plan, seats, codeOf)(seededRandom(seed), id);
+  const { joinAtMs = 0, act } = enterNeighbours(plan, seats, codeOf)(seededRng(seed), id);
   const made: Array<{ tMs: number; pid: string }> = [];
   for (let tMs = 0; tMs <= plan.durationMs + 1000; tMs += TICK_MS) {
     for (const action of act(tMs)) {
@@ -48,7 +49,7 @@ describe("enterNeighbours", () => {
     const plan: SimPlan = { ...DEFAULT_PLAN, neighbours: 1 };
     const { act } = enterNeighbours(plan, seats, (pid) =>
       now >= late ? codes.get(pid) : undefined,
-    )(seededRandom(1), id);
+    )(seededRng(1), id);
     const made: Array<number> = [];
     for (now = 0; now <= 25_000; now += TICK_MS) {
       if (act(now).length > 0) {

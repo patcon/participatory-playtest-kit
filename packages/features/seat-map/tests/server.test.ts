@@ -1,13 +1,13 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
 import { connectRoom } from "@workspace/room/client";
+import { connectSims } from "@workspace/room/sims";
 import type { RoomConnection } from "@workspace/room/client";
 import { answerPing, parseServerMessage } from "@workspace/room";
 import type { Role } from "@workspace/room";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { seatMap } from "../src/feature.ts";
 import type { SeatMapTypes } from "../src/feature.ts";
-import { connectSeatMap } from "../src/simulation/index.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -164,7 +164,7 @@ test("a sim gets no views, only pings, and still gets a code and links", async (
   const person = phone(uuid, "person");
   const frames: Array<string> = [];
   let open = false;
-  const sim = connectSeatMap(uuid, { host, protocol: "ws" })("sim-1", {
+  const sim = connectSims(seatMap, uuid, { host, protocol: "ws" })("sim-1", {
     onOpen: () => {
       open = true;
     },

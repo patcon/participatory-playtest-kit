@@ -8,6 +8,7 @@ A session room that runs one feature. A feature is a pure value: its state, a `r
 | `@workspace/room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                 | Worker   |
 | `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store                                                 | browser  |
 | `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act }`                                                                    | browser  |
+| `@workspace/room/sims`   | `connectSims(feature, session)`: sims' sockets, each its own participant asking for no views; `roomCrowd({ connect, policy })`      | browser  |
 
 ## A feature
 

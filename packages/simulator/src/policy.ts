@@ -1,4 +1,5 @@
 import type { ConnectSim, SimSocket } from "./connect.ts";
+import { seededRng } from "@workspace/datasets";
 import { SimCrowd } from "./crowd.ts";
 
 /**
@@ -31,18 +32,6 @@ export const realClock: SimClock = {
   },
 };
 
-/** A seeded random number generator (mulberry32): the same seed gives the same numbers in [0, 1). */
-export function seededRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d_2b_79_f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
-
 /** How often sims are asked what they do. Finer than any policy needs, coarse enough for 50 sims in a tab. */
 export const TICK_MS = 100;
 
@@ -71,7 +60,7 @@ export function policyCrowd<A>({
   seed = Math.floor(Math.random() * 2 ** 32),
   clock = realClock,
 }: PolicyCrowdOptions<A>): SimCrowd {
-  const seeds = seededRandom(seed);
+  const seeds = seededRng(seed);
   const live = new Set<{
     /** Unset until the sim joins. */
     socket: SimSocket | undefined;
@@ -102,7 +91,7 @@ export function policyCrowd<A>({
   return new SimCrowd((id, events) => {
     const simSeed = Math.floor(seeds() * 2 ** 32);
     const join = () => connect(id, { onOpen: events.opened, onClose: events.closed, onMessage });
-    const { joinAtMs = 0, act } = policy(seededRandom(simSeed), id);
+    const { joinAtMs = 0, act } = policy(seededRng(simSeed), id);
     const sim = {
       socket: joinAtMs > 0 ? undefined : join(),
       join,

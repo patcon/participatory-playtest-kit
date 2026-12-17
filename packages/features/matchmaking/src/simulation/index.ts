@@ -1,7 +1,6 @@
-import { ACT, answerPing } from "@workspace/room";
-import { connectAgent, policyCrowd, randomDelay } from "@workspace/simulator";
-import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "@workspace/simulator";
-import { matchmaking } from "../feature.ts";
+import { roomCrowd } from "@workspace/room/sims";
+import { randomDelay } from "@workspace/simulator";
+import type { ConnectSim, SimClock, SimCrowd, SimPolicy } from "@workspace/simulator";
 import type { ParticipantAction, ParticipantStatus } from "../feature.ts";
 
 /** The most simulated participants a page runs at once. */
@@ -83,24 +82,5 @@ export function matchmakingCrowd(
   driver: SimDriver,
   options: { seed?: number; clock?: SimClock } = {},
 ): SimCrowd {
-  return policyCrowd({
-    connect,
-    policy: matchmaker(driver),
-    send: (socket, action) => socket.call(ACT, [action]),
-    onMessage: answerPing,
-    ...options,
-  });
-}
-
-/** Sims connect as /participate does, each its own participant, asking for no views. */
-export function connectMatchmaking(
-  uuid: string,
-  target: Pick<AgentTarget, "host" | "protocol"> = {},
-): ConnectSim {
-  return connectAgent({
-    agent: matchmaking.name,
-    name: uuid,
-    query: { role: "participant", views: "none" },
-    ...target,
-  });
+  return roomCrowd({ connect, policy: matchmaker(driver), ...options });
 }

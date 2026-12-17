@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ConnectSim } from "../src/connect.ts";
-import { TICK_MS, policyCrowd, seededRandom } from "../src/policy.ts";
+import { TICK_MS, policyCrowd } from "../src/policy.ts";
 import type { SimClock, SimPolicy } from "../src/policy.ts";
 
 /** A clock that only moves when the test says. */
@@ -153,17 +153,6 @@ function joining(seed: number, openAfterMs = 0) {
 function joinTimes(seed: number) {
   return [...joining(seed).joinedAt.values()];
 }
-
-describe("seededRandom", () => {
-  it("gives the same numbers for the same seed, in [0, 1)", () => {
-    const a = seededRandom(7);
-    const b = seededRandom(7);
-    const draws = Array.from({ length: 100 }, () => a());
-    expect(draws).toEqual(Array.from({ length: 100 }, () => b()));
-    expect(draws.every((n) => n >= 0 && n < 1)).toBe(true);
-    expect(seededRandom(8)()).not.toBe(draws[0]);
-  });
-});
 
 describe("policyCrowd", () => {
   it("sends each open sim's actions as time passes, counting each", () => {

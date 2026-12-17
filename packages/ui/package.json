@@ -17,7 +17,7 @@
     "@fontsource-variable/inter": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
-    "@workspace/simulator": "workspace:*",
+    "@workspace/datasets": "workspace:*",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "d3-force": "catalog:",

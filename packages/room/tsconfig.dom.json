@@ -5,6 +5,6 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": []
   },
-  "include": ["src/client.ts", "src/react.ts", "src/feature.ts", "src/protocol.ts"],
+  "include": ["src/client.ts", "src/react.ts", "src/sims.ts", "src/feature.ts", "src/protocol.ts"],
   "exclude": []
 }

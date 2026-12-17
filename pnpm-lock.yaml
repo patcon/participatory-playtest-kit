@@ -1071,6 +1071,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
+      '@workspace/datasets':
+        specifier: workspace:*
+        version: link:../../datasets
       cf:
         specifier: 'catalog:'
         version: 1.0.0(@types/node@26.6.11)
@@ -1260,6 +1263,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
+      '@workspace/datasets':
+        specifier: workspace:*
+        version: link:../../datasets
       cf:
         specifier: 'catalog:'
         version: 1.0.0(@types/node@26.6.11)
@@ -1287,6 +1293,9 @@ importers:
 
   packages/room:
     dependencies:
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../simulator
       agents:
         specifier: 'catalog:'
         version: 0.35.1(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(react@19.3.1)(rolldown@1.4.0)(zod@4.6.7)
@@ -1315,9 +1324,9 @@ importers:
 
   packages/simulator:
     dependencies:
-      agents:
-        specifier: 'catalog:'
-        version: 0.35.1(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(react@19.3.1)(rolldown@1.4.0)(zod@4.6.7)
+      '@workspace/datasets':
+        specifier: workspace:*
+        version: link:../datasets
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1346,9 +1355,9 @@ importers:
       '@ui-sdk/react':
         specifier: 'catalog:'
         version: 0.1.0-beta.24(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@workspace/simulator':
+      '@workspace/datasets':
         specifier: workspace:*
-        version: link:../simulator
+        version: link:../datasets
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1

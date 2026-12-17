@@ -1,4 +1,4 @@
-import { seededRandom } from "@workspace/simulator";
+import { seededRng } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
 import { homeOf, nodeRadius, forceLayout } from "../src/lib/force-layout.ts";
 import type { LayoutNode, Link } from "../src/lib/force-layout.ts";
@@ -45,7 +45,7 @@ const settled = (ids: ReadonlyArray<string>, stage: Bounds = STAGE) => {
     ids.map((id) => ({ id })),
     [],
     "place",
-    seededRandom(8),
+    seededRng(8),
   );
   layout.tick(300);
   return layout;
@@ -72,7 +72,7 @@ const departure = (layout: ReturnType<typeof forceLayout>, id: string, stage: Bo
 describe("forceLayout", () => {
   it("brings a new node in from just outside the stage", () => {
     const layout = forceLayout(STAGE);
-    layout.update([{ id: "a" }, { id: "b" }, { id: "c" }], [], "fly", seededRandom(1));
+    layout.update([{ id: "a" }, { id: "b" }, { id: "c" }], [], "fly", seededRng(1));
     for (const node of layout.simulation.nodes()) {
       const inside =
         node.x! >= 0 && node.x! <= STAGE.width && node.y! >= 0 && node.y! <= STAGE.height;
@@ -82,7 +82,7 @@ describe("forceLayout", () => {
 
   it("places a node at its home when it doesn't fly in, and keeps a home per id", () => {
     const layout = forceLayout(STAGE);
-    layout.update([{ id: "a" }], [], "place", seededRandom(1));
+    layout.update([{ id: "a" }], [], "place", seededRng(1));
     const node = at(layout.simulation.nodes(), "a");
     expect(distance(node, homeIn("a"))).toBeLessThan(1);
     expect(homeOf("a")).toEqual(homeOf("a"));
@@ -92,7 +92,7 @@ describe("forceLayout", () => {
   it("settles an unlinked node near its home, wherever it came in", () => {
     const layout = forceLayout(STAGE);
     const ids = ["a", "b", "c", "d", "e"].map((id) => ({ id }));
-    layout.update(ids, [], "fly", seededRandom(2));
+    layout.update(ids, [], "fly", seededRng(2));
     layout.tick(300);
     for (const { id } of ids) {
       const node = at(layout.simulation.nodes(), id);
@@ -103,9 +103,9 @@ describe("forceLayout", () => {
   it("draws two linked nodes closer together than their homes are", () => {
     const [a, b] = farApart();
     const layout = forceLayout(STAGE);
-    layout.update([{ id: a }, { id: b }], [], "place", seededRandom(3));
+    layout.update([{ id: a }, { id: b }], [], "place", seededRng(3));
     layout.tick(300);
-    layout.update([{ id: a }, { id: b }], [[a, b]], "place", seededRandom(3));
+    layout.update([{ id: a }, { id: b }], [[a, b]], "place", seededRng(3));
     layout.tick(300);
     const nodes = layout.simulation.nodes();
     const apart = distance(at(nodes, a), at(nodes, b));
@@ -114,10 +114,10 @@ describe("forceLayout", () => {
 
   it("keeps a node where it is when the room changes", () => {
     const layout = forceLayout(STAGE);
-    layout.update([{ id: "a" }], [], "place", seededRandom(4));
+    layout.update([{ id: "a" }], [], "place", seededRng(4));
     layout.tick(50);
     const before = at(layout.simulation.nodes(), "a");
-    layout.update([{ id: "a" }, { id: "b" }], [], "fly", seededRandom(4));
+    layout.update([{ id: "a" }, { id: "b" }], [], "fly", seededRng(4));
     const after = at(layout.simulation.nodes(), "a");
     expect(after).toEqual(before);
   });
@@ -150,7 +150,7 @@ describe("forceLayout", () => {
           }
         }
       };
-      const random = seededRandom(7);
+      const random = seededRng(7);
       layout.update(everyone.slice(0, 26), [], "place", random);
       run(60);
       layout.update(everyone, [], "fly", random);
@@ -172,7 +172,7 @@ describe("forceLayout", () => {
     const layout = settled(room);
     const start = at(layout.simulation.nodes(), "c");
     const [nearest] = edgeDistances(start, STAGE);
-    layout.update(without("c"), [], "fly", seededRandom(9));
+    layout.update(without("c"), [], "fly", seededRng(9));
     layout.tick(10);
     const leaving = layout.simulation.nodes().find((node) => node.id === "c");
     expect(leaving?.leaving).toBe(true);
@@ -192,7 +192,7 @@ describe("forceLayout", () => {
         ids.flatMap((other) => (other === id ? [] : [{ id: other }])),
         [],
         "fly",
-        seededRandom(9),
+        seededRng(9),
       );
       const { toward, sideways } = departure(layout, id, stage);
       expect(sideways, id).toBeLessThan(toward / 10);
@@ -208,14 +208,14 @@ describe("forceLayout", () => {
         [...ids, "late"].map((id) => ({ id })),
         [],
         "fly",
-        seededRandom(seed),
+        seededRng(seed),
       );
       layout.tick(25);
       layout.update(
         ids.map((id) => ({ id })),
         [],
         "fly",
-        seededRandom(seed),
+        seededRng(seed),
       );
       const { toward, sideways } = departure(layout, "late", stage);
       expect(sideways, `seed ${seed}: ${toward} toward`).toBeLessThan(30);
@@ -224,7 +224,7 @@ describe("forceLayout", () => {
 
   it("leaves the others to settle at their homes", () => {
     const layout = settled(room);
-    layout.update(without("c"), [], "fly", seededRandom(9));
+    layout.update(without("c"), [], "fly", seededRng(9));
     layout.tick(300);
     for (const { id } of without("c")) {
       const node = layout.simulation.nodes().find((n) => n.id === id);
@@ -235,13 +235,13 @@ describe("forceLayout", () => {
 
   it("turns a node round that comes back while it's leaving, and settles it at its home", () => {
     const layout = settled(room);
-    layout.update(without("c"), [], "fly", seededRandom(9));
+    layout.update(without("c"), [], "fly", seededRng(9));
     layout.tick(10);
     layout.update(
       room.map((id) => ({ id })),
       [],
       "fly",
-      seededRandom(9),
+      seededRng(9),
     );
     layout.tick(300);
     const node = layout.simulation.nodes().find((n) => n.id === "c");
@@ -251,7 +251,7 @@ describe("forceLayout", () => {
 
   it("drops a node at once when it doesn't fly out", () => {
     const layout = settled(room);
-    layout.update(without("c"), [], "place", seededRandom(9));
+    layout.update(without("c"), [], "place", seededRng(9));
     expect(layout.simulation.nodes().map((node) => node.id)).not.toContain("c");
   });
 
@@ -259,7 +259,7 @@ describe("forceLayout", () => {
     const stage = { width: 3840, height: 2160 };
     const ids = Array.from({ length: 50 }, (_, i) => `p${i}`);
     const layout = settled(ids, stage);
-    layout.update([], [], "fly", seededRandom(10));
+    layout.update([], [], "fly", seededRng(10));
     while (layout.simulation.alpha() >= layout.simulation.alphaMin()) {
       layout.tick();
     }
@@ -268,7 +268,7 @@ describe("forceLayout", () => {
 
   it("lets a node fly in from off the stage, and keeps it on once it has arrived", () => {
     const layout = forceLayout(STAGE);
-    layout.update([{ id: "a" }], [], "fly", seededRandom(5));
+    layout.update([{ id: "a" }], [], "fly", seededRng(5));
     const [node] = layout.simulation.nodes();
     const inside = () =>
       node.x! >= 0 && node.x! <= STAGE.width && node.y! >= 0 && node.y! <= STAGE.height;

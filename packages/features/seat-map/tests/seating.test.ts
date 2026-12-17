@@ -1,4 +1,4 @@
-import { seededRandom } from "@workspace/simulator";
+import { seededRng } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
 import { seating } from "../src/simulation/seating.ts";
 import type { Seat } from "../src/simulation/seating.ts";
@@ -45,7 +45,7 @@ describe("seating", () => {
 });
 
 describe("neighbours", () => {
-  const random = seededRandom(1);
+  const random = seededRng(1);
 
   it("front-right picks in front, then right, then the other two", () => {
     const picks = room.neighbours({ row: 2, col: 3 }, "front-right", random);
@@ -78,7 +78,7 @@ describe("neighbours", () => {
   it("orders the random picks by the sim's own random", () => {
     const orders = new Set(
       Array.from({ length: 20 }, (_, seed) =>
-        room.neighbours({ row: 2, col: 3 }, "cardinal", seededRandom(seed)).map(key).join(" "),
+        room.neighbours({ row: 2, col: 3 }, "cardinal", seededRng(seed)).map(key).join(" "),
       ),
     );
     expect(orders.size).toBeGreaterThan(1);
