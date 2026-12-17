@@ -28,6 +28,16 @@ const EFFECTS_DIR = "**/hooks/effects/**";
 const EFFECTS_MESSAGE = `Effects are only allowed in ${EFFECTS_DIR}. Wrap the effect in a named hook there.`;
 const NO_EFFECT_IMPORTS = { name: "react", importNames: EFFECT_HOOKS, message: EFFECTS_MESSAGE };
 
+/**
+ * React Compiler memoizes components and hooks, and `vp run react-compiler` fails when it skips one, so
+ * hand-written memoizing is left to `hooks/effects/` and the shadcn components.
+ */
+const MEMO_HOOKS = ["useMemo", "useCallback", "memo"];
+const MEMO_MESSAGE = `React Compiler memoizes this. If an effect needs a value held still, do it in ${EFFECTS_DIR}.`;
+const NO_MEMO_IMPORTS = { name: "react", importNames: MEMO_HOOKS, message: MEMO_MESSAGE };
+const restrictedReactProperties = (hooks: Array<string>, message: string) =>
+  hooks.map((property) => ({ object: "React", property, message }));
+
 export default defineConfig({
   create: {
     templates: [
@@ -55,22 +65,27 @@ export default defineConfig({
       "vite-plus/prefer-vite-plus-imports": "error",
       "no-inline-comments": "error",
       "react/void-use-memo": "error",
-      "no-restricted-imports": ["error", { paths: [NO_EFFECT_IMPORTS] }],
+      "no-restricted-imports": ["error", { paths: [NO_EFFECT_IMPORTS, NO_MEMO_IMPORTS] }],
       "no-restricted-properties": [
         "error",
-        ...EFFECT_HOOKS.map((property) => ({
-          object: "React",
-          property,
-          message: EFFECTS_MESSAGE,
-        })),
+        ...restrictedReactProperties(EFFECT_HOOKS, EFFECTS_MESSAGE),
+        ...restrictedReactProperties(MEMO_HOOKS, MEMO_MESSAGE),
       ],
     },
     overrides: [
       {
         // shadcn CLI-generated components use `import * as React`; keep them editable via `shadcn add`.
         // A namespace import trips the effects import rule, so `React.useEffect` is caught by the properties rule.
+        // Their memoizing stays as shadcn wrote it.
         files: ["packages/ui/src/components/**"],
-        rules: { "import/no-namespace": "off", "no-restricted-imports": "off" },
+        rules: {
+          "import/no-namespace": "off",
+          "no-restricted-imports": "off",
+          "no-restricted-properties": [
+            "error",
+            ...restrictedReactProperties(EFFECT_HOOKS, EFFECTS_MESSAGE),
+          ],
+        },
       },
       {
         // cf/config infers types from the Worker's module namespace (`import * as entrypoint ... with { type: "cf-worker" }`).
@@ -87,7 +102,7 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             // An override replaces the base rule for its files, so this one repeats the effects rule.
-            { paths: [NO_EFFECT_IMPORTS], patterns: [NO_DEMO_IMPORTS] },
+            { paths: [NO_EFFECT_IMPORTS, NO_MEMO_IMPORTS], patterns: [NO_DEMO_IMPORTS] },
           ],
         },
       },
