@@ -22,25 +22,24 @@ export const fadesOut =
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Every node on the stage: the layout's, then those fading out of it. Forgets the nodes it last gave
- * for anyone in neither.
+ * Every node on the stage, the layout's or fading out of it, in the order each was first given, so
+ * none is moved in the page (which would cut its fade short). Forgets any given node in neither.
  */
 function placed<T>(
   layout: ForceLayout,
   given: Map<string, T>,
   fading: ReadonlyMap<string, Placed<T>>,
 ): ReadonlyMap<string, Placed<T>> {
+  const laidOut = new Map(layout.simulation.nodes().map((node) => [node.id, node]));
   const out = new Map<string, Placed<T>>();
-  for (const { id, x = 0, y = 0, arrival, leaving } of layout.simulation.nodes()) {
-    out.set(id, { x, y, arrival, leaving, node: given.get(id)! });
-  }
-  for (const [id, fade] of fading) {
-    if (!out.has(id)) {
+  for (const [id, node] of given) {
+    const at = laidOut.get(id);
+    const fade = fading.get(id);
+    if (at) {
+      out.set(id, { x: at.x ?? 0, y: at.y ?? 0, arrival: at.arrival, leaving: at.leaving, node });
+    } else if (fade) {
       out.set(id, fade);
-    }
-  }
-  for (const id of given.keys()) {
-    if (!out.has(id)) {
+    } else {
       given.delete(id);
     }
   }
