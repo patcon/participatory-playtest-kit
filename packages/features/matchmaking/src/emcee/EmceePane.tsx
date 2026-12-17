@@ -1,6 +1,7 @@
 import { ChevronLeftIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
 import { Progress } from "@workspace/ui/components/progress";
 import { ActivityCard } from "../ActivityCard.tsx";
 import { CUE_TYPES, cueLabel } from "../cues/cueTypes.ts";
@@ -72,6 +73,38 @@ const STEPS: Record<Phase, { forward: EmceeAction["type"]; label: string; back: 
   round: { back: "Back to the lobby", forward: "moveOn", label: "Start activity" },
 };
 
+/**
+ * Forward, or, while `blocker` says why it can't go, a button that looks and reads as disabled and,
+ * pressed, says why in a popover above it: the reason takes no room until someone asks for it.
+ */
+function ForwardButton({
+  label,
+  blocker,
+  onForward,
+}: {
+  label: string;
+  blocker: string | null;
+  onForward: () => void;
+}) {
+  if (blocker === null) {
+    return (
+      <Button className="flex-1" onClick={onForward} size="lg">
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={<Button aria-disabled className="flex-1 opacity-50 hover:bg-primary" size="lg" />}
+      >
+        {label}
+      </PopoverTrigger>
+      <PopoverContent side="top">{blocker}</PopoverContent>
+    </Popover>
+  );
+}
+
 function randomSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
 }
@@ -134,14 +167,11 @@ export function EmceePane({
           >
             <ChevronLeftIcon />
           </Button>
-          <Button
-            className="flex-1"
-            disabled={inLobby && blocker !== null}
-            onClick={forward}
-            size="lg"
-          >
-            {step.label}
-          </Button>
+          <ForwardButton
+            blocker={inLobby ? blocker : null}
+            label={step.label}
+            onForward={forward}
+          />
         </div>
       </div>
     </div>
