@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/button";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
@@ -14,6 +14,8 @@ import {
 import { arrivals, LIMITS } from "./feature.ts";
 import { ARRIVAL_SHAPES, DEFAULT_PLAN, SHAPE_LABELS, useArrivalSims } from "./simulation/index.ts";
 import type { ArrivalShape } from "./simulation/index.ts";
+import { SessionValues } from "@workspace/simulator";
+import { useSessionValue } from "@workspace/simulator/react";
 
 const MAX_SIMS = 50;
 
@@ -56,12 +58,17 @@ function NumberField({
   );
 }
 
+/** Each session's Simulator plan, kept while its pane is hidden. */
+const plannedPeople = new SessionValues(DEFAULT_PLAN.people);
+const plannedSeconds = new SessionValues(DEFAULT_PLAN.durationMs / 1000);
+const plannedShape = new SessionValues<ArrivalShape>(DEFAULT_PLAN.shape);
+
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useArrivalSims(uuid);
   const { view } = useRoom(arrivals, uuid, "emcee");
-  const [people, setPeople] = useState(DEFAULT_PLAN.people);
-  const [seconds, setSeconds] = useState(DEFAULT_PLAN.durationMs / 1000);
-  const [shape, setShape] = useState<ArrivalShape>(DEFAULT_PLAN.shape);
+  const [people, setPeople] = useSessionValue(plannedPeople, uuid);
+  const [seconds, setSeconds] = useSessionValue(plannedSeconds, uuid);
+  const [shape, setShape] = useSessionValue(plannedShape, uuid);
   const shapeId = useId();
   const valid = inRange(people, { min: 1, max: MAX_SIMS }) && inRange(seconds, LIMITS.durationS);
   return (

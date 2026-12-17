@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/button";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
@@ -15,6 +15,8 @@ import { seatMap } from "./feature.ts";
 import { DEFAULT_PLAN, STRATEGIES } from "./simulation/index.ts";
 import type { Strategy } from "./simulation/index.ts";
 import { useSeatMapSims } from "./sims.ts";
+import { SessionValues } from "@workspace/simulator";
+import { useSessionValue } from "@workspace/simulator/react";
 
 /** The demo's person, seated mid-grid among the sims. */
 export const PERSON = "person";
@@ -73,13 +75,20 @@ function NumberField({
   );
 }
 
+/** Each session's Simulator plan, kept while its pane is hidden. */
+const plannedRows = new SessionValues(DEFAULT_PLAN.rows);
+const plannedCols = new SessionValues(DEFAULT_PLAN.cols);
+const plannedNeighbours = new SessionValues(DEFAULT_PLAN.neighbours);
+const plannedStrategy = new SessionValues<Strategy>(DEFAULT_PLAN.strategy);
+const plannedSeconds = new SessionValues(DEFAULT_PLAN.durationMs / 1000);
+
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useSeatMapSims(uuid);
-  const [rows, setRows] = useState(DEFAULT_PLAN.rows);
-  const [cols, setCols] = useState(DEFAULT_PLAN.cols);
-  const [neighbours, setNeighbours] = useState(DEFAULT_PLAN.neighbours);
-  const [strategy, setStrategy] = useState<Strategy>(DEFAULT_PLAN.strategy);
-  const [seconds, setSeconds] = useState(DEFAULT_PLAN.durationMs / 1000);
+  const [rows, setRows] = useSessionValue(plannedRows, uuid);
+  const [cols, setCols] = useSessionValue(plannedCols, uuid);
+  const [neighbours, setNeighbours] = useSessionValue(plannedNeighbours, uuid);
+  const [strategy, setStrategy] = useSessionValue(plannedStrategy, uuid);
+  const [seconds, setSeconds] = useSessionValue(plannedSeconds, uuid);
   const strategyId = useId();
   const valid =
     Number.isInteger(rows) &&
