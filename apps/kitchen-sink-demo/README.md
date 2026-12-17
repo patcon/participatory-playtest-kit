@@ -10,6 +10,8 @@ vp run kitchen-sink-demo#deploy  # build and deploy (needs `cf` login)
 
 Dev serves https on every interface, as the other `-demo` apps do, so a phone on the same network can open the QR code's link. Open the desktop at the `Network:` URL, not `localhost`, because the invite link reuses the page's host.
 
+`vp run dev:share` (`SHARE=1`) also opens a public trycloudflare.com tunnel, for phones off the local network; press `t + enter` to close it, or `a + enter` to extend it past its one hour. The tunnel serves its own https, so the self-signed cert is dropped. Open the desktop at the `Tunnel:` URL so the invite link uses it. Anyone with the link can reach the dev server.
+
 This app holds only its routes, Worker and config. The manifests come from [`@workspace/demos`](../../packages/demos/README.md), and everything they show from the features; fix them there.
 
 - `src/main.tsx` — `DEMOS`, each feature's manifest keyed by its name. The path's first segment picks one and renders `<DemoApp base="/<name>">`; `/` renders the list, with plain links so each demo loads fresh; anything else is not found.

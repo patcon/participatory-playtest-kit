@@ -7,14 +7,17 @@ import react from "@vitejs/plugin-react";
 import { arrivalsAssets } from "@workspace/arrivals/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+/** `SHARE=1` opens a public trycloudflare.com tunnel at start. The tunnel serves its own https, so the self-signed cert is dropped. */
+const share = process.env.SHARE === "1";
+
 export default defineConfig({
   plugins: lazyPlugins(() => [
     arrivalsAssets(),
     agents(),
     react(),
     tailwindcss(),
-    cloudflare(),
-    basicSsl(),
+    cloudflare({ tunnel: share }),
+    ...(share ? [] : [basicSsl()]),
   ]),
   server: { host: true },
   resolve: {

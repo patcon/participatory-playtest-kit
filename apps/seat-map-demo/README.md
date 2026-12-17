@@ -10,6 +10,8 @@ vp run seat-map-demo#deploy  # build and deploy (needs `cf` login)
 
 Dev serves https on every interface, so a phone on the same network can open the QR code's link. The agents SDK calls `crypto.randomUUID()`, which browsers only provide on https or localhost. [`@vitejs/plugin-basic-ssl`](https://github.com/vitejs/vite-plugin-basic-ssl) makes a self-signed cert, so each device shows a certificate warning on its first visit. Open the desktop at the `Network:` URL, not `localhost`, because the invite link reuses the page's host.
 
+`vp run dev:share` (`SHARE=1`) also opens a public trycloudflare.com tunnel, for phones off the local network; press `t + enter` to close it, or `a + enter` to extend it past its one hour. The tunnel serves its own https, so the self-signed cert is dropped. Open the desktop at the `Tunnel:` URL so the invite link uses it. Anyone with the link can reach the dev server.
+
 This app holds only what the demo adds. The screens, the feature, the sims and the tool panes come from `@workspace/seat-map`, and the demo manifest, with its neighbour toasts, from [`@workspace/demos/seat-map`](../../packages/demos/README.md); fix them there.
 
 - `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, the tool panes, Simulator first, then Reset demo, and the neighbour toasts over the demo with their `Toaster`. The demo's person connects as `PERSON` (`person`), the pid the sims seat mid-grid, and the emcee's preview as `emcee`.

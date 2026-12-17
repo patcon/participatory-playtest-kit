@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
+    "dev:share": "SHARE=1 vp dev",
     "build": "cf workers types && tsc -b && cf build",
     "deploy": "cf deploy",
     "typecheck": "cf workers types && tsc -b",

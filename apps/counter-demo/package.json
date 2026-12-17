@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp run --filter {.}^... build && vp run -t --parallel watch",
+    "dev:share": "SHARE=1 vp run dev",
     "watch": "vp dev",
     "build": "cf workers types && tsc -b && cf build",
     "deploy": "cf deploy",
