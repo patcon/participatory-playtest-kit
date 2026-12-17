@@ -1,4 +1,4 @@
-import { ChevronLeftIcon } from "lucide-react";
+import { ChevronLeftIcon, CircleAlertIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
@@ -100,7 +100,14 @@ function ForwardButton({
       >
         {label}
       </PopoverTrigger>
-      <PopoverContent side="top">{blocker}</PopoverContent>
+      {/* In a form error's colours, not its `role="alert"`: it opens when asked, so there's nothing to interrupt with. */}
+      <PopoverContent
+        className="flex-row items-start text-destructive ring-destructive/30"
+        side="top"
+      >
+        <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <p>{blocker}</p>
+      </PopoverContent>
     </Popover>
   );
 }
