@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { COPY } from "./placeholders.tsx";
 
 /** One frame on one of this page's sockets. */

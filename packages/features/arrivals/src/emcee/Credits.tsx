@@ -4,7 +4,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@workspace/ui/components/dialog";
+} from "@workspace/ui/components/shadcn/dialog";
 import markdown from "../../scripts/jungle/CREDITS.md?raw";
 import { parseCredits, parseInline } from "./credits.ts";
 

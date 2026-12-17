@@ -74,10 +74,10 @@ export default defineConfig({
     },
     overrides: [
       {
-        // shadcn CLI-generated components use `import * as React`; keep them editable via `shadcn add`.
+        // `shadcn add` writes here (components.json's `ui` alias), with `import * as React`; keep them editable by it.
         // A namespace import trips the effects import rule, so `React.useEffect` is caught by the properties rule.
         // Their memoizing stays as shadcn wrote it.
-        files: ["packages/ui/src/components/**"],
+        files: ["packages/ui/src/components/shadcn/**"],
         rules: {
           "import/no-namespace": "off",
           "no-restricted-imports": "off",

@@ -2,8 +2,8 @@ import { useId } from "react";
 import { aboutSource } from "@workspace/datasets";
 import type { ColumnRef } from "@workspace/datasets";
 import { SettingsIcon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
-import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Button } from "@workspace/ui/components/shadcn/button";
+import { Checkbox } from "@workspace/ui/components/shadcn/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -11,8 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@workspace/ui/components/dialog";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "@workspace/ui/components/field";
+} from "@workspace/ui/components/shadcn/dialog";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@workspace/ui/components/shadcn/field";
 import {
   Select,
   SelectContent,
@@ -21,9 +21,9 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select";
+} from "@workspace/ui/components/shadcn/select";
 import { useEmceeFrame } from "@workspace/ui/components/emcee-layout";
-import { Switch } from "@workspace/ui/components/switch";
+import { Switch } from "@workspace/ui/components/shadcn/switch";
 import { CUE_TYPE_IDS, CUE_TYPES, SENSE_NAMES } from "../cues/cueTypes.ts";
 import type { CueSense, CueTypeId } from "../cues/cueTypes.ts";
 import type { DataInput, EmceeAction, RoomSnapshot } from "../feature.ts";

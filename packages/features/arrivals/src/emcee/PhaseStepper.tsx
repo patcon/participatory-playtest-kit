@@ -1,5 +1,5 @@
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { PhaseSchema } from "../feature.ts";
 import type { Phase } from "../feature.ts";
 

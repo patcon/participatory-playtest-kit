@@ -8,7 +8,7 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import {
   Card,
   CardContent,
@@ -16,17 +16,17 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card";
+} from "@workspace/ui/components/shadcn/card";
 import { EmceeToolsProvider, ThemeProvider } from "@workspace/ui/components/emcee-layout";
 import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
-} from "@workspace/ui/components/popover";
+} from "@workspace/ui/components/shadcn/popover";
 import { Qr } from "@workspace/ui/components/qr";
-import { Separator } from "@workspace/ui/components/separator";
-import { Spinner } from "@workspace/ui/components/spinner";
+import { Separator } from "@workspace/ui/components/shadcn/separator";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { deriveLayout } from "../machine.ts";
 import type {
   DemoShellEvent,

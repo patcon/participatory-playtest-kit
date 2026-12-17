@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { EyeIcon, HandIcon, PresentationIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
-import { Button, buttonVariants } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/shadcn/button";
 import {
   Drawer,
   DrawerClose,
@@ -10,7 +10,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
   IN_BOX,
-} from "@workspace/ui/components/drawer";
+} from "@workspace/ui/components/shadcn/drawer";
 
 /**
  * What a preview shows: a participant's screen only looking on, unseen and unable to act; a

@@ -1,6 +1,6 @@
 import { TriangleAlertIcon } from "lucide-react";
-import { Alert, AlertDescription } from "@workspace/ui/components/alert";
-import { Button } from "@workspace/ui/components/button";
+import { Alert, AlertDescription } from "@workspace/ui/components/shadcn/alert";
+import { Button } from "@workspace/ui/components/shadcn/button";
 
 export interface StartScreenProps {
   title: string;

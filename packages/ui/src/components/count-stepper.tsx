@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
-import { Input } from "@workspace/ui/components/input";
+import { Button } from "@workspace/ui/components/shadcn/button";
+import { Input } from "@workspace/ui/components/shadcn/input";
 
 /** `text` as a whole number between `min` and `max`, or null when it isn't one. */
 export function countOf(text: string, min: number, max: number): number | null {

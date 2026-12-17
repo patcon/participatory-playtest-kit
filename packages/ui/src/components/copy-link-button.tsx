@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { announce } from "@ui-sdk/core";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 
 /** An icon button copying `url`; once it's copied, a check, named "Copied" and announced to screen readers. */
 export function CopyLinkButton({ url }: { url: string }) {

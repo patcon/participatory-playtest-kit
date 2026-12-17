@@ -1,8 +1,8 @@
 import { ChevronLeftIcon, CircleAlertIcon } from "lucide-react";
-import { Badge } from "@workspace/ui/components/badge";
-import { Button } from "@workspace/ui/components/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
-import { Progress } from "@workspace/ui/components/progress";
+import { Badge } from "@workspace/ui/components/shadcn/badge";
+import { Button } from "@workspace/ui/components/shadcn/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/shadcn/popover";
+import { Progress } from "@workspace/ui/components/shadcn/progress";
 import { ActivityCard } from "../ActivityCard.tsx";
 import { CUE_TYPES, cueLabel } from "../cues/cueTypes.ts";
 import { vectorsOf } from "../feature.ts";

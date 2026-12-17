@@ -1,12 +1,12 @@
 import { useId } from "react";
-import { Field, FieldLabel } from "@workspace/ui/components/field";
+import { Field, FieldLabel } from "@workspace/ui/components/shadcn/field";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select";
+} from "@workspace/ui/components/shadcn/select";
 
 export interface Choice<T extends string> {
   value: T;

@@ -1,6 +1,6 @@
 import { RotateCcwIcon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import { Button } from "@workspace/ui/components/shadcn/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/shadcn/tooltip";
 
 /**
  * A demo's reset, as an icon: `description` says what it puts back, in its tooltip. Every demo's

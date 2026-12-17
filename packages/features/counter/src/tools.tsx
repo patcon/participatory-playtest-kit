@@ -1,4 +1,4 @@
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { CountStepper } from "@workspace/ui/components/count-stepper";
 import { useCounterSims } from "./simulation/index.ts";
 import { parseNumber, useSessionState } from "@workspace/ui/hooks/use-session-state";

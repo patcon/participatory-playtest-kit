@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { MoonIcon, QrCodeIcon, SettingsIcon, SunIcon } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import {
@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@workspace/ui/components/dialog";
+} from "@workspace/ui/components/shadcn/dialog";
 import { Qr } from "@workspace/ui/components/qr";
 import { ToolDrawer, useToolDrawer } from "@workspace/ui/components/tool-drawer";
 import type { EmceeTool } from "@workspace/ui/components/tool-drawer";

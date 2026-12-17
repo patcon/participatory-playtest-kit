@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { aboutSource } from "@workspace/datasets";
 import type { ColumnRef } from "@workspace/datasets";
-import { Field, FieldLabel } from "@workspace/ui/components/field";
+import { Field, FieldLabel } from "@workspace/ui/components/shadcn/field";
 import {
   Select,
   SelectContent,
@@ -11,7 +11,7 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select";
+} from "@workspace/ui/components/shadcn/select";
 import type { EmceeAction, RoomSnapshot } from "../feature.ts";
 import { DataLegend } from "../front/DataLegend.tsx";
 import { frontColours } from "../front/dataColours.ts";

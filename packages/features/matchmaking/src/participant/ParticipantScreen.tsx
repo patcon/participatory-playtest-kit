@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Checkbox } from "@workspace/ui/components/checkbox";
-import { Spinner } from "@workspace/ui/components/spinner";
+import { Checkbox } from "@workspace/ui/components/shadcn/checkbox";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { ActivityCard } from "../ActivityCard.tsx";
 import { CueChip } from "../cues/CueChip.tsx";
 import { CueView } from "../cues/CueView.tsx";

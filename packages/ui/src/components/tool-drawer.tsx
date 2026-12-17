@@ -2,10 +2,10 @@ import { useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDownIcon, ChevronUpIcon, FoldVerticalIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { useRaiseAboveOtherDrawers } from "@workspace/ui/hooks/effects/use-raise-above-other-drawers";
-import { Drawer, DrawerContent, DrawerTitle, IN_BOX } from "@workspace/ui/components/drawer";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
+import { Drawer, DrawerContent, DrawerTitle, IN_BOX } from "@workspace/ui/components/shadcn/drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/shadcn/tabs";
 
 /** A screen in the tools drawer: the emcee's own, such as a settings pane, or the demo's, such as a simulator. */
 export interface EmceeTool {

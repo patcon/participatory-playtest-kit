@@ -1,8 +1,8 @@
-import { Badge } from "@workspace/ui/components/badge";
-import { Button } from "@workspace/ui/components/button";
+import { Badge } from "@workspace/ui/components/shadcn/badge";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { CountStepper } from "@workspace/ui/components/count-stepper";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
-import { Spinner } from "@workspace/ui/components/spinner";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { CueChip } from "./cues/CueChip.tsx";
 import { DataPane } from "./data/DataPane.tsx";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";

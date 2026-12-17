@@ -1,6 +1,6 @@
 import { TriangleAlertIcon } from "lucide-react";
-import { Alert, AlertAction, AlertDescription } from "@workspace/ui/components/alert";
-import { Button } from "@workspace/ui/components/button";
+import { Alert, AlertAction, AlertDescription } from "@workspace/ui/components/shadcn/alert";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { unlockAudio } from "@workspace/ui/lib/audio";
 import { CAN_VIBRATE } from "../cues/haptic/canVibrate.ts";
 import type { CueSense } from "../cues/cueTypes.ts";

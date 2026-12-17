@@ -4,7 +4,7 @@ import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
-import { Spinner } from "@workspace/ui/components/spinner";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { Configuration } from "./emcee/Configuration.tsx";
 import { EmceePane } from "./emcee/EmceePane.tsx";
 import { FrontPanel } from "./emcee/FrontPanel.tsx";

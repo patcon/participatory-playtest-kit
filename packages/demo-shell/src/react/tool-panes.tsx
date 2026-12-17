@@ -1,14 +1,14 @@
 import { Maximize2Icon, Minimize2Icon, MoonIcon, SunIcon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import {
   Card,
   CardAction,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@workspace/ui/components/card";
+} from "@workspace/ui/components/shadcn/card";
 import { useTheme } from "@workspace/ui/components/emcee-layout";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/shadcn/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
 import { useDrag } from "./drag.ts";
 import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";

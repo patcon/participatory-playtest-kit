@@ -2,14 +2,14 @@ import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { aboutSource, datasetOf, parseDataset, SAMPLE_IDS, SAMPLES } from "@workspace/datasets";
 import type { Dataset, SampleId } from "@workspace/datasets";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select";
+} from "@workspace/ui/components/shadcn/select";
 import type { DataInput, EmceeAction, RoomSnapshot } from "../feature.ts";
 import { ColumnSummary } from "./ColumnSummary.tsx";
 

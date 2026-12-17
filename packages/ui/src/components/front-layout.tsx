@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { QrCodeIcon } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { RoomStatusDot, joinPage } from "@workspace/ui/components/emcee-layout";
 import type { RoomStatus } from "@workspace/ui/components/emcee-layout";
 import { FloatingQr } from "@workspace/ui/components/floating-qr";

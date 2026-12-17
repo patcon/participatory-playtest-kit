@@ -2,7 +2,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@ui-sdk/react/dialog";
 import { cn } from "cn";
 
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { XIcon } from "lucide-react";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Dialog>) {

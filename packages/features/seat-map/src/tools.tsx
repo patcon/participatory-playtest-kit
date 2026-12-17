@@ -1,16 +1,16 @@
 import { useId } from "react";
 import { useRoom } from "@workspace/room/react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
-import { Field, FieldLabel } from "@workspace/ui/components/field";
-import { Input } from "@workspace/ui/components/input";
+import { Field, FieldLabel } from "@workspace/ui/components/shadcn/field";
+import { Input } from "@workspace/ui/components/shadcn/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select";
+} from "@workspace/ui/components/shadcn/select";
 import { seatMap } from "./feature.ts";
 import { DEFAULT_PLAN, STRATEGIES } from "./simulation/index.ts";
 import type { Strategy } from "./simulation/index.ts";

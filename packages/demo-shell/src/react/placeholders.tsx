@@ -1,4 +1,4 @@
-import { Badge } from "@workspace/ui/components/badge";
+import { Badge } from "@workspace/ui/components/shadcn/badge";
 
 /**
  * PLACEHOLDERS. Every word the demo shell shows lives here, and so does the

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { GripVerticalIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
-import { ButtonGroup, ButtonGroupText } from "@workspace/ui/components/button-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import { Button } from "@workspace/ui/components/shadcn/button";
+import { ButtonGroup, ButtonGroupText } from "@workspace/ui/components/shadcn/button-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/shadcn/tooltip";
 import type { useDrag } from "./drag.ts";
 import { COPY } from "./placeholders.tsx";
 

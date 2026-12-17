@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { Field, FieldLabel } from "@workspace/ui/components/field";
-import { Switch } from "@workspace/ui/components/switch";
+import { Field, FieldLabel } from "@workspace/ui/components/shadcn/field";
+import { Switch } from "@workspace/ui/components/shadcn/switch";
 import type { DataSource, EmceeAction, EmceeView, Sound, Visual } from "../feature.ts";
 import { ChoiceField, PlannedSelect } from "./ChoiceField.tsx";
 import type { Choice } from "./ChoiceField.tsx";

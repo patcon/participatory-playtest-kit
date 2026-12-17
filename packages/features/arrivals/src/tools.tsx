@@ -1,17 +1,17 @@
 import { useId } from "react";
 import { useRoom } from "@workspace/room/react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { CountStepper } from "@workspace/ui/components/count-stepper";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
-import { Field, FieldLabel } from "@workspace/ui/components/field";
-import { Input } from "@workspace/ui/components/input";
+import { Field, FieldLabel } from "@workspace/ui/components/shadcn/field";
+import { Input } from "@workspace/ui/components/shadcn/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select";
+} from "@workspace/ui/components/shadcn/select";
 import { arrivals, LIMITS } from "./feature.ts";
 import { ARRIVAL_SHAPES, DEFAULT_PLAN, SHAPE_LABELS, useArrivalSims } from "./simulation/index.ts";
 import type { ArrivalShape } from "./simulation/index.ts";

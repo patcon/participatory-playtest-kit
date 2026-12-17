@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowDownUpIcon, MinusIcon, PlusIcon } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { FITS } from "../matching/match.ts";
 import type { Fit, Grouping } from "../matching/match.ts";
 import { groupConcerns, groupSizes, MIN_GROUP_SIZE, startBlocker } from "../matching/split.ts";

@@ -1,6 +1,11 @@
 import { useId, useState } from "react";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@workspace/ui/components/field";
-import { Input } from "@workspace/ui/components/input";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@workspace/ui/components/shadcn/field";
+import { Input } from "@workspace/ui/components/shadcn/input";
 
 interface NumberFieldProps {
   label: string;

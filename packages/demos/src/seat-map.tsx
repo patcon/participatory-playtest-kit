@@ -1,5 +1,5 @@
 import type { DemoManifest } from "@workspace/demo-shell/react";
-import { Toaster } from "@workspace/ui/components/toast";
+import { Toaster } from "@workspace/ui/components/shadcn/toast";
 import { NeighbourToasts } from "./neighbourToasts.tsx";
 import { Emcee, Front, Participate } from "@workspace/seat-map/screens";
 import { PERSON, ResetDemo, Simulator } from "@workspace/seat-map/tools";

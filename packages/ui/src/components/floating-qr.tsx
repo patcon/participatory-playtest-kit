@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import type { KeyboardEvent } from "react";
 import { ContrastIcon, SquareIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { usePointerDrag } from "@workspace/ui/hooks/use-pointer-drag";

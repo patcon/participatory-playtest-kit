@@ -4,8 +4,8 @@ import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout"
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
-import { Progress } from "@workspace/ui/components/progress";
-import { Spinner } from "@workspace/ui/components/spinner";
+import { Progress } from "@workspace/ui/components/shadcn/progress";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { arrivals, LIMITS } from "./feature.ts";
 import type { EmceeAction, EmceeView } from "./feature.ts";
 import { Configuration } from "./emcee/Configuration.tsx";
