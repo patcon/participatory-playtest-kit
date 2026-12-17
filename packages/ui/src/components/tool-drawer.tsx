@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, useState } from "react";
+import { useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDownIcon, ChevronUpIcon, FoldVerticalIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
@@ -249,7 +249,7 @@ export interface ToolDrawerHandle {
 export function useToolDrawer(height: number): ToolDrawerHandle {
   const [state, dispatch] = useReducer(reduceToolDrawer, "hidden");
   const [squeeze, setSqueeze] = useState(false);
-  const toggle = useCallback(() => dispatch({ type: "toggled" }), []);
+  const toggle = () => dispatch({ type: "toggled" });
   return {
     drawerProps: {
       height,

@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { fadesOut, useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { nodeRadius } from "@workspace/ui/lib/force-layout";
@@ -48,12 +47,13 @@ export function FoundField({
   fills?: ReadonlyMap<string, string>;
 }) {
   const [ref, size] = useElementSize();
-  const links = useMemo(() => foundLinks(participants), [participants]);
-  const linked = useMemo(() => new Set(links.flat()), [links]);
-  const dots = useMemo(
-    () => participants.map(({ id }): Dot => ({ id, found: linked.has(id), fill: fills?.get(id) })),
-    [participants, linked, fills],
-  );
+  const links = foundLinks(participants);
+  const linked = new Set(links.flat());
+  const dots = participants.map(({ id }): Dot => ({
+    id,
+    found: linked.has(id),
+    fill: fills?.get(id),
+  }));
   const positions = useForceLayout(dots, links, size);
   const radius = nodeRadius(size);
   return (

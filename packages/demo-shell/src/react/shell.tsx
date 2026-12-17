@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { CSSProperties } from "react";
 import {
   CopyIcon,
@@ -88,17 +88,14 @@ export function DemoShell({
 }) {
   // In render, so it's in place before any view's effect opens a socket.
   tapWebSockets();
-  // Memoized: a new manifest restarts the session.
-  const manifest = useMemo(
-    () => ({
-      ...app,
-      toolPanes: [
-        ...app.toolPanes,
-        { id: "demo-shell.messages", label: COPY.messages, view: Messages },
-      ],
-    }),
-    [app],
-  );
+  // A new manifest restarts the session. React Compiler keeps this one until `app` changes.
+  const manifest = {
+    ...app,
+    toolPanes: [
+      ...app.toolPanes,
+      { id: "demo-shell.messages", label: COPY.messages, view: Messages },
+    ],
+  };
   // Read once: the session restarts when its options change.
   const [stored] = useState(() => storedTheme(uuid));
   const session = useDemoSession({

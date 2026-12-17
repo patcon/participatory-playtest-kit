@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { connectRoom } from "./client.ts";
 import type { RoomConnection, RoomSnapshot } from "./client.ts";
 import type { Feature, FeatureTypes, ParticipantId, Role } from "./feature.ts";
@@ -42,7 +42,7 @@ export function useRoom<T extends FeatureTypes, R extends Role>(
   role: R,
   pid?: string,
 ): RoomSnapshot<T["views"][R]> & { act: Act<T, R> } {
-  const room = useMemo(() => lazyRoom(feature, session, role, pid), [feature, session, role, pid]);
+  const room = lazyRoom(feature, session, role, pid);
   const snapshot = useSyncExternalStore(room.subscribe, room.getSnapshot);
   return { ...snapshot, act: room.act };
 }

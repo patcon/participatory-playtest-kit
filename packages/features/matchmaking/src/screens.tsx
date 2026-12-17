@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
@@ -21,7 +21,7 @@ import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
  */
 export function Front({ uuid }: { uuid: string }) {
   const { view, status } = useRoom(matchmaking, uuid, "front");
-  const colours = useMemo(() => view && frontColours(view), [view]);
+  const colours = view && frontColours(view);
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`matchmaking.front-qr.${uuid}`}>
@@ -46,7 +46,7 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
 
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   const { view, status, act } = useRoom(matchmaking, uuid, "participant", pid);
-  const ready = useCallback(() => act({ type: "ready" }), [act]);
+  const ready = () => act({ type: "ready" });
   const found = (next: boolean) => void act({ type: "found", found: next });
   return <PhoneFlow found={found} ready={ready} status={status} view={view} />;
 }

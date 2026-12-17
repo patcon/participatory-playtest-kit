@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { MoonIcon, QrCodeIcon, SettingsIcon, SunIcon } from "lucide-react";
 import { cn } from "cn";
@@ -250,13 +250,10 @@ function DarkModeToggle({ theme, onThemeChange }: ThemeControl) {
 function useBox<T extends HTMLElement>(): [T | null, (el: T | null) => () => void, number] {
   const [el, setEl] = useState<T | null>(null);
   const [sizeRef, { height }] = useElementSize();
-  const ref = useCallback(
-    (next: T | null) => {
-      setEl(next);
-      return sizeRef(next);
-    },
-    [sizeRef],
-  );
+  const ref = (next: T | null) => {
+    setEl(next);
+    return sizeRef(next);
+  };
   return [el, ref, height];
 }
 

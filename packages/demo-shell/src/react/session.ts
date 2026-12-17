@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { connectDemoSession } from "../client.ts";
 import type {
   DemoShellEvent,
@@ -68,9 +68,6 @@ function sessionStore(options: SessionOptions) {
 /** The demo session for this page; null until React has subscribed. One subscriber per call. */
 export function useDemoSession(options: SessionOptions): DemoSessionView | null {
   const { uuid, base, formFactor, manifest, invitedBy, inviteId, theme } = options;
-  const store = useMemo(
-    () => sessionStore({ uuid, base, formFactor, manifest, invitedBy, inviteId, theme }),
-    [uuid, base, formFactor, manifest, invitedBy, inviteId, theme],
-  );
+  const store = sessionStore({ uuid, base, formFactor, manifest, invitedBy, inviteId, theme });
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }

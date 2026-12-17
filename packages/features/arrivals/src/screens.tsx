@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
@@ -34,7 +34,7 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
 
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   const { view, status, act } = useRoom(arrivals, uuid, "participant", pid);
-  const ready = useCallback(() => act({ type: "ready" }), [act]);
+  const ready = () => act({ type: "ready" });
   return (
     <ArrivalFlow
       header={<PhoneHeader overlaid status={status} />}
