@@ -1,4 +1,5 @@
 import type { Dataset } from "@workspace/datasets";
+import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
@@ -28,7 +29,7 @@ function eventOf(step: Step): RoomEvent<MatchmakingTypes> {
     case "join":
       return { type: "joined", id: step.id };
     case "leave":
-      return { type: "left", id: step.id, dropped: false };
+      return { type: "left", id: step.id };
     case "ready":
       return { type: "acted", role: "participant", from: step.id, action: { type: "ready" } };
     case "found":
@@ -52,7 +53,7 @@ function run(steps: ReadonlyArray<Step>, from: Room = EMPTY): Room {
       here.delete(step.id);
     }
     return {
-      state: matchmaking.reduce(state, eventOf(step), { present: here }).state,
+      state: applyEvent(matchmaking, state, eventOf(step), { present: here }).state,
       present: here,
     };
   }, from);
@@ -373,10 +374,10 @@ describe("the room around the reducer", () => {
     expect(groupsOf(5)).not.toEqual(groupsOf(6));
   });
 
-  it("asks the room to recheck on reset, so a socket that never closed is dropped", () => {
+  it("asks the room to prune on reset, so a socket that never closed is dropped", () => {
     const round = run([...readied("a", "b", "c", "d"), START]);
     const reset = matchmaking.reduce(round.state, eventOf({ type: "reset" }), round);
-    expect(reset.recheck).toBe(true);
+    expect(reset.prune).toBe(true);
   });
 
   it("gives each phone its own view, the next cue type, and the found-count switch at once", () => {

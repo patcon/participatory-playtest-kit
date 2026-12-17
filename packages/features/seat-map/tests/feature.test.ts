@@ -1,3 +1,4 @@
+import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { nthCode, seatMap } from "../src/feature.ts";
@@ -20,12 +21,13 @@ function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
     } else if (event.type === "left") {
       here.delete(event.id);
     }
-    return { state: seatMap.reduce(state, event, { present: here }).state, present: here };
+    return { state: applyEvent(seatMap, state, event, { present: here }).state, present: here };
   }, from);
 }
 
 const joined = (id: string): Event => ({ type: "joined", id });
-const left = (id: string): Event => ({ type: "left", id, dropped: false });
+const left = (id: string): Event => ({ type: "left", id });
+const pruned: Event = { type: "pruned" };
 const enter = (from: string, code: string): Event => ({
   type: "acted",
   role: "participant",
@@ -107,10 +109,10 @@ describe("entering a code", () => {
 });
 
 describe("reset", () => {
-  it("clears links and entries, drops the codes of the absent, and rechecks", () => {
+  it("clears links and entries, drops the codes of the absent, and prunes", () => {
     const before = run([joined("a"), joined("b"), joined("c"), enter("a", nthCode(1)), left("c")]);
-    const next = seatMap.reduce(before.state, reset, before);
-    expect(next.recheck).toBe(true);
+    const next = applyEvent(seatMap, before.state, reset, before);
+    expect(next.prune).toBe(true);
     const after = { state: next.state, present: before.present };
     expect(seatMap.views.front(after.state, after)).toEqual({
       nodes: [
@@ -123,5 +125,15 @@ describe("reset", () => {
     const again = run([joined("c")], after);
     expect(codeOf(again, "c")).not.toBe(codeOf(before, "c"));
     expect(new Set(["a", "b", "c"].map((id) => codeOf(again, id))).size).toBe(3);
+  });
+
+  it("forgets one the prune drops, with any link made to it since", () => {
+    const linked = run([joined("a"), joined("b"), reset, enter("a", nthCode(1))]);
+    expect(linked.state.links).toHaveLength(1);
+    const after = run([left("b"), pruned], linked);
+    expect(seatMap.views.front(after.state, after)).toEqual({
+      nodes: [{ id: "a", present: true }],
+      links: [],
+    });
   });
 });

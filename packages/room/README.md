@@ -17,7 +17,7 @@ export const counter: Feature<CounterTypes> = {
 	name: "counter", // the room is at /agents/counter/:session
 	initial: { count: 0, taps: {} },
 	actions: { participant: IncrementSchema, emcee: ResetSchema },
-	reduce(state, event, { present }) { ... return { state, recheck? } },
+	reduce(state, event, { present }) { ... return { state, prune? } },
 	views: { participant: (state, me) => ..., emcee: (state, room) => ..., front: (state, room) => ... },
 };
 export class Counter extends featureRoom(counter) {}
@@ -35,7 +35,7 @@ export class Counter extends featureRoom(counter) {}
 
 - **Saves state, without syncing it.** `reduce`'s result goes to `setState`, which stores it in SQLite and keeps it across the room sleeping. `shouldSendProtocolMessages` is `false`, so no Agents state or identity frames go out. Each screen gets `{ type: "room.view", view }` instead, with only its own role's view, and a participant's view is its own.
 - **Tells the feature who comes and goes.** A participant `joined` when its first screen connects and `left` when its last one closes. A reconnect that briefly holds two sockets for one `pid` joins once. `RoomContext.present` is everyone with a screen open now. Live sockets are the source of truth, so a feature keeps no `connected` flag of its own.
-- **Rechecks on request.** When `reduce` returns `recheck: true`, the room pings every participant (`room.ping`). A participant that doesn't answer `room.pong` within 3 s is closed and `left` with `dropped: true`. This finds connections the runtime never saw close. `connectRoom` and `answerPing` answer for you.
+- **Prunes on request.** When `reduce` returns `prune: true`, such as on a reset, the room tells the feature `pruned` at once, and the feature forgets everyone not in `present`. Then the room pings every participant (`room.ping`). A participant that doesn't answer `room.pong` within 3 s is closed and `left`, and the room sends `pruned` again. This finds connections the runtime never saw close, so a feature never needs to tell a dropped participant from one that left. Anyone who leaves within those 3 s is forgotten too. `applyEvent` is that fold, pure, for a feature's tests. `connectRoom` and `answerPing` answer pings for you.
 - **Takes every action through one callable.** `act(action)` is registered without decorator syntax, so this package builds without a decorator transform. The caller's promise rejects with the reason when the room refuses.
 
 ## What it doesn't do yet

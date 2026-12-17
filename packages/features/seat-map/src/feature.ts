@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Feature, Next, ParticipantId, RoomContext } from "@workspace/room";
+import type { Feature, ParticipantId, RoomContext } from "@workspace/room";
 
 /** A participant's 4-digit code, shown on their phone for a neighbour to enter. */
 export type Code = string;
@@ -100,9 +100,16 @@ function enter(state: SeatMapState, from: ParticipantId, code: Code): SeatMapSta
   };
 }
 
-function reset(state: SeatMapState, present: ReadonlySet<ParticipantId>): Next<SeatMapState> {
-  const codes = Object.fromEntries(Object.entries(state.codes).filter(([id]) => present.has(id)));
-  return { state: { ...state, codes, links: [], entries: {} }, recheck: true };
+/** Forgets the codes, links and last entries of anyone not here. */
+function prune(state: SeatMapState, present: ReadonlySet<ParticipantId>): SeatMapState {
+  const here = <V>(record: Record<ParticipantId, V>) =>
+    Object.fromEntries(Object.entries(record).filter(([id]) => present.has(id)));
+  return {
+    ...state,
+    codes: here(state.codes),
+    links: state.links.filter(([a, b]) => present.has(a) && present.has(b)),
+    entries: here(state.entries),
+  };
 }
 
 function frontView(state: SeatMapState, { present }: RoomContext): FrontView {
@@ -130,9 +137,11 @@ export const seatMap: Feature<SeatMapTypes> = {
             };
       case "left":
         return { state };
+      case "pruned":
+        return { state: prune(state, present) };
       case "acted":
         return event.role === "emcee"
-          ? reset(state, present)
+          ? { state: { ...state, links: [], entries: {} }, prune: true }
           : { state: enter(state, event.from, event.action.code) };
     }
   },

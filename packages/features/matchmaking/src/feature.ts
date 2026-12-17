@@ -279,7 +279,7 @@ function emcee(
     case "back":
       return { state: back(state, present) };
     case "reset":
-      return { state: toLobby(state, 0, present), recheck: true };
+      return { state: toLobby(state, 0, present), prune: true };
   }
 }
 
@@ -307,6 +307,12 @@ function reduce(
       return { state: join(state, event.id) };
     case "left":
       return { state: leave(state, event.id) };
+    case "pruned":
+      return {
+        state: state.participants
+          .filter((p) => !present.has(p.id))
+          .reduce((next, p) => leave(next, p.id), state),
+      };
     case "acted":
       return event.role === "emcee"
         ? emcee(state, event.action, present)
