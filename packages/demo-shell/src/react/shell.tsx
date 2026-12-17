@@ -441,6 +441,7 @@ function PhoneRoleScreen({
       {/* The role's page takes the screen, as in the desktop's frame (an emcee's with the panes in its tools drawer); the cards come after it. */}
       <div className="flex h-svh flex-col">
         <RoleLabel role={layout.role} demo={layout.demo} />
+        <Separator />
         <div className="grid flex-1 place-items-center-safe">
           {emcee && panes ? <EmceeToolsProvider value={tools}>{view}</EmceeToolsProvider> : view}
         </div>
