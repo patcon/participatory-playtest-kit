@@ -1,6 +1,6 @@
-import { ACT, answerPing } from "@workspace/room";
-import { connectAgent, crowdsByKey, policyCrowd, randomDelay } from "@workspace/simulator";
-import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "@workspace/simulator";
+import { connectSims, roomCrowd } from "@workspace/room/sims";
+import { crowdsByKey, randomDelay } from "@workspace/simulator";
+import type { SimPolicy } from "@workspace/simulator";
 import { useCrowd } from "@workspace/simulator/react";
 import { counter } from "../feature.ts";
 import type { CounterTypes } from "../feature.ts";
@@ -26,35 +26,10 @@ export const tapper: SimPolicy<Increment> = (random) => {
   };
 };
 
-/** Sims that join as participants and follow `tapper`. Give a seed and clock to replay a run. */
-export function counterCrowd(
-  connect: ConnectSim,
-  options: { seed?: number; clock?: SimClock } = {},
-): SimCrowd {
-  return policyCrowd({
-    connect,
-    policy: tapper,
-    send: (socket, action) => socket.call(ACT, [action]),
-    onMessage: answerPing,
-    ...options,
-  });
-}
-
-/** Sims connect to the session's counter as /participate does, each its own participant. */
-export function connectCounter(
-  uuid: string,
-  target: Pick<AgentTarget, "host" | "protocol"> = {},
-): ConnectSim {
-  return connectAgent({
-    agent: counter.name,
-    name: uuid,
-    query: { role: "participant", views: "none" },
-    ...target,
-  });
-}
-
-/** This page's sims for each session. They outlive the pane that shows them, until stopped. */
-const sessionCrowd = crowdsByKey((uuid) => counterCrowd(connectCounter(uuid)));
+/** This page's sims for each session, each following `tapper`. They outlive the pane that shows them, until stopped. */
+const sessionCrowd = crowdsByKey((uuid) =>
+  roomCrowd({ connect: connectSims(counter, uuid), policy: tapper }),
+);
 
 /** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */
 export function useCounterSims(uuid: string) {

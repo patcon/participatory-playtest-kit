@@ -94,11 +94,7 @@ function withSetting(state: ArrivalsState, { type: _type, ...value }: Setting): 
   return { ...state, ...value };
 }
 
-function emcee(
-  state: ArrivalsState,
-  action: EmceeAction,
-  present: ReadonlySet<ParticipantId>,
-): Next<ArrivalsState> {
+function emcee(state: ArrivalsState, action: EmceeAction): Next<ArrivalsState> {
   switch (action.type) {
     case "phase":
       if (action.phase === state.phase) {
@@ -108,10 +104,7 @@ function emcee(
         state: action.phase === "activity" ? movedOn(state) : { ...state, phase: "arriving" },
       };
     case "reset":
-      return {
-        state: { ...state, phase: "arriving", ready: readyHere(state.ready, present) },
-        recheck: true,
-      };
+      return { state: { ...state, phase: "arriving" }, prune: true };
     default:
       return { state: withSetting(state, action) };
   }
@@ -126,12 +119,12 @@ function step(
     case "joined":
       return { state };
     case "left":
-      return event.dropped
-        ? { state: { ...state, ready: state.ready.filter((id) => id !== event.id) } }
-        : { state };
+      return { state };
+    case "pruned":
+      return { state: { ...state, ready: readyHere(state.ready, present) } };
     case "acted":
       if (event.role === "emcee") {
-        return emcee(state, event.action, present);
+        return emcee(state, event.action);
       }
       return state.ready.includes(event.from)
         ? { state }

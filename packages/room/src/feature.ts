@@ -20,12 +20,13 @@ export interface FeatureTypes {
 
 /**
  * What the room tells a feature. A participant joins when its first screen connects and
- * leaves when its last one closes; `dropped` means the room closed it for not answering a
- * recheck, so it was gone before anything since.
+ * leaves when its last one closes. `pruned` follows a `prune`: the feature forgets anyone not
+ * in `present`.
  */
 export type RoomEvent<T extends FeatureTypes> =
   | { type: "joined"; id: ParticipantId }
-  | { type: "left"; id: ParticipantId; dropped: boolean }
+  | { type: "left"; id: ParticipantId }
+  | { type: "pruned" }
   | {
       [R in ActingRole]: { type: "acted"; role: R; from: ParticipantId; action: T["actions"][R] };
     }[ActingRole];
@@ -37,12 +38,13 @@ export interface RoomContext {
 }
 
 /**
- * A feature's next state. `recheck` asks the room to ping every participant and drop those that
- * don't answer, for connections the runtime never saw close.
+ * A feature's next state. `prune` asks the room to have the feature forget whoever isn't here:
+ * the room sends `pruned` at once, then pings every participant, drops those that don't answer
+ * (connections the runtime never saw close), and sends `pruned` again. A `pruned` can't prune.
  */
 export interface Next<S> {
   state: S;
-  recheck?: boolean;
+  prune?: boolean;
 }
 
 /**
@@ -61,4 +63,24 @@ export interface Feature<T extends FeatureTypes> {
     emcee(state: T["state"], room: RoomContext): T["views"]["emcee"];
     front(state: T["state"], room: RoomContext): T["views"]["front"];
   };
+}
+
+const PRUNED = { type: "pruned" } as const;
+
+/**
+ * The state the room keeps after `event`: `reduce`'s, and when that asks to prune, `pruned`'s
+ * straight after. `prune` is left set when the room should go on to ping. Pure, so a feature's
+ * tests fold events the way its room does.
+ */
+export function applyEvent<T extends FeatureTypes>(
+  feature: Feature<T>,
+  state: T["state"],
+  event: RoomEvent<T>,
+  room: RoomContext,
+): Next<T["state"]> {
+  const next = feature.reduce(state, event, room);
+  if (next.prune !== true || event.type === "pruned") {
+    return { state: next.state };
+  }
+  return { state: feature.reduce(next.state, PRUNED, room).state, prune: true };
 }

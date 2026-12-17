@@ -1,4 +1,4 @@
-import type { Rng } from "../../matching/rng.ts";
+import type { Rng } from "@workspace/datasets";
 
 /** The DiceBear styles a group can get. Both are CC0 and colourful, so they're easy to spot across a room. */
 export const AVATAR_STYLES = ["thumbs", "shapes"] as const;

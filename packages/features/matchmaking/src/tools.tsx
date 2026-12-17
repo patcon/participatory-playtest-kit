@@ -1,23 +1,22 @@
-import { useState } from "react";
-import { MinusIcon, PlusIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { CountStepper } from "@workspace/ui/components/count-stepper";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { CueChip } from "./cues/CueChip.tsx";
+import { DataPane } from "./data/DataPane.tsx";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";
 import { useMatchmakingSims } from "./sims.ts";
 import { DEFAULT_SIMS, MAX_SIMS } from "./simulation/index.ts";
+import { parseNumber, useSessionState } from "@workspace/ui/hooks/use-session-state";
 
-/**
- * How many simulated participants. Each ticks "Found them" 2–8 s after it's matched. Start brings
- * them in, Stop takes them all out. While they run, + and − add or take out one, leaving the rest in
- * their groups.
- */
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useMatchmakingSims(uuid);
-  const [planned, setPlanned] = useState(DEFAULT_SIMS);
-  const count = sims.running ? sims.ids.length : planned;
+  const [planned, setPlanned] = useSessionState(
+    "matchmaking:simulator:sims",
+    parseNumber,
+    DEFAULT_SIMS,
+  );
   const change = (next: number) => {
     setPlanned(next);
     if (sims.running) {
@@ -26,35 +25,17 @@ export function Simulator({ uuid }: { uuid: string }) {
   };
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <div className="flex items-center gap-3">
-        <Button
-          aria-label="Remove a simulated participant"
-          disabled={count === (sims.running ? 0 : 1)}
-          onClick={() => change(count - 1)}
-          size="icon"
-          variant="outline"
-        >
-          <MinusIcon />
-        </Button>
-        <span
-          aria-live="polite"
-          className="min-w-16 text-center tabular-nums"
-          data-testid="sim-count"
-        >
-          {count} {count === 1 ? "sim" : "sims"}
-        </span>
-        <Button
-          aria-label="Add a simulated participant"
-          disabled={count === MAX_SIMS}
-          onClick={() => change(count + 1)}
-          size="icon"
-          variant="outline"
-        >
-          <PlusIcon />
-        </Button>
-      </div>
+      <CountStepper
+        label="Simulated participants"
+        max={MAX_SIMS}
+        min={sims.running ? 0 : 1}
+        onChange={change}
+        value={planned}
+      >
+        <span className="text-muted-foreground">{planned === 1 ? "sim" : "sims"}</span>
+      </CountStepper>
       <div className="flex gap-2">
-        <Button disabled={sims.running} onClick={() => sims.start(planned)}>
+        <Button disabled={sims.running || planned < 1} onClick={() => sims.start(planned)}>
           Start
         </Button>
         <Button disabled={!sims.running} onClick={sims.stop} variant="outline">
@@ -62,7 +43,7 @@ export function Simulator({ uuid }: { uuid: string }) {
         </Button>
       </div>
       <p className="text-muted-foreground tabular-nums" data-testid="sim-status">
-        {sims.running ? `${sims.open}/${count} connected` : `1 to ${MAX_SIMS} sims`}
+        {sims.running ? `${sims.open}/${sims.ids.length} connected` : `1 to ${MAX_SIMS} sims`}
       </p>
     </div>
   );
@@ -147,6 +128,15 @@ export function Participants({ uuid }: { uuid: string }) {
       ))}
     </div>
   );
+}
+
+/** The room's data inputs: samples and imported datasets, each summarised over the people here. */
+export function Data({ uuid }: { uuid: string }) {
+  const { snapshot, act } = useMatchmakingSims(uuid);
+  if (!snapshot) {
+    return <Spinner />;
+  }
+  return <DataPane act={(action) => void act(action)} snapshot={snapshot} />;
 }
 
 /** Back to the lobby at round 0, taking out every simulated participant. */

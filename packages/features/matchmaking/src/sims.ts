@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { connectRoom } from "@workspace/room/client";
+import { connectSims } from "@workspace/room/sims";
 import type { RoomConnection } from "@workspace/room/client";
 import { crowdsByKey } from "@workspace/simulator";
 import { useCrowd } from "@workspace/simulator/react";
 import { matchmaking } from "./feature.ts";
 import type { MatchmakingTypes, RoomSnapshot } from "./feature.ts";
-import { MAX_SIMS, connectMatchmaking, matchmakingCrowd } from "./simulation/index.ts";
+import { MAX_SIMS, matchmakingCrowd } from "./simulation/index.ts";
 
 type EmceeRoom = RoomConnection<MatchmakingTypes, "emcee">;
 
@@ -25,7 +26,7 @@ const sessionSims = crowdsByKey((uuid) => {
     role: "emcee",
   });
   const taps = new Set<string>();
-  const crowd = matchmakingCrowd(connectMatchmaking(uuid), {
+  const crowd = matchmakingCrowd(connectSims(matchmaking, uuid), {
     statusOf: (id) => statusIn(room, id),
     takeTap: (id) => taps.delete(id),
   });

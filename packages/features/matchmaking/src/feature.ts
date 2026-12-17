@@ -4,8 +4,10 @@ import { DEFAULT_CONFIG, MatchConfigSchema } from "./config.ts";
 import type { MatchConfig } from "./config.ts";
 import { assignCues, CUE_TYPES } from "./cues/cueTypes.ts";
 import type { Cue, CueTypeId } from "./cues/cueTypes.ts";
-import { match } from "./matching/match.ts";
-import { seededRng } from "./matching/rng.ts";
+import { algorithmBlocker, match } from "./matching/match.ts";
+import type { Algorithm } from "./matching/match.ts";
+import { datasetOf, DatasetSourceSchema, seededRng, vectorsFor } from "@workspace/datasets";
+import type { DatasetSource } from "@workspace/datasets";
 import { startBlocker } from "./matching/split.ts";
 
 export type { MatchConfig } from "./config.ts";
@@ -44,6 +46,12 @@ export interface Member {
   found: boolean;
 }
 
+/** Data from another activity, loaded for matching to read, by an id unique among the room's inputs. */
+export interface DataInput {
+  id: string;
+  source: DatasetSource;
+}
+
 /** The whole room. Plain data, so the room keeps it with `setState` and it outlasts the room sleeping. */
 export interface MatchmakingState {
   phase: Phase;
@@ -56,6 +64,8 @@ export interface MatchmakingState {
   participants: Array<Member>;
   /** This round's groups, by their cue. Who's in each is on `participants`. */
   groups: Array<Cue>;
+  /** The data a diversity algorithm picks its fields from. Kept through a reset. */
+  inputs: Array<DataInput>;
 }
 
 /** How many are in a group now, and how many of them have ticked "Found them". */
@@ -99,6 +109,7 @@ export interface RoomSnapshot {
   roundConfig: MatchConfig | null;
   participants: Array<ParticipantSummary>;
   groups: Array<GroupSummary>;
+  inputs: Array<DataInput>;
 }
 
 export const ParticipantActionSchema = z.discriminatedUnion("type", [
@@ -106,6 +117,12 @@ export const ParticipantActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("found"), found: z.boolean() }),
 ]);
 export type ParticipantAction = z.infer<typeof ParticipantActionSchema>;
+
+const InputsSchema = z
+  .array(z.object({ id: z.string().min(1), source: DatasetSourceSchema }))
+  .refine((inputs) => new Set(inputs.map((input) => input.id)).size === inputs.length, {
+    message: "Each input needs its own id.",
+  });
 
 /**
  * `start` carries the seed its groups and cues are drawn from, so `reduce` stays a pure function
@@ -120,6 +137,7 @@ export const EmceeActionSchema = z.discriminatedUnion("type", [
       .min(0)
       .max(2 ** 32 - 1),
   }),
+  z.object({ type: z.literal("inputs"), inputs: InputsSchema }),
   z.object({ type: z.enum(["moveOn", "back", "reset"]) }),
 ]);
 export type EmceeAction = z.infer<typeof EmceeActionSchema>;
@@ -170,20 +188,38 @@ function setFound(state: MatchmakingState, id: ParticipantId, found: boolean): M
 }
 
 /**
+ * Each of `ids`' vector over the fields a diversity algorithm picked from `inputs`, or none for
+ * random. The emcee reads it from a snapshot to say why Start is off, as the reducer does to refuse it.
+ */
+export function vectorsOf(
+  inputs: ReadonlyArray<DataInput>,
+  algorithm: Algorithm,
+  ids: ReadonlyArray<ParticipantId>,
+) {
+  if (algorithm.by !== "diversity") {
+    return new Map<ParticipantId, null>();
+  }
+  const datasets = inputs.map(({ id, source }) => ({ id, dataset: datasetOf(source, ids) }));
+  return vectorsFor(datasets, algorithm.fields, ids);
+}
+
+/**
  * The next round: new groups for everyone here and ready, each group with its own cue, and anyone
- * gone forgotten. Lobby only, and does nothing while `startBlocker` refuses it.
+ * gone forgotten. Lobby only, and does nothing while `startBlocker` or `algorithmBlocker` refuses it.
  */
 function start(state: MatchmakingState, seed: number, present: Present): MatchmakingState {
   const ids = state.participants.filter((p) => present.has(p.id) && p.ready).map((p) => p.id);
   const { maxDistinct } = CUE_TYPES[state.config.cue];
+  const vectors = vectorsOf(state.inputs, state.config.algorithm, ids);
   if (
     state.phase !== "lobby" ||
-    startBlocker(ids.length, state.config.grouping, maxDistinct) !== null
+    (startBlocker(ids.length, state.config.grouping, maxDistinct) ??
+      algorithmBlocker(state.config.algorithm, vectors)) !== null
   ) {
     return state;
   }
   const rng = seededRng(seed);
-  const groups = match(ids, state.config, rng);
+  const groups = match(ids, state.config, rng, vectors);
   const groupOf = new Map(groups.flatMap((members, g) => members.map((id) => [id, g] as const)));
   return {
     ...state,
@@ -243,6 +279,8 @@ function emcee(
   switch (action.type) {
     case "config":
       return { state: { ...state, config: action.config } };
+    case "inputs":
+      return { state: { ...state, inputs: action.inputs } };
     case "start":
       return { state: start(state, action.seed, present) };
     case "moveOn":
@@ -250,7 +288,7 @@ function emcee(
     case "back":
       return { state: back(state, present) };
     case "reset":
-      return { state: toLobby(state, 0, present), recheck: true };
+      return { state: toLobby(state, 0, present), prune: true };
   }
 }
 
@@ -278,6 +316,12 @@ function reduce(
       return { state: join(state, event.id) };
     case "left":
       return { state: leave(state, event.id) };
+    case "pruned":
+      return {
+        state: state.participants
+          .filter((p) => !present.has(p.id))
+          .reduce((next, p) => leave(next, p.id), state),
+      };
     case "acted":
       return event.role === "emcee"
         ? emcee(state, event.action, present)
@@ -332,6 +376,7 @@ export function snapshotOf(state: MatchmakingState, present: Present): RoomSnaps
   return {
     config: state.config,
     groups: state.groups.map((cue, g) => ({ cue, ...progressOf(state, g, present) })),
+    inputs: state.inputs,
     participants: state.participants
       .filter((p) => present.has(p.id))
       .map((p) => ({ group: p.group, id: p.id, status: statusOf(state, p) })),
@@ -350,6 +395,7 @@ export const matchmaking: Feature<MatchmakingTypes> = {
   initial: {
     config: DEFAULT_CONFIG,
     groups: [],
+    inputs: [],
     participants: [],
     phase: "lobby",
     round: 0,

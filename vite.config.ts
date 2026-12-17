@@ -92,7 +92,7 @@ export default defineConfig({
         },
       },
       {
-        // Sims act like a phone: they may import their feature, the room's protocol and simulator, nothing else.
+        // Sims act like a phone: they may import their feature, the room's protocol and sims, and simulator, nothing else.
         files: ["apps/*/src/simulation/**", "packages/features/*/src/simulation/**"],
         rules: {
           "no-restricted-imports": [
@@ -107,12 +107,13 @@ export default defineConfig({
                     "!@workspace/simulator",
                     "!@workspace/simulator/*",
                     "!@workspace/room",
+                    "!@workspace/room/sims",
                     "!./*",
                     "!../../shared/*.ts",
                     "!../feature.ts",
                   ],
                   message:
-                    "src/simulation may only import its feature (../feature.ts, or an app's ../../shared/<feature>.ts), room (its protocol) and simulator.",
+                    "src/simulation may only import its feature (../feature.ts, or an app's ../../shared/<feature>.ts), room (its protocol, and its sims) and simulator.",
                 },
               ],
             },

@@ -1,6 +1,6 @@
-import { ACT, answerPing } from "@workspace/room";
-import { connectAgent, crowdsByKey, policyCrowd } from "@workspace/simulator";
-import type { AgentTarget, ConnectSim, SimClock, SimCrowd, SimPolicy } from "@workspace/simulator";
+import { connectSims, roomCrowd } from "@workspace/room/sims";
+import { crowdsByKey } from "@workspace/simulator";
+import type { ConnectSim, SimClock, SimCrowd, SimPolicy } from "@workspace/simulator";
 import { useCrowd } from "@workspace/simulator/react";
 import { arrivals } from "../feature.ts";
 import type { DataSource, ParticipantAction } from "../feature.ts";
@@ -52,30 +52,16 @@ export function arrivalsCrowd(
   plan: () => SimPlan,
   options: { seed?: number; clock?: SimClock } = {},
 ): SimCrowd {
-  return policyCrowd({
+  return roomCrowd({
     connect,
     policy: (random, id) => readyOnArrival(plan())(random, id),
-    send: (socket, action) => socket.call(ACT, [action]),
-    onMessage: answerPing,
     ...options,
-  });
-}
-
-export function connectArrivals(
-  uuid: string,
-  target: Pick<AgentTarget, "host" | "protocol"> = {},
-): ConnectSim {
-  return connectAgent({
-    agent: arrivals.name,
-    name: uuid,
-    query: { role: "participant", views: "none" },
-    ...target,
   });
 }
 
 const sessionSims = crowdsByKey((uuid) => {
   let plan = DEFAULT_PLAN;
-  const crowd = arrivalsCrowd(connectArrivals(uuid), () => plan);
+  const crowd = arrivalsCrowd(connectSims(arrivals, uuid), () => plan);
   return {
     crowd,
     start: (next: SimPlan) => {

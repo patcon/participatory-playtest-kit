@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { seededRng } from "../src/matching/rng.ts";
+import { seededRng } from "@workspace/datasets";
 import {
   assignHaptics,
   RHYTHM_COUNT,

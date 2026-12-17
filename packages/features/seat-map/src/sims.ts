@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { connectRoom } from "@workspace/room/client";
+import { connectSims } from "@workspace/room/sims";
 import type { RoomConnection } from "@workspace/room/client";
 import { crowdsByKey } from "@workspace/simulator";
 import { useCrowd } from "@workspace/simulator/react";
 import { seatMap } from "./feature.ts";
 import type { SeatMapTypes } from "./feature.ts";
-import { connectSeatMap, seatMapCrowd, seating } from "./simulation/index.ts";
+import { seatMapCrowd, seating } from "./simulation/index.ts";
 import type { SimPlan, SimRun } from "./simulation/index.ts";
 
 type EmceeRoom = RoomConnection<SeatMapTypes, "emcee">;
@@ -28,7 +29,7 @@ const sessionSims = crowdsByKey((uuid) => {
   });
   let current: SimRun | undefined;
   const crowd = seatMapCrowd(
-    connectSeatMap(uuid),
+    connectSims(seatMap, uuid),
     () => current!,
     (pid) => codeIn(room, pid),
   );

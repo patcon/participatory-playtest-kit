@@ -1,10 +1,12 @@
+import type { Dataset } from "@workspace/datasets";
+import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { MatchConfig } from "../src/config.ts";
 import { PALETTE } from "../src/cues/colour/colourCue.ts";
 import { matchmaking, snapshotOf, viewFor } from "../src/feature.ts";
-import type { EmceeAction, MatchmakingState, MatchmakingTypes } from "../src/feature.ts";
+import type { DataInput, EmceeAction, MatchmakingState, MatchmakingTypes } from "../src/feature.ts";
 
 /**
  * Ported from the playtest kit's `src/room/matchRoom.test.ts`, case for case. The old reducer kept a
@@ -27,7 +29,7 @@ function eventOf(step: Step): RoomEvent<MatchmakingTypes> {
     case "join":
       return { type: "joined", id: step.id };
     case "leave":
-      return { type: "left", id: step.id, dropped: false };
+      return { type: "left", id: step.id };
     case "ready":
       return { type: "acted", role: "participant", from: step.id, action: { type: "ready" } };
     case "found":
@@ -51,7 +53,7 @@ function run(steps: ReadonlyArray<Step>, from: Room = EMPTY): Room {
       here.delete(step.id);
     }
     return {
-      state: matchmaking.reduce(state, eventOf(step), { present: here }).state,
+      state: applyEvent(matchmaking, state, eventOf(step), { present: here }).state,
       present: here,
     };
   }, from);
@@ -372,10 +374,10 @@ describe("the room around the reducer", () => {
     expect(groupsOf(5)).not.toEqual(groupsOf(6));
   });
 
-  it("asks the room to recheck on reset, so a socket that never closed is dropped", () => {
+  it("asks the room to prune on reset, so a socket that never closed is dropped", () => {
     const round = run([...readied("a", "b", "c", "d"), START]);
     const reset = matchmaking.reduce(round.state, eventOf({ type: "reset" }), round);
-    expect(reset.recheck).toBe(true);
+    expect(reset.prune).toBe(true);
   });
 
   it("gives each phone its own view, the next cue type, and the found-count switch at once", () => {
@@ -389,5 +391,116 @@ describe("the room around the reducer", () => {
       nextCue: "birdsong",
       showFoundCount: true,
     });
+  });
+});
+
+/** Nine people, three of each upbringing: r0 r1 r2 rural, s0… suburban, u0… urban. */
+const NINE = ["r", "s", "u"].flatMap((level) => [0, 1, 2].map((i) => `${level}${i}`));
+
+const SURVEY: Dataset = {
+  producedBy: "Survey",
+  ids: NINE,
+  columns: {
+    upbringing: {
+      kind: "label",
+      levels: ["rural", "suburban", "urban"],
+      ordered: false,
+      codes: NINE.map((id) => ["r", "s", "u"].indexOf(id[0] ?? "")),
+    },
+  },
+};
+
+const INPUTS: Array<DataInput> = [
+  { id: "survey", source: { kind: "table", dataset: SURVEY } },
+  { id: "opinions", source: { kind: "sample", sample: "opinions", seed: 4 } },
+];
+
+const loaded: Step = { type: "inputs", inputs: INPUTS };
+
+const diverse = (aim: "max" | "min"): Step =>
+  configure({
+    ...DEFAULT_CONFIG,
+    algorithm: { by: "diversity", aim, fields: [{ dataset: "survey", column: "upbringing" }] },
+    grouping: { by: "groupCount", groupCount: 3 },
+  });
+
+/** Each group's upbringings, as their initials, sorted. */
+function levelsIn({ state }: Room): Array<string> {
+  return state.groups.map((_, g) =>
+    state.participants
+      .filter((p) => p.group === g)
+      .map((p) => p.id[0])
+      .toSorted()
+      .join(""),
+  );
+}
+
+describe("data inputs", () => {
+  it("replaces the inputs, the same each time, and shows them to the emcee", () => {
+    const once = run([loaded]);
+    expect(run([loaded], once).state).toEqual(once.state);
+    expect(snapshot(once).inputs).toEqual(INPUTS);
+    expect(snapshot(run([{ type: "inputs", inputs: [] }], once)).inputs).toEqual([]);
+  });
+
+  it("keeps the inputs through a reset", () => {
+    const round = run([loaded, ...readied("a", "b", "c", "d"), START, { type: "reset" }]);
+    expect(round.state.inputs).toEqual(INPUTS);
+  });
+
+  it("at max diversity, puts one of each upbringing in each group", () => {
+    for (const seed of [1, 2, 3]) {
+      const room = run([loaded, diverse("max"), ...readied(...NINE), { type: "start", seed }]);
+      expect(levelsIn(room)).toEqual(["rsu", "rsu", "rsu"]);
+    }
+  });
+
+  it("colours the front by a column from the moment the emcee picks it, mid-round too", () => {
+    expect(snapshot(run([loaded])).config.frontColour).toBeNull();
+    const round = run([loaded, ...readied("r0", "s0", "u0", "r1"), START]);
+    const frontColour = { dataset: "survey", column: "upbringing" };
+    const coloured = run([configure({ ...round.state.config, frontColour })], round);
+    expect(matchmaking.views.front(coloured.state, coloured).config.frontColour).toEqual(
+      frontColour,
+    );
+    expect(snapshot(coloured).groups).toEqual(snapshot(round).groups);
+    expect(snapshot(coloured).roundConfig).toEqual(snapshot(round).roundConfig);
+  });
+
+  it("at min diversity, puts each upbringing in a group of its own", () => {
+    const room = run([loaded, diverse("min"), ...readied(...NINE), START]);
+    expect(levelsIn(room).toSorted()).toEqual(["rrr", "sss", "uuu"]);
+  });
+
+  it("matches anyone the data lacks into the places left over", () => {
+    const room = run([loaded, diverse("max"), ...readied(...NINE, "x0", "x1", "x2"), START]);
+    expect(snapshot(room).groups.map((g) => g.size)).toEqual([4, 4, 4]);
+    expect(room.state.participants.every((p) => p.group !== null)).toBe(true);
+  });
+
+  it("won't start when the picked input is gone, rather than matching at random", () => {
+    const room = run([diverse("max"), ...readied(...NINE), START]);
+    expect(room.state.phase).toBe("lobby");
+    expect(room.state.groups).toEqual([]);
+  });
+
+  it("won't start diversity with no fields picked", () => {
+    const none = configure({
+      ...DEFAULT_CONFIG,
+      algorithm: { by: "diversity", aim: "max", fields: [] },
+      grouping: { by: "groupCount", groupCount: 3 },
+    });
+    const room = run([loaded, none, ...readied(...NINE), START]);
+    expect(room.state.phase).toBe("lobby");
+  });
+
+  it("starts diversity when only some of those ready have values", () => {
+    const room = run([
+      loaded,
+      diverse("max"),
+      ...readied("r0", "s0", "x0", "x1", "x2", "x3"),
+      START,
+    ]);
+    expect(room.state.phase).toBe("round");
   });
 });

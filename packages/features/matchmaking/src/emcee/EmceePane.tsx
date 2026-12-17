@@ -1,11 +1,15 @@
-import { ChevronLeftIcon } from "lucide-react";
+import { ChevronLeftIcon, CircleAlertIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
 import { Progress } from "@workspace/ui/components/progress";
 import { ActivityCard } from "../ActivityCard.tsx";
 import { CUE_TYPES, cueLabel } from "../cues/cueTypes.ts";
+import { vectorsOf } from "../feature.ts";
 import type { EmceeAction, MatchConfig, Phase, RoomSnapshot } from "../feature.ts";
+import { algorithmBlocker } from "../matching/match.ts";
 import { startBlocker } from "../matching/split.ts";
+import { algorithmLabel } from "./Configuration.tsx";
 import { GroupSegmentWizard } from "./GroupSegmentWizard.tsx";
 import { PhaseFlow } from "./PhaseFlow.tsx";
 import { progressOf } from "./progressOf.ts";
@@ -16,8 +20,8 @@ function plural(n: number, one: string, many: string): string {
 }
 
 /** The algorithm and cue. Not the grouping: in the lobby the wizard shows the split, and in a round the stages show the groups. */
-function describeConfig({ cue }: MatchConfig): string {
-  return `Random · ${cueLabel(cue)}`;
+function describeConfig({ algorithm, cue }: MatchConfig): string {
+  return `${algorithmLabel(algorithm)} · ${cueLabel(cue)}`;
 }
 
 /**
@@ -71,6 +75,51 @@ const STEPS: Record<Phase, { forward: EmceeAction["type"]; label: string; back: 
   round: { back: "Back to the lobby", forward: "moveOn", label: "Start activity" },
 };
 
+/**
+ * Forward, or, while `blocker` says why it can't go, a button that looks and reads as disabled and,
+ * hovered or pressed, says why in a popover above it: the reason takes no room until someone asks for it.
+ */
+function ForwardButton({
+  label,
+  blocker,
+  onForward,
+}: {
+  label: string;
+  blocker: string | null;
+  onForward: () => void;
+}) {
+  if (blocker === null) {
+    return (
+      <Button className="flex-1" onClick={onForward} size="lg">
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Popover openOnHover>
+      <PopoverTrigger
+        render={<Button aria-disabled className="flex-1 opacity-50 hover:bg-primary" size="lg" />}
+      >
+        {label}
+      </PopoverTrigger>
+      {/* In a form error's colours, not its `role="alert"`: it opens when asked, so there's nothing to interrupt with. */}
+      <PopoverContent
+        className="flex-row items-start text-destructive ring-destructive/30"
+        side="top"
+      >
+        <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <p>{blocker}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** The vectors of everyone the next round would match, as the reducer reads them on Start. */
+function readyVectors({ inputs, config, participants }: RoomSnapshot) {
+  const ready = participants.filter((p) => p.status !== "joined").map((p) => p.id);
+  return vectorsOf(inputs, config.algorithm, ready);
+}
+
 function randomSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
 }
@@ -89,7 +138,9 @@ export function EmceePane({
 }) {
   const progress = progressOf(snapshot);
   const { maxDistinct } = CUE_TYPES[snapshot.config.cue];
-  const blocker = startBlocker(progress.nextRound, snapshot.config.grouping, maxDistinct);
+  const blocker =
+    startBlocker(progress.nextRound, snapshot.config.grouping, maxDistinct) ??
+    algorithmBlocker(snapshot.config.algorithm, readyVectors(snapshot));
   const step = STEPS[snapshot.phase];
   const inLobby = snapshot.phase === "lobby";
   const forward = () =>
@@ -133,14 +184,11 @@ export function EmceePane({
           >
             <ChevronLeftIcon />
           </Button>
-          <Button
-            className="flex-1"
-            disabled={inLobby && blocker !== null}
-            onClick={forward}
-            size="lg"
-          >
-            {step.label}
-          </Button>
+          <ForwardButton
+            blocker={inLobby ? blocker : null}
+            label={step.label}
+            onForward={forward}
+          />
         </div>
       </div>
     </div>

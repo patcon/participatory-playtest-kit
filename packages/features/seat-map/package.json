@@ -29,6 +29,7 @@
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "@workspace/datasets": "workspace:*",
     "cf": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",

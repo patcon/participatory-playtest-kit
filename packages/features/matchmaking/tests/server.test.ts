@@ -1,6 +1,7 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
 import { connectRoom } from "@workspace/room/client";
+import { connectSims } from "@workspace/room/sims";
 import type { RoomConnection } from "@workspace/room/client";
 import type { Role } from "@workspace/room";
 import { isSimId } from "@workspace/simulator";
@@ -8,7 +9,7 @@ import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { matchmaking } from "../src/feature.ts";
 import type { EmceeAction, MatchmakingTypes, ParticipantStatus } from "../src/feature.ts";
-import { TAP_DELAY_MS, connectMatchmaking, matchmakingCrowd } from "../src/simulation/index.ts";
+import { TAP_DELAY_MS, matchmakingCrowd } from "../src/simulation/index.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -144,7 +145,7 @@ test(
     const status = (id: string): ParticipantStatus | undefined =>
       emcee.seen()?.participants.find((p) => p.id === id)?.status;
     const crowd = matchmakingCrowd(
-      connectMatchmaking(uuid, { host, protocol: "ws" }),
+      connectSims(matchmaking, uuid, { host, protocol: "ws" }),
       { statusOf: status, takeTap: () => false },
       { seed: 1 },
     );

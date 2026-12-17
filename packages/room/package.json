@@ -12,6 +12,7 @@
     "./client": "./dist/client.mjs",
     "./react": "./dist/react.mjs",
     "./server": "./dist/server.mjs",
+    "./sims": "./dist/sims.mjs",
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -21,6 +22,7 @@
     "check": "vp check"
   },
   "dependencies": {
+    "@workspace/simulator": "workspace:*",
     "agents": "catalog:",
     "zod": "catalog:"
   },

@@ -1,3 +1,4 @@
+import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { arrivals } from "../src/feature.ts";
@@ -20,7 +21,7 @@ function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
     } else if (event.type === "left") {
       here.delete(event.id);
     }
-    return { state: arrivals.reduce(state, event, { present: here }).state, present: here };
+    return { state: applyEvent(arrivals, state, event, { present: here }).state, present: here };
   }, from);
 }
 
@@ -28,7 +29,8 @@ const countIn = ({ state, present }: Room): number =>
   arrivals.views.front(state, { present }).count;
 
 const joined = (id: string): Event => ({ type: "joined", id });
-const left = (id: string, dropped = false): Event => ({ type: "left", id, dropped });
+const left = (id: string): Event => ({ type: "left", id });
+const pruned: Event = { type: "pruned" };
 const ready = (id: string): Event => ({
   type: "acted",
   role: "participant",
@@ -74,18 +76,18 @@ describe("reduce", () => {
     expect(twice.state.finales).toBe(1);
   });
 
-  it("goes back to arriving on reset, with phones here still counted, and rechecks who's here", () => {
+  it("goes back to arriving on reset, with phones here still counted, and prunes who's here", () => {
     const { state, present } = run([...arrive("a"), emcee({ type: "phase", phase: "activity" })]);
-    const next = arrivals.reduce(state, emcee({ type: "reset" }), { present });
+    const next = applyEvent(arrivals, state, emcee({ type: "reset" }), { present });
     expect(next.state.phase).toBe("arriving");
     expect(countIn({ state: next.state, present })).toBe(1);
-    expect(next.recheck).toBe(true);
+    expect(next.prune).toBe(true);
   });
 
-  it("forgets on reset the phones that left, and those the recheck drops", () => {
+  it("forgets on reset the phones that left, and those the prune drops", () => {
     const reset = run([...arrive("a"), ...arrive("b"), left("b"), emcee({ type: "reset" })]);
     expect(reset.state.ready).toEqual(["a"]);
-    expect(countIn(run([left("a", true), joined("a")], reset))).toBe(0);
+    expect(countIn(run([left("a"), pruned, joined("a")], reset))).toBe(0);
   });
 
   it("has sound before the first join on, until the emcee turns it off", () => {

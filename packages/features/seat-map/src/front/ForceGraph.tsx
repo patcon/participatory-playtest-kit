@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import type { FrontView, Link } from "../feature.ts";
-import { useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
+import { fadesOut, useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
 import { nodeRadius } from "@workspace/ui/lib/force-layout";
 
 const FLASH_MS = 1500;
@@ -24,8 +24,8 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
 
 /**
  * The room's map as it forms: a node per person, spread over the stage while unlinked and drawn
- * together as links form, greyed once they've left, and a line for each link, which flashes as
- * it's made. It fills what holds it.
+ * together as links form, greyed once they've left, and flying off, as they looked, once they're
+ * gone from the view; and a line for each link, which flashes as it's made. It fills what holds it.
  */
 export function ForceGraph({ nodes, links }: FrontView) {
   const [ref, size] = useElementSize();
@@ -43,7 +43,7 @@ export function ForceGraph({ nodes, links }: FrontView) {
         <g className="stroke-muted-foreground/60" strokeWidth={1.5}>
           {links.map((link) => {
             const [a, b] = [positions.get(link[0]), positions.get(link[1])];
-            if (a === undefined || b === undefined) {
+            if (a === undefined || b === undefined || a.leaving || b.leaving) {
               return null;
             }
             const line = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
@@ -64,16 +64,16 @@ export function ForceGraph({ nodes, links }: FrontView) {
           })}
         </g>
         <g className="stroke-background" strokeWidth={1.5}>
-          {nodes.map(({ id, present }) => {
-            const node = positions.get(id);
-            return node === undefined ? null : (
+          {[...positions].map(([id, { x, y, arrival, leaving, node }]) => {
+            const fill = node.present ? "fill-primary" : "fill-muted-foreground/30";
+            return (
               <circle
-                className={present ? "fill-primary" : "fill-muted-foreground/30"}
-                cx={node.x}
-                cy={node.y}
+                className={leaving ? `${fill} ${fadesOut}` : fill}
+                cx={x}
+                cy={y}
                 key={id}
                 r={radius}
-                ref={node.arrival === "place" ? fadeIn : undefined}
+                ref={arrival === "place" ? fadeIn : undefined}
               />
             );
           })}

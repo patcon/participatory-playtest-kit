@@ -18,6 +18,7 @@
   "dependencies": {
     "@dicebear/collection": "catalog:",
     "@dicebear/core": "catalog:",
+    "@workspace/datasets": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",

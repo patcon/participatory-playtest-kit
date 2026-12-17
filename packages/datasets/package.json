@@ -1,0 +1,21 @@
+{
+  "name": "@workspace/datasets",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Per-person data that activities produce and take as inputs: the Dataset shape, its schema, sample datasets, and the vectors matching reads from them.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vp test --run"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

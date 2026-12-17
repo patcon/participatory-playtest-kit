@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/button";
+import { CountStepper } from "@workspace/ui/components/count-stepper";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Field, FieldLabel } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
@@ -14,6 +15,7 @@ import {
 import { arrivals, LIMITS } from "./feature.ts";
 import { ARRIVAL_SHAPES, DEFAULT_PLAN, SHAPE_LABELS, useArrivalSims } from "./simulation/index.ts";
 import type { ArrivalShape } from "./simulation/index.ts";
+import { parseNumber, parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-state";
 
 const MAX_SIMS = 50;
 
@@ -59,15 +61,38 @@ function NumberField({
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useArrivalSims(uuid);
   const { view } = useRoom(arrivals, uuid, "emcee");
-  const [people, setPeople] = useState(DEFAULT_PLAN.people);
-  const [seconds, setSeconds] = useState(DEFAULT_PLAN.durationMs / 1000);
-  const [shape, setShape] = useState<ArrivalShape>(DEFAULT_PLAN.shape);
+  const [people, setPeople] = useSessionState(
+    "arrivals:simulator:people",
+    parseNumber,
+    DEFAULT_PLAN.people,
+  );
+  const [seconds, setSeconds] = useSessionState(
+    "arrivals:simulator:seconds",
+    parseNumber,
+    DEFAULT_PLAN.durationMs / 1000,
+  );
+  const [shape, setShape] = useSessionState(
+    "arrivals:simulator:shape",
+    parseOneOf(ARRIVAL_SHAPES),
+    DEFAULT_PLAN.shape,
+  );
   const shapeId = useId();
-  const valid = inRange(people, { min: 1, max: MAX_SIMS }) && inRange(seconds, LIMITS.durationS);
+  const peopleId = useId();
+  const valid = inRange(seconds, LIMITS.durationS);
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div className="grid grid-cols-2 gap-3">
-        <NumberField label="People" max={MAX_SIMS} min={1} onChange={setPeople} value={people} />
+        <Field>
+          <FieldLabel htmlFor={peopleId}>People</FieldLabel>
+          <CountStepper
+            id={peopleId}
+            label="People"
+            max={MAX_SIMS}
+            min={1}
+            onChange={setPeople}
+            value={people}
+          />
+        </Field>
         <NumberField
           label="Over (seconds)"
           max={LIMITS.durationS.max}

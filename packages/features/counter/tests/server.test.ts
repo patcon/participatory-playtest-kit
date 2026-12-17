@@ -1,13 +1,14 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { AgentClient } from "agents/client";
 import { connectRoom } from "@workspace/room/client";
+import { connectSims, roomCrowd } from "@workspace/room/sims";
 import type { RoomConnection } from "@workspace/room/client";
 import type { Role } from "@workspace/room";
 import { isSimId } from "@workspace/simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { counter } from "../src/feature.ts";
 import type { CounterTypes, Participant } from "../src/feature.ts";
-import { TAP_DELAY_MS, connectCounter, counterCrowd } from "../src/simulation/index.ts";
+import { TAP_DELAY_MS, tapper } from "../src/simulation/index.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -69,7 +70,11 @@ test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_00
   const uuid = crypto.randomUUID();
   const N = 5;
   const watcher = watch(uuid);
-  const crowd = counterCrowd(connectCounter(uuid, { host, protocol: "ws" }), { seed: 1 });
+  const crowd = roomCrowd({
+    connect: connectSims(counter, uuid, { host, protocol: "ws" }),
+    policy: tapper,
+    seed: 1,
+  });
 
   crowd.start(N);
   await until(() => watcher.seen()?.participants?.length === N, `${N} participants`);

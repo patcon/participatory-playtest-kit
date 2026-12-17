@@ -1,7 +1,8 @@
 import { TICK_MS, isSimId } from "@workspace/simulator";
 import type { ConnectSim, SimClock } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
-import { TAP_DELAY_MS, counterCrowd, tapper } from "../src/simulation/index.ts";
+import { roomCrowd } from "@workspace/room/sims";
+import { TAP_DELAY_MS, tapper } from "../src/simulation/index.ts";
 
 /** When a tapper with these random draws taps, checked every 100 ms for `ms`. */
 function tapTimes(random: () => number, ms: number): Array<number> {
@@ -39,7 +40,7 @@ describe("tapper", () => {
   });
 });
 
-describe("counterCrowd", () => {
+describe("roomCrowd", () => {
   it("joins as sims and sends the room's act call", () => {
     const sockets: Array<{ id: string; calls: Array<string> }> = [];
     const connect: ConnectSim = (id, { onOpen }) => {
@@ -63,7 +64,7 @@ describe("counterCrowd", () => {
         return () => {};
       },
     };
-    const crowd = counterCrowd(connect, { seed: 1, clock });
+    const crowd = roomCrowd({ connect, policy: tapper, seed: 1, clock });
     crowd.start(3);
     for (now = TICK_MS; now <= 10_000; now += TICK_MS) {
       tick();

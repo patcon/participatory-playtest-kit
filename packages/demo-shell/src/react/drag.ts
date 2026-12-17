@@ -69,7 +69,7 @@ export function useDrag(initial: () => Point = () => ({ x: 16, y: 16 })) {
     onBlur: () => shortcuts.setScope(scope, false),
   };
 
-  return { ref, style, handle, keys };
+  return { ref, position, style, handle, keys };
 }
 
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), Math.max(max, 0));

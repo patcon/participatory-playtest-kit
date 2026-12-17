@@ -59,24 +59,27 @@ export const counter: Feature<CounterTypes> = {
         return {
           state: { ...state, taps: { ...state.taps, [event.id]: state.taps[event.id] ?? 0 } },
         };
-      case "left": {
-        // One the room dropped was gone before the last reset, so it isn't listed as leaving since.
-        if (!event.dropped) {
-          return { state };
-        }
-        const { [event.id]: _, ...taps } = state.taps;
-        return { state: { ...state, taps } };
-      }
+      case "left":
+        return { state };
+      case "pruned":
+        return {
+          state: {
+            ...state,
+            taps: Object.fromEntries(Object.entries(state.taps).filter(([id]) => present.has(id))),
+          },
+        };
       case "acted":
         if (event.role === "participant") {
           const taps = { ...state.taps, [event.from]: (state.taps[event.from] ?? 0) + 1 };
           return { state: { count: state.count + 1, taps } };
         }
-        // Those here go back to 0, those who left are forgotten, and anyone the runtime never saw
-        // close is found by the recheck.
+        // Everyone goes back to 0, and the prune forgets those who left.
         return {
-          state: { count: 0, taps: Object.fromEntries([...present].map((id) => [id, 0])) },
-          recheck: true,
+          state: {
+            count: 0,
+            taps: Object.fromEntries(Object.keys(state.taps).map((id) => [id, 0])),
+          },
+          prune: true,
         };
     }
   },

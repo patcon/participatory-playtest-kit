@@ -1,13 +1,16 @@
 import { forceCollide, forceLink, forceManyBody, forceSimulation } from "d3-force";
 import type { Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
-import { seededRandom } from "@workspace/simulator";
-import { offEdge } from "@workspace/ui/lib/edges";
+import { seededRng } from "@workspace/datasets";
+import { MARGIN, offEdge, towardNearestEdge } from "@workspace/ui/lib/edges";
 import type { Bounds } from "@workspace/ui/lib/edges";
 
 /** Two ids drawn together. */
 export type Link = readonly [string, string];
 
-/** How a node comes in: from just off an edge, or already at its home. */
+/**
+ * How a node comes and goes: in from just off an edge and out by the nearest one, or placed at its
+ * home and dropped where it is.
+ */
 export type Arrival = "fly" | "place";
 
 export interface LayoutNode extends SimulationNodeDatum {
@@ -23,6 +26,11 @@ export interface LayoutNode extends SimulationNodeDatum {
   pull: number;
   /** On the stage: from then on, the edges keep it there. A node flying in hasn't arrived yet. */
   arrived: boolean;
+  /**
+   * Gone from the room and on its way off the stage by the nearest edge, free of its home, links and
+   * edges. It's forgotten once it's past the stage, or stays if it comes back first.
+   */
+  leaving: boolean;
 }
 
 type LayoutLink = SimulationLinkDatum<LayoutNode>;
@@ -34,6 +42,11 @@ const LINKED_PULL = 0.03;
 /** How close to an edge, at full size, a node starts being pushed back, and how hard. */
 const EDGE_ZONE = 40;
 const EDGE_PUSH = 0.1;
+/**
+ * How hard a leaving node speeds up, in pixels per tick per tick: the counter's, at 60 ticks a second.
+ * Fast enough that even on a 4K stage it's gone long before the heat its update gave has cooled.
+ */
+const DEPART_ACCELERATION = 0.4;
 
 /** A node's radius in pixels, smaller only on a tiny stage. */
 export function nodeRadius({ width, height }: Bounds): number {
@@ -57,7 +70,7 @@ function hash(id: string): number {
 
 /** A spot scattered over the stage, the same for an id every time. */
 export function homeOf(id: string): Pick<LayoutNode, "homeX" | "homeY"> {
-  const random = seededRandom(hash(id));
+  const random = seededRng(hash(id));
   return {
     homeX: PADDING + random() * (1 - 2 * PADDING),
     homeY: PADDING + random() * (1 - 2 * PADDING),
@@ -77,15 +90,6 @@ function groups(ids: ReadonlyArray<string>, links: ReadonlyArray<Link>): Map<str
   return new Map(ids.map((id) => [id, root(id)]));
 }
 
-/**
- * The front's force layout, in the stage's pixels. Each node is pulled toward a home scattered
- * over the stage, firmly while it has no links, so the room starts spread out. Each link weakens
- * that pull and moves its target to the middle of its group's homes, so link and charge forces
- * draw linked people together where their group sits. Settings from the reaction canvas's graph,
- * sized to the stage so a full room fits a phone. Once a node is on the stage, it's pushed back
- * from any edge it nears and never let past the margin.
- * The simulation starts stopped: call `restart()` to run it on a timer, or `tick()` to step it.
- */
 /** How many links each node has. */
 function linkCounts(links: ReadonlyArray<Link>): Map<string, number> {
   const counts = new Map<string, number>();
@@ -120,6 +124,21 @@ function aim(
   }
 }
 
+/** Past the stage, by more than an arrival starts outside it. */
+const pastStage = ({ x = 0, y = 0 }: LayoutNode, { width, height }: Bounds) =>
+  x < -MARGIN || x > width + MARGIN || y < -MARGIN || y > height + MARGIN;
+
+/**
+ * The front's force layout, in the stage's pixels. Each node is pulled toward a home scattered
+ * over the stage, firmly while it has no links, so the room starts spread out. Each link weakens
+ * that pull and moves its target to the middle of its group's homes, so link and charge forces
+ * draw linked people together where their group sits. Settings from the reaction canvas's graph,
+ * sized to the stage so a full room fits a phone. Once a node is on the stage, it's pushed back
+ * from any edge it nears and never let past the margin. A node that leaves the room speeds off by
+ * its nearest edge, and is forgotten once past it.
+ * The simulation starts stopped: call `restart()` to run it on a timer, or the layout's `tick()` to
+ * step it.
+ */
 export function forceLayout(bounds: Bounds) {
   let stage = bounds;
   const link = forceLink<LayoutNode, LayoutLink>().id((node) => node.id);
@@ -132,25 +151,22 @@ export function forceLayout(bounds: Bounds) {
     collide.radius(Math.max(14 * k, nodeRadius(stage) + 2));
   };
   size();
-  let pulled: Array<LayoutNode> = [];
-  const home = Object.assign(
-    (alpha: number) => {
-      for (const node of pulled) {
-        node.vx = (node.vx ?? 0) + (node.targetX * stage.width - node.x!) * node.pull * alpha;
-        node.vy = (node.vy ?? 0) + (node.targetY * stage.height - node.y!) * node.pull * alpha;
-      }
-    },
-    {
-      initialize: (nodes: Array<LayoutNode>) => {
-        pulled = nodes;
-      },
-    },
-  );
+  let staying: Array<LayoutNode> = [];
+  /**
+   * Each leaving node's way out, the edge it was nearest as it started to leave, and its own velocity:
+   * only its departure moves it, however cool the simulation.
+   */
+  let leaving = new Map<LayoutNode, { dx: number; dy: number; vx: number; vy: number }>();
   const simulation: Simulation<LayoutNode, LayoutLink> = forceSimulation<LayoutNode, LayoutLink>()
     .force("link", link)
     .force("charge", charge)
     .force("collide", collide)
-    .force("home", home)
+    .force("home", (alpha: number) => {
+      for (const node of staying) {
+        node.vx = (node.vx ?? 0) + (node.targetX * stage.width - node.x!) * node.pull * alpha;
+        node.vy = (node.vy ?? 0) + (node.targetY * stage.height - node.y!) * node.pull * alpha;
+      }
+    })
     .force("edges", (alpha: number) => {
       const margin = edgeMargin(stage);
       const zone = EDGE_ZONE * sizeOf(stage);
@@ -164,7 +180,7 @@ export function forceLayout(bounds: Bounds) {
           v + (Math.max(0, zone - fromLow) - Math.max(0, zone - fromHigh)) * EDGE_PUSH * alpha;
         return Math.min((extent - margin - at) / keep, Math.max((margin - at) / keep, pushed));
       };
-      for (const node of pulled) {
+      for (const node of staying) {
         node.arrived ||= within(node.x!, stage.width) && within(node.y!, stage.height);
         if (node.arrived) {
           node.vx = bounded(node.x!, node.vx ?? 0, stage.width);
@@ -172,22 +188,63 @@ export function forceLayout(bounds: Bounds) {
         }
       }
     })
+    // Last, so it has the final say: whatever the others pushed, a leaving node moves at its own
+    // velocity, given back the drag the tick is about to take.
+    .force("depart", () => {
+      const keep = 1 - simulation.velocityDecay();
+      for (const [node, own] of leaving) {
+        const { dx, dy } = own;
+        // Speeds up toward the edge, undragged, while any drift along it dies away as it would have.
+        own.vx = dx === 0 ? own.vx * keep : own.vx + dx * DEPART_ACCELERATION;
+        own.vy = dy === 0 ? own.vy * keep : own.vy + dy * DEPART_ACCELERATION;
+        node.vx = own.vx / keep;
+        node.vy = own.vy / keep;
+      }
+    })
     .stop();
+
+  const departing = (node: LayoutNode) => ({
+    ...towardNearestEdge({ x: node.x!, y: node.y! }, stage),
+    vx: node.vx ?? 0,
+    vy: node.vy ?? 0,
+  });
+  const seat = (nodes: Array<LayoutNode>) => {
+    staying = nodes.filter((node) => !node.leaving);
+    leaving = new Map(
+      nodes.flatMap((node) => (node.leaving ? [[node, leaving.get(node) ?? departing(node)]] : [])),
+    );
+    simulation.nodes(nodes);
+  };
+  /** Forgets each leaving node that's past the stage. */
+  const prune = () => {
+    if ([...leaving.keys()].some((node) => pastStage(node, stage))) {
+      seat(simulation.nodes().filter((node) => !(node.leaving && pastStage(node, stage))));
+    }
+  };
+  simulation.on("tick.prune", prune);
 
   return {
     simulation,
+    /** Steps the simulation `ticks` times, as its timer would. */
+    tick: (ticks = 1) => {
+      for (let i = 0; i < ticks; i++) {
+        simulation.tick();
+        prune();
+      }
+    },
     resize: (next: Bounds) => {
       stage = next;
       size();
     },
     /**
-     * Takes the room's nodes and links, keeping every known node where it is. A new one comes in as
-     * `arrive` says, from a random edge by `random`.
+     * Takes the room's nodes and links, keeping every known node where it is. A new one comes in, and
+     * one no longer here goes, as `motion` says, a new one from a random edge by `random`. One that
+     * comes back while it's leaving turns round and stays.
      */
     update: (
       nodes: ReadonlyArray<{ id: string }>,
       links: ReadonlyArray<Link>,
-      arrive: Arrival,
+      motion: Arrival,
       random: () => number,
     ) => {
       const known = new Map(simulation.nodes().map((node) => [node.id, node]));
@@ -198,26 +255,34 @@ export function forceLayout(bounds: Bounds) {
       const next = ids.map((id): LayoutNode => {
         const old = known.get(id);
         if (old) {
+          if (old.leaving) {
+            Object.assign(old, { leaving: false, arrived: false });
+          }
           return old;
         }
         const rest = homeOf(id);
         const at =
-          arrive === "fly"
+          motion === "fly"
             ? offEdge(stage, random)
             : { x: rest.homeX * stage.width, y: rest.homeY * stage.height };
         return {
           id,
-          arrival: arrive,
+          arrival: motion,
           ...rest,
           ...at,
           targetX: 0,
           targetY: 0,
           pull: HOME_PULL,
-          arrived: arrive === "place",
+          arrived: motion === "place",
+          leaving: false,
         };
       });
+      const gone = motion === "fly" ? simulation.nodes().filter((node) => !here.has(node.id)) : [];
+      for (const node of gone) {
+        node.leaving = true;
+      }
       aim(next, groupOf, linkCounts(linked));
-      simulation.nodes(next);
+      seat([...next, ...gone]);
       link.links(linked.map(([source, target]) => ({ source, target })));
       simulation.alpha(Math.max(simulation.alpha(), 0.3));
     },

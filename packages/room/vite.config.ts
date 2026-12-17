@@ -7,6 +7,7 @@ export default defineConfig({
       server: "src/server.ts",
       client: "src/client.ts",
       react: "src/react.ts",
+      sims: "src/sims.ts",
     },
     deps: { resolveDepSubpath: true },
     dts: { generator: "tsrs" },

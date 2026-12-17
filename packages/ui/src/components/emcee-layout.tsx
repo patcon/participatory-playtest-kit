@@ -6,6 +6,7 @@ import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import {
+  DIALOG_BOX,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -63,8 +64,8 @@ export function joinPage(): string {
 
 /**
  * An icon button opening a QR code for `url` (the participant's page by default), large, to scan
- * from another phone. The dialog and its dim stay inside `frame`, a phone frame's screen on desktop;
- * with none, inside the nearest positioned box around the button.
+ * from another phone. The dialog and its dim fill `frame`, a `DIALOG_BOX` such as a phone frame's
+ * screen on desktop, above its tools drawer; with none, the nearest positioned box around the button.
  */
 function JoinQrButton({
   url,
@@ -90,7 +91,11 @@ function JoinQrButton({
       >
         <QrCodeIcon />
       </DialogTrigger>
-      <DialogContent className="grid-cols-1 justify-items-center" inline>
+      <DialogContent
+        className="grid-cols-1 justify-items-center"
+        contained={Boolean(frame)}
+        inline={!frame}
+      >
         <DialogHeader className="text-center">
           <DialogTitle>Join</DialogTitle>
           <DialogDescription>Scan with a phone&rsquo;s camera to join.</DialogDescription>
@@ -136,7 +141,7 @@ export interface PhoneHeaderProps {
   readOnly?: boolean;
   /** What the QR code opens, if not the participant's page beside this one. */
   shareUrl?: string;
-  /** The box the QR code's dialog stays in, such as the whole phone page. */
+  /** The `DIALOG_BOX` the QR code's dialog fills, such as the whole phone page. */
   frame?: HTMLElement | null;
   /**
    * Whether the header floats over the page, for a screen that paints all of it, such as a cue's
@@ -188,6 +193,17 @@ export function PhoneHeader({
 }
 
 const EmceeToolsContext = createContext<ReadonlyArray<EmceeTool>>([]);
+
+const EmceeFrameContext = createContext<HTMLElement | null>(null);
+
+/**
+ * The box the nearest `EmceeLayout` fills, such as a phone frame's screen, for a dialog its tools
+ * open to stay in: `<Dialog container={frame}>` with `<DialogContent contained>`.
+ * Null outside one, or before it's laid out.
+ */
+export function useEmceeFrame(): HTMLElement | null {
+  return useContext(EmceeFrameContext);
+}
 
 /** More tools for any `EmceeLayout` inside, after its own: such as the demo shell's, on a phone. */
 export const EmceeToolsProvider = EmceeToolsContext;
@@ -275,7 +291,10 @@ export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProp
   );
   return (
     <div
-      className="@container relative size-full overflow-hidden bg-background text-foreground"
+      className={cn(
+        "@container relative size-full overflow-hidden bg-background text-foreground",
+        DIALOG_BOX,
+      )}
       ref={ref}
     >
       {/* Its bottom edge moves with the drawer, so what's centred in it glides rather than jumps. */}
@@ -297,7 +316,11 @@ export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProp
         />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
-      {all.length > 0 && <ToolDrawer {...drawer.drawerProps} tools={all} />}
+      {all.length > 0 && (
+        <EmceeFrameContext value={box}>
+          <ToolDrawer {...drawer.drawerProps} tools={all} />
+        </EmceeFrameContext>
+      )}
     </div>
   );
 }

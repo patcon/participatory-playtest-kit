@@ -7,6 +7,7 @@ describe("phaseFlow", () => {
   it("puts everyone in the stage for their status, with late joiners among those waiting", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      inputs: [],
       groups: [],
       participants: [
         { group: null, id: "a", status: "joined" },
@@ -32,6 +33,7 @@ describe("phaseFlow", () => {
 function round(groups: RoomSnapshot["groups"]): RoomSnapshot {
   return {
     config: DEFAULT_CONFIG,
+    inputs: [],
     groups,
     participants: [],
     phase: "round",
@@ -44,6 +46,7 @@ describe("phaseFlow ordering", () => {
   it("keeps each group's members together, and puts late joiners after those waiting", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      inputs: [],
       groups: [],
       participants: [
         { group: 1, id: "a", status: "matched" },

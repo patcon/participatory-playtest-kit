@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/button";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
@@ -15,6 +15,7 @@ import { seatMap } from "./feature.ts";
 import { DEFAULT_PLAN, STRATEGIES } from "./simulation/index.ts";
 import type { Strategy } from "./simulation/index.ts";
 import { useSeatMapSims } from "./sims.ts";
+import { parseNumber, parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-state";
 
 /** The demo's person, seated mid-grid among the sims. */
 export const PERSON = "person";
@@ -75,11 +76,31 @@ function NumberField({
 
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useSeatMapSims(uuid);
-  const [rows, setRows] = useState(DEFAULT_PLAN.rows);
-  const [cols, setCols] = useState(DEFAULT_PLAN.cols);
-  const [neighbours, setNeighbours] = useState(DEFAULT_PLAN.neighbours);
-  const [strategy, setStrategy] = useState<Strategy>(DEFAULT_PLAN.strategy);
-  const [seconds, setSeconds] = useState(DEFAULT_PLAN.durationMs / 1000);
+  const [rows, setRows] = useSessionState(
+    "seat-map:simulator:rows",
+    parseNumber,
+    DEFAULT_PLAN.rows,
+  );
+  const [cols, setCols] = useSessionState(
+    "seat-map:simulator:cols",
+    parseNumber,
+    DEFAULT_PLAN.cols,
+  );
+  const [neighbours, setNeighbours] = useSessionState(
+    "seat-map:simulator:neighbours",
+    parseNumber,
+    DEFAULT_PLAN.neighbours,
+  );
+  const [strategy, setStrategy] = useSessionState(
+    "seat-map:simulator:strategy",
+    parseOneOf(STRATEGIES),
+    DEFAULT_PLAN.strategy,
+  );
+  const [seconds, setSeconds] = useSessionState(
+    "seat-map:simulator:seconds",
+    parseNumber,
+    DEFAULT_PLAN.durationMs / 1000,
+  );
   const strategyId = useId();
   const valid =
     Number.isInteger(rows) &&

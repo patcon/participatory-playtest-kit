@@ -1,6 +1,7 @@
 import { Agent, callable, getCurrentAgent } from "agents";
 import type { Connection, ConnectionContext, WSMessage } from "agents";
 import { z } from "zod";
+import { applyEvent } from "./feature.ts";
 import type {
   ActingRole,
   Feature,
@@ -12,7 +13,7 @@ import type {
 import { ConnectQuery, PONG, RoleSchema } from "./protocol.ts";
 import type { ServerMessage } from "./protocol.ts";
 
-/** How long after a recheck's ping a participant has to answer before it's dropped. */
+/** How long after a prune's ping a participant has to answer before it's dropped. */
 const PONG_WINDOW_S = 3;
 
 /**
@@ -22,7 +23,7 @@ const PONG_WINDOW_S = 3;
 const Screen = z.object({
   role: RoleSchema,
   pid: z.string(),
-  /** Pinged by a recheck and not yet answered. */
+  /** Pinged by a prune and not yet answered. */
   pinged: z.boolean(),
   /** Closed by the room for not answering; its leaving is already told. */
   dropped: z.boolean(),
@@ -84,7 +85,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
       const screen = screenOf(connection);
       if (screen?.role === "participant" && !screen.dropped && this.#screensOf(screen.pid) === 0) {
-        this.#apply({ type: "left", id: screen.pid, dropped: screen.pinged });
+        this.#apply({ type: "left", id: screen.pid });
       }
     }
 
@@ -110,7 +111,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       this.#apply({ type: "acted", role, from: screen.pid, action: parsed.data });
     }
 
-    /** Drops the participants that didn't answer the last recheck. Run by the room's schedule. */
+    /** Drops the participants that didn't answer the last prune's ping, then prunes again. Run by the room's schedule. */
     sweep(): void {
       const gone = new Set<ParticipantId>();
       for (const { connection, screen } of this.#live()) {
@@ -122,21 +123,22 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
       for (const pid of gone) {
         if (this.#screensOf(pid) === 0) {
-          this.#apply({ type: "left", id: pid, dropped: true });
+          this.#apply({ type: "left", id: pid });
         }
       }
+      this.#apply({ type: "pruned" });
     }
 
     #apply(event: RoomEvent<T>): void {
-      const next = feature.reduce(this.state, event, this.#context());
+      const next = applyEvent(feature, this.state, event, this.#context());
       this.setState(next.state);
-      if (next.recheck) {
-        this.#recheck();
+      if (next.prune) {
+        this.#ping();
       }
       this.#sendViews([...this.#live()].map(({ connection }) => connection));
     }
 
-    #recheck(): void {
+    #ping(): void {
       const ping = JSON.stringify({ type: "room.ping" } satisfies ServerMessage);
       for (const { connection, screen } of this.#live()) {
         if (screen.role === "participant") {

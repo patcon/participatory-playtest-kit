@@ -1,7 +1,5 @@
-import { ACT, answerPing } from "@workspace/room";
-import { connectAgent, policyCrowd } from "@workspace/simulator";
-import type { AgentTarget, ConnectSim, SimClock, SimCrowd } from "@workspace/simulator";
-import { seatMap } from "../feature.ts";
+import { roomCrowd } from "@workspace/room/sims";
+import type { ConnectSim, SimClock, SimCrowd } from "@workspace/simulator";
 import type { Code } from "../feature.ts";
 import { enterNeighbours } from "./entering.ts";
 import type { SimPlan } from "./entering.ts";
@@ -28,28 +26,13 @@ export function seatMapCrowd(
   codeOf: (pid: string) => Code | undefined,
   options: { seed?: number; clock?: SimClock } = {},
 ): SimCrowd {
-  const crowd: SimCrowd = policyCrowd({
+  const crowd: SimCrowd = roomCrowd({
     connect,
     policy: (random, id) => {
       const { plan, person } = run();
       return enterNeighbours(plan, seating(plan, person, crowd.getState().ids), codeOf)(random, id);
     },
-    send: (socket, action) => socket.call(ACT, [action]),
-    onMessage: answerPing,
     ...options,
   });
   return crowd;
-}
-
-/** Sims connect as /participate does, each its own participant, asking for no views. */
-export function connectSeatMap(
-  uuid: string,
-  target: Pick<AgentTarget, "host" | "protocol"> = {},
-): ConnectSim {
-  return connectAgent({
-    agent: seatMap.name,
-    name: uuid,
-    query: { role: "participant", views: "none" },
-    ...target,
-  });
 }

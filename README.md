@@ -18,6 +18,7 @@ _This README is a stub._
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `packages/features/*`                                     | The features: `counter`, `arrivals`, `seat-map`, `matchmaking`. Each holds its logic, screens, sims and tests. |
 | `packages/room`                                           | The room every feature runs on: participants, connections, storage, and a view per screen.                     |
+| `packages/datasets`                                       | Per-person data that activities produce and take as inputs, with sample datasets.                              |
 | `packages/demo-shell`                                     | The demo shell: pairs devices, swaps roles, and hosts tool panes.                                              |
 | `packages/demos`                                          | Each feature's demo manifest for the demo shell.                                                               |
 | `packages/simulator`<br>`packages/ui`<br>`packages/utils` | Simulated participants, shared components, helpers.                                                            |
