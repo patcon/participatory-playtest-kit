@@ -1,3 +1,4 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -19,5 +20,6 @@ export default defineConfig({
       generator: "tsrs",
     },
     exports: true,
+    plugins: [react({ compiler: true, exclude: [/\.d\.[cm]?ts$/, /node_modules/] })],
   },
 });

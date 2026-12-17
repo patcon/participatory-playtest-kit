@@ -1006,9 +1006,15 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.3.1(@rolldown/plugin-babel@0.2.4(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(rolldown@1.4.0))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(oxc-transform-react@0.163.0)
       cf:
         specifier: 'catalog:'
         version: 1.0.0(@types/node@26.6.11)
+      oxc-transform-react:
+        specifier: 'catalog:'
+        version: 0.163.0
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1345,6 +1351,12 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.3.1(@rolldown/plugin-babel@0.2.4(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(rolldown@1.4.0))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(oxc-transform-react@0.163.0)
+      oxc-transform-react:
+        specifier: 'catalog:'
+        version: 0.163.0
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1367,6 +1379,12 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.3.1(@rolldown/plugin-babel@0.2.4(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(rolldown@1.4.0))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(oxc-transform-react@0.163.0)
+      oxc-transform-react:
+        specifier: 'catalog:'
+        version: 0.163.0
       react:
         specifier: 'catalog:'
         version: 19.3.1

@@ -1,3 +1,4 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -12,5 +13,6 @@ export default defineConfig({
     deps: { resolveDepSubpath: true },
     dts: { generator: "tsrs" },
     exports: true,
+    plugins: [react({ compiler: true, exclude: [/\.d\.[cm]?ts$/, /node_modules/] })],
   },
 });
