@@ -6,6 +6,7 @@ import { Button } from "@workspace/ui/components/button";
 import { CopyLinkButton } from "@workspace/ui/components/copy-link-button";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import {
+  DIALOG_BOX,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -189,6 +190,17 @@ export function PhoneHeader({
 
 const EmceeToolsContext = createContext<ReadonlyArray<EmceeTool>>([]);
 
+const EmceeFrameContext = createContext<HTMLElement | null>(null);
+
+/**
+ * The box the nearest `EmceeLayout` fills, such as a phone frame's screen, for a dialog its tools
+ * open to stay in: `<Dialog container={frame}>` with `<DialogContent contained>`.
+ * Null outside one, or before it's laid out.
+ */
+export function useEmceeFrame(): HTMLElement | null {
+  return useContext(EmceeFrameContext);
+}
+
 /** More tools for any `EmceeLayout` inside, after its own: such as the demo shell's, on a phone. */
 export const EmceeToolsProvider = EmceeToolsContext;
 
@@ -275,7 +287,10 @@ export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProp
   );
   return (
     <div
-      className="@container relative size-full overflow-hidden bg-background text-foreground"
+      className={cn(
+        "@container relative size-full overflow-hidden bg-background text-foreground",
+        DIALOG_BOX,
+      )}
       ref={ref}
     >
       {/* Its bottom edge moves with the drawer, so what's centred in it glides rather than jumps. */}
@@ -297,7 +312,11 @@ export function EmceeLayout({ children, tools = [], ...header }: EmceeLayoutProp
         />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
-      {all.length > 0 && <ToolDrawer {...drawer.drawerProps} tools={all} />}
+      {all.length > 0 && (
+        <EmceeFrameContext value={box}>
+          <ToolDrawer {...drawer.drawerProps} tools={all} />
+        </EmceeFrameContext>
+      )}
     </div>
   );
 }
