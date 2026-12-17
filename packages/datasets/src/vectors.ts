@@ -1,5 +1,6 @@
 import { rowsFor } from "./dataset.ts";
 import type { Column, Dataset } from "./dataset.ts";
+import type { Rng } from "./rng.ts";
 
 /** One column of one input, by the input's id and the column's name. */
 export interface ColumnRef {
@@ -77,4 +78,45 @@ export function vectorsFor(
       return [id, values.every((v) => v !== null) ? values.flat() : null];
     }),
   );
+}
+
+const ITERATIONS = 100;
+const EPSILON = 1e-12;
+
+const dot = (u: ReadonlyArray<number>, v: ReadonlyArray<number>) =>
+  u.reduce((sum, x, i) => sum + x * (v[i] ?? 0), 0);
+
+/**
+ * Each row's position along the direction the rows spread out most (their first principal
+ * component, by power iteration from a random start), or null when they don't spread out at all.
+ * The direction points the way of its largest part, so which end is high doesn't hang on the start.
+ */
+export function firstComponent(
+  rows: ReadonlyArray<ReadonlyArray<number>>,
+  rng: Rng,
+): Array<number> | null {
+  const dims = rows[0]?.length ?? 0;
+  const mean = Array.from(
+    { length: dims },
+    (_, d) => rows.reduce((sum, row) => sum + (row[d] ?? 0), 0) / rows.length,
+  );
+  const centred = rows.map((row) => row.map((x, d) => x - (mean[d] ?? 0)));
+  if (centred.reduce((sum, row) => sum + dot(row, row), 0) < EPSILON) {
+    return null;
+  }
+  let direction = Array.from({ length: dims }, () => rng() - 0.5);
+  for (let i = 0; i < ITERATIONS; i += 1) {
+    const next = Array.from({ length: dims }, () => 0);
+    for (const row of centred) {
+      const along = dot(row, direction);
+      row.forEach((x, d) => (next[d] = (next[d] ?? 0) + x * along));
+    }
+    const norm = Math.sqrt(dot(next, next));
+    if (norm < EPSILON) {
+      return null;
+    }
+    direction = next.map((x) => x / norm);
+  }
+  const largest = direction.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
+  return centred.map((row) => Math.sign(largest || 1) * dot(row, direction));
 }

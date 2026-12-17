@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { vectorsFor } from "../src/index.ts";
+import { firstComponent, seededRng, vectorsFor } from "../src/index.ts";
 import type { Dataset } from "../src/index.ts";
 
 const SURVEY: Dataset = {
@@ -90,5 +90,34 @@ describe("vectorsFor", () => {
       ids,
     );
     expect(vectors.get("a")).toHaveLength(1);
+  });
+});
+
+describe("firstComponent", () => {
+  it("places rows along the line they spread out on, the same way up from any start", () => {
+    const rows = [
+      [0, 0],
+      [1, 2],
+      [2, 4],
+      [3, 6],
+    ];
+    for (const seed of [1, 2, 3, 4]) {
+      const scores = firstComponent(rows, seededRng(seed)) ?? [];
+      expect(scores.map((x) => Math.round(x * 1000) / 1000)).toEqual(
+        [-1.5, -0.5, 0.5, 1.5].map((t) => Math.round(t * Math.sqrt(5) * 1000) / 1000),
+      );
+    }
+  });
+
+  it("is null for rows that don't spread out", () => {
+    expect(
+      firstComponent(
+        [
+          [1, 2],
+          [1, 2],
+        ],
+        seededRng(1),
+      ),
+    ).toBeNull();
   });
 });
