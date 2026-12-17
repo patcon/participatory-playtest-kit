@@ -53,6 +53,22 @@ const settled = (ids: ReadonlyArray<string>, stage: Bounds = STAGE) => {
 const room = ["a", "b", "c", "d", "e"];
 const without = (id: string) => room.flatMap((other) => (other === id ? [] : [{ id: other }]));
 
+/** How far a node went toward the edge nearest where it started leaving, and along it. */
+const departure = (layout: ReturnType<typeof forceLayout>, id: string, stage: Bounds) => {
+  const start = at(layout.simulation.nodes(), id);
+  const [nearest] = edgeDistances(start, stage);
+  let last = start;
+  while (layout.simulation.nodes().some((node) => node.id === id)) {
+    last = at(layout.simulation.nodes(), id);
+    layout.tick();
+  }
+  const across = nearest.edge === "left" || nearest.edge === "right";
+  return {
+    toward: Math.abs(across ? last.x - start.x : last.y - start.y),
+    sideways: Math.abs(across ? last.y - start.y : last.x - start.x),
+  };
+};
+
 describe("forceLayout", () => {
   it("brings a new node in from just outside the stage", () => {
     const layout = forceLayout(STAGE);
@@ -172,23 +188,37 @@ describe("forceLayout", () => {
     const ids = Array.from({ length: 12 }, (_, i) => `p${i}`);
     for (const id of ids) {
       const layout = settled(ids, stage);
-      const start = at(layout.simulation.nodes(), id);
-      const [nearest] = edgeDistances(start, stage);
       layout.update(
         ids.flatMap((other) => (other === id ? [] : [{ id: other }])),
         [],
         "fly",
         seededRandom(9),
       );
-      let last = start;
-      while (layout.simulation.nodes().some((node) => node.id === id)) {
-        last = at(layout.simulation.nodes(), id);
-        layout.tick();
-      }
-      const across = nearest.edge === "left" || nearest.edge === "right";
-      const toward = Math.abs(across ? last.x - start.x : last.y - start.y);
-      const sideways = Math.abs(across ? last.y - start.y : last.x - start.x);
+      const { toward, sideways } = departure(layout, id, stage);
       expect(sideways, id).toBeLessThan(toward / 10);
+    }
+  });
+
+  it("turns a node that leaves as it flies in straight off, losing its way in", () => {
+    const stage = { width: 1600, height: 1300 };
+    const ids = Array.from({ length: 12 }, (_, i) => `p${i}`);
+    for (let seed = 1; seed <= 12; seed++) {
+      const layout = settled(ids, stage);
+      layout.update(
+        [...ids, "late"].map((id) => ({ id })),
+        [],
+        "fly",
+        seededRandom(seed),
+      );
+      layout.tick(25);
+      layout.update(
+        ids.map((id) => ({ id })),
+        [],
+        "fly",
+        seededRandom(seed),
+      );
+      const { toward, sideways } = departure(layout, "late", stage);
+      expect(sideways, `seed ${seed}: ${toward} toward`).toBeLessThan(30);
     }
   });
 

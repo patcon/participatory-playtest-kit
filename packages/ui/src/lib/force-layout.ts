@@ -152,8 +152,11 @@ export function forceLayout(bounds: Bounds) {
   };
   size();
   let staying: Array<LayoutNode> = [];
-  /** Each leaving node's own velocity: only its departure moves it, however cool the simulation. */
-  let leaving = new Map<LayoutNode, { vx: number; vy: number }>();
+  /**
+   * Each leaving node's way out, the edge it was nearest as it started to leave, and its own velocity:
+   * only its departure moves it, however cool the simulation.
+   */
+  let leaving = new Map<LayoutNode, { dx: number; dy: number; vx: number; vy: number }>();
   const simulation: Simulation<LayoutNode, LayoutLink> = forceSimulation<LayoutNode, LayoutLink>()
     .force("link", link)
     .force("charge", charge)
@@ -190,21 +193,25 @@ export function forceLayout(bounds: Bounds) {
     .force("depart", () => {
       const keep = 1 - simulation.velocityDecay();
       for (const [node, own] of leaving) {
-        const { dx, dy } = towardNearestEdge({ x: node.x!, y: node.y! }, stage);
-        own.vx += dx * DEPART_ACCELERATION;
-        own.vy += dy * DEPART_ACCELERATION;
+        const { dx, dy } = own;
+        // Speeds up toward the edge, undragged, while any drift along it dies away as it would have.
+        own.vx = dx === 0 ? own.vx * keep : own.vx + dx * DEPART_ACCELERATION;
+        own.vy = dy === 0 ? own.vy * keep : own.vy + dy * DEPART_ACCELERATION;
         node.vx = own.vx / keep;
         node.vy = own.vy / keep;
       }
     })
     .stop();
 
+  const departing = (node: LayoutNode) => ({
+    ...towardNearestEdge({ x: node.x!, y: node.y! }, stage),
+    vx: node.vx ?? 0,
+    vy: node.vy ?? 0,
+  });
   const seat = (nodes: Array<LayoutNode>) => {
     staying = nodes.filter((node) => !node.leaving);
     leaving = new Map(
-      nodes.flatMap((node) =>
-        node.leaving ? [[node, leaving.get(node) ?? { vx: node.vx ?? 0, vy: node.vy ?? 0 }]] : [],
-      ),
+      nodes.flatMap((node) => (node.leaving ? [[node, leaving.get(node) ?? departing(node)]] : [])),
     );
     simulation.nodes(nodes);
   };
