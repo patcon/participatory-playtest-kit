@@ -7,6 +7,7 @@ import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { Configuration } from "./emcee/Configuration.tsx";
 import { EmceePane } from "./emcee/EmceePane.tsx";
+import { FrontPanel } from "./emcee/FrontPanel.tsx";
 import { matchmaking } from "./feature.ts";
 import type { EmceeAction } from "./feature.ts";
 import { DataLegend } from "./front/DataLegend.tsx";
@@ -89,6 +90,11 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
           id: "configuration",
           label: "Configuration",
           content: view ? <Configuration act={send} snapshot={view} /> : <Spinner />,
+        },
+        {
+          id: "front",
+          label: "Front",
+          content: view ? <FrontPanel act={send} snapshot={view} /> : <Spinner />,
         },
       ]}
     >
