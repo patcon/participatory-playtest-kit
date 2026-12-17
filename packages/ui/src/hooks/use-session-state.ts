@@ -30,3 +30,13 @@ export function useSessionState<T>(
   };
   return [value, set];
 }
+
+/** A `parse` for a stored number: any finite number, and nothing else. */
+export function parseNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** A `parse` for a stored choice: one of `options`, and nothing else. */
+export function parseOneOf<T>(options: ReadonlyArray<T>): (value: unknown) => T | null {
+  return (value) => options.find((option) => option === value) ?? null;
+}

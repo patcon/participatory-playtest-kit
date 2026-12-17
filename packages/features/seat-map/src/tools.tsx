@@ -15,8 +15,7 @@ import { seatMap } from "./feature.ts";
 import { DEFAULT_PLAN, STRATEGIES } from "./simulation/index.ts";
 import type { Strategy } from "./simulation/index.ts";
 import { useSeatMapSims } from "./sims.ts";
-import { SessionValues } from "@workspace/simulator";
-import { useSessionValue } from "@workspace/simulator/react";
+import { parseNumber, parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-state";
 
 /** The demo's person, seated mid-grid among the sims. */
 export const PERSON = "person";
@@ -75,20 +74,33 @@ function NumberField({
   );
 }
 
-/** Each session's Simulator plan, kept while its pane is hidden. */
-const plannedRows = new SessionValues(DEFAULT_PLAN.rows);
-const plannedCols = new SessionValues(DEFAULT_PLAN.cols);
-const plannedNeighbours = new SessionValues(DEFAULT_PLAN.neighbours);
-const plannedStrategy = new SessionValues<Strategy>(DEFAULT_PLAN.strategy);
-const plannedSeconds = new SessionValues(DEFAULT_PLAN.durationMs / 1000);
-
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useSeatMapSims(uuid);
-  const [rows, setRows] = useSessionValue(plannedRows, uuid);
-  const [cols, setCols] = useSessionValue(plannedCols, uuid);
-  const [neighbours, setNeighbours] = useSessionValue(plannedNeighbours, uuid);
-  const [strategy, setStrategy] = useSessionValue(plannedStrategy, uuid);
-  const [seconds, setSeconds] = useSessionValue(plannedSeconds, uuid);
+  const [rows, setRows] = useSessionState(
+    "seat-map:simulator:rows",
+    parseNumber,
+    DEFAULT_PLAN.rows,
+  );
+  const [cols, setCols] = useSessionState(
+    "seat-map:simulator:cols",
+    parseNumber,
+    DEFAULT_PLAN.cols,
+  );
+  const [neighbours, setNeighbours] = useSessionState(
+    "seat-map:simulator:neighbours",
+    parseNumber,
+    DEFAULT_PLAN.neighbours,
+  );
+  const [strategy, setStrategy] = useSessionState(
+    "seat-map:simulator:strategy",
+    parseOneOf(STRATEGIES),
+    DEFAULT_PLAN.strategy,
+  );
+  const [seconds, setSeconds] = useSessionState(
+    "seat-map:simulator:seconds",
+    parseNumber,
+    DEFAULT_PLAN.durationMs / 1000,
+  );
   const strategyId = useId();
   const valid =
     Number.isInteger(rows) &&
