@@ -152,18 +152,9 @@ export function forceLayout(bounds: Bounds) {
   };
   size();
   let staying: Array<LayoutNode> = [];
-  let leaving: Array<LayoutNode> = [];
+  /** Each leaving node's own velocity: only its departure moves it, however cool the simulation. */
+  let leaving = new Map<LayoutNode, { vx: number; vy: number }>();
   const simulation: Simulation<LayoutNode, LayoutLink> = forceSimulation<LayoutNode, LayoutLink>()
-    // First, so the drag it gives back is only its own: a leaving node speeds up the whole way out,
-    // however cool the simulation has got.
-    .force("depart", () => {
-      const keep = 1 - simulation.velocityDecay();
-      for (const node of leaving) {
-        const { dx, dy } = towardNearestEdge({ x: node.x!, y: node.y! }, stage);
-        node.vx = ((node.vx ?? 0) + dx * DEPART_ACCELERATION) / keep;
-        node.vy = ((node.vy ?? 0) + dy * DEPART_ACCELERATION) / keep;
-      }
-    })
     .force("link", link)
     .force("charge", charge)
     .force("collide", collide)
@@ -194,16 +185,32 @@ export function forceLayout(bounds: Bounds) {
         }
       }
     })
+    // Last, so it has the final say: whatever the others pushed, a leaving node moves at its own
+    // velocity, given back the drag the tick is about to take.
+    .force("depart", () => {
+      const keep = 1 - simulation.velocityDecay();
+      for (const [node, own] of leaving) {
+        const { dx, dy } = towardNearestEdge({ x: node.x!, y: node.y! }, stage);
+        own.vx += dx * DEPART_ACCELERATION;
+        own.vy += dy * DEPART_ACCELERATION;
+        node.vx = own.vx / keep;
+        node.vy = own.vy / keep;
+      }
+    })
     .stop();
 
   const seat = (nodes: Array<LayoutNode>) => {
     staying = nodes.filter((node) => !node.leaving);
-    leaving = nodes.filter((node) => node.leaving);
+    leaving = new Map(
+      nodes.flatMap((node) =>
+        node.leaving ? [[node, leaving.get(node) ?? { vx: node.vx ?? 0, vy: node.vy ?? 0 }]] : [],
+      ),
+    );
     simulation.nodes(nodes);
   };
   /** Forgets each leaving node that's past the stage. */
   const prune = () => {
-    if (leaving.some((node) => pastStage(node, stage))) {
+    if ([...leaving.keys()].some((node) => pastStage(node, stage))) {
       seat(simulation.nodes().filter((node) => !(node.leaving && pastStage(node, stage))));
     }
   };

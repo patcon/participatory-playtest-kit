@@ -167,6 +167,31 @@ describe("forceLayout", () => {
     expect(layout.simulation.nodes().map((node) => node.id)).not.toContain("c");
   });
 
+  it("flies each node that leaves straight off, whoever it was near", () => {
+    const stage = { width: 1600, height: 1300 };
+    const ids = Array.from({ length: 12 }, (_, i) => `p${i}`);
+    for (const id of ids) {
+      const layout = settled(ids, stage);
+      const start = at(layout.simulation.nodes(), id);
+      const [nearest] = edgeDistances(start, stage);
+      layout.update(
+        ids.flatMap((other) => (other === id ? [] : [{ id: other }])),
+        [],
+        "fly",
+        seededRandom(9),
+      );
+      let last = start;
+      while (layout.simulation.nodes().some((node) => node.id === id)) {
+        last = at(layout.simulation.nodes(), id);
+        layout.tick();
+      }
+      const across = nearest.edge === "left" || nearest.edge === "right";
+      const toward = Math.abs(across ? last.x - start.x : last.y - start.y);
+      const sideways = Math.abs(across ? last.y - start.y : last.x - start.x);
+      expect(sideways, id).toBeLessThan(toward / 10);
+    }
+  });
+
   it("leaves the others to settle at their homes", () => {
     const layout = settled(room);
     layout.update(without("c"), [], "fly", seededRandom(9));
