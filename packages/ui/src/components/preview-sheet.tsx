@@ -97,7 +97,8 @@ export interface PreviewSheetProps {
 
 /**
  * A header button sliding another view in from the left over the box it's in, to see it as someone
- * else would (an emcee previewing a participant's phone); swipe left or press close to go back. The
+ * else would (an emcee previewing a participant's phone); swipe its header left or press close to go
+ * back. The view below the header keeps its own drags, so using it never closes the sheet. The
  * button shows only its icon when its container (`@container`) is narrow. The sheet's header steps
  * through observing, participating and the front screen, which the caller passes on to `children`.
  * Participating, the view stays mounted once closed, so the previewer stays in the room; otherwise
@@ -146,7 +147,10 @@ export function PreviewSheet({
               <XIcon />
             </DrawerClose>
           </div>
-          <div className="grid min-h-0 flex-1 place-items-center-safe overflow-auto bg-background">
+          <div
+            className="grid min-h-0 flex-1 place-items-center-safe overflow-auto bg-background"
+            data-drawer-no-drag
+          >
             {children}
           </div>
         </DrawerContent>
