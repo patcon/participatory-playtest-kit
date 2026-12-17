@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
@@ -9,22 +9,30 @@ import { Configuration } from "./emcee/Configuration.tsx";
 import { EmceePane } from "./emcee/EmceePane.tsx";
 import { matchmaking } from "./feature.ts";
 import type { EmceeAction } from "./feature.ts";
+import { DataLegend } from "./front/DataLegend.tsx";
+import { frontColours } from "./front/dataColours.ts";
 import { FoundField } from "./front/FoundField.tsx";
 import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
 
 /**
  * The room for everyone to see: a dot per person, the dots of a group drawn together as its people
- * find each other.
+ * find each other, coloured by a data column if the emcee picked one, with its legend in the bottom right corner, clear of the QR code's bottom left.
  */
 export function Front({ uuid }: { uuid: string }) {
   const { view, status } = useRoom(matchmaking, uuid, "front");
+  const colours = useMemo(() => view && frontColours(view), [view]);
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`matchmaking.front-qr.${uuid}`}>
         <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so the people already here appear in place rather than fly in. */}
-          {view && <FoundField participants={view.participants} />}
+          {view && <FoundField fills={colours?.fills} participants={view.participants} />}
         </div>
+        {colours && (
+          <div className="pointer-events-none absolute right-2 bottom-2 rounded-lg bg-background/80 px-2 py-1.5 backdrop-blur-sm">
+            <DataLegend colours={colours} />
+          </div>
+        )}
       </FrontLayout>
     </div>
   );
