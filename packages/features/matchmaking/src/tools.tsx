@@ -46,7 +46,7 @@ export function Simulator({ uuid }: { uuid: string }) {
         <Input
           aria-invalid={!valid}
           aria-label="Simulated participants"
-          className="w-20 text-center tabular-nums"
+          className="w-16 [appearance:textfield] text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           data-testid="sim-count"
           max={MAX_SIMS}
           min={min}
