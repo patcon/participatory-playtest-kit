@@ -1,5 +1,5 @@
 import { summaryOf } from "@workspace/datasets";
-import type { Column } from "@workspace/datasets";
+import type { Column, ColumnSummary as Summary } from "@workspace/datasets";
 
 const WIDTH = 100;
 const HEIGHT = 60;
@@ -44,6 +44,22 @@ function Scatter({ points }: { points: ReadonlyArray<[number, number]> }) {
 
 const round = (n: number) => Number(n.toFixed(1));
 
+/** A summary's line: a count per level, a number's range and mean, or a vector's size. */
+function lineOf(summary: Summary, column: Column): string {
+  switch (summary.kind) {
+    case "label":
+      return summary.counts.map(({ level, count }) => `${level} ${count}`).join(" · ");
+    case "number":
+      return summary.stats
+        ? `min ${round(summary.stats.min)} · mean ${round(summary.stats.mean)} · max ${round(summary.stats.max)}`
+        : "no values";
+    case "vector": {
+      const geo = column.kind === "vector" && column.geo ? ", lat/lon" : "";
+      return `${summary.dims} ${summary.dims === 1 ? "dim" : "dims"}${geo}`;
+    }
+  }
+}
+
 /** One column over the people here: a count per level, a number's range and mean, or a vector's size and a scatter. */
 export function ColumnSummary({ name, column }: { name: string; column: Column }) {
   const summary = summaryOf(column);
@@ -54,16 +70,7 @@ export function ColumnSummary({ name, column }: { name: string; column: Column }
         <span className="font-medium">{name}</span>
         <span className="text-muted-foreground tabular-nums">{`${summary.known}/${rows} have values`}</span>
       </div>
-      <p className="text-muted-foreground tabular-nums">
-        {summary.kind === "label" &&
-          summary.counts.map(({ level, count }) => `${level} ${count}`).join(" · ")}
-        {summary.kind === "number" &&
-          (summary.stats
-            ? `min ${round(summary.stats.min)} · mean ${round(summary.stats.mean)} · max ${round(summary.stats.max)}`
-            : "no values")}
-        {summary.kind === "vector" &&
-          `${summary.dims} ${summary.dims === 1 ? "dim" : "dims"}${column.kind === "vector" && column.geo ? ", lat/lon" : ""}`}
-      </p>
+      <p className="text-muted-foreground tabular-nums">{lineOf(summary, column)}</p>
       {summary.kind === "vector" && summary.points.length > 0 && (
         <Scatter points={summary.points} />
       )}
