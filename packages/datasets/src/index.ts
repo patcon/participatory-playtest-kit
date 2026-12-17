@@ -1,4 +1,4 @@
-export { DatasetSchema, rowsFor } from "./dataset.ts";
+export { DatasetSchema, parseDataset, rowsFor } from "./dataset.ts";
 export type { Column, ColumnKind, Dataset } from "./dataset.ts";
 export { deal, seededRng, shuffle } from "./rng.ts";
 export type { Rng } from "./rng.ts";

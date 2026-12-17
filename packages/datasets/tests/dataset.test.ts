@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { DatasetSchema, datasetOf, SAMPLE_IDS, SAMPLES } from "../src/index.ts";
+import { DatasetSchema, datasetOf, parseDataset, SAMPLE_IDS, SAMPLES } from "../src/index.ts";
 import type { Column, Dataset } from "../src/index.ts";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `sim-${i.toString(16)}`);
@@ -35,6 +35,27 @@ describe("DatasetSchema", () => {
     for (const columns of bad) {
       expect(DatasetSchema.safeParse({ ...TABLE, columns }).success).toBe(false);
     }
+  });
+});
+
+describe("parseDataset", () => {
+  it("reads a dataset", () => {
+    expect(parseDataset(structuredClone(TABLE))).toEqual({ dataset: TABLE });
+  });
+
+  it("says where a file of the wrong shape goes wrong", () => {
+    const { producedBy: _, ...noProducer } = TABLE;
+    const noCodes = {
+      ...TABLE,
+      columns: { team: { kind: "label", levels: ["red"], ordered: false } },
+    };
+    const short = { ...TABLE, columns: { age: { kind: "number", values: [30] } } };
+    expect(parseDataset(noProducer)).toEqual({ error: expect.stringMatching(/^producedBy: /) });
+    expect(parseDataset(noCodes)).toEqual({
+      error: expect.stringMatching(/^columns\.team\.codes: /),
+    });
+    expect(parseDataset(short)).toEqual({ error: expect.stringMatching(/^columns\.age: /) });
+    expect(parseDataset([])).toEqual({ error: expect.not.stringMatching(/^:/) });
   });
 });
 

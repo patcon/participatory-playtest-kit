@@ -69,10 +69,11 @@ function FieldPicker({
 }) {
   return inputs.map(({ id, source }) => {
     const about = aboutSource(source);
+    const name = about.name ?? id;
     return (
       <FieldSet className="gap-1.5" key={id}>
         <FieldLegend className="mb-0" variant="label">
-          {about.name ?? id}
+          {name}
         </FieldLegend>
         {Object.entries(about.columns).map(([column, kind]) => {
           const ref = { dataset: id, column };
@@ -89,6 +90,7 @@ function FieldPicker({
               />
               {column}
               <span className="text-muted-foreground">{kind}</span>
+              <span className="sr-only">in {name}</span>
             </label>
           );
         })}

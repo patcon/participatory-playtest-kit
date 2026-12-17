@@ -77,6 +77,20 @@ export const DatasetSchema = z
     }
   }) satisfies z.ZodType<Dataset>;
 
+/**
+ * `json` as a `Dataset`, or the first thing wrong with it, led by where in it that is, such as
+ * "columns.upbringing.codes: Invalid input: expected array, received undefined".
+ */
+export function parseDataset(json: unknown): { dataset: Dataset } | { error: string } {
+  const parsed = DatasetSchema.safeParse(json);
+  if (parsed.success) {
+    return { dataset: parsed.data };
+  }
+  const issue = parsed.error.issues[0];
+  const where = issue?.path.join(".") ?? "";
+  return { error: `${where ? `${where}: ` : ""}${issue?.message ?? "Not a dataset."}` };
+}
+
 function pick<T>(values: ReadonlyArray<T>, rows: ReadonlyArray<number>, missing: T): Array<T> {
   return rows.map((row) => (row === -1 ? missing : (values[row] ?? missing)));
 }

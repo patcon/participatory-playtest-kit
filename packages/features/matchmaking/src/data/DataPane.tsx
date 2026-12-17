@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
-import { aboutSource, DatasetSchema, datasetOf, SAMPLE_IDS, SAMPLES } from "@workspace/datasets";
+import { aboutSource, datasetOf, parseDataset, SAMPLE_IDS, SAMPLES } from "@workspace/datasets";
 import type { Dataset, SampleId } from "@workspace/datasets";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -33,14 +33,25 @@ function download(name: string, dataset: Dataset) {
 /** A dataset from a JSON file, or why it isn't one. */
 async function readDataset(file: File): Promise<{ dataset: Dataset } | { error: string }> {
   try {
-    const parsed = DatasetSchema.safeParse(JSON.parse(await file.text()));
-    return parsed.success
-      ? { dataset: parsed.data }
-      : { error: parsed.error.issues[0]?.message ?? "Not a dataset." };
+    return parseDataset(JSON.parse(await file.text()));
   } catch {
     return { error: "Not JSON." };
   }
 }
+
+/** `base`, or else `base (2)`, `base (3)` and so on: the first id no input has. */
+function freeId(base: string, inputs: ReadonlyArray<DataInput>): string {
+  const taken = new Set(inputs.map((input) => input.id));
+  let id = base;
+  for (let n = 2; taken.has(id); n += 1) {
+    id = `${base} (${n})`;
+  }
+  return id;
+}
+
+/** Whether `sample` is among the inputs already. */
+const hasSample = (inputs: ReadonlyArray<DataInput>, sample: SampleId) =>
+  inputs.some(({ source }) => source.kind === "sample" && source.sample === sample);
 
 function InputCard({
   input,
@@ -94,10 +105,10 @@ export function DataPane({
   const ids = snapshot.participants.map((p) => p.id);
   const setInputs = (next: Array<DataInput>) => act({ type: "inputs", inputs: next });
   const addSample = (sample: SampleId) => {
-    if (!inputs.some((input) => input.id === sample)) {
+    if (!hasSample(inputs, sample)) {
       setInputs([
         ...inputs,
-        { id: sample, source: { kind: "sample", sample, seed: randomSeed() } },
+        { id: freeId(sample, inputs), source: { kind: "sample", sample, seed: randomSeed() } },
       ]);
     }
   };
@@ -113,15 +124,20 @@ export function DataPane({
       return;
     }
     setError(null);
-    const id = file.name.replace(/\.json$/i, "") || "data";
-    const others = inputs.filter((input) => input.id !== id);
-    setInputs([...others, { id, source: { kind: "table", dataset: read.dataset } }]);
+    const id = freeId(file.name.replace(/\.json$/i, "") || "data", inputs);
+    setInputs([...inputs, { id, source: { kind: "table", dataset: read.dataset } }]);
   };
   return (
     <div className="flex flex-col gap-3 text-sm">
       <Select<SampleId>
         items={SAMPLE_ITEMS}
-        onValueChange={(sample) => sample !== null && addSample(sample)}
+        onValueChange={(sample, details) => {
+          // A pick adds the sample; the select itself stays on its placeholder.
+          details.cancel();
+          if (sample !== null) {
+            addSample(sample);
+          }
+        }}
         value={null}
       >
         <SelectTrigger aria-label="Add a sample dataset" className="w-full">
@@ -130,7 +146,7 @@ export function DataPane({
         <SelectContent>
           {SAMPLE_ITEMS.map((item) => (
             <SelectItem
-              disabled={inputs.some((input) => input.id === item.value)}
+              disabled={hasSample(inputs, item.value)}
               key={item.value}
               value={item.value}
             >
