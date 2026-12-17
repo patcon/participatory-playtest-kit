@@ -75,7 +75,7 @@ const STEPS: Record<Phase, { forward: EmceeAction["type"]; label: string; back: 
 
 /**
  * Forward, or, while `blocker` says why it can't go, a button that looks and reads as disabled and,
- * pressed, says why in a popover above it: the reason takes no room until someone asks for it.
+ * hovered or pressed, says why in a popover above it: the reason takes no room until someone asks for it.
  */
 function ForwardButton({
   label,
@@ -94,7 +94,7 @@ function ForwardButton({
     );
   }
   return (
-    <Popover>
+    <Popover openOnHover>
       <PopoverTrigger
         render={<Button aria-disabled className="flex-1 opacity-50 hover:bg-primary" size="lg" />}
       >
