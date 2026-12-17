@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run complexity && vp run react-compiler && vp run -r test && vp run -r build",
+    "build:packages": "vp run --filter ./packages/** build",
+    "ready": "vp run build:packages && vp check && vp run complexity && vp run react-compiler && vp run -r test && vp run -r build",
     "complexity": "scripts/cccc.sh apps packages",
     "prepare": "vp config",
     "react-compiler": "vpx scripts/react-compiler.ts"
