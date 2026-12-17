@@ -44,7 +44,7 @@ const PINNED = "fixed [position-anchor:--dialog-box]";
 /**
  * `inline` keeps the dialog and its dim in the nearest positioned box around them rather than over
  * the whole page. The Dialog's `container` moves only the dim: the dialog stays where it is, drawn
- * above the dim as long as no box between them starts a stacking context. `contained` is for a
+ * above the dim, a z-index over it, as long as no box between them starts a stacking context. `contained` is for a
  * Dialog whose `container` is inside a `DIALOG_BOX`: the dialog and its dim fill that box rather than the window.
  */
 function DialogContent({
@@ -71,7 +71,8 @@ function DialogContent({
         inline={inline}
         className={cn(
           // Capped by width, not by breakpoint: inline, the box it sits in can be narrower than the window.
-          inline ? "absolute z-10" : "fixed",
+          // Above its dim, which the Dialog's `container` may put after it in the same stacking context.
+          inline ? "absolute z-20" : "fixed",
           "top-1/2 left-1/2 grid w-full max-w-[min(calc(100%-2rem),28rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
           contained &&
             `${PINNED} top-[anchor(center)] left-[anchor(center)] max-w-[min(calc(anchor-size(width)-2rem),28rem)] max-h-[calc(anchor-size(height)-2rem)]`,
