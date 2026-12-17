@@ -64,8 +64,8 @@ export function joinPage(): string {
 
 /**
  * An icon button opening a QR code for `url` (the participant's page by default), large, to scan
- * from another phone. The dialog and its dim stay inside `frame`, a phone frame's screen on desktop;
- * with none, inside the nearest positioned box around the button.
+ * from another phone. The dialog and its dim fill `frame`, a `DIALOG_BOX` such as a phone frame's
+ * screen on desktop, above its tools drawer; with none, the nearest positioned box around the button.
  */
 function JoinQrButton({
   url,
@@ -91,7 +91,11 @@ function JoinQrButton({
       >
         <QrCodeIcon />
       </DialogTrigger>
-      <DialogContent className="grid-cols-1 justify-items-center" inline>
+      <DialogContent
+        className="grid-cols-1 justify-items-center"
+        contained={Boolean(frame)}
+        inline={!frame}
+      >
         <DialogHeader className="text-center">
           <DialogTitle>Join</DialogTitle>
           <DialogDescription>Scan with a phone&rsquo;s camera to join.</DialogDescription>
@@ -137,7 +141,7 @@ export interface PhoneHeaderProps {
   readOnly?: boolean;
   /** What the QR code opens, if not the participant's page beside this one. */
   shareUrl?: string;
-  /** The box the QR code's dialog stays in, such as the whole phone page. */
+  /** The `DIALOG_BOX` the QR code's dialog fills, such as the whole phone page. */
   frame?: HTMLElement | null;
   /**
    * Whether the header floats over the page, for a screen that paints all of it, such as a cue's
