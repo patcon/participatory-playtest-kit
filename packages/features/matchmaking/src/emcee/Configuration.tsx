@@ -58,12 +58,27 @@ export function algorithmLabel(algorithm: Algorithm): string {
   return ALGORITHM_ITEMS.find((item) => item.value === itemOf(algorithm))?.label ?? "";
 }
 
-/** The algorithm an item picks, keeping the fields already picked when only the aim changes. */
-function algorithmFor(item: AlgorithmItem, current: Algorithm): Algorithm {
+/** Every column of every input, as diversity starts out reading. */
+function allFields(inputs: ReadonlyArray<DataInput>): Array<ColumnRef> {
+  return inputs.flatMap(({ id, source }) =>
+    Object.keys(aboutSource(source).columns).map((column) => ({ dataset: id, column })),
+  );
+}
+
+/**
+ * The algorithm an item picks, keeping the fields already picked when only the aim changes. Diversity
+ * with none picked starts with every field of `inputs`, so it reads something until the emcee narrows it.
+ */
+function algorithmFor(
+  item: AlgorithmItem,
+  current: Algorithm,
+  inputs: ReadonlyArray<DataInput>,
+): Algorithm {
   if (item === "random") {
     return { by: "random" };
   }
-  return { by: "diversity", aim: item, fields: current.by === "diversity" ? current.fields : [] };
+  const kept = current.by === "diversity" ? current.fields : [];
+  return { by: "diversity", aim: item, fields: kept.length > 0 ? kept : allFields(inputs) };
 }
 
 const sameRef = (a: ColumnRef, b: ColumnRef) => a.dataset === b.dataset && a.column === b.column;
@@ -197,7 +212,7 @@ export function Configuration({
               item !== null &&
               act({
                 type: "config",
-                config: { ...config, algorithm: algorithmFor(item, algorithm) },
+                config: { ...config, algorithm: algorithmFor(item, algorithm, snapshot.inputs) },
               })
             }
             value={itemOf(algorithm)}

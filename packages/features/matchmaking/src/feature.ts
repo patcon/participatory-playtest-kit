@@ -4,7 +4,8 @@ import { DEFAULT_CONFIG, MatchConfigSchema } from "./config.ts";
 import type { MatchConfig } from "./config.ts";
 import { assignCues, CUE_TYPES } from "./cues/cueTypes.ts";
 import type { Cue, CueTypeId } from "./cues/cueTypes.ts";
-import { match } from "./matching/match.ts";
+import { algorithmBlocker, match } from "./matching/match.ts";
+import type { Algorithm } from "./matching/match.ts";
 import { datasetOf, DatasetSourceSchema, seededRng, vectorsFor } from "@workspace/datasets";
 import type { DatasetSource } from "@workspace/datasets";
 import { startBlocker } from "./matching/split.ts";
@@ -186,31 +187,39 @@ function setFound(state: MatchmakingState, id: ParticipantId, found: boolean): M
     : state;
 }
 
-/** Each ready person's vector over the fields a diversity algorithm picked, or none for random. */
-function vectorsOf(state: MatchmakingState, ids: ReadonlyArray<ParticipantId>) {
-  const { algorithm } = state.config;
+/**
+ * Each of `ids`' vector over the fields a diversity algorithm picked from `inputs`, or none for
+ * random. The emcee reads it from a snapshot to say why Start is off, as the reducer does to refuse it.
+ */
+export function vectorsOf(
+  inputs: ReadonlyArray<DataInput>,
+  algorithm: Algorithm,
+  ids: ReadonlyArray<ParticipantId>,
+) {
   if (algorithm.by !== "diversity") {
     return new Map<ParticipantId, null>();
   }
-  const datasets = state.inputs.map(({ id, source }) => ({ id, dataset: datasetOf(source, ids) }));
+  const datasets = inputs.map(({ id, source }) => ({ id, dataset: datasetOf(source, ids) }));
   return vectorsFor(datasets, algorithm.fields, ids);
 }
 
 /**
  * The next round: new groups for everyone here and ready, each group with its own cue, and anyone
- * gone forgotten. Lobby only, and does nothing while `startBlocker` refuses it.
+ * gone forgotten. Lobby only, and does nothing while `startBlocker` or `algorithmBlocker` refuses it.
  */
 function start(state: MatchmakingState, seed: number, present: Present): MatchmakingState {
   const ids = state.participants.filter((p) => present.has(p.id) && p.ready).map((p) => p.id);
   const { maxDistinct } = CUE_TYPES[state.config.cue];
+  const vectors = vectorsOf(state.inputs, state.config.algorithm, ids);
   if (
     state.phase !== "lobby" ||
-    startBlocker(ids.length, state.config.grouping, maxDistinct) !== null
+    (startBlocker(ids.length, state.config.grouping, maxDistinct) ??
+      algorithmBlocker(state.config.algorithm, vectors)) !== null
   ) {
     return state;
   }
   const rng = seededRng(seed);
-  const groups = match(ids, state.config, rng, vectorsOf(state, ids));
+  const groups = match(ids, state.config, rng, vectors);
   const groupOf = new Map(groups.flatMap((members, g) => members.map((id) => [id, g] as const)));
   return {
     ...state,

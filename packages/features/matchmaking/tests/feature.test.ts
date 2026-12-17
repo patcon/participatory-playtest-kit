@@ -478,8 +478,29 @@ describe("data inputs", () => {
     expect(room.state.participants.every((p) => p.group !== null)).toBe(true);
   });
 
-  it("still starts when the picked input is gone", () => {
+  it("won't start when the picked input is gone, rather than matching at random", () => {
     const room = run([diverse("max"), ...readied(...NINE), START]);
-    expect(snapshot(room).groups.map((g) => g.size)).toEqual([3, 3, 3]);
+    expect(room.state.phase).toBe("lobby");
+    expect(room.state.groups).toEqual([]);
+  });
+
+  it("won't start diversity with no fields picked", () => {
+    const none = configure({
+      ...DEFAULT_CONFIG,
+      algorithm: { by: "diversity", aim: "max", fields: [] },
+      grouping: { by: "groupCount", groupCount: 3 },
+    });
+    const room = run([loaded, none, ...readied(...NINE), START]);
+    expect(room.state.phase).toBe("lobby");
+  });
+
+  it("starts diversity when only some of those ready have values", () => {
+    const room = run([
+      loaded,
+      diverse("max"),
+      ...readied("r0", "s0", "x0", "x1", "x2", "x3"),
+      START,
+    ]);
+    expect(room.state.phase).toBe("round");
   });
 });

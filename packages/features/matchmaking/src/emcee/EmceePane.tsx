@@ -5,7 +5,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/component
 import { Progress } from "@workspace/ui/components/progress";
 import { ActivityCard } from "../ActivityCard.tsx";
 import { CUE_TYPES, cueLabel } from "../cues/cueTypes.ts";
+import { vectorsOf } from "../feature.ts";
 import type { EmceeAction, MatchConfig, Phase, RoomSnapshot } from "../feature.ts";
+import { algorithmBlocker } from "../matching/match.ts";
 import { startBlocker } from "../matching/split.ts";
 import { algorithmLabel } from "./Configuration.tsx";
 import { GroupSegmentWizard } from "./GroupSegmentWizard.tsx";
@@ -112,6 +114,12 @@ function ForwardButton({
   );
 }
 
+/** The vectors of everyone the next round would match, as the reducer reads them on Start. */
+function readyVectors({ inputs, config, participants }: RoomSnapshot) {
+  const ready = participants.filter((p) => p.status !== "joined").map((p) => p.id);
+  return vectorsOf(inputs, config.algorithm, ready);
+}
+
 function randomSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
 }
@@ -130,7 +138,9 @@ export function EmceePane({
 }) {
   const progress = progressOf(snapshot);
   const { maxDistinct } = CUE_TYPES[snapshot.config.cue];
-  const blocker = startBlocker(progress.nextRound, snapshot.config.grouping, maxDistinct);
+  const blocker =
+    startBlocker(progress.nextRound, snapshot.config.grouping, maxDistinct) ??
+    algorithmBlocker(snapshot.config.algorithm, readyVectors(snapshot));
   const step = STEPS[snapshot.phase];
   const inLobby = snapshot.phase === "lobby";
   const forward = () =>

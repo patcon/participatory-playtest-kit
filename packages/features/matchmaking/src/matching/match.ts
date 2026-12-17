@@ -40,6 +40,24 @@ function matcherOf<K extends By>(algorithm: Extract<Algorithm, { by: K }>): Matc
 }
 
 /**
+ * Why `algorithm` can't match the people `vectors` are for, or null when it can: diversity with no
+ * fields picked, or with no one there having values in them, would only deal people at random while
+ * saying otherwise. The emcee's Start and the room's reducer both use it, as with `startBlocker`.
+ */
+export function algorithmBlocker(algorithm: Algorithm, vectors: Vectors): string | null {
+  if (algorithm.by !== "diversity") {
+    return null;
+  }
+  if (algorithm.fields.length === 0) {
+    return "Perspective Diversity reads no data yet. Pick fields with the gear in Tools.";
+  }
+  if (![...vectors.values()].some((v) => v && v.length > 0)) {
+    return "No one ready has values in the fields Perspective Diversity reads.";
+  }
+  return null;
+}
+
+/**
  * Splits `ids` into groups of exactly the sizes `groupSizes` gives, so a round's groups are the ones
  * the emcee's bar showed. Only called once `startBlocker` allows the start. `vectors` are what a
  * diversity algorithm reads; random ignores them.
