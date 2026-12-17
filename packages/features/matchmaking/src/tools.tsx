@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { Input } from "@workspace/ui/components/input";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { CueChip } from "./cues/CueChip.tsx";
@@ -9,53 +9,64 @@ import { DataPane } from "./data/DataPane.tsx";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";
 import { useMatchmakingSims } from "./sims.ts";
 import { DEFAULT_SIMS, MAX_SIMS } from "./simulation/index.ts";
+import { SessionValues } from "@workspace/simulator";
+import { useSessionValue } from "@workspace/simulator/react";
+
+/** How many sims each session's Simulator is set to, kept while its pane is hidden. */
+const plannedSims = new SessionValues(DEFAULT_SIMS);
 
 /**
- * How many simulated participants. Each ticks "Found them" 2–8 s after it's matched. Start brings
- * them in, Stop takes them all out. While they run, + and − add or take out one, leaving the rest in
- * their groups.
+ * How many simulated participants, typed in or stepped with + and −. Each ticks "Found them" 2–8 s
+ * after it's matched. Start brings them in, Stop takes them all out. While they run, a new count
+ * adds or takes out sims, leaving the rest in their groups.
  */
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useMatchmakingSims(uuid);
-  const [planned, setPlanned] = useState(DEFAULT_SIMS);
-  const count = sims.running ? sims.ids.length : planned;
+  const [planned, setPlanned] = useSessionValue(plannedSims, uuid);
+  const min = sims.running ? 0 : 1;
+  const valid = Number.isInteger(planned) && planned >= min && planned <= MAX_SIMS;
   const change = (next: number) => {
     setPlanned(next);
-    if (sims.running) {
+    if (sims.running && Number.isInteger(next) && next >= 0 && next <= MAX_SIMS) {
       sims.setCount(next);
     }
   };
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <Button
           aria-label="Remove a simulated participant"
-          disabled={count === (sims.running ? 0 : 1)}
-          onClick={() => change(count - 1)}
+          disabled={!valid || planned <= min}
+          onClick={() => change(planned - 1)}
           size="icon"
           variant="outline"
         >
           <MinusIcon />
         </Button>
-        <span
-          aria-live="polite"
-          className="min-w-16 text-center tabular-nums"
+        <Input
+          aria-invalid={!valid}
+          aria-label="Simulated participants"
+          className="w-20 text-center tabular-nums"
           data-testid="sim-count"
-        >
-          {count} {count === 1 ? "sim" : "sims"}
-        </span>
+          max={MAX_SIMS}
+          min={min}
+          onChange={(event) => change(event.target.valueAsNumber)}
+          type="number"
+          value={Number.isNaN(planned) ? "" : String(planned)}
+        />
         <Button
           aria-label="Add a simulated participant"
-          disabled={count === MAX_SIMS}
-          onClick={() => change(count + 1)}
+          disabled={!valid || planned >= MAX_SIMS}
+          onClick={() => change(planned + 1)}
           size="icon"
           variant="outline"
         >
           <PlusIcon />
         </Button>
+        <span className="text-muted-foreground">{planned === 1 ? "sim" : "sims"}</span>
       </div>
       <div className="flex gap-2">
-        <Button disabled={sims.running} onClick={() => sims.start(planned)}>
+        <Button disabled={sims.running || !valid} onClick={() => sims.start(planned)}>
           Start
         </Button>
         <Button disabled={!sims.running} onClick={sims.stop} variant="outline">
@@ -63,7 +74,7 @@ export function Simulator({ uuid }: { uuid: string }) {
         </Button>
       </div>
       <p className="text-muted-foreground tabular-nums" data-testid="sim-status">
-        {sims.running ? `${sims.open}/${count} connected` : `1 to ${MAX_SIMS} sims`}
+        {sims.running ? `${sims.open}/${sims.ids.length} connected` : `1 to ${MAX_SIMS} sims`}
       </p>
     </div>
   );
