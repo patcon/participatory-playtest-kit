@@ -26,14 +26,17 @@ export const GroupingSchema = z.discriminatedUnion("by", [
 ]) satisfies z.ZodType<Grouping>;
 
 /**
- * How the next round is matched and cued, and what phones show. Set from the emcee's tools; a
- * change mid-round applies to the next one, except `showFoundCount`, which phones pick up straight away.
+ * How the next round is matched and cued, and what phones and the front show. Set from the emcee's
+ * tools; a change mid-round applies to the next one, except `showFoundCount`, which phones pick up
+ * straight away, and `frontColour`, which the front does.
  */
 export const MatchConfigSchema = z.object({
   algorithm: AlgorithmSchema,
   grouping: GroupingSchema,
   cue: z.enum(CUE_TYPE_IDS) satisfies z.ZodType<CueTypeId>,
   showFoundCount: z.boolean(),
+  /** The data column the front colours each person's dot by, or null for no data colours. Null when left out. */
+  frontColour: ColumnRefSchema.nullable().default(null),
 });
 export type MatchConfig = z.infer<typeof MatchConfigSchema>;
 
@@ -42,4 +45,5 @@ export const DEFAULT_CONFIG: MatchConfig = {
   cue: "colour",
   grouping: { by: "groupSize", fit: "smart", groupSize: 3 },
   showFoundCount: false,
+  frontColour: null,
 };

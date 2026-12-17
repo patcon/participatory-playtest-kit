@@ -454,6 +454,18 @@ describe("data inputs", () => {
     }
   });
 
+  it("colours the front by a column from the moment the emcee picks it, mid-round too", () => {
+    expect(snapshot(run([loaded])).config.frontColour).toBeNull();
+    const round = run([loaded, ...readied("r0", "s0", "u0", "r1"), START]);
+    const frontColour = { dataset: "survey", column: "upbringing" };
+    const coloured = run([configure({ ...round.state.config, frontColour })], round);
+    expect(matchmaking.views.front(coloured.state, coloured).config.frontColour).toEqual(
+      frontColour,
+    );
+    expect(snapshot(coloured).groups).toEqual(snapshot(round).groups);
+    expect(snapshot(coloured).roundConfig).toEqual(snapshot(round).roundConfig);
+  });
+
   it("at min diversity, puts each upbringing in a group of its own", () => {
     const room = run([loaded, diverse("min"), ...readied(...NINE), START]);
     expect(levelsIn(room).toSorted()).toEqual(["rrr", "sss", "uuu"]);
