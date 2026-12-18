@@ -88,6 +88,16 @@ export function RemoteScreen({
   children,
 }: RemoteScreenProps) {
   const handle = (event: PointerEvent<HTMLDivElement>) => onPointer?.(share(event), event);
+  /**
+   * Holds the pointer as a touchscreen holds a finger, so a mouse dragged off the screen still
+   * moves the reading (pinned to the nearer end) and still lets go when released out there.
+   */
+  const press = (event: PointerEvent<HTMLDivElement>) => {
+    if (onPointer) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    handle(event);
+  };
   const shown = background === "discrete" ? snapped : valence;
 
   return (
@@ -95,7 +105,8 @@ export function RemoteScreen({
       className={`absolute inset-0 touch-none text-white select-none ${transitionFor(shown, idle, background)}`}
       data-testid="valence-remote"
       onContextMenu={(event) => event.preventDefault()}
-      onPointerDown={handle}
+      onLostPointerCapture={onRelease}
+      onPointerDown={press}
       onPointerCancel={onRelease}
       onPointerMove={handle}
       onPointerUp={onRelease}
