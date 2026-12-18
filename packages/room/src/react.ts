@@ -10,7 +10,11 @@ const CONNECTING: RoomSnapshot<never> = { status: "connecting", view: undefined 
 const NO_STREAMS: ReadonlyMap<never, never> = new Map<never, never>();
 const NO_SAMPLES: ReadonlyMap<never, never> = new Map<never, never>();
 
-/** A room connection that opens when React subscribes and closes when it unsubscribes. */
+/**
+ * A room connection that opens when React subscribes and closes when it unsubscribes. Each
+ * channel's latest sample goes out whenever it opens, so one sent before, as from a child's
+ * mount effect (which runs before its parent subscribes), isn't lost.
+ */
 function lazyRoom<T extends FeatureTypes, R extends Role>(
   feature: Feature<T>,
   session: string,
@@ -20,6 +24,7 @@ function lazyRoom<T extends FeatureTypes, R extends Role>(
   let room: RoomConnection<T, R> | undefined;
   // Kept here, not on the connection: a child reading streams subscribes before the view opens it.
   const streamListeners = new Set<() => void>();
+  const latest = new Map<string, (to: RoomConnection<T, R>) => void>();
   const notifyStreams = () => {
     for (const listener of streamListeners) {
       listener();
@@ -29,6 +34,9 @@ function lazyRoom<T extends FeatureTypes, R extends Role>(
     subscribe: (listener: () => void) => {
       const open = connectRoom<T, R>({ feature, session, role, pid });
       room = open;
+      for (const send of latest.values()) {
+        send(open);
+      }
       const unsubscribe = open.subscribe(listener);
       const unsubscribeStreams = open.streams.subscribe(notifyStreams);
       return () => {
@@ -41,7 +49,13 @@ function lazyRoom<T extends FeatureTypes, R extends Role>(
     getSnapshot: (): RoomSnapshot<T["views"][R]> => room?.getSnapshot() ?? CONNECTING,
     act: ((action) =>
       room ? room.act(action) : Promise.reject(new Error("Not connected."))) satisfies Act<T, R>,
-    sample: ((channel, value) => room?.sample(channel, value)) satisfies Sample<T, R>,
+    sample: ((channel, value) => {
+      const send = (to: RoomConnection<T, R>) => to.sample(channel, value);
+      latest.set(channel, send);
+      if (room) {
+        send(room);
+      }
+    }) satisfies Sample<T, R>,
     streams: {
       subscribe: (listener: () => void) => {
         streamListeners.add(listener);
