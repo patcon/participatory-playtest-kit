@@ -1494,6 +1494,9 @@ importers:
 
   packages/features/valence:
     dependencies:
+      '@workspace/clustering':
+        specifier: workspace:*
+        version: link:../../clustering
       '@workspace/room':
         specifier: workspace:*
         version: link:../../room
