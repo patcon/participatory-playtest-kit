@@ -1,13 +1,13 @@
 import { featureRoom, routeRoom } from "@workspace/room/server";
-import { counter } from "@workspace/valence/feature";
+import { valence } from "@workspace/valence/feature";
 
-/** One counter per session, named after the session uuid. */
-export class Counter extends featureRoom(counter) {}
+/** One valence room per session, named after the session uuid. */
+export class Valence extends featureRoom(valence) {}
 
 export default {
   fetch(request, _env, ctx): Promise<Response> {
     return (
-      routeRoom(request, counter, ctx.exports.Counter) ??
+      routeRoom(request, valence, ctx.exports.Valence) ??
       Promise.resolve(new Response("Not Found", { status: 404 }))
     );
   },

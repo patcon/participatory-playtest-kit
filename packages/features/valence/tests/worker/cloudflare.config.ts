@@ -8,7 +8,7 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
     exports: {
-      Counter: exports.durableObject({ storage: "sqlite" }),
+      Valence: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });

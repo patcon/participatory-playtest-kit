@@ -1,54 +1,68 @@
-import { useState } from "react";
-import { useParticipantId, useRoom } from "@workspace/room/react";
-import type { RoomStatus } from "@workspace/room/client";
-import { isSimId } from "@workspace/simulator";
-import { Button } from "@workspace/ui/components/shadcn/button";
-import { Checkbox } from "@workspace/ui/components/shadcn/checkbox";
+import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
+import type { StreamStore } from "@workspace/room/client";
+import type { StreamsOf } from "@workspace/room";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
-import { Label } from "@workspace/ui/components/shadcn/label";
-import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
-import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
-import { counter } from "./feature.ts";
-import type { Participant } from "./feature.ts";
-import { ParticleField } from "./particles/ParticleField.tsx";
+import { valence } from "./feature.ts";
+import type { ValenceTypes } from "./feature.ts";
+import { PhoneBars } from "./front/PhoneBars.tsx";
+import { phoneSummary } from "./front/phoneSummary.ts";
+import type { PhoneSummary } from "./front/phoneSummary.ts";
+import { formatValence } from "./remote/lib/valenceColor.ts";
 
-function Count({ count, className }: { count: number; className: string }) {
+type Streams = StreamStore<StreamsOf<ValenceTypes>>;
+
+/** How many phones there are, and their mean valence while any has one. */
+function Heading({ summary }: { summary: PhoneSummary }) {
   return (
-    <output className={`font-semibold tabular-nums ${className}`} aria-live="polite">
-      {count}
-    </output>
+    <div className="flex items-baseline justify-between text-2xl font-semibold">
+      <span>{summary.phones === 1 ? "1 phone" : `${summary.phones} phones`}</span>
+      {summary.mean !== null && (
+        <span className="tabular-nums">{`Mean ${formatValence(summary.mean)}`}</span>
+      )}
+    </div>
+  );
+}
+
+/** The axis's ends. */
+function AxisEnds() {
+  return (
+    <div className="flex justify-between text-xl text-muted-foreground">
+      <span>−1</span>
+      <span>+1</span>
+    </div>
   );
 }
 
 /**
- * The count over a particle per participant, each pulsing as they tap, under a header whose QR
- * button puts up a code for the room to join from. Fills what holds it.
+ * Every phone as a bar towards −1 or +1, live, with no names, and the room's mean. Reads the
+ * stream on its own, so a batch re-renders only this.
  */
+function Phones({ streams }: { streams: Streams }) {
+  const valences = useStream(streams, "valence");
+  const phones = [...valences].map(([id, v]) => ({ id, v }));
+  return (
+    <div className="flex size-full flex-col gap-4 p-8">
+      <Heading summary={phoneSummary(phones)} />
+      <AxisEnds />
+      {phones.length === 0 ? (
+        <p className="flex flex-1 items-center justify-center text-center text-3xl text-muted-foreground">
+          Scan the QR code to join.
+        </p>
+      ) : (
+        <PhoneBars phones={phones} />
+      )}
+    </div>
+  );
+}
+
+/** The room's shared screen: every phone's bar and the mean, under a header whose QR button lets people join. */
 export function Front({ uuid }: { uuid: string }) {
-  const { view, status } = useRoom(counter, uuid, "front");
+  const { status, streams } = useRoom(valence, uuid, "front");
   return (
     <div className="grid min-h-64 place-self-stretch">
-      <FrontLayout status={status} storageKey={`counter.front-qr.${uuid}`}>
-        <div className="absolute inset-0 grid place-items-center overflow-hidden">
-          {/* Absent until the first view, so the particles already here appear in place rather than fly in. */}
-          {view && (
-            <div className="absolute inset-0">
-              <ParticleField
-                items={view.participants.map(({ id, taps, connected }) => ({
-                  id,
-                  present: connected,
-                  pulses: taps,
-                }))}
-                label={`${view.participants.length} participants`}
-              />
-            </div>
-          )}
-          <div className="relative flex flex-col items-center gap-2 p-6">
-            <h1 className="text-sm font-medium text-muted-foreground">Shared counter</h1>
-            <Count count={view?.count ?? 0} className="text-8xl" />
-          </div>
-        </div>
+      <FrontLayout status={status} storageKey={`valence.front-qr.${uuid}`}>
+        <Phones streams={streams} />
       </FrontLayout>
     </div>
   );
@@ -56,172 +70,20 @@ export function Front({ uuid }: { uuid: string }) {
 
 /** /participate. `pid` says who it is, such as the demo's person; this tab's own id by default. */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
-  return <Participant pid={useParticipantId("participate", pid)} uuid={uuid} />;
-}
-
-/** A participant's screen: its own taps, and +1 when it can act. Without `onIncrement` it only looks on. */
-function ParticipantScreen({
-  taps,
-  status,
-  onIncrement,
-}: {
-  taps: number;
-  status: RoomStatus;
-  onIncrement?: () => void;
-}) {
+  const { status } = useRoom(valence, uuid, "participant", useParticipantId("participate", pid));
   return (
     <div className="relative flex size-full flex-col">
-      <PhoneHeader readOnly={!onIncrement} status={status} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
-        <h1 className="text-sm font-medium text-muted-foreground">Your counter</h1>
-        <Count count={taps} className="text-5xl" />
-        <Button disabled={!onIncrement || status !== "open"} onClick={onIncrement}>
-          +1
-        </Button>
-      </div>
+      <PhoneHeader status={status} />
     </div>
   );
 }
 
-/** A participant's screen, as the room sees `pid`, whichever device holds it. */
-function Participant({ uuid, pid }: { uuid: string; pid: string }) {
-  const { view, status, act } = useRoom(counter, uuid, "participant", pid);
+/** The emcee's phone: the same bars as the front, for now. */
+export function Emcee({ uuid }: { uuid: string }) {
+  const { status, streams } = useRoom(valence, uuid, "emcee");
   return (
-    <ParticipantScreen
-      onIncrement={() => void act({ type: "increment" })}
-      status={status}
-      taps={view?.taps ?? 0}
-    />
-  );
-}
-
-/** A participant's screen that only looks on: not counted, so it joins as the front does. */
-function Observer({ uuid }: { uuid: string }) {
-  const { status } = useRoom(counter, uuid, "front");
-  return <ParticipantScreen status={status} taps={0} />;
-}
-
-/**
- * The emcee's look at a participant's screen, or at the front screen. It opens observing;
- * participating, the emcee takes part as their own participant, never as the person.
- */
-function Preview({ uuid, pid }: { uuid: string; pid: string }) {
-  const [mode, setMode] = useState<PreviewMode>("observe");
-  return (
-    <PreviewSheet mode={mode} onModeChange={setMode}>
-      {mode === "front" ? (
-        <Front uuid={uuid} />
-      ) : mode === "participate" ? (
-        <Participant pid={pid} uuid={uuid} />
-      ) : (
-        <Observer uuid={uuid} />
-      )}
-    </PreviewSheet>
-  );
-}
-
-/**
- * Everyone's taps, most first, each beside a bar scaled to whoever has the most: sims marked 🤖,
- * and anyone who's left greyed out.
- */
-function TallyList({ participants }: { participants: ReadonlyArray<Participant> }) {
-  if (participants.length === 0) {
-    return (
-      <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
-        <div>
-          <p className="font-medium text-foreground">No one&rsquo;s here yet</p>
-          <p>Open the participant view to join.</p>
-        </div>
-      </div>
-    );
-  }
-  const most = Math.max(1, ...participants.map((participant) => participant.taps));
-  return (
-    <ul className="flex flex-col gap-1">
-      {participants
-        .toSorted((a, b) => b.taps - a.taps)
-        .map(({ id, taps, connected }) => (
-          <li
-            className={`flex items-center gap-2 text-sm ${connected ? "" : "opacity-40"}`}
-            key={id}
-          >
-            <span aria-label={isSimId(id) ? "Sim" : "Person"} role="img">
-              {isSimId(id) ? "🤖" : "👤"}
-            </span>
-            <span className="w-16 shrink-0 font-mono text-xs text-muted-foreground">
-              {id.replace(/^sim-/, "").slice(0, 6)}
-            </span>
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-              <span
-                className="block h-full rounded-full bg-primary transition-[width]"
-                style={{ width: `${(taps / most) * 100}%` }}
-              />
-            </span>
-            <span className="w-10 text-right tabular-nums">{taps}</span>
-          </li>
-        ))}
-    </ul>
-  );
-}
-
-/** "1 person", "0 people", "2 sims". */
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-/**
- * Who's here and the total on top, everyone's taps under it (those who left too, unless hidden),
- * and a reset at the bottom.
- */
-export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
-  const { view, status, act } = useRoom(counter, uuid, "emcee");
-  const pid = useParticipantId("emcee", previewPid);
-  const [showLeft, setShowLeft] = useState(true);
-  const participants = view?.participants ?? [];
-  const here = participants.filter(({ connected }) => connected);
-  const sims = here.filter(({ id }) => isSimId(id)).length;
-  return (
-    <EmceeLayout
-      title="Emcee"
-      actions={<Preview pid={pid} uuid={uuid} />}
-      status={status}
-      tools={[{ id: "emcee-tool", label: "Emcee Tool", content: <Placeholder /> }]}
-    >
-      <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-sm text-muted-foreground" data-testid="participants">
-            {plural(here.length - sims, "person", "people") +
-              (sims > 0 ? ` · ${plural(sims, "sim", "sims")}` : "")}
-          </p>
-          <p className="text-2xl font-semibold tabular-nums" aria-live="polite">
-            {`${view?.count ?? 0} taps`}
-          </p>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <TallyList participants={showLeft ? participants : here} />
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="destructive"
-            disabled={status !== "open"}
-            onClick={() => void act({ type: "reset" })}
-          >
-            Reset
-          </Button>
-          <Label className="font-normal text-muted-foreground">
-            <Checkbox
-              checked={showLeft}
-              onCheckedChange={(checked) => setShowLeft(checked === true)}
-            />
-            Show disconnected
-          </Label>
-        </div>
-      </main>
+    <EmceeLayout title="Emcee" status={status}>
+      <Phones streams={streams} />
     </EmceeLayout>
   );
-}
-
-/** Stands in for the counter's own emcee tools, such as its settings. */
-function Placeholder() {
-  return <p className="text-sm text-muted-foreground">[Placeholder pane]</p>;
 }

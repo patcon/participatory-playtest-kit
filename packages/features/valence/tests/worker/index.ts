@@ -1,13 +1,13 @@
 import { featureRoom, routeRoom } from "@workspace/room/server";
-import { counter } from "../../src/feature.ts";
+import { valence } from "../../src/feature.ts";
 
-/** The counter's room alone, for the behaviour tests in ../server.test.ts. */
-export class Counter extends featureRoom(counter) {}
+/** The valence room alone, for the behaviour tests in ../server.test.ts. */
+export class Valence extends featureRoom(valence) {}
 
 export default {
   fetch(request, _env, ctx): Promise<Response> {
     return (
-      routeRoom(request, counter, ctx.exports.Counter) ??
+      routeRoom(request, valence, ctx.exports.Valence) ??
       Promise.resolve(new Response("Not Found", { status: 404 }))
     );
   },
@@ -17,8 +17,8 @@ export default {
 declare global {
   namespace Cloudflare {
     interface GlobalProps {
-      mainModule: { Counter: typeof Counter };
-      durableNamespaces: "Counter";
+      mainModule: { Valence: typeof Valence };
+      durableNamespaces: "Valence";
     }
   }
 }

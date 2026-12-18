@@ -1,14 +1,11 @@
 import { createTestServer } from "@cloudflare/test-server";
-import { AgentClient } from "agents/client";
 import { connectRoom } from "@workspace/room/client";
-import { connectSims, roomCrowd } from "@workspace/room/sims";
 import type { RoomConnection } from "@workspace/room/client";
-import type { Role } from "@workspace/room";
-import { isSimId } from "@workspace/simulator";
+import { parseServerMessage, sampleFrame } from "@workspace/room";
+import type { Role, StreamMessage } from "@workspace/room";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { counter } from "../src/feature.ts";
-import type { CounterTypes, Participant } from "../src/feature.ts";
-import { TAP_DELAY_MS, tapper } from "../src/simulation/index.ts";
+import { valence } from "../src/feature.ts";
+import type { ValenceTypes } from "../src/feature.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -37,17 +34,13 @@ async function until(done: () => boolean, what: string, ms = 5000): Promise<void
   }
 }
 
-function tapsSeen(participants: ReadonlyArray<Participant> | undefined): number {
-  return (participants ?? []).reduce((sum, participant) => sum + participant.taps, 0);
-}
-
 function screen<R extends Role>(
   uuid: string,
   role: R,
   pid?: string,
-): RoomConnection<CounterTypes, R> {
-  return connectRoom<CounterTypes, R>({
-    feature: counter,
+): RoomConnection<ValenceTypes, R> {
+  return connectRoom<ValenceTypes, R>({
+    feature: valence,
     session: uuid,
     role,
     pid,
@@ -56,131 +49,117 @@ function screen<R extends Role>(
   });
 }
 
-/** The emcee: it hears the count and the participants, and can reset. */
-function watch(uuid: string) {
-  const room = screen(uuid, "emcee");
-  return {
-    seen: () => room.getSnapshot().view,
-    reset: () => room.act({ type: "reset" }),
-    close: room.close,
-  };
+/** A screen's valences by pid, as its stream store has them now. */
+function valences(room: RoomConnection<ValenceTypes, Role>) {
+  return Object.fromEntries(room.streams.getSnapshot().get("valence") ?? []);
 }
 
-test("N sims tap, then leave: the count matches the taps sent", { timeout: 20_000 }, async () => {
-  const uuid = crypto.randomUUID();
-  const N = 5;
-  const watcher = watch(uuid);
-  const crowd = roomCrowd({
-    connect: connectSims(counter, uuid, { host, protocol: "ws" }),
-    policy: tapper,
-    seed: 1,
+/** A bare front socket, keeping every stream frame it gets. */
+function rawFront(uuid: string) {
+  const socket = new WebSocket(`ws://${host}/agents/${valence.name}/${uuid}?role=front`);
+  const frames: Array<StreamMessage> = [];
+  socket.addEventListener("message", (event) => {
+    const message = parseServerMessage(event.data);
+    if (message?.type === "room.stream") {
+      frames.push(message);
+    }
   });
-
-  crowd.start(N);
-  await until(() => watcher.seen()?.participants?.length === N, `${N} participants`);
-  const ids = watcher.seen()!.participants.map((participant) => participant.id);
-  expect(ids.every(isSimId)).toBe(true);
-  expect(ids.toSorted()).toEqual([...crowd.getState().ids].toSorted());
-
-  // Two taps each can take two of the longest waits; a shorter deadline fails now and then.
-  await until(() => crowd.getState().actions >= 2 * N, "taps", 2 * TAP_DELAY_MS.max + 2000);
-  await until(() => tapsSeen(watcher.seen()?.participants) >= 2 * N, "each participant's taps");
-  crowd.stop();
-  const sent = crowd.getState().actions;
-
-  await until(
-    () => watcher.seen()?.participants?.every((participant) => !participant.connected) === true,
-    "no one connected",
-  );
-  await until(() => watcher.seen()?.count === sent, `count ${sent}, saw ${watcher.seen()?.count}`);
-  await sleep(500);
-  expect(watcher.seen()?.count).toBe(sent);
-  // Those who left stay listed, with their taps, until a reset.
-  expect(watcher.seen()?.participants).toHaveLength(N);
-  expect(tapsSeen(watcher.seen()?.participants)).toBe(sent);
-  await watcher.reset();
-  await until(() => watcher.seen()?.participants?.length === 0, "no one listed after reset");
-  watcher.close();
-});
-
-/** /participate as one person, on whichever device holds their pid. */
-const PERSON = "person";
-
-function person(uuid: string) {
-  const room = screen(uuid, "participant", PERSON);
-  return {
-    yours: () => room.getSnapshot().view?.taps,
-    increment: () => room.act({ type: "increment" }),
-    close: room.close,
-  };
+  return { frames, close: () => socket.close() };
 }
 
-test("your count follows the person across devices, and resets with the count", async () => {
+test("the front sees each phone's valence, a lifted finger's null too", async () => {
   const uuid = crypto.randomUUID();
-  const phone = person(uuid);
-  await phone.increment();
-  await phone.increment();
-  await until(() => phone.yours() === 2, "2 on the phone");
-  phone.close();
-
-  // A swap: /participate now on the desktop, a new connection with the same pid.
-  const watcher = watch(uuid);
-  const desktop = person(uuid);
-  await until(() => desktop.yours() === 2, "2 on the desktop");
-  await desktop.increment();
-  await until(() => desktop.yours() === 3, "3 on the desktop");
-  // The participant list counts the person's taps, under their pid, not this connection's.
-  await until(
-    () => tapsSeen(watcher.seen()?.participants) === 3,
-    "the person's 3 taps in the list",
-  );
-  expect(watcher.seen()?.participants.map((p) => p.id)).toEqual([PERSON]);
-
-  await watcher.reset();
-  await until(() => desktop.yours() === 0, "0 after reset");
-  await until(() => tapsSeen(watcher.seen()?.participants) === 0, "no taps after reset");
-  desktop.close();
-  watcher.close();
-});
-
-test("a participant can't reset, and the front can't act at all", async () => {
-  const uuid = crypto.randomUUID();
-  // Untyped clients, as a stray page could be: the room checks each action against the role.
-  const stray = (role: Role, pid?: string) =>
-    new AgentClient({
-      agent: counter.name,
-      name: uuid,
-      host,
-      protocol: "ws",
-      query: pid === undefined ? { role } : { role, pid },
-    });
-  const phone = stray("participant", PERSON);
-  await phone.call("act", [{ type: "increment" }]);
   const front = screen(uuid, "front");
-  await until(() => front.getSnapshot().view?.count === 1, "the front sees 1");
-  await expect(phone.call("act", [{ type: "reset" }])).rejects.toThrow(/participant action/);
-  const frontAsClient = stray("front");
-  await expect(frontAsClient.call("act", [{ type: "reset" }])).rejects.toThrow(/can't act/);
-  expect(front.getSnapshot().view?.count).toBe(1);
+  const phone = screen(uuid, "participant", "a");
+  phone.sample("valence", 0.5);
+  await until(() => valences(front).a === 0.5, "the front sees 0.5");
+  phone.sample("valence", null);
+  await until(() => valences(front).a === null, "the front sees null");
+  // Participants get no one's samples, their own included.
+  expect(phone.streams.getSnapshot().size).toBe(0);
   phone.close();
-  frontAsClient.close();
   front.close();
 });
 
-test("reset drops participants that don't answer its ping, and keeps those that do", async () => {
+test("a front that connects later gets every phone's current valence at once", async () => {
   const uuid = crypto.randomUUID();
-  const watcher = watch(uuid);
-  const live = screen(uuid, "participant", "live");
-  // A connection that never answers, like one whose client is gone but the runtime never saw close.
-  const silent = new WebSocket(`ws://${host}/agents/${counter.name}/${uuid}?role=participant`);
-  const ids = () => watcher.seen()?.participants.map((p) => p.id) ?? [];
-  await until(() => ids().length === 2 && ids().includes("live"), "both participants");
+  const emcee = screen(uuid, "emcee");
+  const [a, b] = ["a", "b"].map((pid) => screen(uuid, "participant", pid));
+  a.sample("valence", -0.25);
+  b.sample("valence", 1);
+  await until(() => Object.keys(valences(emcee)).length === 2, "both phones");
+  // Nothing more is sent: a phone held still says nothing.
+  const late = rawFront(uuid);
+  await until(() => late.frames.length > 0, "the late front's first frame");
+  expect(late.frames[0]).toEqual({
+    type: "room.stream",
+    samples: { valence: { a: -0.25, b: 1 } },
+    left: [],
+  });
+  for (const room of [a, b, emcee, late]) {
+    room.close();
+  }
+});
 
-  await watcher.reset();
-  await until(() => ids().length === 1, "the silent one dropped");
-  expect(ids()).toEqual(["live"]);
-  expect(live.getSnapshot().status).toBe("open");
-  live.close();
-  silent.close();
+test("a sample its channel's schema refuses is dropped, as is any from the front", async () => {
+  const uuid = crypto.randomUUID();
+  const watcher = rawFront(uuid);
+  const phone = new WebSocket(`ws://${host}/agents/${valence.name}/${uuid}?role=participant&pid=a`);
+  const front = new WebSocket(`ws://${host}/agents/${valence.name}/${uuid}?role=front&pid=f`);
+  await until(
+    () => phone.readyState === WebSocket.OPEN && front.readyState === WebSocket.OPEN,
+    "both open",
+  );
+  phone.send(sampleFrame("valence", 2));
+  phone.send(sampleFrame("valence", "high"));
+  phone.send(sampleFrame("arousal", 0.5));
+  phone.send("not a frame");
+  front.send(sampleFrame("valence", 0.75));
+  phone.send(sampleFrame("valence", 0.1));
+  await until(() => watcher.frames.some((f) => f.samples.valence?.a === 0.1), "the valid one");
+  const seen = watcher.frames.flatMap((f) => Object.entries(f.samples));
+  expect(seen).toEqual([["valence", { a: 0.1 }]]);
+  phone.close();
+  front.close();
+  watcher.close();
+});
+
+test("a phone that leaves is in the next batch's left, and gone from the front", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const watcher = rawFront(uuid);
+  const [a, b] = ["a", "b"].map((pid) => screen(uuid, "participant", pid));
+  a.sample("valence", 0.3);
+  b.sample("valence", -0.3);
+  await until(() => Object.keys(valences(front)).length === 2, "both phones");
+  a.close();
+  await until(() => watcher.frames.some((f) => f.left.includes("a")), "a in left");
+  await until(() => !("a" in valences(front)), "a gone from the front");
+  expect(valences(front)).toEqual({ b: -0.3 });
+  b.close();
+  front.close();
+  watcher.close();
+});
+
+test("changes go out in batches, not a frame per sample", async () => {
+  const uuid = crypto.randomUUID();
+  const watcher = rawFront(uuid);
+  const phones = ["a", "b", "c"].map((pid) => screen(uuid, "participant", pid));
+  await until(() => phones.every((p) => p.getSnapshot().status === "open"), "phones open");
+  await until(() => watcher.frames.length === 1, "the front's first, empty, frame");
+  for (let i = 1; i <= 20; i += 1) {
+    for (const phone of phones) {
+      phone.sample("valence", i / 20);
+    }
+  }
+  await until(() => watcher.frames.at(-1)?.samples.valence?.c === 1, "every phone's last sample");
+  await sleep(200);
+  const batches = watcher.frames.slice(1);
+  // 60 samples arrive within a few ms of each other: one batch, or two across a boundary.
+  expect(batches.length).toBeLessThanOrEqual(2);
+  expect(batches.at(-1)?.samples).toEqual({ valence: { a: 1, b: 1, c: 1 } });
+  for (const phone of phones) {
+    phone.close();
+  }
   watcher.close();
 });

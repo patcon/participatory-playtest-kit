@@ -13,7 +13,7 @@ export default defineConfig({
       runWorkerFirst: ["/agents/*"],
     },
     exports: {
-      Counter: exports.durableObject({ storage: "sqlite" }),
+      Valence: exports.durableObject({ storage: "sqlite" }),
       DemoRoom: exports.durableObject({ storage: "sqlite" }),
     },
   },

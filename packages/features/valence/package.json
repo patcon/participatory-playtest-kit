@@ -2,13 +2,11 @@
   "name": "@workspace/valence",
   "version": "0.0.0",
   "private": true,
-  "description": "The counter feature: a count per session, its screens, its sims and its Simulator pane.",
+  "description": "The valence feature: each phone streams a valence from −1 to +1, and the front shows a bar per phone and the room's mean.",
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
     "./screens": "./src/screens.tsx",
-    "./simulation": "./src/simulation/index.ts",
-    "./tools": "./src/tools.tsx",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
