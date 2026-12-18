@@ -1,22 +1,36 @@
-import type { Valence } from "../feature.ts";
+import type { Activity, Valence } from "../feature.ts";
 
-/** One phone, by its participant's pid, and the valence it's sending now. */
+/** One phone, by its participant's pid: the valence it's sending now, and what its holder is doing. */
 export interface PhoneRow {
   id: string;
   v: Valence;
+  /** Null until the phone says. */
+  activity: Activity | null;
 }
 
-/** The room at a glance: how many phones, and their mean valence. */
+/** A phone's row from what it last sent on each channel, either of which it may not have sent yet. */
+export function phoneRow(
+  id: string,
+  v: Valence | undefined,
+  activity: Activity | undefined,
+): PhoneRow {
+  // A phone back at the start screen has no valence, whatever it last sent.
+  return { activity: activity ?? null, id, v: activity === "arrived" ? null : (v ?? null) };
+}
+
+/** The room at a glance: how many phones, how many of them idle, and their mean valence. */
 export interface PhoneSummary {
   phones: number;
+  idle: number;
   /** Of the phones with a valence now, or null when none has one. */
   mean: number | null;
 }
 
-/** Counts the phones and averages the valences they're sending now. */
+/** Counts the phones and the idle ones, and averages the valences they're sending now. */
 export function phoneSummary(phones: ReadonlyArray<PhoneRow>): PhoneSummary {
   const values = phones.flatMap((row) => (row.v === null ? [] : [row.v]));
   return {
+    idle: phones.filter((row) => row.activity === "idle").length,
     mean: values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length,
     phones: phones.length,
   };

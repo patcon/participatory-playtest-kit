@@ -58,6 +58,11 @@ function valences(room: RoomConnection<ValenceTypes, Role>) {
   return Object.fromEntries(room.streams.getSnapshot().get("valence") ?? []);
 }
 
+/** A screen's activities by pid, as its stream store has them now. */
+function activities(room: RoomConnection<ValenceTypes, Role>) {
+  return Object.fromEntries(room.streams.getSnapshot().get("activity") ?? []);
+}
+
 /** A bare front socket, keeping every stream frame it gets. */
 function rawFront(uuid: string) {
   const socket = new WebSocket(`ws://${host}/agents/${valence.name}/${uuid}?role=front`);
@@ -83,6 +88,25 @@ test("the front sees each phone's valence, a lifted finger's null too", async ()
   expect(phone.streams.getSnapshot().size).toBe(0);
   phone.close();
   front.close();
+});
+
+test("the front and the emcee see what each phone's holder is doing", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const emcee = screen(uuid, "emcee");
+  const phone = screen(uuid, "participant", "a");
+  phone.sample("activity", "arrived");
+  await until(() => activities(front).a === "arrived", "the front sees arrived");
+  phone.sample("activity", "active");
+  phone.sample("valence", 0.4);
+  phone.sample("activity", "idle");
+  for (const room of [front, emcee]) {
+    await until(() => activities(room).a === "idle", "idle");
+    expect(valences(room)).toEqual({ a: 0.4 });
+  }
+  phone.close();
+  front.close();
+  emcee.close();
 });
 
 test("a front that connects later gets every phone's current valence at once", async () => {
@@ -119,6 +143,7 @@ test("a sample its channel's schema refuses is dropped, as is any from the front
   phone.send(sampleFrame("arousal", 0.5));
   phone.send("not a frame");
   front.send(sampleFrame("valence", 0.75));
+  phone.send(sampleFrame("activity", "asleep"));
   phone.send(sampleFrame("valence", 0.1));
   await until(() => watcher.frames.some((f) => f.samples.valence?.a === 0.1), "the valid one");
   const seen = watcher.frames.flatMap((f) => Object.entries(f.samples));
@@ -187,6 +212,7 @@ test("sims' samples reach the front as phones, and go when the sims stop", async
 const AGREE: ValenceSettings = {
   axisLabels: { negative: "disagree", neutral: "pass", positive: "agree" },
   detection: "touch",
+  tintWhenIdle: true,
 };
 
 test("the emcee's settings reach every phone, and the front its axis labels", async () => {
@@ -196,7 +222,11 @@ test("the emcee's settings reach every phone, and the front its axis labels", as
   const front = screen(uuid, "front");
   // Until the emcee sets them, each phone picks its own detection and the axis has no words.
   await until(() => phone.getSnapshot().view !== undefined, "the phone's first view");
-  expect(phone.getSnapshot().view).toEqual({ axisLabels: null, detection: null });
+  expect(phone.getSnapshot().view).toEqual({
+    axisLabels: null,
+    detection: null,
+    tintWhenIdle: true,
+  });
   await emcee.act({ type: "configure", settings: AGREE });
   await until(() => phone.getSnapshot().view?.detection === "touch", "the phone sees touch");
   expect(phone.getSnapshot().view).toEqual(AGREE);
@@ -207,9 +237,13 @@ test("the emcee's settings reach every phone, and the front its axis labels", as
   const late = screen(uuid, "participant", "b");
   await until(() => late.getSnapshot().view !== undefined, "the late phone's first view");
   expect(late.getSnapshot().view).toEqual(AGREE);
-  // Back to each phone's own pick.
-  await emcee.act({ type: "configure", settings: { ...AGREE, detection: null } });
+  // Back to each phone's own pick, and no tint when idle.
+  await emcee.act({
+    type: "configure",
+    settings: { ...AGREE, detection: null, tintWhenIdle: false },
+  });
   await until(() => phone.getSnapshot().view?.detection === null, "the phone picks again");
+  expect(phone.getSnapshot().view?.tintWhenIdle).toBe(false);
   for (const room of [emcee, phone, front, late]) {
     room.close();
   }
@@ -234,6 +268,7 @@ test("a phone can't configure, and the emcee's junk settings are refused", async
   for (const settings of [
     { ...AGREE, detection: "shake" },
     { ...AGREE, axisLabels: { negative: "", positive: "agree" } },
+    { ...AGREE, tintWhenIdle: "yes" },
     { axisLabels: null },
     "touch",
   ]) {

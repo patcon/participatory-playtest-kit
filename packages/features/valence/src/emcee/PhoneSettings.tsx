@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/shadcn/select";
+import { Switch } from "@workspace/ui/components/shadcn/switch";
 import type { ValenceSettings } from "../feature.ts";
 import {
   AXIS_LABEL_PRESET_IDS,
@@ -74,9 +75,30 @@ function SettingSelect({
   );
 }
 
+/** One labelled switch. */
+function SettingSwitch({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <Field orientation="horizontal">
+      <Switch checked={checked} id={id} onCheckedChange={onChange} />
+      <FieldLabel className="font-normal" htmlFor={id}>
+        {label}
+      </FieldLabel>
+    </Field>
+  );
+}
+
 /**
- * The emcee's settings for every phone: the detection they all use, or each phone's own pick; and
- * the words on the axis, from the presets.
+ * The emcee's settings for every phone: the detection they all use, or each phone's own pick; the
+ * words on the axis, from the presets; and whether an idle phone turns its screen yellow.
  */
 export function PhoneSettings({
   settings,
@@ -103,6 +125,11 @@ export function PhoneSettings({
           })
         }
         value={axisLabelsPresetOf(settings.axisLabels) ?? NONE}
+      />
+      <SettingSwitch
+        checked={settings.tintWhenIdle}
+        label="Tint idle phones"
+        onChange={(tintWhenIdle) => onChange({ ...settings, tintWhenIdle })}
       />
     </div>
   );

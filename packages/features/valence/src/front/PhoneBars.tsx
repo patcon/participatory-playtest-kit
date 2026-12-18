@@ -7,7 +7,9 @@ import type { PhoneRow } from "./phoneSummary.ts";
  * The fill always spans the track's right half and is scaled from the centre line by the valence, a
  * negative scale mirroring it to the left, so a swing from one side to the other animates as one value:
  * the bar shrinks into 0 and grows out the other side, rather than its two edges moving separately.
- * With no valence (a lifted finger) it fades out where the last one left it.
+ * With no valence (a lifted finger) it fades out where the last one left it, unless the phone is
+ * idle: then it stays there. An idle phone's bar is the idle yellow, whatever its valence. A phone
+ * back at the start screen forgets where it was.
  */
 export function PhoneBar({
   row,
@@ -18,15 +20,17 @@ export function PhoneBar({
   className?: string;
 }) {
   const [lastV, setLastV] = useState(row.v);
-  if (row.v !== null && row.v !== lastV) {
-    setLastV(row.v);
+  const latest = row.activity === "arrived" ? null : (row.v ?? lastV);
+  if (latest !== lastV) {
+    setLastV(latest);
   }
-  const v = row.v ?? lastV ?? 0;
+  const idle = row.activity === "idle";
+  const v = latest ?? 0;
   return (
     <div className={`relative overflow-hidden bg-muted ${className}`}>
       <div
-        className={`absolute inset-y-0 left-1/2 w-1/2 origin-left transition-[transform,background-color,opacity] duration-200 ${row.v === null ? "opacity-0" : ""}`}
-        style={{ backgroundColor: valenceColor(row.v), transform: `scaleX(${v})` }}
+        className={`absolute inset-y-0 left-1/2 w-1/2 origin-left transition-[transform,background-color,opacity] duration-200 ${row.v === null && !idle ? "opacity-0" : ""}`}
+        style={{ backgroundColor: valenceColor(row.v, idle), transform: `scaleX(${v})` }}
       />
     </div>
   );

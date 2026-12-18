@@ -1,8 +1,12 @@
 import { z } from "zod";
 import type { Feature } from "@workspace/room";
+import { ACTIVITIES } from "./remote/lib/activity.ts";
+import type { Activity } from "./remote/lib/activity.ts";
 import type { AxisLabels } from "./remote/lib/axisLabels.ts";
 import { DETECTIONS } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
+
+export type { Activity };
 
 /** A phone's valence, from −1 to +1, or null when it can't tell (a lifted finger, a lost reading). */
 export type Valence = number | null;
@@ -13,6 +17,8 @@ export interface ValenceSettings {
   axisLabels: AxisLabels | null;
   /** The detection every phone uses, its picker hidden; null lets each phone pick its own. */
   detection: Detection | null;
+  /** Whether a phone turns its screen the idle yellow while idle, as the front and emcee show it. */
+  tintWhenIdle: boolean;
 }
 
 const label = z.string().min(1);
@@ -22,27 +28,43 @@ export const ValenceSettingsSchema = z.object({
     .object({ negative: label, neutral: label.optional(), positive: label })
     .nullable() satisfies z.ZodType<AxisLabels | null>,
   detection: z.enum(DETECTIONS).nullable() satisfies z.ZodType<Detection | null>,
+  tintWhenIdle: z.boolean(),
 }) satisfies z.ZodType<ValenceSettings>;
 
-export const DEFAULT_SETTINGS: ValenceSettings = { axisLabels: null, detection: null };
+export const DEFAULT_SETTINGS: ValenceSettings = {
+  axisLabels: null,
+  detection: null,
+  tintWhenIdle: true,
+};
+
+/** The settings in state, each one missing (saved before it existed) read as its default. */
+function settingsOf({ settings }: ValenceTypes["state"]): ValenceSettings {
+  return { ...DEFAULT_SETTINGS, ...settings };
+}
 
 /**
- * The emcee's settings in state, each phone's valence a stream beside it. Phones can't act; the
- * emcee replaces the settings whole.
+ * The emcee's settings in state, each phone's valence and activity streams beside it. Phones
+ * can't act; the emcee replaces the settings whole.
  */
 export interface ValenceTypes {
-  /** No settings until the emcee sets some, as rooms saved before there were any have none. */
-  state: { settings?: ValenceSettings };
+  /**
+   * No settings until the emcee sets some, as rooms saved before there were any have none; settings
+   * saved before one of them existed lack it.
+   */
+  state: { settings?: Partial<ValenceSettings> };
   actions: { participant: never; emcee: { type: "configure"; settings: ValenceSettings } };
   views: {
     participant: ValenceSettings;
     emcee: ValenceSettings;
     front: Pick<ValenceSettings, "axisLabels">;
   };
-  streams: { valence: Valence };
+  streams: { valence: Valence; activity: Activity };
 }
 
-/** Each phone's valence, live, to the emcee and the front, and the emcee's settings for every phone. */
+/**
+ * Each phone's valence and what its holder is doing, live, to the emcee and the front, and the
+ * emcee's settings for every phone.
+ */
 export const valence: Feature<ValenceTypes> = {
   name: "valence",
   initial: {},
@@ -55,9 +77,9 @@ export const valence: Feature<ValenceTypes> = {
       ? { state: { settings: event.action.settings } }
       : { state },
   views: {
-    participant: ({ settings = DEFAULT_SETTINGS }) => settings,
-    emcee: ({ settings = DEFAULT_SETTINGS }) => settings,
-    front: ({ settings = DEFAULT_SETTINGS }) => ({ axisLabels: settings.axisLabels }),
+    participant: settingsOf,
+    emcee: settingsOf,
+    front: (state) => ({ axisLabels: settingsOf(state).axisLabels }),
   },
-  streams: { valence: z.number().min(-1).max(1).nullable() },
+  streams: { valence: z.number().min(-1).max(1).nullable(), activity: z.enum(ACTIVITIES) },
 };

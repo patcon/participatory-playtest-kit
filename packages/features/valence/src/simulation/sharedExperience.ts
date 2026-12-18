@@ -1,9 +1,9 @@
 import type { StreamSample } from "@workspace/room";
 import { seededRng } from "@workspace/simulator";
 import type { SimPolicy } from "@workspace/simulator";
-import type { Valence, ValenceTypes } from "../feature.ts";
+import type { Activity, Valence, ValenceTypes } from "../feature.ts";
 
-/** What a sim sends: its valence, on the feature's one channel. */
+/** What a sim sends: its valence, or what it's doing, each on its own channel. */
 export type ValenceSample = StreamSample<ValenceTypes>;
 
 /** Groups are sized 1:2:3:5, as in the reaction canvas's valence shift; the last is the largest. */
@@ -220,7 +220,8 @@ export function sharedPerson(random: () => number, scene: Scene): Person {
 /**
  * Sims watching one shared scene, built once from `seed` and `options`: moments on the crowd's
  * clock that everyone reacts to, in groups, each person in their own time. A sim sends its valence
- * only when it changes, at two decimals, null included.
+ * only when it changes, at two decimals, null included; and its activity only when that changes,
+ * as touch mode has it: idle while its finger is lifted, active while it has a value.
  */
 export function sharedExperience(
   seed: number,
@@ -230,6 +231,7 @@ export function sharedExperience(
   return (random) => {
     const person = sharedPerson(random, scene);
     let sent: Valence | undefined;
+    let was: Activity | undefined;
     return {
       joinAtMs: person.joinAtMs,
       act: (_tMs, crowdMs) => {
@@ -238,7 +240,14 @@ export function sharedExperience(
           return [];
         }
         sent = value;
-        return [{ channel: "valence", value }];
+        const activity = value === null ? "idle" : "active";
+        const samples: Array<ValenceSample> = [];
+        if (activity !== was) {
+          was = activity;
+          samples.push({ channel: "activity", value: activity });
+        }
+        samples.push({ channel: "valence", value });
+        return samples;
       },
     };
   };

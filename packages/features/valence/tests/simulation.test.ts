@@ -1,6 +1,6 @@
 import { seededRng, TICK_MS } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
-import type { Valence } from "../src/feature.ts";
+import type { Activity, Valence } from "../src/feature.ts";
 import {
   DEFAULT_GROUPS,
   sharedExperience,
@@ -78,18 +78,32 @@ function lowestCorrelation(groups: number): number {
   );
 }
 
-/** What each of `n` sims sends over RUN_MS, through the policy, all on the crowd's clock. */
-function sent(seed: number, n = 20): Array<Array<Valence>> {
+/** Everything each of `n` sims sends over RUN_MS, in order, through the policy, all on the crowd's clock. */
+function samples(seed: number, n = 20): Array<Array<ValenceSample>> {
   const policy = sharedExperience(seed);
   const seeds = seededRng(seed + 1);
   return Array.from({ length: n }, (_, i) => {
     const { joinAtMs = 0, act } = policy(seededRng(Math.floor(seeds() * 2 ** 32)), `sim-${i}`);
-    const values: Array<Valence> = [];
+    const out: Array<ValenceSample> = [];
     for (let t = Math.ceil(joinAtMs / TICK_MS) * TICK_MS; t <= RUN_MS; t += TICK_MS) {
-      values.push(...act(t - joinAtMs, t).map((sample: ValenceSample) => sample.value));
+      out.push(...act(t - joinAtMs, t));
     }
-    return values;
+    return out;
   });
+}
+
+/** The valences each of `n` sims sends over RUN_MS. */
+function sent(seed: number, n = 20): Array<Array<Valence>> {
+  return samples(seed, n).map((run) =>
+    run.flatMap((sample) => (sample.channel === "valence" ? [sample.value] : [])),
+  );
+}
+
+/** The activities each of `n` sims sends over RUN_MS. */
+function activities(seed: number, n = 20): Array<Array<Activity>> {
+  return samples(seed, n).map((run) =>
+    run.flatMap((sample) => (sample.channel === "activity" ? [sample.value] : [])),
+  );
 }
 
 describe("sharedExperience", () => {
@@ -152,6 +166,26 @@ describe("sharedExperience", () => {
     expect(resumed.length).toBeGreaterThan(0);
   });
 
+  it("goes idle while its finger is lifted, and active again when it comes back", () => {
+    const runs = samples(1);
+    const lifted = runs.filter((run) =>
+      run.some((s) => s.channel === "valence" && s.value === null),
+    );
+    expect(lifted.length).toBeGreaterThan(0);
+    for (const run of runs) {
+      // Its activity, as the front would have it with each valence it sends.
+      let activity: Activity | undefined;
+      for (const sample of run) {
+        if (sample.channel === "activity") {
+          activity = sample.value;
+        } else {
+          expect(activity).toBe(sample.value === null ? "idle" : "active");
+        }
+      }
+    }
+    expect(activities(1).some((run) => run.join().includes("active,idle,active"))).toBe(true);
+  });
+
   it("sends only changes, each from −1 to +1 at two decimals", () => {
     for (const values of sent(2)) {
       expect(values.length).toBeGreaterThan(0);
@@ -165,8 +199,16 @@ describe("sharedExperience", () => {
     }
   });
 
+  it("sends each activity only when it changes", () => {
+    for (const run of activities(2)) {
+      for (const [i, activity] of run.entries()) {
+        expect(activity).not.toBe(run[i - 1]);
+      }
+    }
+  });
+
   it("runs the same for the same seed, and differently for another", () => {
-    expect(sent(3, 5)).toEqual(sent(3, 5));
-    expect(sent(3, 5)).not.toEqual(sent(4, 5));
+    expect(samples(3, 5)).toEqual(samples(3, 5));
+    expect(samples(3, 5)).not.toEqual(samples(4, 5));
   });
 });

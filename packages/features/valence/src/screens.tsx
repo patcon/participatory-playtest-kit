@@ -6,16 +6,17 @@ import { isSimId } from "@workspace/simulator";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
+import { Badge } from "@workspace/ui/components/shadcn/badge";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { PhoneSettings } from "./emcee/PhoneSettings.tsx";
 import { valence } from "./feature.ts";
-import type { Valence, ValenceSettings, ValenceTypes } from "./feature.ts";
+import type { Activity, Valence, ValenceSettings, ValenceTypes } from "./feature.ts";
 import { PhoneBar, PhoneBars } from "./front/PhoneBars.tsx";
-import { phoneSummary } from "./front/phoneSummary.ts";
+import { phoneRow, phoneSummary } from "./front/phoneSummary.ts";
 import type { PhoneRow, PhoneSummary } from "./front/phoneSummary.ts";
 import type { AxisLabels } from "./remote/lib/axisLabels.ts";
-import { formatValence } from "./remote/lib/valenceColor.ts";
+import { formatValence, valenceColor } from "./remote/lib/valenceColor.ts";
 import { isDetection } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
 import { ValenceRemote } from "./remote/ValenceRemote.tsx";
@@ -45,9 +46,16 @@ function AxisEnds({ labels, className }: { labels: AxisLabels | null; className?
   );
 }
 
-/** Every phone's valence now, by its participant's pid. Read on its own, so a batch re-renders only what reads it. */
+/**
+ * Every phone that has sent anything, by its participant's pid: its valence now and what its holder
+ * is doing. Read on its own, so a batch re-renders only what reads it.
+ */
 function usePhones(streams: Streams): Array<PhoneRow> {
-  return [...useStream(streams, "valence")].map(([id, v]) => ({ id, v }));
+  const valences = useStream(streams, "valence");
+  const activities = useStream(streams, "activity");
+  return [...new Set([...valences.keys(), ...activities.keys()])].map((id) =>
+    phoneRow(id, valences.get(id), activities.get(id)),
+  );
 }
 
 /** Every phone as a bar towards −1 or +1, live, with no names, and the room's mean. */
@@ -89,12 +97,14 @@ function Remote({
   status,
   settings,
   onValence,
+  onActivity,
   readOnly = false,
 }: {
   status: RoomStatus;
   /** Undefined until the room's first view. */
   settings: ValenceSettings | undefined;
   onValence: (v: Valence) => void;
+  onActivity?: (activity: Activity) => void;
   readOnly?: boolean;
 }) {
   const [own, setOwn] = useState(detectionFromUrl);
@@ -104,6 +114,8 @@ function Remote({
       <ValenceRemote
         axisLabels={settings?.axisLabels ?? null}
         detection={central ?? own}
+        tintWhenIdle={settings?.tintWhenIdle ?? false}
+        onActivity={onActivity}
         header={(detectionControl) => (
           <PhoneHeader controls={detectionControl} overlaid readOnly={readOnly} status={status} />
         )}
@@ -122,7 +134,14 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
     "participant",
     useParticipantId("participate", pid),
   );
-  return <Remote onValence={(v) => sample("valence", v)} settings={view} status={status} />;
+  return (
+    <Remote
+      onActivity={(activity) => sample("activity", activity)}
+      onValence={(v) => sample("valence", v)}
+      settings={view}
+      status={status}
+    />
+  );
 }
 
 /**
@@ -188,9 +207,25 @@ function AxisHead({ labels }: { labels: AxisLabels | null }) {
   );
 }
 
+/** "idle", with a dot in the idle yellow, as the playtest kit's emcee badged it. */
+function IdleBadge() {
+  return (
+    <Badge variant="outline">
+      <span
+        aria-hidden
+        className="size-1.5 rounded-full"
+        style={{ backgroundColor: valenceColor(null, true) }}
+      />
+      idle
+    </Badge>
+  );
+}
+
 /**
  * One row per phone, in an order that holds still: sims marked 🤖, a bar from the centre towards
- * −1 or +1 in the phone's colour, and its valence. A lifted finger shows — and dims its row.
+ * −1 or +1 in the phone's colour, and its valence. An idle phone's bar is yellow and its valence an
+ * idle badge. Otherwise no valence (a lifted finger, or a phone still on its start screen) shows —
+ * and dims its row.
  */
 function PhoneList({
   phones,
@@ -214,7 +249,7 @@ function PhoneList({
       <AxisHead labels={axisLabels} />
       {phones.map((row) => (
         <li
-          className={`flex items-center gap-2 text-sm transition-opacity ${row.v === null ? "opacity-40" : ""}`}
+          className={`flex items-center gap-2 text-sm transition-opacity ${row.v === null && row.activity !== "idle" ? "opacity-40" : ""}`}
           key={row.id}
         >
           <span aria-label={isSimId(row.id) ? "Sim" : "Person"} role="img">
@@ -227,8 +262,8 @@ function PhoneList({
             <PhoneBar className="flex-1 rounded-full" row={row} />
             <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-border" />
           </span>
-          <span className="w-12 text-right tabular-nums">
-            {row.v === null ? "—" : formatValence(row.v)}
+          <span className="flex w-12 justify-end tabular-nums">
+            {row.activity === "idle" ? <IdleBadge /> : row.v === null ? "—" : formatValence(row.v)}
           </span>
         </li>
       ))}
@@ -239,14 +274,15 @@ function PhoneList({
 /** Who's here and the room's mean on top, every phone under it. Reads the stream, so a batch re-renders only this. */
 function Roster({ streams, axisLabels }: { streams: Streams; axisLabels: AxisLabels | null }) {
   const phones = usePhones(streams).toSorted(byPeopleThenId);
-  const { mean } = phoneSummary(phones);
+  const { mean, idle } = phoneSummary(phones);
   const sims = phones.filter(({ id }) => isSimId(id)).length;
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
       <div className="flex items-baseline-last justify-between gap-2">
         <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="participants">
           {plural(phones.length - sims, "person", "people") +
-            (sims > 0 ? ` · ${plural(sims, "sim", "sims")}` : "")}
+            (sims > 0 ? ` · ${plural(sims, "sim", "sims")}` : "") +
+            (idle > 0 ? ` · ${idle} idle` : "")}
         </p>
         {/* Always there and as wide as "−1.00", so nothing moves when a value comes or goes. */}
         <p className="shrink-0 text-right" data-testid="mean">
