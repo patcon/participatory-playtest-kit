@@ -8,10 +8,19 @@ export type ValenceSample = StreamSample<ValenceTypes>;
 
 /** Groups are sized 1:2:3:5, as in the reaction canvas's valence shift; the last is the largest. */
 const GROUP_SIZES = [1, 2, 3, 5];
-/** How many groups the crowd splits into. */
-export const GROUPS = 3;
-/** The time between moments, on average (ms): each gap is drawn from half to one and a half times it. */
-export const MOMENT_GAP_MS = 14_000;
+/** The most groups a crowd splits into, one per size. */
+export const MAX_GROUPS = GROUP_SIZES.length;
+
+/** What a scene is made of: fixed for a run. */
+export interface SceneOptions {
+  /** How many groups the crowd splits into, from 1 to MAX_GROUPS; 3 by default. */
+  groups?: number;
+  /** The time between moments, on average (ms): each gap is drawn from half to one and a half times it. 14 s by default. */
+  momentGapMs?: number;
+}
+
+export const DEFAULT_GROUPS = 3;
+export const DEFAULT_MOMENT_GAP_MS = 14_000;
 /** How far reactions fade back towards each group's resting opinion after a moment: 0 stays put, 1 returns all the way. */
 const SETTLE = 0.45;
 /** How long settling takes to mostly happen (ms). */
@@ -82,10 +91,13 @@ export interface Scene {
  * one smaller group is contrarian. Each moment also hits each group with its own strength, which is
  * why groups mostly move together but sometimes split.
  */
-export function sharedScene(random: () => number): Scene {
+export function sharedScene(
+  random: () => number,
+  { groups: count = DEFAULT_GROUPS, momentGapMs = DEFAULT_MOMENT_GAP_MS }: SceneOptions = {},
+): Scene {
   const contrarian =
-    GROUPS > 1 && random() < CONTRARIAN_CHANCE ? Math.floor(random() * (GROUPS - 1)) : -1;
-  const groups: Array<Group> = GROUP_SIZES.slice(0, GROUPS).map((size, g) => ({
+    count > 1 && random() < CONTRARIAN_CHANCE ? Math.floor(random() * (count - 1)) : -1;
+  const groups: Array<Group> = GROUP_SIZES.slice(0, count).map((size, g) => ({
     size,
     bias: between(random, -0.35, 0.35),
     gain: g === contrarian ? -between(random, 0.3, 0.8) : between(random, 0.7, 1.2),
@@ -99,7 +111,7 @@ export function sharedScene(random: () => number): Scene {
       const fresh = Math.sign(u) * Math.abs(u) ** 0.7;
       last = {
         i: last.i + 1,
-        at: last.at + MOMENT_GAP_MS * between(random, 0.5, 1.5),
+        at: last.at + momentGapMs * between(random, 0.5, 1.5),
         level: clamp(0.3 * last.level + 0.75 * fresh),
         hits: hits(),
       };
@@ -206,12 +218,15 @@ export function sharedPerson(random: () => number, scene: Scene): Person {
 }
 
 /**
- * Sims watching one shared scene, built once per crowd from `seed`: moments on the crowd's clock
- * that everyone reacts to, in groups, each person in their own time. A sim sends its valence only
- * when it changes, at two decimals, null included.
+ * Sims watching one shared scene, built once from `seed` and `options`: moments on the crowd's
+ * clock that everyone reacts to, in groups, each person in their own time. A sim sends its valence
+ * only when it changes, at two decimals, null included.
  */
-export function sharedExperience(seed: number): SimPolicy<ValenceSample> {
-  const scene = sharedScene(seededRng(seed));
+export function sharedExperience(
+  seed: number,
+  options: SceneOptions = {},
+): SimPolicy<ValenceSample> {
+  const scene = sharedScene(seededRng(seed), options);
   return (random) => {
     const person = sharedPerson(random, scene);
     let sent: Valence | undefined;

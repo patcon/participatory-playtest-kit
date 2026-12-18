@@ -2,21 +2,20 @@ import { seededRng, TICK_MS } from "@workspace/simulator";
 import { describe, expect, it } from "vite-plus/test";
 import type { Valence } from "../src/feature.ts";
 import {
-  GROUPS,
-  MOMENT_GAP_MS,
+  DEFAULT_GROUPS,
   sharedExperience,
   sharedPerson,
   sharedScene,
 } from "../src/simulation/sharedExperience.ts";
-import type { Moment, ValenceSample } from "../src/simulation/sharedExperience.ts";
+import type { Moment, SceneOptions, ValenceSample } from "../src/simulation/sharedExperience.ts";
 
 const RUN_MS = 300_000;
 /** Long enough after a moment for everyone to have seen it and eased most of the way there. */
 const REACTED_MS = 6000;
 
-/** `n` people in one scene from `seed`, and each one's valence every tick for RUN_MS. */
-function crowd(seed: number, n = 20) {
-  const scene = sharedScene(seededRng(seed));
+/** `n` people in one scene from `seed` and `options`, and each one's valence every tick for RUN_MS. */
+function crowd(seed: number, n = 20, options: SceneOptions = {}) {
+  const scene = sharedScene(seededRng(seed), options);
   const seeds = seededRng(seed + 1);
   const people = Array.from({ length: n }, () =>
     sharedPerson(seededRng(Math.floor(seeds() * 2 ** 32)), scene),
@@ -37,13 +36,15 @@ function crowd(seed: number, n = 20) {
   };
   // Every moment after the first, which lands as the run starts, with time to react to it.
   const moments = new Map<number, Moment>();
-  for (let t = MOMENT_GAP_MS / 2; t <= RUN_MS - REACTED_MS; t += TICK_MS) {
+  for (let t = 0; t <= RUN_MS - REACTED_MS; t += TICK_MS) {
     const moment = scene.momentAt(t);
     if (moment.i > 0) {
       moments.set(moment.i, moment);
     }
   }
-  return { people, meanAt, moments: [...moments.values()] };
+  /** Person `i`'s valence at `t`. */
+  const valenceAt = (i: number, t: number) => ticks.get(Math.round(t / TICK_MS) * TICK_MS)![i];
+  return { people, meanAt, valenceAt, moments: [...moments.values()] };
 }
 
 function mean(xs: ReadonlyArray<number>): number {
@@ -56,6 +57,25 @@ function correlation(a: ReadonlyArray<number>, b: ReadonlyArray<number>): number
   const va = a.reduce((sum, x) => sum + (x - ma) ** 2, 0);
   const vb = b.reduce((sum, x) => sum + (x - mb) ** 2, 0);
   return cov / Math.sqrt(va * vb);
+}
+
+/** The lowest of each person's correlation with the moments' levels, over several seeds. */
+function lowestCorrelation(groups: number): number {
+  return Math.min(
+    ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => {
+      const { people, valenceAt, moments } = crowd(seed, 10, { groups });
+      return [...people.keys()].map((i) => {
+        const seen = moments.flatMap((moment) => {
+          const v = valenceAt(i, moment.at + REACTED_MS);
+          return v === null ? [] : [{ level: moment.level, v }];
+        });
+        return correlation(
+          seen.map(({ level }) => level),
+          seen.map(({ v }) => v),
+        );
+      });
+    }),
+  );
 }
 
 /** What each of `n` sims sends over RUN_MS, through the policy, all on the crowd's clock. */
@@ -92,7 +112,7 @@ describe("sharedExperience", () => {
   it("moves the largest group with the scene, whichever group is contrarian", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const { people, meanAt, moments } = crowd(seed);
-      const largest = (i: number) => people[i].group === GROUPS - 1;
+      const largest = (i: number) => people[i].group === DEFAULT_GROUPS - 1;
       const theirs = moments.map((moment) => meanAt(moment.at + REACTED_MS, largest));
       expect(
         correlation(
@@ -100,6 +120,27 @@ describe("sharedExperience", () => {
           theirs,
         ),
       ).toBeGreaterThan(0.9);
+    }
+  });
+
+  it("splits the crowd into the groups asked for", () => {
+    for (const groups of [1, 2, 4]) {
+      const { people } = crowd(1, 40, { groups });
+      expect(new Set(people.map((person) => person.group)).size).toBe(groups);
+    }
+  });
+
+  it("moves everyone with the scene with one group, where with more someone may go against it", () => {
+    expect(lowestCorrelation(1)).toBeGreaterThan(0.5);
+    expect(lowestCorrelation(3)).toBeLessThan(0);
+  });
+
+  it("lands moments about as far apart as asked", () => {
+    for (const momentGapMs of [5000, 30_000]) {
+      const { moments } = crowd(1, 1, { momentGapMs });
+      const expected = (RUN_MS - REACTED_MS) / momentGapMs;
+      expect(moments.length).toBeGreaterThan(expected * 0.7);
+      expect(moments.length).toBeLessThan(expected * 1.3);
     }
   });
 
