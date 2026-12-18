@@ -7,6 +7,7 @@ import type { PhoneRow } from "./phoneSummary.ts";
  * Each half has its own fill, as wide as the valence reaches on that side and rounded at its outer
  * end, so a swing from one side to the other shrinks one into the centre line as the other grows.
  * A lifted finger turns the idle yellow at once and fades out slowly where it was, as `barLook` has it.
+ * The track behind is the same colour, faint, so even a short bar shows its phone's colour.
  */
 export function PhoneBar({
   row,
@@ -29,7 +30,11 @@ export function PhoneBar({
     transition: `width 200ms, background-color 100ms, opacity ${shown ? 200 : 1000}ms`,
   };
   return (
-    <div className={`relative overflow-hidden bg-muted ${className}`}>
+    <div
+      className={`relative overflow-hidden transition-colors duration-300 ${className}`}
+      // The track is the fill's colour, faint, as the playtest kit's emcee table had it.
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
+    >
       <div
         className="absolute inset-y-0 right-1/2 rounded-l-full"
         style={{ ...fill, width: `${Math.max(-v, 0) * 50}%` }}
