@@ -7,7 +7,7 @@ vp run @workspace/datasets#test
 vp run @workspace/datasets#typecheck
 ```
 
-- `src/dataset.ts` — a `Dataset` lines up any number of columns with a list of participant ids, as AnnData does. A column is a `label` (levels and a code per person, -1 for missing), a `number`, or a `vector` (`geo` for [latitude, longitude]). `DatasetSchema` checks one from outside, and `parseDataset` says where one goes wrong.
+- `src/dataset.ts` — a `Dataset` lines up any number of columns with a list of participant ids, as AnnData does. A column is a `label` (levels and a code per person, -1 for missing), a `number`, or a `vector` (`geo` for [latitude, longitude]). Named `graphs`, as AnnData's `obsp`, hold weighted edges between rows (`i`, `j` and `weight`, row indices into `ids`), each pair at most once; a graph without direction, such as a kNN graph's connectivities, lists each pair both ways. `DatasetSchema` checks one from outside, and `parseDataset` says where one goes wrong. `rowsFor` picks rows by id, keeping a graph's edges between the rows it kept.
 - `src/source.ts` — a `DatasetSource` is a sample with a seed, or a table. `datasetOf` gives its rows for any ids.
 - `src/samples/` — the samples, one file each, in the `SAMPLES` registry. A person's row comes from a seeded RNG of their id and the sample's seed, so a phone or a sim gets the same values in any crowd.
 - `src/vectors.ts` — `vectorsFor` turns picked columns into one vector per person, each pick scaled to the same total variance, and `firstComponent` places rows along the direction they spread out most.
