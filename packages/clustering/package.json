@@ -1,0 +1,21 @@
+{
+  "name": "@workspace/clustering",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Clustering over per-person vectors, as scanpy does it: a kNN graph, Leiden communities, codes kept stable between runs, and the adjusted Rand index.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vp test --run"
+  },
+  "dependencies": {
+    "@workspace/datasets": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
+    "./groups": "./src/groups/index.ts",
     "./screens": "./src/screens.tsx",
     "./simulation": "./src/simulation/index.ts",
     "./tools": "./src/tools.tsx",
@@ -16,6 +17,7 @@
     "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
   },
   "dependencies": {
+    "@workspace/clustering": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
