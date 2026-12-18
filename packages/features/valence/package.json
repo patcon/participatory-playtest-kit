@@ -7,6 +7,8 @@
   "exports": {
     "./feature": "./src/feature.ts",
     "./screens": "./src/screens.tsx",
+    "./simulation": "./src/simulation/index.ts",
+    "./tools": "./src/tools.tsx",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

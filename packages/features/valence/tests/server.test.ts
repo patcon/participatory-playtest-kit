@@ -3,9 +3,12 @@ import { connectRoom } from "@workspace/room/client";
 import type { RoomConnection } from "@workspace/room/client";
 import { parseServerMessage, sampleFrame } from "@workspace/room";
 import type { Role, StreamMessage } from "@workspace/room";
+import { connectSims, streamCrowd } from "@workspace/room/sims";
+import { isSimId } from "@workspace/simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { valence } from "../src/feature.ts";
 import type { ValenceTypes } from "../src/feature.ts";
+import { sharedExperience } from "../src/simulation/index.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -162,4 +165,20 @@ test("changes go out in batches, not a frame per sample", async () => {
     phone.close();
   }
   watcher.close();
+});
+
+test("sims' samples reach the front as phones, and go when the sims stop", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const crowd = streamCrowd({
+    connect: connectSims(valence, uuid, { host, protocol: "ws" }),
+    policy: sharedExperience(1),
+    seed: 1,
+  });
+  crowd.start(5);
+  await until(() => Object.keys(valences(front)).length === 5, "5 phones");
+  expect(Object.keys(valences(front)).every(isSimId)).toBe(true);
+  crowd.stop();
+  await until(() => Object.keys(valences(front)).length === 0, "no phones");
+  front.close();
 });
