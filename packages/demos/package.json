@@ -9,7 +9,8 @@
     "./counter": "./src/counter.tsx",
     "./matchmaking": "./src/matchmaking.tsx",
     "./seat-map": "./src/seat-map.tsx",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./valence": "./src/valence.tsx"
   },
   "scripts": {
     "typecheck": "tsc -b"
@@ -20,7 +21,8 @@
     "@workspace/demo-shell": "workspace:*",
     "@workspace/matchmaking": "workspace:*",
     "@workspace/seat-map": "workspace:*",
-    "@workspace/ui": "workspace:*"
+    "@workspace/ui": "workspace:*",
+    "@workspace/valence": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "catalog:",
