@@ -21,7 +21,19 @@ const N_ITER = 64;
 export function nearestNeighbours(points: ArrayLike<number>, n: number, dim: number, k: number) {
   const indices = new Int32Array(n * k);
   const dists = new Float64Array(n * k);
-  // Squared distances, each pair computed once; n is at most a few hundred.
+  const d2 = squaredDistances(points, n, dim);
+  const best = new Float64Array(k);
+  for (let i = 0; i < n; i++) {
+    nearestOf(i, d2.subarray(i * n, (i + 1) * n), indices.subarray(i * k, (i + 1) * k), best);
+    for (let m = 0; m < k; m++) {
+      dists[i * k + m] = Math.sqrt(Math.max(0, best[m]));
+    }
+  }
+  return { indices, dists };
+}
+
+/** Squared distances between every pair of rows, n × n, each pair computed once; n is at most a few hundred. */
+function squaredDistances(points: ArrayLike<number>, n: number, dim: number): Float64Array {
   const d2 = new Float64Array(n * n);
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
@@ -34,33 +46,41 @@ export function nearestNeighbours(points: ArrayLike<number>, n: number, dim: num
       d2[j * n + i] = s;
     }
   }
-  // Per row, a running top k (the point itself first), kept sorted by insertion. Shifting only past
-  // strictly farther entries keeps ties in index order, as a stable sort would.
-  const best = new Float64Array(k);
-  for (let i = 0; i < n; i++) {
-    const row = indices.subarray(i * k, (i + 1) * k);
-    best.fill(Infinity);
-    best[0] = -1;
-    row[0] = i;
-    for (let j = 0; j < n; j++) {
-      const s = d2[i * n + j];
-      if (j === i || s >= best[k - 1]) {
-        continue;
-      }
-      let m = k - 1;
-      while (m > 1 && best[m - 1] > s) {
-        best[m] = best[m - 1];
-        row[m] = row[m - 1];
-        m--;
-      }
-      best[m] = s;
-      row[m] = j;
+  return d2;
+}
+
+/**
+ * Row i's k nearest into `row` (itself first) and their squared distances into `best`, from `d2i`, its
+ * squared distance to every row: a running top k kept sorted by insertion. Shifting only past strictly
+ * farther entries keeps ties in index order, as a stable sort would.
+ */
+function nearestOf(i: number, d2i: Float64Array, row: Int32Array, best: Float64Array): void {
+  const k = row.length;
+  best.fill(Infinity);
+  best[0] = -1;
+  row[0] = i;
+  for (let j = 0; j < d2i.length; j++) {
+    const s = d2i[j];
+    if (j === i || s >= best[k - 1]) {
+      continue;
     }
-    for (let m = 0; m < k; m++) {
-      dists[i * k + m] = Math.sqrt(Math.max(0, best[m]));
+    let m = k - 1;
+    while (m > 1 && best[m - 1] > s) {
+      best[m] = best[m - 1];
+      row[m] = row[m - 1];
+      m--;
     }
+    best[m] = s;
+    row[m] = j;
   }
-  return { indices, dists };
+}
+
+function mean(values: Float64Array): number {
+  let total = 0;
+  for (const v of values) {
+    total += v;
+  }
+  return total / values.length;
 }
 
 /** UMAP's smooth_knn_dist: per row, the distance to its nearest neighbour (rho) and a bandwidth (sigma). */
@@ -68,46 +88,45 @@ function smoothKnnDist(dists: Float64Array, n: number, k: number) {
   const target = Math.log2(k);
   const rhos = new Float64Array(n);
   const sigmas = new Float64Array(n);
-  let meanAll = 0;
-  for (const d of dists) {
-    meanAll += d;
-  }
-  meanAll /= dists.length;
+  const meanAll = mean(dists);
   for (let i = 0; i < n; i++) {
     const row = dists.subarray(i * k, (i + 1) * k);
-    const nearest = row.find((d) => d > 0);
-    if (nearest !== undefined) {
-      rhos[i] = nearest;
-    }
-    let lo = 0;
-    let hi = Infinity;
-    let mid = 1;
-    for (let it = 0; it < N_ITER; it++) {
-      let psum = 0;
-      for (let j = 1; j < k; j++) {
-        const d = row[j] - rhos[i];
-        psum += d > 0 ? Math.exp(-(d / mid)) : 1;
-      }
-      if (Math.abs(psum - target) < SMOOTH_K_TOLERANCE) {
-        break;
-      }
-      if (psum > target) {
-        hi = mid;
-        mid = (lo + hi) / 2;
-      } else {
-        lo = mid;
-        mid = hi === Infinity ? mid * 2 : (lo + hi) / 2;
-      }
-    }
-    let meanRow = 0;
-    for (const d of row) {
-      meanRow += d;
-    }
-    meanRow /= k;
-    const floor = MIN_K_DIST_SCALE * (rhos[i] > 0 ? meanRow : meanAll);
-    sigmas[i] = Math.max(mid, floor);
+    rhos[i] = row.find((d) => d > 0) ?? 0;
+    const floor = MIN_K_DIST_SCALE * (rhos[i] > 0 ? mean(row) : meanAll);
+    sigmas[i] = Math.max(bandwidth(row, rhos[i], target), floor);
   }
   return { rhos, sigmas };
+}
+
+/** The sigma at which a row's memberships sum to `target` (log2 k), by binary search, doubling while unbounded. */
+function bandwidth(row: Float64Array, rho: number, target: number): number {
+  let lo = 0;
+  let hi = Infinity;
+  let mid = 1;
+  for (let it = 0; it < N_ITER; it++) {
+    const psum = membershipSum(row, rho, mid);
+    if (Math.abs(psum - target) < SMOOTH_K_TOLERANCE) {
+      break;
+    }
+    if (psum > target) {
+      hi = mid;
+      mid = (lo + hi) / 2;
+    } else {
+      lo = mid;
+      mid = hi === Infinity ? mid * 2 : (lo + hi) / 2;
+    }
+  }
+  return mid;
+}
+
+/** A row's membership strengths summed at bandwidth `sigma`, its first entry (the point itself) left out. */
+function membershipSum(row: Float64Array, rho: number, sigma: number): number {
+  let psum = 0;
+  for (let j = 1; j < row.length; j++) {
+    const d = row[j] - rho;
+    psum += d > 0 ? Math.exp(-(d / sigma)) : 1;
+  }
+  return psum;
 }
 
 /** A graph from symmetric edge weights held as a map per row. */
