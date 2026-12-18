@@ -1,14 +1,14 @@
 # room
 
-A session room that runs one feature. A feature is a pure value: its state, a `reduce` that folds the room's events into that state, the actions each role may send, and the view each role gets. The room owns everything else: connections, who each participant is, storage, and the wire. See [the intent doc](../../docs/intent/feature-room.md) for why.
+A session room that runs one feature. A feature is a pure value: its state, a `reduce` that folds the room's events into that state, the actions each role may send, the view each role gets, and any stream channels its participants send samples on. The room owns everything else: connections, who each participant is, storage, and the wire. See [the intent doc](../../docs/intent/feature-room.md) for why.
 
-| Import                   | What                                                                                                                                | Runs in  |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `Next`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`) | anywhere |
-| `@workspace/room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                 | Worker   |
-| `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store                                                 | browser  |
-| `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act }`                                                                    | browser  |
-| `@workspace/room/sims`   | `connectSims(feature, session)`: sims' sockets, each its own participant asking for no views; `roomCrowd({ connect, policy })`      | browser  |
+| Import                   | What                                                                                                                                                                                                                                                                                                                      | Runs in  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `Next`, `StreamsOf`, `StreamSample`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`, `sampleFrame`)                                                                                                                                           | anywhere |
+| `@workspace/room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                                                                                                                                                                                                       | Worker   |
+| `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store, with its `sample` and `streams`                                                                                                                                                                                                      | browser  |
+| `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act, sample, streams }`; `useStream(streams, channel)`                                                                                                                                                                                                          | browser  |
+| `@workspace/room/sims`   | `connectSims(feature, session, { views })`: sims' sockets, each its own participant asking for no views, or with `views: true` its participant view; `roomCrowd({ connect, policy })`, whose sims act; `streamCrowd({ connect, policy, onMessage })`, whose sims send samples and hand what the room sends to `onMessage` | browser  |
 
 ## A feature
 
@@ -38,10 +38,26 @@ export class Counter extends featureRoom(counter) {}
 - **Prunes on request.** When `reduce` returns `prune: true`, such as on a reset, the room tells the feature `pruned` at once, and the feature forgets everyone not in `present`. Then the room pings every participant (`room.ping`). A participant that doesn't answer `room.pong` within 3 s is closed and `left`, and the room sends `pruned` again. This finds connections the runtime never saw close, so a feature never needs to tell a dropped participant from one that left. Anyone who leaves within those 3 s is forgotten too. `applyEvent` is that fold, pure, for a feature's tests. `connectRoom` and `answerPing` answer pings for you.
 - **Takes every action through one callable.** `act(action)` is registered without decorator syntax, so this package builds without a decorator transform. The caller's promise rejects with the reason when the room refuses.
 
+## Streams
+
+A continuous input, such as a phone's valence about 20 times a second, isn't an action: it never goes through `reduce`, `setState` or the views. A feature declares its channels in `FeatureTypes["streams"]` and a schema for each in `feature.streams`:
+
+```ts
+export const valence: Feature<ValenceTypes> = {
+	...
+	streams: { valence: z.number().min(-1).max(1).nullable() },
+};
+```
+
+- **Up.** A participant sends `sample(channel, value)`, a plain `{ type: "room.sample", channel, value }` frame: no reply, latest wins, never saved. The client sends its latest per channel again whenever the socket reopens, so a screen need only send on change. `useRoom`'s `sample` keeps its latest per channel too, for when React connects: a child's mount effect runs before its parent's `useRoom` subscribes, and what it sent then goes out once connected. The room parses the value against its channel's schema and ignores anything else, from any role, logging once per connection.
+- **Kept on the connection.** Each socket's latest sample per channel is on its connection's attachment, with when it arrived, so a room that sleeps still knows a phone held still. A participant's value is its newest across its open screens. There's no separate roster.
+- **Down.** The emcee and the front get `{ type: "room.stream", samples, left }`: the whole current set right after they connect, then only changes, batched at most every 50 ms. Apply `left` first, forgetting those participants' samples, then `samples`, by channel and pid. A participant is in `left` when it leaves, or when one of its screens closes, followed by what its other screens last sent. Participants and screens asking for no views get none.
+- **Read.** `useRoom` gives `streams`, a store apart from the view, so a batch re-renders only what reads it: `useStream(streams, "valence")` is a `ReadonlyMap` from pid to its latest sample. Features don't read streams on the server yet: `RoomContext` has none.
+
 ## What it doesn't do yet
 
-- No continuous streams (a sample per participant many times a second), no one-off signals (such as a haptic buzz), and no targeting by region. Counter needs none of them. They are the next things a second feature would bring.
-- Views are sent whole on every change, to every screen. Fine for Counter. A high-rate feature would need throttling.
+- No one-off signals (such as a haptic buzz), and no targeting by region. They are the next things a feature would bring.
+- Views are sent whole on every change, to every screen. Fine for Counter. A feature whose views change many times a second would need throttling, or a stream.
 
 ## Socket pitfalls
 

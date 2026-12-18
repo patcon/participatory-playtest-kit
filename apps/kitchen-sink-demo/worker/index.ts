@@ -4,12 +4,14 @@ import { arrivals } from "@workspace/arrivals/feature";
 import { counter } from "@workspace/counter/feature";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
+import { valence } from "@workspace/valence/feature";
 
 /** Each feature's room, one per demo session of that feature, named after the session uuid. */
 export class Counter extends featureRoom(counter) {}
 export class Arrivals extends featureRoom(arrivals) {}
 export class SeatMap extends featureRoom(seatMap) {}
 export class Matchmaking extends featureRoom(matchmaking) {}
+export class Valence extends featureRoom(valence) {}
 
 export { DemoRoom };
 
@@ -20,6 +22,7 @@ export default {
       routeRoom(request, arrivals, ctx.exports.Arrivals) ??
       routeRoom(request, seatMap, ctx.exports.SeatMap) ??
       routeRoom(request, matchmaking, ctx.exports.Matchmaking) ??
+      routeRoom(request, valence, ctx.exports.Valence) ??
       routeDemoRoom(request, ctx.exports.DemoRoom) ??
       Promise.resolve(new Response("Not Found", { status: 404 }))
     );

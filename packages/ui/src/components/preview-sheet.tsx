@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { EyeIcon, HandIcon, PresentationIcon, XIcon } from "lucide-react";
-import { cn } from "cn";
-import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
-import { Button, buttonVariants } from "@workspace/ui/components/shadcn/button";
+import { CycleButton } from "@workspace/ui/components/cycle-button";
+import type { CycleOption } from "@workspace/ui/components/cycle-button";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import {
   Drawer,
   DrawerClose,
@@ -37,55 +37,9 @@ const MODES: Record<PreviewMode, { label: string; icon: ReactNode; title: string
 };
 
 /** The order the mode button steps through, back to the first after the last. */
-const CYCLE: ReadonlyArray<PreviewMode> = ["observe", "participate", "front"];
-
-/**
- * The modes as a radio group (one tab stop, arrow keys to switch) drawn as one button showing the
- * current mode. All items share one spot: the next mode in `CYCLE` sits on top, transparent, so a
- * press lands on it and checks it. Space and Enter step to it too, as they would press a button,
- * and focus follows. The spot is as wide as the longest label, so it doesn't jump.
- */
-function ModeSwitch({ mode, onModeChange }: Pick<PreviewSheetProps, "mode" | "onModeChange">) {
-  const next = CYCLE[(CYCLE.indexOf(mode) + 1) % CYCLE.length];
-  return (
-    <SegmentedControl
-      aria-label="Preview as"
-      className={cn(
-        buttonVariants({ size: "sm", variant: "outline" }),
-        "grid px-0 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
-      )}
-      onKeyDown={(event) => {
-        if (event.key !== " " && event.key !== "Enter") {
-          return;
-        }
-        // Also keeps the key from pressing the focused, already checked item.
-        event.preventDefault();
-        onModeChange(next);
-        event.currentTarget
-          .querySelector<HTMLElement>(`[aria-label="${MODES[next].label}"]`)
-          ?.focus();
-      }}
-      onValueChange={(next) => next && onModeChange(next)}
-      title={`${MODES[mode].title} Press, or Space, to switch.`}
-      value={mode}
-    >
-      {CYCLE.map((each) => (
-        <SegmentedControlItem
-          aria-label={MODES[each].label}
-          className={cn(
-            "col-start-1 row-start-1 flex h-full items-center justify-center gap-1 px-3 outline-none data-checked:pointer-events-none data-unchecked:opacity-0 [&_svg]:size-4",
-            each === next ? "z-10" : "pointer-events-none",
-          )}
-          key={each}
-          value={each}
-        >
-          {MODES[each].icon}
-          <span className="hidden @xs:inline">{MODES[each].label}</span>
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
-}
+const OPTIONS: ReadonlyArray<CycleOption<PreviewMode>> = (
+  ["observe", "participate", "front"] as const
+).map((value) => ({ value, ...MODES[value] }));
 
 export interface PreviewSheetProps {
   /** What to preview, such as a participant's view: the view itself, not a page in a frame. It should follow `mode`. */
@@ -134,7 +88,12 @@ export function PreviewSheet({
             <DrawerTitle className="flex-1 truncate px-2 text-xs font-normal text-muted-foreground">
               {label}
             </DrawerTitle>
-            <ModeSwitch mode={mode} onModeChange={onModeChange} />
+            <CycleButton
+              aria-label="Preview as"
+              onValueChange={onModeChange}
+              options={OPTIONS}
+              value={mode}
+            />
             <DrawerClose
               render={
                 <Button

@@ -11,12 +11,29 @@ export type ParticipantId = string;
 export type Role = "participant" | "emcee" | "front";
 export type ActingRole = Exclude<Role, "front">;
 
-/** The types one feature is made of: its state, what each acting role can do, what each role sees. */
+/**
+ * The types one feature is made of: its state, what each acting role can do, what each role sees,
+ * and any streams: each channel's sample, a value a participant sends many times a second.
+ */
 export interface FeatureTypes {
   state: unknown;
   actions: { participant: unknown; emcee: unknown };
   views: { participant: unknown; emcee: unknown; front: unknown };
+  /** By channel name, each channel's sample. */
+  streams?: object;
 }
+
+/** A feature's stream channels, each to its sample's type; none when it declares no `streams`. */
+export type StreamsOf<T extends FeatureTypes> = T extends {
+  streams: infer S extends object;
+}
+  ? S
+  : Record<never, never>;
+
+/** One sample on one of `T`'s channels, as a sim's policy says it. */
+export type StreamSample<T extends FeatureTypes> = {
+  [C in keyof StreamsOf<T> & string]: { channel: C; value: StreamsOf<T>[C] };
+}[keyof StreamsOf<T> & string];
 
 /**
  * What the room tells a feature. A participant joins when its first screen connects and
@@ -63,6 +80,12 @@ export interface Feature<T extends FeatureTypes> {
     emcee(state: T["state"], room: RoomContext): T["views"]["emcee"];
     front(state: T["state"], room: RoomContext): T["views"]["front"];
   };
+  /**
+   * A schema for each stream channel's sample. Only participants send samples; the room keeps each
+   * one's latest per channel and passes changes on to the emcee and the front, never through
+   * `reduce` or the views, and never saved.
+   */
+  streams?: { [C in keyof StreamsOf<T>]: z.ZodType<StreamsOf<T>[C]> };
 }
 
 const PRUNED = { type: "pruned" } as const;

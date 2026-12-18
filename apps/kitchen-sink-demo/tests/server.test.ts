@@ -12,6 +12,8 @@ import { seatMap } from "@workspace/seat-map/feature";
 import type { SeatMapTypes } from "@workspace/seat-map/feature";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import type { MatchmakingTypes } from "@workspace/matchmaking/feature";
+import { valence } from "@workspace/valence/feature";
+import type { ValenceTypes } from "@workspace/valence/feature";
 
 // Runs the app's own Worker, built by the package's test script. Each feature's own behaviour is
 // tested in its package; this checks one Worker serves every feature's room beside the demo room.
@@ -92,6 +94,23 @@ test("the Worker serves the matchmaking room", async () => {
   await until(
     () => emcee.getSnapshot().view?.participants[0]?.status === "waiting",
     "the emcee sees the person waiting",
+  );
+  emcee.close();
+  person.close();
+});
+
+test("the Worker serves the valence room", async () => {
+  const at = target(valence);
+  const emcee = connectRoom<ValenceTypes, "emcee">({ ...at, role: "emcee" });
+  const person = connectRoom<ValenceTypes, "participant">({
+    ...at,
+    role: "participant",
+    pid: "person",
+  });
+  person.sample("valence", -0.5);
+  await until(
+    () => emcee.streams.getSnapshot().get("valence")?.get("person") === -0.5,
+    "the emcee sees −0.5",
   );
   emcee.close();
   person.close();

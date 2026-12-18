@@ -21,6 +21,7 @@
     "@workspace/room": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",
+    "@workspace/valence": "workspace:*",
     "agents": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

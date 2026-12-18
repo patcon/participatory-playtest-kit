@@ -1,0 +1,44 @@
+import { createTestServer } from "@cloudflare/test-server";
+import { connectRoom } from "@workspace/room/client";
+import { afterAll, beforeAll, test } from "vite-plus/test";
+import { valence } from "@workspace/valence/feature";
+import type { ValenceTypes } from "@workspace/valence/feature";
+
+// Runs the app's own Worker, built by the package's test script. The feature's own behaviour is
+// tested in packages/features/valence; this checks the app's Worker serves its room.
+const server = createTestServer({ root: import.meta.dirname, workers: [{ projectDir: ".." }] });
+let host = "";
+beforeAll(async () => {
+  host = (await server.listen()).url.host;
+});
+afterAll(() => server.close());
+
+async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
+  const start = Date.now();
+  while (!done()) {
+    if (Date.now() - start > ms) {
+      throw new Error(`timed out waiting for ${what}`);
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+  }
+}
+
+test("the app's Worker serves the valence room", async () => {
+  const session = crypto.randomUUID();
+  const target = { feature: valence, session, host, protocol: "ws" } as const;
+  const emcee = connectRoom<ValenceTypes, "emcee">({ ...target, role: "emcee" });
+  const person = connectRoom<ValenceTypes, "participant">({
+    ...target,
+    role: "participant",
+    pid: "person",
+  });
+  person.sample("valence", 0.5);
+  await until(
+    () => emcee.streams.getSnapshot().get("valence")?.get("person") === 0.5,
+    "the emcee sees 0.5",
+  );
+  emcee.close();
+  person.close();
+});

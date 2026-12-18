@@ -46,6 +46,9 @@ function fakeSockets() {
       call: async (_method, args = []) => {
         socket.sent.push(args[0]);
       },
+      send: (message) => {
+        socket.sent.push(message);
+      },
       close: () => {
         socket.open = false;
         onClose();
@@ -95,6 +98,9 @@ function run(seed: number, ms: number) {
 function sentBy(seed: number) {
   return run(seed, 3000).net.sockets.map((s) => s.sent);
 }
+
+/** Says the crowd's clock at each tick. */
+const clockReader: SimPolicy<number> = () => ({ act: (_t, crowdMs) => [crowdMs] });
 
 /** An arrival time in [0, 5 s), drawn first. */
 const arrivalMs = (random: () => number) => Math.floor(random() * 5000);
@@ -152,6 +158,19 @@ function joining(seed: number, openAfterMs = 0) {
 /** When each sim of a `joining` run connected, in the order they connected. */
 function joinTimes(seed: number) {
   return [...joining(seed).joinedAt.values()];
+}
+
+/** A crowd of `clockReader`s on a clock the test steps. */
+function reading() {
+  const time = manualClock();
+  const net = fakeSockets();
+  const crowd = policyCrowd({
+    connect: net.connect,
+    policy: clockReader,
+    send: (socket, action) => socket.call("act", [action]),
+    clock: time.clock,
+  });
+  return { crowd, net, time };
 }
 
 describe("policyCrowd", () => {
@@ -215,6 +234,34 @@ describe("policyCrowd", () => {
     expect(time.timers.size).toBe(0);
     time.advance(5000);
     expect(net.sockets.every((s) => s.sent.length === 0 && !s.open)).toBe(true);
+  });
+
+  describe("crowdMs", () => {
+    it("is the same for every sim, counted from the crowd's first, however late a sim joined", () => {
+      const { crowd, net, time } = reading();
+      crowd.start(1);
+      net.openAll();
+      time.advance(1000);
+      crowd.resize(2);
+      net.openAll();
+      time.advance(TICK_MS);
+      const [first, second] = net.sockets.map((s) => s.sent.at(-1));
+      expect(first).toBe(1000 + TICK_MS);
+      expect(second).toBe(first);
+    });
+
+    it("starts again once the crowd has emptied", () => {
+      const { crowd, net, time } = reading();
+      crowd.start(1);
+      net.openAll();
+      time.advance(2000);
+      crowd.stop();
+      time.advance(5000);
+      crowd.start(1);
+      net.openAll();
+      time.advance(TICK_MS);
+      expect(net.sockets.at(-1)?.sent).toEqual([TICK_MS]);
+    });
   });
 
   describe("joinAtMs", () => {

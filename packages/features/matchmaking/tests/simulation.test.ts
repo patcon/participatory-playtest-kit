@@ -17,7 +17,7 @@ function simulated() {
     takeTap: () => taps-- > 0,
   })(() => 0, "sim-1");
   return {
-    at: (tMs: number) => sim.act(tMs),
+    at: (tMs: number) => sim.act(tMs, tMs),
     set: (next: ParticipantStatus | undefined) => {
       status = next;
     },

@@ -2,21 +2,25 @@ import { policyCrowd } from "@workspace/simulator";
 import type { ConnectSim, PolicyCrowdOptions, SimCrowd } from "@workspace/simulator";
 import { roomSocket } from "./client.ts";
 import type { RoomAddress } from "./client.ts";
-import { ACT, answerPing } from "./protocol.ts";
+import { ACT, answerPing, sampleFrame } from "./protocol.ts";
+
+/** Where sims connect: the page's own host by default. */
+export type SimTarget = Pick<RoomAddress, "host" | "protocol">;
 
 /**
  * Sims connect to `feature`'s room for `session` as /participate does: each its own participant,
- * by its sim id, asking for no views.
+ * by its sim id, asking for no views unless `views` is set, when each gets its participant view
+ * as /participate does.
  */
 export function connectSims(
   feature: { name: string },
   session: string,
-  target: Pick<RoomAddress, "host" | "protocol"> = {},
+  { views = false, ...target }: SimTarget & { views?: boolean } = {},
 ): ConnectSim {
   return (id, { onOpen, onClose, onMessage }) => {
     const socket = roomSocket(
       { feature, session, id, ...target },
-      { role: "participant", views: "none" },
+      views ? { role: "participant" } : { role: "participant", views: "none" },
     );
     let open = false;
     socket.addEventListener("message", (event: MessageEvent) =>
@@ -39,6 +43,7 @@ export function connectSims(
       call: async (method, args = []) => {
         await socket.call(method, args);
       },
+      send: (message) => socket.send(message),
       close: () => socket.close(),
     };
   };
@@ -50,5 +55,24 @@ export function roomCrowd<A>(options: Omit<PolicyCrowdOptions<A>, "send" | "onMe
     ...options,
     send: (socket, action) => socket.call(ACT, [action]),
     onMessage: answerPing,
+  });
+}
+
+/**
+ * A crowd of sims in a room whose policy says samples rather than actions: each goes up as a
+ * `room.sample` frame, as a participant's `sample` sends it, and its pings are answered. Every
+ * frame also goes to `onMessage`, such as the views of sims that asked for them.
+ */
+export function streamCrowd<S extends { channel: string; value: unknown }>({
+  onMessage,
+  ...options
+}: Omit<PolicyCrowdOptions<S>, "send">): SimCrowd {
+  return policyCrowd({
+    ...options,
+    send: async (socket, { channel, value }) => socket.send(sampleFrame(channel, value)),
+    onMessage: (data, reply) => {
+      answerPing(data, reply);
+      onMessage?.(data, reply);
+    },
   });
 }

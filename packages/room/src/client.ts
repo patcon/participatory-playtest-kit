@@ -1,7 +1,7 @@
 import { AgentClient } from "agents/client";
-import type { ActingRole, FeatureTypes, Role } from "./feature.ts";
-import { ACT, answerPing, parseServerMessage } from "./protocol.ts";
-import type { ConnectQuery } from "./protocol.ts";
+import type { ActingRole, FeatureTypes, ParticipantId, Role, StreamsOf } from "./feature.ts";
+import { ACT, answerPing, parseServerMessage, sampleFrame } from "./protocol.ts";
+import type { ConnectQuery, StreamMessage } from "./protocol.ts";
 
 /** Ready once the room's first view arrives, and back to connecting while the socket is down. */
 export type RoomStatus = "connecting" | "open";
@@ -44,13 +44,56 @@ export function roomSocket(address: RoomAddress, query: ConnectQuery): AgentClie
   });
 }
 
+/** Each stream channel's latest sample from each participant, as the room last told this screen. */
+export type StreamSnapshot<S> = ReadonlyMap<
+  keyof S & string,
+  ReadonlyMap<ParticipantId, S[keyof S & string]>
+>;
+
+/** A screen's streams, as a store React can read, apart from its view so a sample doesn't re-render a view. */
+export interface StreamStore<S> {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => StreamSnapshot<S>;
+}
+
 /** One screen's connection to its room, as a store React can read. */
 export interface RoomConnection<T extends FeatureTypes, R extends Role> {
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => RoomSnapshot<T["views"][R]>;
   /** Rejects with the room's reason when it refuses the action. */
   act: (action: R extends ActingRole ? T["actions"][R] : never) => Promise<void>;
+  /**
+   * This participant's latest value on `channel`. Fire and forget: the room keeps only the latest,
+   * so send on change. Sent again whenever the socket reopens.
+   */
+  sample: <C extends keyof StreamsOf<T> & string>(
+    channel: R extends "participant" ? C : never,
+    value: StreamsOf<T>[C],
+  ) => void;
+  /** Everyone's samples, for the emcee and the front; participants get none. */
+  streams: StreamStore<StreamsOf<T>>;
   close: () => void;
+}
+
+/**
+ * The streams after `message`. `fresh` is the first after the socket (re)opened, the room's whole
+ * set, so it replaces what was there rather than adding to it.
+ */
+function applyStream(
+  streams: ReadonlyMap<string, ReadonlyMap<ParticipantId, unknown>>,
+  { samples, left }: StreamMessage,
+  fresh: boolean,
+): ReadonlyMap<string, ReadonlyMap<ParticipantId, unknown>> {
+  const next = new Map(fresh ? [] : streams);
+  for (const [channel, byPid] of next) {
+    if (left.some((pid) => byPid.has(pid))) {
+      next.set(channel, new Map([...byPid].filter(([pid]) => !left.includes(pid))));
+    }
+  }
+  for (const [channel, byPid] of Object.entries(samples)) {
+    next.set(channel, new Map([...(next.get(channel) ?? []), ...Object.entries(byPid)]));
+  }
+  return next;
 }
 
 /** Connects one screen to its feature's room: views in, actions out, pings answered. */
@@ -69,11 +112,28 @@ export function connectRoom<T extends FeatureTypes, R extends Role>(
       listener();
     }
   };
+  const streamListeners = new Set<() => void>();
+  let streams: ReadonlyMap<string, ReadonlyMap<ParticipantId, unknown>> = new Map();
+  let fresh = true;
+  /** This screen's own latest samples, by channel, to send again when the socket reopens. */
+  const latest = new Map<string, string>();
+  socket.addEventListener("open", () => {
+    fresh = true;
+    for (const frame of latest.values()) {
+      socket.send(frame);
+    }
+  });
   socket.addEventListener("message", (event: MessageEvent) => {
     answerPing(event.data, (message) => socket.send(message));
     const message = parseServerMessage(event.data);
     if (message?.type === "room.view") {
       set({ status: "open", view: message.view });
+    } else if (message?.type === "room.stream") {
+      streams = applyStream(streams, message, fresh);
+      fresh = false;
+      for (const listener of streamListeners) {
+        listener();
+      }
     }
   });
   socket.addEventListener("close", () => {
@@ -89,6 +149,23 @@ export function connectRoom<T extends FeatureTypes, R extends Role>(
     getSnapshot: () => snapshot,
     act: async (action) => {
       await socket.call(ACT, [action]);
+    },
+    sample: (channel, value) => {
+      const frame = sampleFrame(channel, value);
+      latest.set(channel, frame);
+      // A closed socket would queue every one; the latest goes out when it reopens.
+      if (socket.readyState === WebSocket.OPEN) {
+        socket.send(frame);
+      }
+    },
+    streams: {
+      subscribe: (listener) => {
+        streamListeners.add(listener);
+        return () => streamListeners.delete(listener);
+      },
+      // The room parsed each sample against its channel's schema, from the feature this screen has.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      getSnapshot: () => streams as StreamSnapshot<StreamsOf<T>>,
     },
     close: () => socket.close(),
   };
