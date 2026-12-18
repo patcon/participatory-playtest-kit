@@ -17,6 +17,7 @@ import {
   isAxisLabelsPreset,
 } from "../remote/lib/axisLabels.ts";
 import { DETECTION_NAMES } from "../remote/lib/instructions.ts";
+import { levelsFromParam, levelsToParam } from "../remote/lib/levels.ts";
 import { DETECTIONS, isDetection } from "../remote/lib/valence.ts";
 
 /** The detection item that leaves it to each phone, and the axis labels item for none. */
@@ -27,6 +28,16 @@ const DETECTION_ITEMS = [
   { label: "Each phone picks", value: EACH },
   // The full names, without their tooltip's full stop.
   ...DETECTIONS.map((value) => ({ label: DETECTION_NAMES[value].title.replace(/\.$/, ""), value })),
+];
+
+/** The resolutions on offer, by their URL parameter, as the playtest kit's emcee had them. */
+const LEVEL_ITEMS = [
+  { label: "−1 or +1", value: "2" },
+  { label: "−1, 0 or +1", value: "3" },
+  { label: "Steps of 0.5", value: "5" },
+  { label: "Steps of 0.1", value: "21" },
+  { label: "Steps of 0.01", value: "201" },
+  { label: "Full precision", value: "full" },
 ];
 
 /** Each preset high to low, as the bar reads top to bottom: "agree / pass / disagree". */
@@ -97,8 +108,8 @@ function SettingSwitch({
 }
 
 /**
- * The emcee's settings for every phone: the detection they all use, or each phone's own pick; the
- * words on the axis, from the presets; and whether an idle phone turns its screen yellow.
+ * The emcee's settings for every phone: the detection they all use, or each phone's own pick; how
+ * finely they send their valence; the words on the axis, from the presets; and whether an idle phone turns its screen yellow.
  */
 export function PhoneSettings({
   settings,
@@ -114,6 +125,17 @@ export function PhoneSettings({
         label="Detection"
         onChange={(item) => onChange({ ...settings, detection: isDetection(item) ? item : null })}
         value={settings.detection ?? EACH}
+      />
+      <SettingSelect
+        items={LEVEL_ITEMS}
+        label="Resolution"
+        onChange={(param) => {
+          const levels = levelsFromParam(param);
+          if (levels !== undefined) {
+            onChange({ ...settings, levels });
+          }
+        }}
+        value={levelsToParam(settings.levels)}
       />
       <SettingSelect
         items={AXIS_ITEMS}

@@ -114,6 +114,7 @@ function Remote({
       <ValenceRemote
         axisLabels={settings?.axisLabels ?? null}
         detection={central ?? own}
+        levels={settings?.levels}
         tintWhenIdle={settings?.tintWhenIdle ?? false}
         onActivity={onActivity}
         header={(detectionControl) => (

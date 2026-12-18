@@ -3,6 +3,12 @@ import type { Feature } from "@workspace/room";
 import { ACTIVITIES } from "./remote/lib/activity.ts";
 import type { Activity } from "./remote/lib/activity.ts";
 import type { AxisLabels } from "./remote/lib/axisLabels.ts";
+import { DEFAULT_LEVELS } from "./remote/lib/levels.ts";
+import type { Levels } from "./remote/lib/levels.ts";
+
+/** How a phone snaps its valence to the emcee's levels, for sims to snap theirs the same way. */
+export { createQuantizer } from "./remote/lib/levels.ts";
+export type { Levels };
 import { DETECTIONS } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
 
@@ -17,6 +23,8 @@ export interface ValenceSettings {
   axisLabels: AxisLabels | null;
   /** The detection every phone uses, its picker hidden; null lets each phone pick its own. */
   detection: Detection | null;
+  /** How finely every phone sends its valence: as many evenly spaced values from −1 to +1, or null for full precision. */
+  levels: Levels;
   /** Whether a phone turns its screen the idle yellow while idle, as the front and emcee show it. */
   tintWhenIdle: boolean;
 }
@@ -28,12 +36,14 @@ export const ValenceSettingsSchema = z.object({
     .object({ negative: label, neutral: label.optional(), positive: label })
     .nullable() satisfies z.ZodType<AxisLabels | null>,
   detection: z.enum(DETECTIONS).nullable() satisfies z.ZodType<Detection | null>,
+  levels: z.number().int().min(2).nullable() satisfies z.ZodType<Levels>,
   tintWhenIdle: z.boolean(),
 }) satisfies z.ZodType<ValenceSettings>;
 
 export const DEFAULT_SETTINGS: ValenceSettings = {
   axisLabels: null,
   detection: null,
+  levels: DEFAULT_LEVELS,
   tintWhenIdle: true,
 };
 

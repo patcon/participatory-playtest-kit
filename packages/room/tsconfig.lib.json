@@ -19,5 +19,12 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.lib.tsbuildinfo"
   },
   "include": ["src", "tests"],
-  "exclude": ["src/client.ts", "src/react.ts", "src/sims.ts", "dist", "node_modules"]
+  "exclude": [
+    "src/client.ts",
+    "src/react.ts",
+    "src/sims.ts",
+    "tests/sims.test.ts",
+    "dist",
+    "node_modules"
+  ]
 }

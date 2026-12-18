@@ -14,9 +14,25 @@ describe("valence's settings", () => {
     expect(valence.views.participant(saved, "a", context)).toEqual({
       axisLabels: null,
       detection: "touch",
+      levels: 201,
       tintWhenIdle: true,
     });
     expect(valence.views.emcee(saved, context).tintWhenIdle).toBe(true);
+  });
+
+  it("send steps of 0.01 by default, and read settings saved before the resolution existed so", () => {
+    expect(DEFAULT_SETTINGS.levels).toBe(201);
+    const saved = { settings: { axisLabels: null, detection: null, tintWhenIdle: false } };
+    expect(valence.views.participant(saved, "a", context).levels).toBe(201);
+  });
+
+  it("take a count of two or more levels, or null for full precision, and nothing else", () => {
+    for (const levels of [2, 3, 21, null]) {
+      expect(ValenceSettingsSchema.safeParse({ ...DEFAULT_SETTINGS, levels }).success).toBe(true);
+    }
+    for (const levels of [1, 0, 2.5, "full", undefined]) {
+      expect(ValenceSettingsSchema.safeParse({ ...DEFAULT_SETTINGS, levels }).success).toBe(false);
+    }
   });
 
   it("keep the tint off once the emcee turns it off", () => {

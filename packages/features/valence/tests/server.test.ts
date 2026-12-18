@@ -7,9 +7,9 @@ import type { Role, StreamMessage } from "@workspace/room";
 import { connectSims, streamCrowd } from "@workspace/room/sims";
 import { isSimId } from "@workspace/simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import { valence } from "../src/feature.ts";
+import { DEFAULT_SETTINGS, valence } from "../src/feature.ts";
 import type { ValenceSettings, ValenceTypes } from "../src/feature.ts";
-import { sharedExperience } from "../src/simulation/index.ts";
+import { sharedExperience, valenceCrowd } from "../src/simulation/index.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -209,9 +209,25 @@ test("sims' samples reach the front as phones, and go when the sims stop", async
   front.close();
 });
 
+test("sims send their valence at the emcee's resolution, as phones do", async () => {
+  const uuid = crypto.randomUUID();
+  const emcee = screen(uuid, "emcee");
+  await emcee.act({ type: "configure", settings: { ...DEFAULT_SETTINGS, levels: 3 } });
+  const watcher = rawFront(uuid);
+  const sims = valenceCrowd(uuid, { host, protocol: "ws" });
+  sims.start(10, { momentGapMs: 1000 });
+  const seen = () => watcher.frames.flatMap((frame) => Object.values(frame.samples.valence ?? {}));
+  await until(() => seen().filter((v) => v !== null).length >= 10, "10 valences", 10_000);
+  sims.crowd.stop();
+  expect(seen().every((v) => v === null || v === -1 || v === 0 || v === 1)).toBe(true);
+  watcher.close();
+  emcee.close();
+});
+
 const AGREE: ValenceSettings = {
   axisLabels: { negative: "disagree", neutral: "pass", positive: "agree" },
   detection: "touch",
+  levels: 21,
   tintWhenIdle: true,
 };
 
@@ -225,6 +241,7 @@ test("the emcee's settings reach every phone, and the front its axis labels", as
   expect(phone.getSnapshot().view).toEqual({
     axisLabels: null,
     detection: null,
+    levels: 201,
     tintWhenIdle: true,
   });
   await emcee.act({ type: "configure", settings: AGREE });
@@ -269,6 +286,7 @@ test("a phone can't configure, and the emcee's junk settings are refused", async
     { ...AGREE, detection: "shake" },
     { ...AGREE, axisLabels: { negative: "", positive: "agree" } },
     { ...AGREE, tintWhenIdle: "yes" },
+    { ...AGREE, levels: 1 },
     { axisLabels: null },
     "touch",
   ]) {
