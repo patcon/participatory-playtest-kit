@@ -198,17 +198,20 @@ function Roster({ streams }: { streams: Streams }) {
   const sims = phones.filter(({ id }) => isSimId(id)).length;
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-sm text-muted-foreground" data-testid="participants">
+      <div className="flex items-baseline-last justify-between gap-2">
+        <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="participants">
           {plural(phones.length - sims, "person", "people") +
             (sims > 0 ? ` · ${plural(sims, "sim", "sims")}` : "")}
         </p>
-        {mean !== null && (
-          <p className="text-2xl font-semibold whitespace-nowrap tabular-nums">
-            <span className="text-sm font-normal text-muted-foreground">mean </span>
-            {formatValence(mean)}
-          </p>
-        )}
+        {/* Always there and as wide as "−1.00", so nothing moves when a value comes or goes. */}
+        <p className="shrink-0 text-right" data-testid="mean">
+          <span className="block text-xs text-muted-foreground">mean</span>
+          <span
+            className={`block w-[5ch] text-2xl font-semibold tabular-nums ${mean === null ? "text-muted-foreground" : ""}`}
+          >
+            {mean === null ? "—" : formatValence(mean)}
+          </span>
+        </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <PhoneList phones={phones} />
