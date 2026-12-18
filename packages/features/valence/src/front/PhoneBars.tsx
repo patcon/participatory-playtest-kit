@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { useReplayBar } from "../hooks/effects/useReplayBar.ts";
 import { barLook } from "./phoneBar.ts";
 import type { PhoneRow } from "./phoneSummary.ts";
+import { dropLeft, firstShown, nextShown } from "./shownRows.ts";
+import type { ShownRow } from "./shownRows.ts";
 
 /**
  * One phone: a bar from the centre towards −1 or +1, in the phone's own screen colour. No name or number.
@@ -12,11 +15,11 @@ import type { PhoneRow } from "./phoneSummary.ts";
  */
 export function PhoneBar({
   row,
-  className = "max-h-10 min-h-px flex-1 rounded-full",
+  className,
 }: {
   row: PhoneRow;
-  /** Its size and corners: by default, a share of the front's column of bars. */
-  className?: string;
+  /** Its size and corners. */
+  className: string;
 }) {
   const look = barLook(row);
   const { track, negative, positive } = useReplayBar(look);
@@ -33,14 +36,48 @@ export function PhoneBar({
   );
 }
 
-/** Every phone in the room as a bar, filling the height between them, with a line at 0. */
+/** How long a bar takes to grow in or shrink away, its neighbours sliding to make room. */
+const ENTER_EXIT = "duration-400 ease-out";
+
+/** The bar's size by its status: full, or nothing (no height, gap, or opacity) as it leaves. */
+const SIZES = {
+  here: "mt-[clamp(1px,0.5vh,0.5rem)] max-h-10 min-h-px grow",
+  arriving:
+    "mt-[clamp(1px,0.5vh,0.5rem)] max-h-10 min-h-px grow starting:mt-0 starting:max-h-0 starting:min-h-0 starting:grow-0 starting:opacity-0",
+  leaving: "mt-0 max-h-0 min-h-0 grow-0 opacity-0",
+} satisfies Record<ShownRow["status"], string>;
+
+/**
+ * Every phone in the room as a bar, filling the height between them, with a line at 0. A phone
+ * that joins grows in from nothing and one that leaves shrinks away at its last valence, the others
+ * sliding to make room; those already there when the screen opens are just there. With reduced
+ * motion they come and go at once (in a millisecond, so a leaving bar's transition still ends).
+ */
 export function PhoneBars({ phones }: { phones: ReadonlyArray<PhoneRow> }) {
+  const [shown, setShown] = useState(() => firstShown(phones));
+  const [seen, setSeen] = useState(phones);
+  if (phones !== seen) {
+    setSeen(phones);
+    setShown(nextShown(shown, phones));
+  }
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col justify-center gap-[clamp(1px,0.5vh,0.5rem)]">
-      {phones.map((row) => (
-        <PhoneBar key={row.id} row={row} />
+    <div className="relative flex min-h-0 flex-1 flex-col justify-center">
+      {shown.map(({ row, status }) => (
+        <div
+          className={`basis-0 transition-[margin-top,max-height,min-height,flex-grow,opacity] motion-reduce:duration-[1ms] ${ENTER_EXIT} ${SIZES[status]}`}
+          key={row.id}
+          onTransitionEnd={(event) => {
+            if (status === "leaving" && event.target === event.currentTarget) {
+              setShown((bars) => dropLeft(bars, row.id));
+            }
+          }}
+        >
+          <PhoneBar className="h-full rounded-full" row={row} />
+        </div>
       ))}
-      <div aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-border" />
+      {shown.length > 0 && (
+        <div aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-border" />
+      )}
     </div>
   );
 }

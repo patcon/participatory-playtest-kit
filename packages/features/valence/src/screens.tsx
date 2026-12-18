@@ -65,7 +65,7 @@ function Phones({ streams, axisLabels }: { streams: Streams; axisLabels: AxisLab
     <div className="flex size-full flex-col gap-4 p-8">
       <Heading summary={phoneSummary(phones)} />
       <AxisEnds className="text-xl" labels={axisLabels} />
-      {phones.length > 0 && <PhoneBars phones={phones} />}
+      <PhoneBars phones={phones} />
     </div>
   );
 }
