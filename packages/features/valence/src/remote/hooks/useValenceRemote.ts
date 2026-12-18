@@ -54,7 +54,11 @@ export interface ValenceRemoteState {
   started: boolean;
   /** Starts the remote. Call it from a tap: it asks for motion access and unlocks audio, which iOS only allows from one. */
   start: () => void;
-  /** Readies the remote for `next` (from a tap, for motion access); pass `next` back in as `detection` to switch. */
+  /**
+   * Readies the remote for `next` from a tap: a tilt mode asks for motion access, which iOS only
+   * allows from one. Pass `next` back in as `detection` to switch; any switch, picked here or not,
+   * starts reading afresh.
+   */
   prepare: (next: Detection) => void;
   /** The current detection's valence, unthrottled and unsnapped, so what shows it moves smoothly; null when it can't tell. */
   valence: Valence;
@@ -158,8 +162,14 @@ export function useValenceRemote({
     if (next !== "touch") {
       void tilt.requestPermission();
     }
-    begin(next);
   };
+
+  // A switch from outside, such as the emcee's, comes with no tap: the start tap already asked for motion access.
+  useOnChange(detection, (next) => {
+    if (started) {
+      begin(next);
+    }
+  });
 
   const press = (y: number) => {
     tracker.touch(true);

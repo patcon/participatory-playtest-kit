@@ -7,11 +7,14 @@ import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout"
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { PhoneSettings } from "./emcee/PhoneSettings.tsx";
 import { valence } from "./feature.ts";
-import type { Valence, ValenceTypes } from "./feature.ts";
+import type { Valence, ValenceSettings, ValenceTypes } from "./feature.ts";
 import { PhoneBar, PhoneBars } from "./front/PhoneBars.tsx";
 import { phoneSummary } from "./front/phoneSummary.ts";
 import type { PhoneRow, PhoneSummary } from "./front/phoneSummary.ts";
+import type { AxisLabels } from "./remote/lib/axisLabels.ts";
 import { formatValence } from "./remote/lib/valenceColor.ts";
 import { isDetection } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
@@ -31,12 +34,13 @@ function Heading({ summary }: { summary: PhoneSummary }) {
   );
 }
 
-/** The axis's ends. */
-function AxisEnds() {
+/** The axis's ends in the emcee's words, and its middle when they have one; −1 and +1 without. */
+function AxisEnds({ labels, className }: { labels: AxisLabels | null; className?: string }) {
   return (
-    <div className="flex justify-between text-xl text-muted-foreground">
-      <span>−1</span>
-      <span>+1</span>
+    <div className={`flex justify-between text-muted-foreground ${className ?? ""}`}>
+      <span>{labels?.negative ?? "−1"}</span>
+      {labels?.neutral !== undefined && <span>{labels.neutral}</span>}
+      <span>{labels?.positive ?? "+1"}</span>
     </div>
   );
 }
@@ -47,12 +51,12 @@ function usePhones(streams: Streams): Array<PhoneRow> {
 }
 
 /** Every phone as a bar towards −1 or +1, live, with no names, and the room's mean. */
-function Phones({ streams }: { streams: Streams }) {
+function Phones({ streams, axisLabels }: { streams: Streams; axisLabels: AxisLabels | null }) {
   const phones = usePhones(streams);
   return (
     <div className="flex size-full flex-col gap-4 p-8">
       <Heading summary={phoneSummary(phones)} />
-      <AxisEnds />
+      <AxisEnds className="text-xl" labels={axisLabels} />
       {phones.length > 0 && <PhoneBars phones={phones} />}
     </div>
   );
@@ -60,11 +64,11 @@ function Phones({ streams }: { streams: Streams }) {
 
 /** The room's shared screen: every phone's bar and the mean, under a header whose QR button lets people join. */
 export function Front({ uuid }: { uuid: string }) {
-  const { status, streams } = useRoom(valence, uuid, "front");
+  const { status, streams, view } = useRoom(valence, uuid, "front");
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`valence.front-qr.${uuid}`}>
-        <Phones streams={streams} />
+        <Phones axisLabels={view?.axisLabels ?? null} streams={streams} />
       </FrontLayout>
     </div>
   );
@@ -77,27 +81,33 @@ function detectionFromUrl(): Detection {
 }
 
 /**
- * The remote under a phone header whose picker changes how it reads (`?detection=`, flip by
- * default) and whose QR button lets another phone join. `readOnly` only looks on.
+ * The remote, in the emcee's settings, under a phone header whose QR button lets another phone
+ * join. While the emcee leaves the detection to each phone, the header's picker changes how it
+ * reads (`?detection=`, flip by default). `readOnly` only looks on.
  */
 function Remote({
   status,
+  settings,
   onValence,
   readOnly = false,
 }: {
   status: RoomStatus;
+  /** Undefined until the room's first view. */
+  settings: ValenceSettings | undefined;
   onValence: (v: Valence) => void;
   readOnly?: boolean;
 }) {
-  const [detection, setDetection] = useState(detectionFromUrl);
+  const [own, setOwn] = useState(detectionFromUrl);
+  const central = settings?.detection ?? null;
   return (
     <div className="relative isolate flex size-full min-h-64 flex-col overflow-hidden bg-background text-foreground">
       <ValenceRemote
-        detection={detection}
+        axisLabels={settings?.axisLabels ?? null}
+        detection={central ?? own}
         header={(detectionControl) => (
           <PhoneHeader controls={detectionControl} overlaid readOnly={readOnly} status={status} />
         )}
-        onPickDetection={setDetection}
+        onPickDetection={central === null ? setOwn : undefined}
         onValence={onValence}
       />
     </div>
@@ -106,26 +116,37 @@ function Remote({
 
 /** /participate: this phone as a valence remote. `pid` says who it is, such as the demo's person; this tab's own id by default. */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
-  const { status, sample } = useRoom(
+  const { status, sample, view } = useRoom(
     valence,
     uuid,
     "participant",
     useParticipantId("participate", pid),
   );
-  return <Remote onValence={(v) => sample("valence", v)} status={status} />;
+  return <Remote onValence={(v) => sample("valence", v)} settings={view} status={status} />;
 }
 
-/** The remote, only looking on: it sends nothing and isn't counted, so it joins as the front does. */
-function Observer({ uuid }: { uuid: string }) {
+/**
+ * The remote, only looking on: it sends nothing and isn't counted, so it joins as the front does,
+ * and takes the emcee's settings from the emcee.
+ */
+function Observer({ uuid, settings }: { uuid: string; settings: ValenceSettings | undefined }) {
   const { status } = useRoom(valence, uuid, "front");
-  return <Remote onValence={() => {}} readOnly status={status} />;
+  return <Remote onValence={() => {}} readOnly settings={settings} status={status} />;
 }
 
 /**
  * The emcee's look at a phone's remote, or at the front screen. It opens observing; participating,
  * the emcee takes part as their own participant, never as the person.
  */
-function Preview({ uuid, pid }: { uuid: string; pid: string }) {
+function Preview({
+  uuid,
+  pid,
+  settings,
+}: {
+  uuid: string;
+  pid: string;
+  settings: ValenceSettings | undefined;
+}) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
@@ -134,7 +155,7 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
       ) : mode === "participate" ? (
         <Participate pid={pid} uuid={uuid} />
       ) : (
-        <Observer uuid={uuid} />
+        <Observer settings={settings} uuid={uuid} />
       )}
     </PreviewSheet>
   );
@@ -151,10 +172,33 @@ function byPeopleThenId(a: PhoneRow, b: PhoneRow): number {
 }
 
 /**
+ * The list's head: the axis's words (or −1 and +1) flanking the bars' column, the low end before it
+ * and the high end after, as the column itself is too narrow for them on a phone; any middle over it.
+ */
+function AxisHead({ labels }: { labels: AxisLabels | null }) {
+  return (
+    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+      <span aria-hidden className="invisible">
+        👤
+      </span>
+      <span className="w-16 shrink-0 text-right">{labels?.negative ?? "−1"}</span>
+      <span className="flex-1 text-center whitespace-nowrap">{labels?.neutral}</span>
+      <span className="w-12">{labels?.positive ?? "+1"}</span>
+    </li>
+  );
+}
+
+/**
  * One row per phone, in an order that holds still: sims marked 🤖, a bar from the centre towards
  * −1 or +1 in the phone's colour, and its valence. A lifted finger shows — and dims its row.
  */
-function PhoneList({ phones }: { phones: ReadonlyArray<PhoneRow> }) {
+function PhoneList({
+  phones,
+  axisLabels,
+}: {
+  phones: ReadonlyArray<PhoneRow>;
+  axisLabels: AxisLabels | null;
+}) {
   if (phones.length === 0) {
     return (
       <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
@@ -167,6 +211,7 @@ function PhoneList({ phones }: { phones: ReadonlyArray<PhoneRow> }) {
   }
   return (
     <ul className="flex flex-col gap-1">
+      <AxisHead labels={axisLabels} />
       {phones.map((row) => (
         <li
           className={`flex items-center gap-2 text-sm transition-opacity ${row.v === null ? "opacity-40" : ""}`}
@@ -192,7 +237,7 @@ function PhoneList({ phones }: { phones: ReadonlyArray<PhoneRow> }) {
 }
 
 /** Who's here and the room's mean on top, every phone under it. Reads the stream, so a batch re-renders only this. */
-function Roster({ streams }: { streams: Streams }) {
+function Roster({ streams, axisLabels }: { streams: Streams; axisLabels: AxisLabels | null }) {
   const phones = usePhones(streams).toSorted(byPeopleThenId);
   const { mean } = phoneSummary(phones);
   const sims = phones.filter(({ id }) => isSimId(id)).length;
@@ -214,19 +259,40 @@ function Roster({ streams }: { streams: Streams }) {
         </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <PhoneList phones={phones} />
+        <PhoneList axisLabels={axisLabels} phones={phones} />
       </div>
     </main>
   );
 }
 
-/** The emcee's phone: who's here, the room's mean and every phone's valence, with a preview of the remote and the front. */
+/**
+ * The emcee's phone: who's here, the room's mean and every phone's valence, with a preview of the
+ * remote and the front, and a Phones tool setting the detection and axis labels for every phone.
+ */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
-  const { status, streams } = useRoom(valence, uuid, "emcee");
+  const { status, streams, view, act } = useRoom(valence, uuid, "emcee");
   const pid = useParticipantId("emcee", previewPid);
   return (
-    <EmceeLayout title="Emcee" actions={<Preview pid={pid} uuid={uuid} />} status={status}>
-      <Roster streams={streams} />
+    <EmceeLayout
+      title="Emcee"
+      actions={<Preview pid={pid} settings={view} uuid={uuid} />}
+      status={status}
+      tools={[
+        {
+          id: "phones",
+          label: "Phones",
+          content: view ? (
+            <PhoneSettings
+              onChange={(settings) => void act({ type: "configure", settings })}
+              settings={view}
+            />
+          ) : (
+            <Spinner />
+          ),
+        },
+      ]}
+    >
+      <Roster axisLabels={view?.axisLabels ?? null} streams={streams} />
     </EmceeLayout>
   );
 }

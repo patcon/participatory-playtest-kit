@@ -1,4 +1,5 @@
 import { createTestServer } from "@cloudflare/test-server";
+import { AgentClient } from "agents/client";
 import { connectRoom } from "@workspace/room/client";
 import type { RoomConnection } from "@workspace/room/client";
 import { parseServerMessage, sampleFrame } from "@workspace/room";
@@ -7,7 +8,7 @@ import { connectSims, streamCrowd } from "@workspace/room/sims";
 import { isSimId } from "@workspace/simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { valence } from "../src/feature.ts";
-import type { ValenceTypes } from "../src/feature.ts";
+import type { ValenceSettings, ValenceTypes } from "../src/feature.ts";
 import { sharedExperience } from "../src/simulation/index.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
@@ -180,5 +181,70 @@ test("sims' samples reach the front as phones, and go when the sims stop", async
   expect(Object.keys(valences(front)).every(isSimId)).toBe(true);
   crowd.stop();
   await until(() => Object.keys(valences(front)).length === 0, "no phones");
+  front.close();
+});
+
+const AGREE: ValenceSettings = {
+  axisLabels: { negative: "disagree", neutral: "pass", positive: "agree" },
+  detection: "touch",
+};
+
+test("the emcee's settings reach every phone, and the front its axis labels", async () => {
+  const uuid = crypto.randomUUID();
+  const emcee = screen(uuid, "emcee");
+  const phone = screen(uuid, "participant", "a");
+  const front = screen(uuid, "front");
+  // Until the emcee sets them, each phone picks its own detection and the axis has no words.
+  await until(() => phone.getSnapshot().view !== undefined, "the phone's first view");
+  expect(phone.getSnapshot().view).toEqual({ axisLabels: null, detection: null });
+  await emcee.act({ type: "configure", settings: AGREE });
+  await until(() => phone.getSnapshot().view?.detection === "touch", "the phone sees touch");
+  expect(phone.getSnapshot().view).toEqual(AGREE);
+  await until(() => front.getSnapshot().view?.axisLabels !== null, "the front sees labels");
+  expect(front.getSnapshot().view).toEqual({ axisLabels: AGREE.axisLabels });
+  expect(emcee.getSnapshot().view).toEqual(AGREE);
+  // A phone that joins later gets them at once.
+  const late = screen(uuid, "participant", "b");
+  await until(() => late.getSnapshot().view !== undefined, "the late phone's first view");
+  expect(late.getSnapshot().view).toEqual(AGREE);
+  // Back to each phone's own pick.
+  await emcee.act({ type: "configure", settings: { ...AGREE, detection: null } });
+  await until(() => phone.getSnapshot().view?.detection === null, "the phone picks again");
+  for (const room of [emcee, phone, front, late]) {
+    room.close();
+  }
+});
+
+test("a phone can't configure, and the emcee's junk settings are refused", async () => {
+  const uuid = crypto.randomUUID();
+  // Untyped clients, as a stray page could be: the room checks each action against the role.
+  const stray = (role: Role, pid?: string) =>
+    new AgentClient({
+      agent: valence.name,
+      name: uuid,
+      host,
+      protocol: "ws",
+      query: pid === undefined ? { role } : { role, pid },
+    });
+  const phone = stray("participant", "a");
+  await expect(phone.call("act", [{ type: "configure", settings: AGREE }])).rejects.toThrow(
+    /participant action/,
+  );
+  const emcee = stray("emcee");
+  for (const settings of [
+    { ...AGREE, detection: "shake" },
+    { ...AGREE, axisLabels: { negative: "", positive: "agree" } },
+    { axisLabels: null },
+    "touch",
+  ]) {
+    await expect(emcee.call("act", [{ type: "configure", settings }])).rejects.toThrow(
+      /emcee action/,
+    );
+  }
+  const front = screen(uuid, "front");
+  await until(() => front.getSnapshot().view !== undefined, "the front's first view");
+  expect(front.getSnapshot().view).toEqual({ axisLabels: null });
+  phone.close();
+  emcee.close();
   front.close();
 });
