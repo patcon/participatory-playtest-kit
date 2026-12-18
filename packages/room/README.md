@@ -4,7 +4,7 @@ A session room that runs one feature. A feature is a pure value: its state, a `r
 
 | Import                   | What                                                                                                                                                                                                                                                                                                                      | Runs in  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `Next`, `StreamsOf`, `StreamSample`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`, `sampleFrame`)                                                                                                                                           | anywhere |
+| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `Next`, `StreamsOf`, `StreamSample`, `DerivedOf`, `ChannelsOf`, `Derivation`, `StreamHistory`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`, `sampleFrame`)                                                                                 | anywhere |
 | `@workspace/room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                                                                                                                                                                                                       | Worker   |
 | `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store, with its `sample` and `streams`                                                                                                                                                                                                      | browser  |
 | `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act, sample, streams }`; `useStream(streams, channel)`                                                                                                                                                                                                          | browser  |
@@ -51,8 +51,36 @@ export const valence: Feature<ValenceTypes> = {
 
 - **Up.** A participant sends `sample(channel, value)`, a plain `{ type: "room.sample", channel, value }` frame: no reply, latest wins, never saved. The client sends its latest per channel again whenever the socket reopens, so a screen need only send on change. `useRoom`'s `sample` keeps its latest per channel too, for when React connects: a child's mount effect runs before its parent's `useRoom` subscribes, and what it sent then goes out once connected. The room parses the value against its channel's schema and ignores anything else, from any role, logging once per connection.
 - **Kept on the connection.** Each socket's latest sample per channel is on its connection's attachment, with when it arrived, so a room that sleeps still knows a phone held still. A participant's value is its newest across its open screens. There's no separate roster.
-- **Down.** The emcee and the front get `{ type: "room.stream", samples, left }`: the whole current set right after they connect, then only changes, batched at most every 50 ms. Apply `left` first, forgetting those participants' samples, then `samples`, by channel and pid. A participant is in `left` when it leaves, or when one of its screens closes, followed by what its other screens last sent. Participants and screens asking for no views get none.
-- **Read.** `useRoom` gives `streams`, a store apart from the view, so a batch re-renders only what reads it: `useStream(streams, "valence")` is a `ReadonlyMap` from pid to its latest sample. Features don't read streams on the server yet: `RoomContext` has none.
+- **Down.** The emcee and the front get `{ type: "room.stream", samples, left, cleared? }`: the whole current set right after they connect, then only changes, batched at most every 50 ms. Apply `left` first, forgetting those participants' values on every channel, then `cleared`, forgetting one participant's value on one derived channel, then `samples`, by channel and pid. `samples` holds the derived channels' values too, under their own names. A participant is in `left` when it leaves, or when one of its screens closes, followed by what its other screens last sent. Participants and screens asking for no views get none.
+- **Read.** `useRoom` gives `streams`, a store apart from the view, so a batch re-renders only what reads it: `useStream(streams, "valence")` is a `ReadonlyMap` from pid to its latest sample, and `useStream(streams, "group")` the same for a derived channel. `RoomContext` has no streams: a feature reads them on the server only through derived channels.
+
+## Derived channels
+
+A value the room computes per participant from the recent history of the streams, such as a group from the last 30 s of valence. A feature declares each one's value in `FeatureTypes["derived"]` and how to compute it in `feature.derive`:
+
+```ts
+export const levels: Feature<LevelsTypes> = {
+	...
+	streams: { level: z.number() },
+	derive: {
+		mean: {
+			from: ["level"], // the streams whose history it reads
+			windowMs: 600, // how far back that history goes
+			everyMs: 200, // the least time between two runs
+			run: (history, now, previous) => new Map(...), // each participant's value, or none
+		},
+	},
+};
+```
+
+- **History.** The room keeps every sample on a stream some derived channel reads, with when it arrived, in memory. `run` gets each `from` stream's samples by pid, oldest first: those within its window, and the one before, which says what the participant held when the window opened, since a screen sends only on change. A participant's history goes when its last screen closes.
+- **When it runs.** Only when a stream batch goes out: once `everyMs` has passed since its last run, or at once when the batch has someone in `left`, so a leaver drops out. One skipped while samples it reads came in gets a batch of its own once it's due. There's no tick: a room where nothing moves doesn't recompute, so values stay as they were while the window would slide on.
+- **Pure.** `run` must give the same result for the same `history`, `now` and `previous`. `previous` is the last run's values, without anyone who left since, so a feature can keep its values stable, such as a group's code.
+- **Out.** Results go in the same `room.stream` frame as samples, to the emcee and the front, and only what changed. A participant still here whose value went is in `cleared`. A screen that connects gets the current values with the whole set. They're never saved and never go through `reduce` or the views.
+- **Names.** A derived channel can't share a stream's name: `Feature["derive"]`'s type becomes a message saying so.
+- **Sleep.** History is in memory, so a room that sleeps starts again from each participant's last sample, kept on its connection, and has a full window one window later. The first run after it wakes clears every participant it gives no value, since screens may still hold one from before.
+
+`tests/worker/levels.ts` is the working example, with its behaviour tests in `tests/derive.test.ts`.
 
 ## What it doesn't do yet
 

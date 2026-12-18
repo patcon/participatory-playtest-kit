@@ -11,7 +11,9 @@
     "src/sims.ts",
     "src/feature.ts",
     "src/protocol.ts",
-    "tests/sims.test.ts"
+    "tests/sims.test.ts",
+    "tests/derive.test.ts",
+    "tests/worker/levels.ts"
   ],
   "exclude": []
 }

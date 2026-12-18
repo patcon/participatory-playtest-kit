@@ -24,6 +24,7 @@
     "src/react.ts",
     "src/sims.ts",
     "tests/sims.test.ts",
+    "tests/derive.test.ts",
     "dist",
     "node_modules"
   ]

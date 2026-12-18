@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { connectRoom } from "./client.ts";
 import type { RoomConnection, RoomSnapshot, StreamStore } from "./client.ts";
-import type { Feature, FeatureTypes, ParticipantId, Role, StreamsOf } from "./feature.ts";
+import type { ChannelsOf, Feature, FeatureTypes, ParticipantId, Role } from "./feature.ts";
 
 type Act<T extends FeatureTypes, R extends Role> = RoomConnection<T, R>["act"];
 type Sample<T extends FeatureTypes, R extends Role> = RoomConnection<T, R>["sample"];
@@ -62,15 +62,15 @@ function lazyRoom<T extends FeatureTypes, R extends Role>(
         return () => streamListeners.delete(listener);
       },
       getSnapshot: () => room?.streams.getSnapshot() ?? NO_STREAMS,
-    } satisfies StreamStore<StreamsOf<T>>,
+    } satisfies StreamStore<ChannelsOf<T>>,
   };
 }
 
 /**
  * This screen's view of the session's room, and its way to act. Connects while mounted, again
  * when the session, role or pid changes. A participant sends stream samples with `sample`; the
- * emcee and the front read everyone's with `useStream(streams, channel)`, which re-renders only
- * what reads them.
+ * emcee and the front read everyone's, and the derived channels' values, with
+ * `useStream(streams, channel)`, which re-renders only what reads them.
  */
 export function useRoom<T extends FeatureTypes, R extends Role>(
   feature: Feature<T>,
@@ -80,14 +80,17 @@ export function useRoom<T extends FeatureTypes, R extends Role>(
 ): RoomSnapshot<T["views"][R]> & {
   act: Act<T, R>;
   sample: Sample<T, R>;
-  streams: StreamStore<StreamsOf<T>>;
+  streams: StreamStore<ChannelsOf<T>>;
 } {
   const room = lazyRoom(feature, session, role, pid);
   const snapshot = useSyncExternalStore(room.subscribe, room.getSnapshot);
   return { ...snapshot, act: room.act, sample: room.sample, streams: room.streams };
 }
 
-/** Each participant's latest sample on `channel`, by pid, re-rendering as batches arrive. */
+/**
+ * Each participant's latest value on `channel`, a stream or a derived channel, by pid,
+ * re-rendering as batches arrive.
+ */
 export function useStream<S, C extends keyof S & string>(
   streams: StreamStore<S>,
   channel: C,

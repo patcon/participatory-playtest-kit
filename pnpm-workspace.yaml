@@ -4,6 +4,7 @@ packages:
   - packages/features/*
   - packages/features/*/tests/worker
   - packages/demo-shell/tests/worker
+  - packages/room/tests/worker
   - tools/*
 
 catalogMode: prefer
