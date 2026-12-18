@@ -29,7 +29,7 @@ export interface ValenceRemoteProps extends Partial<ValenceRemoteOptions> {
   tintWhenIdle?: boolean;
   /** Show the valence as a number, and touch mode's ends as +1 and −1. */
   showNumeric?: boolean;
-  /** Which edge the valence bar runs along: `top` (default) or `left`. */
+  /** Which edge the valence bar runs along: `bottom` (default) or `left`. */
   barPosition?: BarPosition;
   /**
    * How the bar shows the raw reading against the level sent: `continuous` (default) for the raw
@@ -48,7 +48,7 @@ export interface ValenceRemoteProps extends Partial<ValenceRemoteOptions> {
   onPickDetection?: (detection: Detection) => void;
   /**
    * A header floating over the start and running screens, such as `PhoneHeader overlaid`, given
-   * the detection control to place (null without `onPickDetection`). The running screen's bar
+   * the detection control to place (null without `onPickDetection`). A bar along the left edge
    * starts below it. Put the remote in a positioned flex box, as the header's own docs say.
    */
   header?: (detectionControl: ReactNode) => ReactNode;

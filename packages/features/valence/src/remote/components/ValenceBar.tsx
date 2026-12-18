@@ -3,19 +3,19 @@ import { BarTracks } from "./BarTracks.tsx";
 import type { BarVariant } from "./BarTracks.tsx";
 import { inkFor } from "./ink.ts";
 
-/** Which edge the bar runs along: `top` fills left to right, `left` bottom to top (as touch reads). */
-export type BarPosition = "top" | "left";
+/** Which edge the bar runs along: `bottom` fills left to right, `left` bottom to top (as touch reads). */
+export type BarPosition = "bottom" | "left";
 
-export const BAR_POSITIONS: ReadonlyArray<BarPosition> = ["top", "left"];
+export const BAR_POSITIONS: ReadonlyArray<BarPosition> = ["bottom", "left"];
 
 export function isBarPosition(value: unknown): value is BarPosition {
   return BAR_POSITIONS.some((position) => position === value);
 }
 
-/** The bar and its labels, as a strip along the edge. */
+/** The bar and its labels, as a strip along the edge, the bar outermost. */
 const STRIP: Record<BarPosition, string> = {
   left: "inset-y-0 left-[env(safe-area-inset-left)] flex",
-  top: "inset-x-0 top-[env(safe-area-inset-top)] flex flex-col",
+  bottom: "inset-x-0 bottom-[env(safe-area-inset-bottom)] flex flex-col-reverse",
 };
 
 /**
@@ -24,15 +24,15 @@ const STRIP: Record<BarPosition, string> = {
  */
 const LABELS: Record<BarPosition, string> = {
   left: "grid grid-rows-[1fr_auto_1fr] py-2 pl-1 [&>*]:rotate-180 [&>*]:[writing-mode:vertical-rl]",
-  top: "grid grid-cols-[1fr_auto_1fr] px-2 pt-0.5",
+  bottom: "grid grid-cols-[1fr_auto_1fr] px-2 pb-0.5",
 };
 
 const ENDS: Record<BarPosition, { negative: string; positive: string }> = {
   left: { negative: "row-start-3 self-end", positive: "row-start-1 self-start" },
-  top: { negative: "col-start-1 justify-self-start", positive: "col-start-3 justify-self-end" },
+  bottom: { negative: "col-start-1 justify-self-start", positive: "col-start-3 justify-self-end" },
 };
 
-const MIDDLE: Record<BarPosition, string> = { left: "row-start-2", top: "col-start-2" };
+const MIDDLE: Record<BarPosition, string> = { left: "row-start-2", bottom: "col-start-2" };
 
 interface ValenceBarProps {
   valence: number | null;
@@ -56,7 +56,7 @@ export function ValenceBar({
   valence,
   snapped = valence,
   idle = false,
-  position = "top",
+  position = "bottom",
   labels,
   variant = "continuous",
 }: ValenceBarProps) {

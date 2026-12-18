@@ -37,24 +37,24 @@ export interface BarTracksProps {
 /** Two tracks side by side, the first on the outer edge. */
 const PAIR: Record<BarPosition, string> = {
   left: "flex gap-px",
-  top: "flex flex-col gap-px",
+  bottom: "flex flex-col-reverse gap-px",
 };
 
 const TRACK: Record<BarPosition, string> = {
   left: "relative w-1",
-  top: "relative h-1",
+  bottom: "relative h-1",
 };
 
 /** A track's fill, from its negative end. */
 const FILL: Record<BarPosition, string> = {
   left: "absolute inset-x-0 bottom-0 transition-[height,opacity]",
-  top: "absolute inset-y-0 left-0 transition-[width,opacity]",
+  bottom: "absolute inset-y-0 left-0 transition-[width,opacity]",
 };
 
 /** A stretch of a track between two valences. */
 const SPAN: Record<BarPosition, string> = {
   left: "absolute inset-x-0",
-  top: "absolute inset-y-0",
+  bottom: "absolute inset-y-0",
 };
 
 /** How far along the track a valence reaches, as a percentage; none with no valence. */
@@ -64,14 +64,14 @@ function shareOf(valence: number | null): number {
 
 function extent(position: BarPosition, valence: number | null) {
   const share = `${shareOf(valence)}%`;
-  return position === "top" ? { width: share } : { height: share };
+  return position === "bottom" ? { width: share } : { height: share };
 }
 
 /** The stretch of a track from `from` up to `to`. */
 function span(position: BarPosition, from: number, to: number) {
   const start = `${shareOf(from)}%`;
   const length = `${shareOf(to) - shareOf(from)}%`;
-  return position === "top" ? { left: start, width: length } : { bottom: start, height: length };
+  return position === "bottom" ? { left: start, width: length } : { bottom: start, height: length };
 }
 
 interface FillProps {

@@ -38,8 +38,8 @@ interface RemoteScreenProps {
   illustration?: ReactNode;
   notes: Array<string>;
   /**
-   * Leave the top 3rem to a header floating over the screen (`PhoneHeader overlaid`): the bar and
-   * what's centred start below it.
+   * Leave the top 3rem to a header floating over the screen (`PhoneHeader overlaid`): a bar along
+   * the left edge starts below it.
    */
   belowHeader?: boolean;
   onPointer?: (y: number, event: PointerEvent<HTMLDivElement>) => void;
@@ -74,7 +74,7 @@ export function RemoteScreen({
   valence,
   snapped = valence,
   showNumeric = false,
-  barPosition = "top",
+  barPosition = "bottom",
   barVariant,
   axisLabels,
   idle = false,
@@ -113,30 +113,30 @@ export function RemoteScreen({
           valence={valence}
           variant={barVariant}
         />
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-          {/* The readout hangs above the instruction, so showing it doesn't move the instruction. */}
-          <div className="relative">
-            {showNumeric && (
-              <output
-                aria-label="Valence"
-                className={`absolute bottom-full left-1/2 mb-3 -translate-x-1/2 font-mono text-5xl whitespace-nowrap tabular-nums ${inkFor(idle).picture}`}
-              >
-                {formatValence(valence)}
-              </output>
-            )}
-            {illustration ?? (
-              <div className="max-w-sm rounded-lg bg-background/85 px-4 py-2 text-sm text-foreground ring-1 ring-border backdrop-blur">
-                {instruction}
-              </div>
-            )}
-          </div>
-          {notes.map((note) => (
-            <Alert className="max-w-sm text-left" key={note}>
-              <TriangleAlertIcon />
-              <AlertDescription>{note}</AlertDescription>
-            </Alert>
-          ))}
+      </div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
+        {/* The readout hangs above the instruction, so showing it doesn't move the instruction. */}
+        <div className="relative">
+          {showNumeric && (
+            <output
+              aria-label="Valence"
+              className={`absolute bottom-full left-1/2 mb-3 -translate-x-1/2 font-mono text-5xl whitespace-nowrap tabular-nums ${inkFor(idle).picture}`}
+            >
+              {formatValence(valence)}
+            </output>
+          )}
+          {illustration ?? (
+            <div className="max-w-sm rounded-lg bg-background/85 px-4 py-2 text-sm text-foreground ring-1 ring-border backdrop-blur">
+              {instruction}
+            </div>
+          )}
         </div>
+        {notes.map((note) => (
+          <Alert className="max-w-sm text-left" key={note}>
+            <TriangleAlertIcon />
+            <AlertDescription>{note}</AlertDescription>
+          </Alert>
+        ))}
       </div>
     </div>
   );
