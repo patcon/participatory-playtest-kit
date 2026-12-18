@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { valenceColor } from "../remote/lib/valenceColor.ts";
+import { barLook } from "./phoneBar.ts";
 import type { PhoneRow } from "./phoneSummary.ts";
 
 /**
@@ -7,9 +7,7 @@ import type { PhoneRow } from "./phoneSummary.ts";
  * The fill always spans the track's right half and is scaled from the centre line by the valence, a
  * negative scale mirroring it to the left, so a swing from one side to the other animates as one value:
  * the bar shrinks into 0 and grows out the other side, rather than its two edges moving separately.
- * With no valence (a lifted finger) it fades out where the last one left it, unless the phone is
- * idle: then it stays there. An idle phone's bar is the idle yellow, whatever its valence. A phone
- * back at the start screen forgets where it was.
+ * A lifted finger turns the idle yellow at once and fades out slowly where it was, as `barLook` has it.
  */
 export function PhoneBar({
   row,
@@ -19,18 +17,23 @@ export function PhoneBar({
   /** Its size and corners: by default, a share of the front's column of bars. */
   className?: string;
 }) {
-  const [lastV, setLastV] = useState(row.v);
-  const latest = row.activity === "arrived" ? null : (row.v ?? lastV);
-  if (latest !== lastV) {
-    setLastV(latest);
+  const [held, setHeld] = useState(row.v);
+  const { v, color, shown } = barLook(row, held);
+  const next = shown || row.activity === "arrived" ? v : held;
+  if (next !== held) {
+    setHeld(next);
   }
-  const idle = row.activity === "idle";
-  const v = latest ?? 0;
   return (
     <div className={`relative overflow-hidden bg-muted ${className}`}>
       <div
-        className={`absolute inset-y-0 left-1/2 w-1/2 origin-left transition-[transform,background-color,opacity] duration-200 ${row.v === null && !idle ? "opacity-0" : ""}`}
-        style={{ backgroundColor: valenceColor(row.v, idle), transform: `scaleX(${v})` }}
+        className="absolute inset-y-0 left-1/2 w-1/2 origin-left"
+        style={{
+          backgroundColor: color,
+          opacity: shown ? 1 : 0,
+          transform: `scaleX(${v})`,
+          // Fading out takes a second, so a lifted finger reads as yellow, then gone.
+          transition: `transform 200ms, background-color 100ms, opacity ${shown ? 200 : 1000}ms`,
+        }}
       />
     </div>
   );
