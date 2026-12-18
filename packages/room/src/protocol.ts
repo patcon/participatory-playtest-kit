@@ -19,15 +19,57 @@ export const ConnectQuery = z.object({
 });
 export type ConnectQuery = z.infer<typeof ConnectQuery>;
 
+/** Participant ids to a channel's latest sample from each. */
+const SamplesByPid = z.record(z.string(), z.unknown());
+
 /**
  * Room to screen. A view is whole each time, built by the same feature the screen was built
- * with, so the screen takes it as its feature's type without parsing it again.
+ * with, so the screen takes it as its feature's type without parsing it again; so are samples,
+ * which the room parsed against their channel's schema.
+ *
+ * `room.stream` goes to the emcee and the front: the whole current set right after they connect,
+ * then only what changed. Apply `left` first, forgetting each of those participants' samples on
+ * every channel, then `samples`, the latest by channel and pid.
  */
 export const ServerMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("room.view"), view: z.unknown() }),
   z.object({ type: z.literal("room.ping") }),
+  z.object({
+    type: z.literal("room.stream"),
+    samples: z.record(z.string(), SamplesByPid),
+    left: z.array(z.string()),
+  }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
+export type StreamMessage = Extract<ServerMessage, { type: "room.stream" }>;
+
+/**
+ * A participant's latest value on one stream channel: a plain socket frame, not an action. The
+ * room keeps only the latest per channel and answers nothing, so a screen sends one when its value
+ * changes and again when its socket reopens.
+ */
+const SampleMessage = z.object({
+  type: z.literal("room.sample"),
+  channel: z.string(),
+  value: z.unknown(),
+});
+export type SampleMessage = z.infer<typeof SampleMessage>;
+
+export function sampleFrame(channel: string, value: unknown): string {
+  return JSON.stringify({ type: "room.sample", channel, value } satisfies SampleMessage);
+}
+
+/** A sample frame, or undefined for any other. Its value is still to be checked against its channel. */
+export function parseSample(data: unknown): SampleMessage | undefined {
+  if (typeof data !== "string") {
+    return undefined;
+  }
+  try {
+    return SampleMessage.safeParse(JSON.parse(data)).data;
+  } catch {
+    return undefined;
+  }
+}
 
 /** A screen's answer to `room.ping`. */
 export const PONG = JSON.stringify({ type: "room.pong" });

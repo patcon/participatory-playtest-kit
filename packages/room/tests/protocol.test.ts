@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { ConnectQuery, PONG, answerPing, parseServerMessage } from "../src/protocol.ts";
+import {
+  ConnectQuery,
+  PONG,
+  answerPing,
+  parseSample,
+  parseServerMessage,
+  sampleFrame,
+} from "../src/protocol.ts";
 
 describe("parseServerMessage", () => {
   test("reads a view and a ping", () => {
@@ -11,6 +18,11 @@ describe("parseServerMessage", () => {
     expect(parseServerMessage(JSON.stringify({ type: "room.ping" }))).toEqual({
       type: "room.ping",
     });
+  });
+
+  test("reads a stream batch: who left, and the latest samples by channel and pid", () => {
+    const batch = { type: "room.stream", samples: { valence: { a: 0.5, b: null } }, left: ["c"] };
+    expect(parseServerMessage(JSON.stringify(batch))).toEqual(batch);
   });
 
   test("ignores any other frame, rather than throwing", () => {
@@ -52,5 +64,23 @@ describe("ConnectQuery", () => {
     expect(ConnectQuery.safeParse({ role: "admin" }).success).toBe(false);
     expect(ConnectQuery.safeParse({ role: "participant", pid: "" }).success).toBe(false);
     expect(ConnectQuery.safeParse({ role: "emcee", views: "all" }).success).toBe(false);
+  });
+});
+
+describe("samples", () => {
+  test("a sample frame reads back as its channel and value, null included", () => {
+    expect(parseSample(sampleFrame("valence", 0.25))).toEqual({
+      type: "room.sample",
+      channel: "valence",
+      value: 0.25,
+    });
+    expect(parseSample(sampleFrame("valence", null))?.value).toBeNull();
+  });
+
+  test("anything else isn't a sample, rather than throwing", () => {
+    expect(parseSample("not json")).toBeUndefined();
+    expect(parseSample(JSON.stringify({ type: "room.sample", value: 1 }))).toBeUndefined();
+    expect(parseSample(PONG)).toBeUndefined();
+    expect(parseSample(new ArrayBuffer(4))).toBeUndefined();
   });
 });

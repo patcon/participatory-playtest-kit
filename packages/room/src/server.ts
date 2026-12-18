@@ -10,11 +10,14 @@ import type {
   RoomContext,
   RoomEvent,
 } from "./feature.ts";
-import { ConnectQuery, PONG, RoleSchema } from "./protocol.ts";
-import type { ServerMessage } from "./protocol.ts";
+import { ConnectQuery, PONG, RoleSchema, parseSample } from "./protocol.ts";
+import type { ServerMessage, StreamMessage } from "./protocol.ts";
 
 /** How long after a prune's ping a participant has to answer before it's dropped. */
 const PONG_WINDOW_S = 3;
+
+/** The most often stream changes go out: each batch holds what changed since the last. */
+const STREAM_BATCH_MS = 50;
 
 /**
  * What the room keeps on each connection, so it outlasts the room sleeping. Read back through the
@@ -29,8 +32,20 @@ const Screen = z.object({
   dropped: z.boolean(),
   /** Asked for no views. Optional, so connections from before it still parse. */
   views: z.literal("none").optional(),
+  /**
+   * A participant's latest sample on each stream channel, and when it arrived. Kept here, not in
+   * memory, so a room that sleeps still knows a phone held still: phones send only on change.
+   */
+  samples: z.record(z.string(), z.object({ value: z.unknown(), at: z.number() })).optional(),
 });
 type Screen = z.infer<typeof Screen>;
+type Samples = StreamMessage["samples"];
+
+/** Stream changes not yet sent: who left, then the latest samples since, by channel and pid. */
+interface PendingStream {
+  samples: Samples;
+  left: Set<ParticipantId>;
+}
 
 function screenOf(connection: Connection): Screen | undefined {
   return Screen.safeParse(connection.state).data;
@@ -50,8 +65,17 @@ export type FeatureRoomClass<T extends FeatureTypes> = new (
  * instead. Live sockets are the source of truth for who's here.
  */
 export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): FeatureRoomClass<T> {
+  const streams: Partial<Record<string, z.ZodType>> = feature.streams ?? {};
+  const streaming = feature.streams !== undefined;
+
   class FeatureRoom extends Agent<Cloudflare.Env, T["state"]> {
     override initialState = feature.initial;
+
+    /** Stream changes since the last batch went out. */
+    #pending: PendingStream = noChanges();
+    #batch: ReturnType<typeof setTimeout> | undefined;
+    /** Connections already logged for sending a frame the room ignores, so a bad stream logs once. */
+    #ignored = new Set<string>();
 
     /** Views replace state sync, so no identity or state frames. */
     override shouldSendProtocolMessages(): boolean {
@@ -76,6 +100,9 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       } else {
         this.#sendViews([connection]);
       }
+      if (streaming && role !== "participant" && views !== "none") {
+        connection.send(streamFrame({ samples: this.#newest(), left: [] }));
+      }
     }
 
     override onClose(connection: Connection): void {
@@ -84,16 +111,40 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         connection.close();
       }
       const screen = screenOf(connection);
-      if (screen?.role === "participant" && !screen.dropped && this.#screensOf(screen.pid) === 0) {
-        this.#apply({ type: "left", id: screen.pid });
+      if (screen?.role === "participant" && !screen.dropped) {
+        if (this.#screensOf(screen.pid) === 0) {
+          this.#apply({ type: "left", id: screen.pid });
+        }
+        this.#restream(screen.pid);
       }
     }
 
     override onMessage(connection: Connection, message: WSMessage): void {
       const screen = screenOf(connection);
-      if (message === PONG && screen) {
-        connection.setState({ ...screen, pinged: false });
+      if (!screen) {
+        return;
       }
+      if (message === PONG) {
+        connection.setState({ ...screen, pinged: false });
+        return;
+      }
+      const sample = screen.role === "participant" ? parseSample(message) : undefined;
+      const parsed = sample && streams[sample.channel]?.safeParse(sample.value);
+      if (!sample || !parsed?.success) {
+        if (!this.#ignored.has(connection.id)) {
+          this.#ignored.add(connection.id);
+          console.error(`${feature.name}: ignored a frame from a ${screen.role}`, message);
+        }
+        return;
+      }
+      const samples = {
+        ...screen.samples,
+        [sample.channel]: { value: parsed.data, at: Date.now() },
+      };
+      connection.setState({ ...screen, samples });
+      this.#queue((pending) => {
+        (pending.samples[sample.channel] ??= {})[screen.pid] = parsed.data;
+      });
     }
 
     /** Every action, from any acting screen, checked against what its role may do. */
@@ -125,6 +176,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         if (this.#screensOf(pid) === 0) {
           this.#apply({ type: "left", id: pid });
         }
+        this.#restream(pid);
       }
       this.#apply({ type: "pruned" });
     }
@@ -167,6 +219,67 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
     }
 
+    /**
+     * After one of `pid`'s screens closes: its samples are forgotten, then its remaining screens'
+     * newest sent again, so what's shown for it stays its newest across the screens still open.
+     */
+    #restream(pid: ParticipantId): void {
+      if (!streaming) {
+        return;
+      }
+      const remaining = this.#newest(pid);
+      this.#queue((pending) => {
+        for (const byPid of Object.values(pending.samples)) {
+          delete byPid[pid];
+        }
+        pending.left.add(pid);
+        for (const [channel, byPid] of Object.entries(remaining)) {
+          (pending.samples[channel] ??= {})[pid] = byPid[pid];
+        }
+      });
+    }
+
+    /** Records a stream change, and sends the batch it joins at most STREAM_BATCH_MS from now. */
+    #queue(change: (pending: PendingStream) => void): void {
+      change(this.#pending);
+      if (this.#batch !== undefined) {
+        return;
+      }
+      this.#batch = setTimeout(() => {
+        this.#batch = undefined;
+        const { samples, left } = this.#pending;
+        this.#pending = noChanges();
+        const frame = streamFrame({ samples, left: [...left] });
+        for (const { connection, screen } of this.#live()) {
+          if (screen.role !== "participant" && screen.views !== "none") {
+            connection.send(frame);
+          }
+        }
+      }, STREAM_BATCH_MS);
+    }
+
+    /** Each participant's newest sample per channel across its open screens; only `pid`'s, if given. */
+    #newest(pid?: ParticipantId): Samples {
+      const newest: Record<string, Record<ParticipantId, { value: unknown; at: number }>> = {};
+      for (const { screen } of this.#live()) {
+        if (screen.role !== "participant" || (pid !== undefined && screen.pid !== pid)) {
+          continue;
+        }
+        for (const [channel, sample] of Object.entries(screen.samples ?? {})) {
+          const byPid = (newest[channel] ??= {});
+          if ((byPid[screen.pid]?.at ?? -Infinity) <= sample.at) {
+            byPid[screen.pid] = sample;
+          }
+        }
+      }
+      return Object.fromEntries(
+        Object.entries(newest).map(([channel, byPid]) => [
+          channel,
+          Object.fromEntries(Object.entries(byPid).map(([id, { value }]) => [id, value])),
+        ]),
+      );
+    }
+
     #context(): RoomContext {
       const present = new Set<ParticipantId>();
       for (const { screen } of this.#live()) {
@@ -203,6 +316,14 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
 
 function frame(view: unknown): string {
   return JSON.stringify({ type: "room.view", view } satisfies ServerMessage);
+}
+
+function streamFrame(stream: Omit<StreamMessage, "type">): string {
+  return JSON.stringify({ type: "room.stream", ...stream } satisfies ServerMessage);
+}
+
+function noChanges(): PendingStream {
+  return { samples: {}, left: new Set<ParticipantId>() };
 }
 
 /** `/agents/<feature>/<session>[/...]`. */
