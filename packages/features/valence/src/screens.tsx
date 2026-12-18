@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
-import type { StreamStore } from "@workspace/room/client";
+import type { RoomStatus, StreamStore } from "@workspace/room/client";
 import type { StreamsOf } from "@workspace/room";
+import { isSimId } from "@workspace/simulator";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
+import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
+import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { valence } from "./feature.ts";
-import type { ValenceTypes } from "./feature.ts";
-import { PhoneBars } from "./front/PhoneBars.tsx";
+import type { Valence, ValenceTypes } from "./feature.ts";
+import { PhoneBar, PhoneBars } from "./front/PhoneBars.tsx";
 import { phoneSummary } from "./front/phoneSummary.ts";
-import type { PhoneSummary } from "./front/phoneSummary.ts";
+import type { PhoneRow, PhoneSummary } from "./front/phoneSummary.ts";
 import { formatValence } from "./remote/lib/valenceColor.ts";
 import { isDetection } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
@@ -38,24 +41,19 @@ function AxisEnds() {
   );
 }
 
-/**
- * Every phone as a bar towards −1 or +1, live, with no names, and the room's mean. Reads the
- * stream on its own, so a batch re-renders only this.
- */
+/** Every phone's valence now, by its participant's pid. Read on its own, so a batch re-renders only what reads it. */
+function usePhones(streams: Streams): Array<PhoneRow> {
+  return [...useStream(streams, "valence")].map(([id, v]) => ({ id, v }));
+}
+
+/** Every phone as a bar towards −1 or +1, live, with no names, and the room's mean. */
 function Phones({ streams }: { streams: Streams }) {
-  const valences = useStream(streams, "valence");
-  const phones = [...valences].map(([id, v]) => ({ id, v }));
+  const phones = usePhones(streams);
   return (
     <div className="flex size-full flex-col gap-4 p-8">
       <Heading summary={phoneSummary(phones)} />
       <AxisEnds />
-      {phones.length === 0 ? (
-        <p className="flex flex-1 items-center justify-center text-center text-3xl text-muted-foreground">
-          Scan the QR code to join.
-        </p>
-      ) : (
-        <PhoneBars phones={phones} />
-      )}
+      {phones.length > 0 && <PhoneBars phones={phones} />}
     </div>
   );
 }
@@ -79,10 +77,34 @@ function detectionFromUrl(): Detection {
 }
 
 /**
- * /participate: this phone as a valence remote. `pid` says who it is, such as the demo's person;
- * this tab's own id by default. `?detection=` picks how it reads (flip by default), and the
- * header's picker changes it. The header's QR button lets another phone join.
+ * The remote under a phone header whose picker changes how it reads (`?detection=`, flip by
+ * default) and whose QR button lets another phone join. `readOnly` only looks on.
  */
+function Remote({
+  status,
+  onValence,
+  readOnly = false,
+}: {
+  status: RoomStatus;
+  onValence: (v: Valence) => void;
+  readOnly?: boolean;
+}) {
+  const [detection, setDetection] = useState(detectionFromUrl);
+  return (
+    <div className="relative isolate flex size-full min-h-64 flex-col overflow-hidden bg-background text-foreground">
+      <ValenceRemote
+        detection={detection}
+        header={(detectionControl) => (
+          <PhoneHeader controls={detectionControl} overlaid readOnly={readOnly} status={status} />
+        )}
+        onPickDetection={setDetection}
+        onValence={onValence}
+      />
+    </div>
+  );
+}
+
+/** /participate: this phone as a valence remote. `pid` says who it is, such as the demo's person; this tab's own id by default. */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
   const { status, sample } = useRoom(
     valence,
@@ -90,27 +112,118 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
     "participant",
     useParticipantId("participate", pid),
   );
-  const [detection, setDetection] = useState(detectionFromUrl);
+  return <Remote onValence={(v) => sample("valence", v)} status={status} />;
+}
+
+/** The remote, only looking on: it sends nothing and isn't counted, so it joins as the front does. */
+function Observer({ uuid }: { uuid: string }) {
+  const { status } = useRoom(valence, uuid, "front");
+  return <Remote onValence={() => {}} readOnly status={status} />;
+}
+
+/**
+ * The emcee's look at a phone's remote, or at the front screen. It opens observing; participating,
+ * the emcee takes part as their own participant, never as the person.
+ */
+function Preview({ uuid, pid }: { uuid: string; pid: string }) {
+  const [mode, setMode] = useState<PreviewMode>("observe");
   return (
-    <div className="relative isolate flex size-full min-h-64 flex-col overflow-hidden bg-background text-foreground">
-      <ValenceRemote
-        detection={detection}
-        header={(detectionControl) => (
-          <PhoneHeader controls={detectionControl} overlaid status={status} />
-        )}
-        onPickDetection={setDetection}
-        onValence={(v) => sample("valence", v)}
-      />
-    </div>
+    <PreviewSheet mode={mode} onModeChange={setMode}>
+      {mode === "front" ? (
+        <Front uuid={uuid} />
+      ) : mode === "participate" ? (
+        <Participate pid={pid} uuid={uuid} />
+      ) : (
+        <Observer uuid={uuid} />
+      )}
+    </PreviewSheet>
   );
 }
 
-/** The emcee's phone: the same bars as the front, for now. */
-export function Emcee({ uuid }: { uuid: string }) {
-  const { status, streams } = useRoom(valence, uuid, "emcee");
+/** "1 person", "0 people", "2 sims". */
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** People before sims, then by pid: never by valence, which changes many times a second. */
+function byPeopleThenId(a: PhoneRow, b: PhoneRow): number {
+  return Number(isSimId(a.id)) - Number(isSimId(b.id)) || a.id.localeCompare(b.id);
+}
+
+/**
+ * One row per phone, in an order that holds still: sims marked 🤖, a bar from the centre towards
+ * −1 or +1 in the phone's colour, and its valence. A lifted finger shows — and dims its row.
+ */
+function PhoneList({ phones }: { phones: ReadonlyArray<PhoneRow> }) {
+  if (phones.length === 0) {
+    return (
+      <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
+        <div>
+          <p className="font-medium text-foreground">No one&rsquo;s here yet</p>
+          <p>Open the participant view to join.</p>
+        </div>
+      </div>
+    );
+  }
   return (
-    <EmceeLayout title="Emcee" status={status}>
-      <Phones streams={streams} />
+    <ul className="flex flex-col gap-1">
+      {phones.map((row) => (
+        <li
+          className={`flex items-center gap-2 text-sm transition-opacity ${row.v === null ? "opacity-40" : ""}`}
+          key={row.id}
+        >
+          <span aria-label={isSimId(row.id) ? "Sim" : "Person"} role="img">
+            {isSimId(row.id) ? "🤖" : "👤"}
+          </span>
+          <span className="w-16 shrink-0 font-mono text-xs text-muted-foreground">
+            {row.id.replace(/^sim-/, "").slice(0, 6)}
+          </span>
+          <span className="relative flex h-2 flex-1">
+            <PhoneBar className="flex-1 rounded-full" row={row} />
+            <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-border" />
+          </span>
+          <span className="w-12 text-right tabular-nums">
+            {row.v === null ? "—" : formatValence(row.v)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Who's here and the room's mean on top, every phone under it. Reads the stream, so a batch re-renders only this. */
+function Roster({ streams }: { streams: Streams }) {
+  const phones = usePhones(streams).toSorted(byPeopleThenId);
+  const { mean } = phoneSummary(phones);
+  const sims = phones.filter(({ id }) => isSimId(id)).length;
+  return (
+    <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-sm text-muted-foreground" data-testid="participants">
+          {plural(phones.length - sims, "person", "people") +
+            (sims > 0 ? ` · ${plural(sims, "sim", "sims")}` : "")}
+        </p>
+        {mean !== null && (
+          <p className="text-2xl font-semibold whitespace-nowrap tabular-nums">
+            <span className="text-sm font-normal text-muted-foreground">mean </span>
+            {formatValence(mean)}
+          </p>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <PhoneList phones={phones} />
+      </div>
+    </main>
+  );
+}
+
+/** The emcee's phone: who's here, the room's mean and every phone's valence, with a preview of the remote and the front. */
+export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
+  const { status, streams } = useRoom(valence, uuid, "emcee");
+  const pid = useParticipantId("emcee", previewPid);
+  return (
+    <EmceeLayout title="Emcee" actions={<Preview pid={pid} uuid={uuid} />} status={status}>
+      <Roster streams={streams} />
     </EmceeLayout>
   );
 }

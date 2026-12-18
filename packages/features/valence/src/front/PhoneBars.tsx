@@ -9,14 +9,21 @@ import type { PhoneRow } from "./phoneSummary.ts";
  * the bar shrinks into 0 and grows out the other side, rather than its two edges moving separately.
  * With no valence (a lifted finger) it fades out where the last one left it.
  */
-function PhoneBar({ row }: { row: PhoneRow }) {
+export function PhoneBar({
+  row,
+  className = "max-h-10 min-h-px flex-1 rounded-sm",
+}: {
+  row: PhoneRow;
+  /** Its size and corners: by default, a share of the front's column of bars. */
+  className?: string;
+}) {
   const [lastV, setLastV] = useState(row.v);
   if (row.v !== null && row.v !== lastV) {
     setLastV(row.v);
   }
   const v = row.v ?? lastV ?? 0;
   return (
-    <div className="relative max-h-10 min-h-px flex-1 overflow-hidden rounded-sm bg-muted">
+    <div className={`relative overflow-hidden bg-muted ${className}`}>
       <div
         className={`absolute inset-y-0 left-1/2 w-1/2 origin-left transition-[transform,background-color,opacity] duration-200 ${row.v === null ? "opacity-0" : ""}`}
         style={{ backgroundColor: valenceColor(row.v), transform: `scaleX(${v})` }}

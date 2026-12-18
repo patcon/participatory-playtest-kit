@@ -8,7 +8,7 @@ Each feature's demo manifest for the [demo shell](../demo-shell/README.md): whic
 | `@workspace/demos/arrivals`    | `src/arrivals.tsx`    | `demo`: arrivals, with the same fixed pids, its Simulator and Reset demo panes.                                                                    |
 | `@workspace/demos/seat-map`    | `src/seat-map.tsx`    | `demo`: Seat Mapping, the person as `PERSON`, its Simulator and Reset demo panes, and an overlay: the neighbour toasts and the `Toaster` they use. |
 | `@workspace/demos/matchmaking` | `src/matchmaking.tsx` | `demo`: matchmaking, with fixed pids `person` and `emcee`, and its Simulator, Participants and Reset demo panes.                                   |
-| `@workspace/demos/valence`     | `src/valence.tsx`     | `demo`: valence, the person as `PERSON` so its bar follows a swap, and its Simulator pane.                                                         |
+| `@workspace/demos/valence`     | `src/valence.tsx`     | `demo`: valence, with fixed pids `person` and `emcee` so a bar follows a swap, and its Simulator pane.                                             |
 | `@workspace/demos/styles.css`  | `src/styles.css`      | Import it in an app's CSS: it points Tailwind at these files, which sit outside the app.                                                           |
 
 - `src/neighbourToasts.tsx` — seat-map's overlay: a toast for each sim seated in front of, behind, left and right of the person, with its code, so the user can enter it on the phone. Each direction has a fixed id, so a toast updates in place, and they all go when the sims stop. It reads the sims through `@workspace/seat-map/sims`.
