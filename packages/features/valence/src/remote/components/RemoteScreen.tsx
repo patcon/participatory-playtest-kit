@@ -2,6 +2,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@workspace/ui/components/shadcn/alert";
 import type { PointerEvent, ReactNode } from "react";
 import type { AxisLabels } from "../lib/axisLabels.ts";
+import { useFollow } from "../../hooks/effects/useFollow.ts";
 import { formatValence, valenceColor } from "../lib/valenceColor.ts";
 import { inkFor } from "./ink.ts";
 import { ValenceBar } from "./ValenceBar.tsx";
@@ -49,15 +50,11 @@ interface RemoteScreenProps {
 }
 
 /**
- * Fades into no valence or idle; a discrete colour also eases between levels, at the bar's pace.
- * Otherwise none: CSS takes the transition from the new state, so the colour still follows a moving
- * finger or tilt at once.
+ * Fades into no valence or idle. Otherwise none: the colour is drawn from the followed valence
+ * each frame (see `useFollow`), and CSS takes the transition from the new state.
  */
-function transitionFor(shown: number | null, idle: boolean, background: BackgroundMode): string {
-  if (shown === null || idle) {
-    return "transition-colors duration-300";
-  }
-  return background === "discrete" ? "transition-colors duration-300 ease-out" : "";
+function transitionFor(shown: number | null, idle: boolean): string {
+  return shown === null || idle ? "transition-colors duration-300" : "";
 }
 
 function share(event: PointerEvent<HTMLDivElement>): number {
@@ -98,11 +95,14 @@ export function RemoteScreen({
     }
     handle(event);
   };
-  const shown = background === "discrete" ? snapped : valence;
+  // The bar and the colour glide to each reading; the readout and what's sent don't.
+  const drawnValence = useFollow(valence);
+  const drawnSnapped = useFollow(snapped);
+  const shown = background === "discrete" ? drawnSnapped : drawnValence;
 
   return (
     <div
-      className={`absolute inset-0 touch-none text-white select-none ${transitionFor(shown, idle, background)}`}
+      className={`absolute inset-0 touch-none text-white select-none ${transitionFor(shown, idle)}`}
       data-testid="valence-remote"
       onContextMenu={(event) => event.preventDefault()}
       onLostPointerCapture={onRelease}
@@ -120,8 +120,8 @@ export function RemoteScreen({
           idle={idle}
           labels={axisLabels}
           position={barPosition}
-          snapped={snapped}
-          valence={valence}
+          snapped={drawnSnapped}
+          valence={drawnValence}
           variant={barVariant}
         />
       </div>

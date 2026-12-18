@@ -6,11 +6,10 @@ import type { BarPosition } from "./ValenceBar.tsx";
 /**
  * How the bar shows the raw reading against the level sent:
  * - `continuous`: one fill, the raw reading only.
- * - `discrete`: one fill, the level sent only, easing between levels.
+ * - `discrete`: one fill, the level sent only.
  * - `overlay`: one track, a bright fill snapped to the level, the raw reading as a fainter fill past
  *   it or a shade over its end where it falls short.
- * - `double`: two tracks, the snapped one on the outer edge (easing between levels) and the raw
- *   one just inside it.
+ * - `double`: two tracks, the snapped one on the outer edge and the raw one just inside it.
  */
 export type BarVariant = "continuous" | "discrete" | "overlay" | "double";
 
@@ -45,10 +44,13 @@ const TRACK: Record<BarPosition, string> = {
   bottom: "relative h-1",
 };
 
-/** A track's fill, from its negative end. */
+/**
+ * A track's fill, from its negative end. Only its fading out is a transition: its length is drawn
+ * from the followed valence each frame (see `useFollow`).
+ */
 const FILL: Record<BarPosition, string> = {
-  left: "absolute inset-x-0 bottom-0 transition-[height,opacity]",
-  bottom: "absolute inset-y-0 left-0 transition-[width,opacity]",
+  left: "absolute inset-x-0 bottom-0 transition-opacity duration-300",
+  bottom: "absolute inset-y-0 left-0 transition-opacity duration-300",
 };
 
 /** A stretch of a track between two valences. */
@@ -78,29 +80,13 @@ interface FillProps {
   className: string;
   position: BarPosition;
   valence: number | null;
-  /** Ease between values at the viewer's pace (see EASE), rather than keep up at once. */
-  eased?: boolean;
-}
-
-/** How the viewer's bars ease between values: Kumo's `Meter` fill, which they're drawn with. */
-const EASE = "duration-300 ease-out";
-
-/**
- * Fades out into no valence, as the screen does. Otherwise keeps up with the reading at once, unless
- * eased, which suits a value that jumps between levels.
- */
-function durationFor(valence: number | null, eased: boolean): string {
-  if (valence === null) {
-    return "duration-300";
-  }
-  return eased ? EASE : "duration-0";
 }
 
 /**
  * With no valence (a lifted finger, a lost reading) the fill fades out where the last one left it,
  * rather than emptying, which would look like a move to −1.
  */
-function Fill({ className, position, valence, eased = false }: FillProps) {
+function Fill({ className, position, valence }: FillProps) {
   const [last, setLast] = useState(valence);
   if (valence !== null && valence !== last) {
     setLast(valence);
@@ -109,7 +95,7 @@ function Fill({ className, position, valence, eased = false }: FillProps) {
 
   return (
     <div
-      className={`${className} ${FILL[position]} ${durationFor(valence, eased)} ${hidden}`}
+      className={`${className} ${FILL[position]} ${hidden}`}
       style={extent(position, valence ?? last)}
     />
   );
@@ -126,7 +112,7 @@ function ContinuousTracks({ valence, position, ink }: BarTracksProps) {
 function DiscreteTracks({ snapped, position, ink }: BarTracksProps) {
   return (
     <div className={`${ink.track} ${TRACK[position]}`}>
-      <Fill className={ink.fill} eased position={position} valence={snapped} />
+      <Fill className={ink.fill} position={position} valence={snapped} />
     </div>
   );
 }
@@ -151,7 +137,7 @@ function DoubleTracks({ valence, snapped, position, ink }: BarTracksProps) {
   return (
     <div className={PAIR[position]}>
       <div className={`${ink.track} ${TRACK[position]}`}>
-        <Fill className={ink.fill} eased position={position} valence={snapped} />
+        <Fill className={ink.fill} position={position} valence={snapped} />
       </div>
       <div className={`${ink.track} ${TRACK[position]}`}>
         <Fill className={ink.dimFill} position={position} valence={valence} />
