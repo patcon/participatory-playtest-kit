@@ -4,14 +4,13 @@ import type { PhoneRow } from "./phoneSummary.ts";
 
 /**
  * One phone: a bar from the centre towards −1 or +1, in the phone's own screen colour. No name or number.
- * The fill always spans the track's right half and is scaled from the centre line by the valence, a
- * negative scale mirroring it to the left, so a swing from one side to the other animates as one value:
- * the bar shrinks into 0 and grows out the other side, rather than its two edges moving separately.
+ * Each half has its own fill, as wide as the valence reaches on that side and rounded at its outer
+ * end, so a swing from one side to the other shrinks one into the centre line as the other grows.
  * A lifted finger turns the idle yellow at once and fades out slowly where it was, as `barLook` has it.
  */
 export function PhoneBar({
   row,
-  className = "max-h-10 min-h-px flex-1 rounded-sm",
+  className = "max-h-10 min-h-px flex-1 rounded-full",
 }: {
   row: PhoneRow;
   /** Its size and corners: by default, a share of the front's column of bars. */
@@ -23,17 +22,21 @@ export function PhoneBar({
   if (next !== held) {
     setHeld(next);
   }
+  const fill = {
+    backgroundColor: color,
+    opacity: shown ? 1 : 0,
+    // Fading out takes a second, so a lifted finger reads as yellow, then gone.
+    transition: `width 200ms, background-color 100ms, opacity ${shown ? 200 : 1000}ms`,
+  };
   return (
     <div className={`relative overflow-hidden bg-muted ${className}`}>
       <div
-        className="absolute inset-y-0 left-1/2 w-1/2 origin-left"
-        style={{
-          backgroundColor: color,
-          opacity: shown ? 1 : 0,
-          transform: `scaleX(${v})`,
-          // Fading out takes a second, so a lifted finger reads as yellow, then gone.
-          transition: `transform 200ms, background-color 100ms, opacity ${shown ? 200 : 1000}ms`,
-        }}
+        className="absolute inset-y-0 right-1/2 rounded-l-full"
+        style={{ ...fill, width: `${Math.max(-v, 0) * 50}%` }}
+      />
+      <div
+        className="absolute inset-y-0 left-1/2 rounded-r-full"
+        style={{ ...fill, width: `${Math.max(v, 0) * 50}%` }}
       />
     </div>
   );
