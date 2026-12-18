@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { aboutSource, datasetOf, parseDataset, SAMPLE_IDS, SAMPLES } from "@workspace/datasets";
-import type { Dataset, SampleId } from "@workspace/datasets";
+import type { DataInput, Dataset, SampleId } from "@workspace/datasets";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import {
   Select,
@@ -10,8 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/shadcn/select";
-import type { DataInput, EmceeAction, RoomSnapshot } from "../feature.ts";
-import { ColumnSummary } from "./ColumnSummary.tsx";
+import { ColumnSummary } from "@workspace/ui/components/column-summary";
 
 const SAMPLE_ITEMS = SAMPLE_IDS.map((id) => ({ label: SAMPLES[id].name, value: id }));
 
@@ -84,26 +83,31 @@ function InputCard({
         {Object.entries(dataset.columns).map(([name, column]) => (
           <ColumnSummary column={column} key={name} name={name} />
         ))}
+        {Object.entries(dataset.graphs ?? {}).map(([name, graph]) => (
+          <li className="flex justify-between gap-2" key={`graph ${name}`}>
+            <span className="font-medium">{name}</span>
+            <span className="text-muted-foreground tabular-nums">{`graph, ${graph.i.length} ${graph.i.length === 1 ? "edge" : "edges"}`}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );
 }
 
 /**
- * The room's data inputs, summarised over the people here now: add a sample or import a JSON
- * dataset, and export or remove each. Diversity matching reads the fields the emcee picks from them.
+ * A room's data inputs, summarised over the people `ids`: add a sample or import a JSON dataset,
+ * and export or remove each. Every change hands the whole new list to `onChange`.
  */
 export function DataPane({
-  snapshot,
-  act,
+  inputs,
+  ids,
+  onChange: setInputs,
 }: {
-  snapshot: RoomSnapshot;
-  act: (action: EmceeAction) => void;
+  inputs: ReadonlyArray<DataInput>;
+  ids: ReadonlyArray<string>;
+  onChange: (inputs: Array<DataInput>) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const { inputs } = snapshot;
-  const ids = snapshot.participants.map((p) => p.id);
-  const setInputs = (next: Array<DataInput>) => act({ type: "inputs", inputs: next });
   const addSample = (sample: SampleId) => {
     if (!hasSample(inputs, sample)) {
       setInputs([
