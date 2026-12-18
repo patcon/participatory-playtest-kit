@@ -1,11 +1,48 @@
 import { describe, expect, it } from "vite-plus/test";
 import { formatValence, valenceColor } from "./valenceColor.ts";
 
+function oklch(color: string) {
+  const match = /^oklch\((\S+) (\S+) (\S+)\)$/.exec(color);
+  if (!match) {
+    throw new Error(`not oklch: ${color}`);
+  }
+  return { l: Number(match[1]), c: Number(match[2]), h: Number(match[3]) };
+}
+
 describe("valenceColor", () => {
-  it("runs red, black, green, and grey when it can’t tell", () => {
-    expect(valenceColor(-1)).toBe("rgb(220 38 38)");
-    expect(valenceColor(0)).toBe("rgb(0 0 0)");
-    expect(valenceColor(1)).toBe("rgb(22 163 74)");
+  it("runs to red at −1 and green at +1", () => {
+    expect(oklch(valenceColor(-1))).toEqual({ l: 0.577, c: 0.215, h: 27 });
+    expect(oklch(valenceColor(1))).toEqual({ l: 0.627, c: 0.17, h: 149 });
+  });
+
+  it("is a dark grey at 0, not black", () => {
+    const zero = oklch(valenceColor(0));
+    expect(zero.c).toBe(0);
+    expect(zero.l).toBeGreaterThan(0.3);
+  });
+
+  it("takes its side's hue from the smallest valence", () => {
+    expect(oklch(valenceColor(-0.05)).h).toBe(27);
+    expect(oklch(valenceColor(0.05)).h).toBe(149);
+    expect(oklch(valenceColor(0.1)).c).toBeGreaterThan(0.04);
+  });
+
+  it("gets lighter and more saturated the further out, on each side", () => {
+    for (const sign of [-1, 1]) {
+      const steps = [0, 0.1, 0.3, 0.6, 1].map((a) => oklch(valenceColor(sign * a)));
+      for (let i = 1; i < steps.length; i++) {
+        expect(steps[i].l).toBeGreaterThan(steps[i - 1].l);
+        expect(steps[i].c).toBeGreaterThanOrEqual(steps[i - 1].c);
+      }
+    }
+  });
+
+  it("holds the ends past ±1", () => {
+    expect(valenceColor(2)).toBe(valenceColor(1));
+    expect(valenceColor(-2)).toBe(valenceColor(-1));
+  });
+
+  it("is grey when it can’t tell", () => {
     expect(valenceColor(null)).toBe("rgb(115 115 115)");
   });
 
