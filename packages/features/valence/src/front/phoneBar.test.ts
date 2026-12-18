@@ -6,31 +6,19 @@ import { phoneRow } from "./phoneSummary.ts";
 const YELLOW = valenceColor(null, true);
 
 describe("barLook", () => {
-  it("fades out a lifted finger where it last was, in the idle yellow", () => {
-    expect(barLook(phoneRow("a", null, "idle"), 0.6)).toEqual({
-      color: YELLOW,
-      shown: false,
-      v: 0.6,
-    });
+  it("fades out a lifted finger where it's drawn, in the idle yellow", () => {
+    expect(barLook(phoneRow("a", null, "idle"))).toEqual({ color: YELLOW, shown: false, to: null });
   });
 
   it("keeps an idle phone that still has a valence, in the idle yellow", () => {
-    expect(barLook(phoneRow("a", -0.5, "idle"), -0.5)).toEqual({
-      color: YELLOW,
-      shown: true,
-      v: -0.5,
-    });
+    expect(barLook(phoneRow("a", -0.5, "idle"))).toEqual({ color: YELLOW, shown: true, to: -0.5 });
   });
 
-  it("shows an active phone's valence in its own colour", () => {
-    expect(barLook(phoneRow("a", 0.25, "active"), 0.1)).toEqual({
-      color: valenceColor(0.25),
-      shown: true,
-      v: 0.25,
-    });
+  it("moves an active phone to its valence, coloured by where it's drawn", () => {
+    expect(barLook(phoneRow("a", 0.25, "active"))).toEqual({ color: null, shown: true, to: 0.25 });
   });
 
-  it("forgets where a phone back at the start screen was", () => {
-    expect(barLook(phoneRow("a", 0.5, "arrived"), 0.5)).toMatchObject({ shown: false, v: 0 });
+  it("sends a phone back at the start screen to 0, hidden", () => {
+    expect(barLook(phoneRow("a", 0.5, "arrived"))).toMatchObject({ shown: false, to: 0 });
   });
 });

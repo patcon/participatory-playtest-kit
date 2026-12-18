@@ -1,21 +1,25 @@
-import type { Valence } from "../feature.ts";
 import { valenceColor } from "../remote/lib/valenceColor.ts";
 import type { PhoneRow } from "./phoneSummary.ts";
 
-/** What a phone's bar shows: how far towards −1 or +1 it reaches, in what colour, and whether it shows at all. */
+/** Where a phone's bar heads, whether it shows, and in what colour. */
 export interface BarLook {
-  v: number;
-  color: string;
+  /** The valence to move to, or null to stay where it's drawn. */
+  to: number | null;
   shown: boolean;
+  /** A colour of its own, or null to take the colour of the valence it's drawn at. */
+  color: string | null;
 }
 
 /**
- * A phone's bar, given the valence it last showed (`held`). With no valence (a lifted finger) it
- * fades out where it last was, in the idle yellow if the phone is idle, as a lifted finger is; an
- * idle phone with a valence stays, yellow. A phone back at the start screen forgets where it was.
+ * A phone's bar. With no valence (a lifted finger) it fades out where it's drawn, in the idle
+ * yellow if the phone is idle, as a lifted finger is; an idle phone with a valence stays, yellow.
+ * A phone back at the start screen goes back to 0, hidden.
  */
-export function barLook(row: PhoneRow, held: Valence): BarLook {
+export function barLook(row: PhoneRow): BarLook {
   const idle = row.activity === "idle";
-  const v = row.activity === "arrived" ? null : (row.v ?? held);
-  return { color: valenceColor(row.v, idle), shown: row.v !== null, v: v ?? 0 };
+  return {
+    color: idle || row.v === null ? valenceColor(row.v, idle) : null,
+    shown: row.v !== null,
+    to: row.activity === "arrived" ? 0 : row.v,
+  };
 }

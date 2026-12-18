@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useReplayBar } from "../hooks/effects/useReplayBar.ts";
 import { barLook } from "./phoneBar.ts";
 import type { PhoneRow } from "./phoneSummary.ts";
 
@@ -6,6 +6,7 @@ import type { PhoneRow } from "./phoneSummary.ts";
  * One phone: a bar from the centre towards −1 or +1, in the phone's own screen colour. No name or number.
  * Each half has its own fill, as wide as the valence reaches on that side and rounded at its outer
  * end, so a swing from one side to the other shrinks one into the centre line as the other grows.
+ * It's drawn a beat behind the phone, gliding between the valences it sends (see `useReplayBar`).
  * A lifted finger turns the idle yellow at once and fades out slowly where it was, as `barLook` has it.
  * The track behind is the same colour, faint, so even a short bar shows its phone's colour.
  */
@@ -17,32 +18,17 @@ export function PhoneBar({
   /** Its size and corners: by default, a share of the front's column of bars. */
   className?: string;
 }) {
-  const [held, setHeld] = useState(row.v);
-  const { v, color, shown } = barLook(row, held);
-  const next = shown || row.activity === "arrived" ? v : held;
-  if (next !== held) {
-    setHeld(next);
-  }
+  const look = barLook(row);
+  const { track, negative, positive } = useReplayBar(look);
   const fill = {
-    backgroundColor: color,
-    opacity: shown ? 1 : 0,
+    opacity: look.shown ? 1 : 0,
     // Fading out takes a second, so a lifted finger reads as yellow, then gone.
-    transition: `width 200ms, background-color 100ms, opacity ${shown ? 200 : 1000}ms`,
+    transition: `opacity ${look.shown ? 200 : 1000}ms`,
   };
   return (
-    <div
-      className={`relative overflow-hidden transition-colors duration-300 ${className}`}
-      // The track is the fill's colour, faint, as the playtest kit's emcee table had it.
-      style={{ backgroundColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
-    >
-      <div
-        className="absolute inset-y-0 right-1/2 rounded-l-full"
-        style={{ ...fill, width: `${Math.max(-v, 0) * 50}%` }}
-      />
-      <div
-        className="absolute inset-y-0 left-1/2 rounded-r-full"
-        style={{ ...fill, width: `${Math.max(v, 0) * 50}%` }}
-      />
+    <div className={`relative overflow-hidden ${className}`} ref={track}>
+      <div className="absolute inset-y-0 right-1/2 rounded-l-full" ref={negative} style={fill} />
+      <div className="absolute inset-y-0 left-1/2 rounded-r-full" ref={positive} style={fill} />
     </div>
   );
 }
