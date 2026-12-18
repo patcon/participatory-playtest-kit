@@ -1,3 +1,5 @@
+import { CycleButton } from "@workspace/ui/components/cycle-button";
+import { FROSTED } from "@workspace/ui/components/emcee-layout";
 import { StartScreen } from "@workspace/ui/components/start-screen";
 import type { PointerEvent, ReactNode } from "react";
 import type { OrientationStatus } from "../hooks/effects/useDeviceOrientation.ts";
@@ -5,14 +7,19 @@ import type { BarVariant } from "./components/BarTracks.tsx";
 import type { BackgroundMode } from "./components/RemoteScreen.tsx";
 import type { BarPosition } from "./components/ValenceBar.tsx";
 import type { AxisLabels } from "./lib/axisLabels.ts";
-import { DetectionSelect } from "./components/DetectionSelect.tsx";
 import { FlipIllustration } from "./components/FlipIllustration.tsx";
 import { inkFor } from "./components/ink.ts";
 import { RemoteScreen } from "./components/RemoteScreen.tsx";
 import { TouchGuides } from "./components/TouchGuides.tsx";
 import { useValenceRemote } from "./hooks/useValenceRemote.ts";
 import type { ValenceRemoteOptions } from "./hooks/useValenceRemote.ts";
-import { flipInstruction, INSTRUCTIONS, ORIENTATION_NOTES } from "./lib/instructions.ts";
+import {
+  DETECTION_NAMES,
+  flipInstruction,
+  INSTRUCTIONS,
+  ORIENTATION_NOTES,
+} from "./lib/instructions.ts";
+import { DETECTIONS } from "./lib/valence.ts";
 import type { Detection } from "./lib/valence.ts";
 
 export interface ValenceRemoteProps extends Partial<ValenceRemoteOptions> {
@@ -46,6 +53,11 @@ export interface ValenceRemoteProps extends Partial<ValenceRemoteOptions> {
    */
   header?: (detectionControl: ReactNode) => ReactNode;
 }
+
+const DETECTION_OPTIONS = DETECTIONS.map((value) => ({ value, ...DETECTION_NAMES[value] }));
+
+/** On the overlaid header's frosted tiles, in both themes, rather than an outline button's own. */
+const FROSTED_BUTTON = `${FROSTED} border-transparent hover:bg-background/90 dark:border-transparent dark:bg-background/70 dark:hover:bg-background/90`;
 
 const START_WARNINGS: Partial<Record<OrientationStatus, string>> = {
   insecure: "Tilt needs a secure (https) page, and this one isn’t.",
@@ -114,7 +126,15 @@ export function ValenceRemote({
       <FlipIllustration className={className} label={flipInstruction(axisLabels)} />
     ) : undefined;
   const overlay = header?.(
-    onPickDetection && <DetectionSelect onChange={pick} value={detection} />,
+    onPickDetection && (
+      <CycleButton
+        aria-label="Detection"
+        className={FROSTED_BUTTON}
+        onValueChange={pick}
+        options={DETECTION_OPTIONS}
+        value={detection}
+      />
+    ),
   );
   if (warning !== undefined) {
     return (

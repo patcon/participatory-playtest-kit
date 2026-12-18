@@ -27,10 +27,10 @@ export const ORIENTATION_NOTES: Record<OrientationStatus, string | null> = {
   waiting: "Waiting for tilt readings…",
 };
 
-/** A short name for each detection, for pickers. */
-export const DETECTION_LABELS: Record<Detection, string> = {
-  flip: "Flip (face up / down)",
-  invert: "Invert (upright / upside down)",
-  spin: "Spin (steering wheel)",
-  touch: "Touch (finger height)",
+/** Each detection's short name, for a picker, and in full for its tooltip. */
+export const DETECTION_NAMES: Record<Detection, { label: string; title: string }> = {
+  flip: { label: "Flip", title: "Flip (face up / down)." },
+  invert: { label: "Invert", title: "Invert (upright / upside down)." },
+  spin: { label: "Spin", title: "Spin (steering wheel)." },
+  touch: { label: "Touch", title: "Touch (finger height)." },
 };
