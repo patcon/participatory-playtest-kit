@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
 import type { StreamStore } from "@workspace/room/client";
 import type { StreamsOf } from "@workspace/room";
-import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
+import { EmceeLayout, RoomStatusDot } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { valence } from "./feature.ts";
 import type { ValenceTypes } from "./feature.ts";
@@ -9,6 +10,9 @@ import { PhoneBars } from "./front/PhoneBars.tsx";
 import { phoneSummary } from "./front/phoneSummary.ts";
 import type { PhoneSummary } from "./front/phoneSummary.ts";
 import { formatValence } from "./remote/lib/valenceColor.ts";
+import { isDetection } from "./remote/lib/valence.ts";
+import type { Detection } from "./remote/lib/valence.ts";
+import { ValenceRemote } from "./remote/ValenceRemote.tsx";
 
 type Streams = StreamStore<StreamsOf<ValenceTypes>>;
 
@@ -68,12 +72,33 @@ export function Front({ uuid }: { uuid: string }) {
   );
 }
 
-/** /participate. `pid` says who it is, such as the demo's person; this tab's own id by default. */
+/** The detection `?detection=` asks for, or flip. */
+function detectionFromUrl(): Detection {
+  const detection = new URLSearchParams(location.search).get("detection");
+  return isDetection(detection) ? detection : "flip";
+}
+
+/**
+ * /participate: this phone as a valence remote. `pid` says who it is, such as the demo's person;
+ * this tab's own id by default. `?detection=` picks how it reads (flip by default), and the badge
+ * on the running screen cycles through the others.
+ */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
-  const { status } = useRoom(valence, uuid, "participant", useParticipantId("participate", pid));
+  const { status, sample } = useRoom(
+    valence,
+    uuid,
+    "participant",
+    useParticipantId("participate", pid),
+  );
+  const [detection, setDetection] = useState(detectionFromUrl);
   return (
-    <div className="relative flex size-full flex-col">
-      <PhoneHeader status={status} />
+    <div className="relative size-full min-h-64 overflow-hidden">
+      <ValenceRemote
+        badges={status === "open" ? null : <RoomStatusDot status={status} />}
+        detection={detection}
+        onPickDetection={setDetection}
+        onValence={(v) => sample("valence", v)}
+      />
     </div>
   );
 }

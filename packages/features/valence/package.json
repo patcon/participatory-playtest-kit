@@ -18,6 +18,7 @@
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
+    "lucide-react": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -28,6 +29,7 @@
     "cf": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
