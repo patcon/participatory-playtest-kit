@@ -1,10 +1,10 @@
 import { Badge } from "@workspace/ui/components/shadcn/badge";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { CountStepper } from "@workspace/ui/components/count-stepper";
+import { DataPane } from "@workspace/ui/components/data-pane";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { CueChip } from "./cues/CueChip.tsx";
-import { DataPane } from "./data/DataPane.tsx";
 import type { ParticipantStatus, ParticipantSummary, RoomSnapshot } from "./feature.ts";
 import { useMatchmakingSims } from "./sims.ts";
 import { DEFAULT_SIMS, MAX_SIMS } from "./simulation/index.ts";
@@ -130,13 +130,22 @@ export function Participants({ uuid }: { uuid: string }) {
   );
 }
 
-/** The room's data inputs: samples and imported datasets, each summarised over the people here. */
+/**
+ * The room's data inputs: samples and imported datasets, each summarised over the people here.
+ * Diversity matching reads the fields the emcee picks from them.
+ */
 export function Data({ uuid }: { uuid: string }) {
   const { snapshot, act } = useMatchmakingSims(uuid);
   if (!snapshot) {
     return <Spinner />;
   }
-  return <DataPane act={(action) => void act(action)} snapshot={snapshot} />;
+  return (
+    <DataPane
+      ids={snapshot.participants.map((p) => p.id)}
+      inputs={snapshot.inputs}
+      onChange={(inputs) => void act({ type: "inputs", inputs })}
+    />
+  );
 }
 
 /** Back to the lobby at round 0, taking out every simulated participant. */

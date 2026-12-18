@@ -38,6 +38,61 @@ describe("DatasetSchema", () => {
   });
 });
 
+const GRAPHED: Dataset = {
+  producedBy: "Valence",
+  ids: ["a", "b", "c"],
+  columns: {},
+  graphs: {
+    connectivities: { i: [0, 1, 1, 2], j: [1, 0, 2, 1], weight: [0.5, 0.5, 1, 1] },
+    affinity: { i: [0, 2], j: [2, 2], weight: [-0.25, 3] },
+  },
+};
+
+const withGraph = (graph: unknown) => ({ ...GRAPHED, graphs: { knn: graph } });
+
+describe("graphs", () => {
+  it("reads a dataset with graphs, one way or both, and one without", () => {
+    expect(DatasetSchema.parse(structuredClone(GRAPHED))).toEqual(GRAPHED);
+    expect(DatasetSchema.parse(structuredClone(TABLE))).not.toHaveProperty("graphs");
+  });
+
+  it.each([
+    ["an edge with no j", { i: [0, 1], j: [1], weight: [1, 1] }],
+    ["an edge with no weight", { i: [0, 1], j: [1, 0], weight: [1] }],
+    ["an end past the rows", { i: [0], j: [3], weight: [1] }],
+    ["a start past the rows", { i: [3], j: [0], weight: [1] }],
+    ["the same edge twice", { i: [0, 0], j: [1, 1], weight: [1, 2] }],
+  ])("says where a graph with %s goes wrong", (_, graph) => {
+    expect(parseDataset(withGraph(graph))).toEqual({
+      error: expect.stringMatching(/^graphs\.knn: Graph knn /),
+    });
+  });
+
+  it.each([
+    ["a negative row", { i: [-1], j: [0], weight: [1] }, /^graphs\.knn\.i\.0: /],
+    ["a fractional row", { i: [0], j: [0.5], weight: [1] }, /^graphs\.knn\.j\.0: /],
+    ["an infinite weight", { i: [0], j: [1], weight: [Infinity] }, /^graphs\.knn\.weight\.0: /],
+    [
+      "a weight that isn't a number",
+      { i: [0], j: [1], weight: [Number.NaN] },
+      /^graphs\.knn\.weight\.0: /,
+    ],
+  ])("says which entry of a graph with %s is wrong", (_, graph, where) => {
+    expect(parseDataset(withGraph(graph))).toEqual({ error: expect.stringMatching(where) });
+  });
+
+  it("keeps a table's edges between the rows asked for, renumbered to their new place", () => {
+    expect(datasetOf({ kind: "table", dataset: GRAPHED }, ["c", "z", "b"]).graphs).toEqual({
+      connectivities: { i: [2, 0], j: [0, 2], weight: [1, 1] },
+      affinity: { i: [0], j: [0], weight: [3] },
+    });
+  });
+
+  it("gives a table without graphs none", () => {
+    expect(datasetOf({ kind: "table", dataset: TABLE }, ["a"])).not.toHaveProperty("graphs");
+  });
+});
+
 describe("parseDataset", () => {
   it("reads a dataset", () => {
     expect(parseDataset(structuredClone(TABLE))).toEqual({ dataset: TABLE });

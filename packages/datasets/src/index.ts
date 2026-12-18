@@ -1,5 +1,7 @@
 export { DatasetSchema, parseDataset, rowsFor } from "./dataset.ts";
-export type { Column, ColumnKind, Dataset } from "./dataset.ts";
+export type { Column, ColumnKind, Dataset, Graph } from "./dataset.ts";
+export { DataInputsSchema } from "./inputs.ts";
+export type { DataInput } from "./inputs.ts";
 export { deal, seededRng, shuffle } from "./rng.ts";
 export type { Rng } from "./rng.ts";
 export { SAMPLE_IDS, SAMPLES } from "./samples/index.ts";

@@ -6,8 +6,8 @@ import { assignCues, CUE_TYPES } from "./cues/cueTypes.ts";
 import type { Cue, CueTypeId } from "./cues/cueTypes.ts";
 import { algorithmBlocker, match } from "./matching/match.ts";
 import type { Algorithm } from "./matching/match.ts";
-import { datasetOf, DatasetSourceSchema, seededRng, vectorsFor } from "@workspace/datasets";
-import type { DatasetSource } from "@workspace/datasets";
+import { datasetOf, DataInputsSchema, seededRng, vectorsFor } from "@workspace/datasets";
+import type { DataInput } from "@workspace/datasets";
 import { startBlocker } from "./matching/split.ts";
 
 export type { MatchConfig } from "./config.ts";
@@ -44,12 +44,6 @@ export interface Member {
   /** Index into `MatchmakingState.groups` this round, or null. */
   group: number | null;
   found: boolean;
-}
-
-/** Data from another activity, loaded for matching to read, by an id unique among the room's inputs. */
-export interface DataInput {
-  id: string;
-  source: DatasetSource;
 }
 
 /** The whole room. Plain data, so the room keeps it with `setState` and it outlasts the room sleeping. */
@@ -118,12 +112,6 @@ export const ParticipantActionSchema = z.discriminatedUnion("type", [
 ]);
 export type ParticipantAction = z.infer<typeof ParticipantActionSchema>;
 
-const InputsSchema = z
-  .array(z.object({ id: z.string().min(1), source: DatasetSourceSchema }))
-  .refine((inputs) => new Set(inputs.map((input) => input.id)).size === inputs.length, {
-    message: "Each input needs its own id.",
-  });
-
 /**
  * `start` carries the seed its groups and cues are drawn from, so `reduce` stays a pure function
  * of what it's given.
@@ -137,7 +125,7 @@ export const EmceeActionSchema = z.discriminatedUnion("type", [
       .min(0)
       .max(2 ** 32 - 1),
   }),
-  z.object({ type: z.literal("inputs"), inputs: InputsSchema }),
+  z.object({ type: z.literal("inputs"), inputs: DataInputsSchema }),
   z.object({ type: z.enum(["moveOn", "back", "reset"]) }),
 ]);
 export type EmceeAction = z.infer<typeof EmceeActionSchema>;

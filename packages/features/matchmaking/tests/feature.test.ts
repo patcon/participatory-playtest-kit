@@ -1,4 +1,4 @@
-import type { Dataset } from "@workspace/datasets";
+import type { DataInput, Dataset } from "@workspace/datasets";
 import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { MatchConfig } from "../src/config.ts";
 import { PALETTE } from "../src/cues/colour/colourCue.ts";
 import { matchmaking, snapshotOf, viewFor } from "../src/feature.ts";
-import type { DataInput, EmceeAction, MatchmakingState, MatchmakingTypes } from "../src/feature.ts";
+import type { EmceeAction, MatchmakingState, MatchmakingTypes } from "../src/feature.ts";
 
 /**
  * Ported from the playtest kit's `src/room/matchRoom.test.ts`, case for case. The old reducer kept a

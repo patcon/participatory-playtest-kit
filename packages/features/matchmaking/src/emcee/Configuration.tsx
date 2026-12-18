@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { aboutSource } from "@workspace/datasets";
-import type { ColumnRef } from "@workspace/datasets";
+import type { ColumnRef, DataInput } from "@workspace/datasets";
 import { SettingsIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { Checkbox } from "@workspace/ui/components/shadcn/checkbox";
@@ -26,7 +26,7 @@ import { useEmceeFrame } from "@workspace/ui/components/emcee-layout";
 import { Switch } from "@workspace/ui/components/shadcn/switch";
 import { CUE_TYPE_IDS, CUE_TYPES, SENSE_NAMES } from "../cues/cueTypes.ts";
 import type { CueSense, CueTypeId } from "../cues/cueTypes.ts";
-import type { DataInput, EmceeAction, RoomSnapshot } from "../feature.ts";
+import type { EmceeAction, RoomSnapshot } from "../feature.ts";
 import type { Aim, Algorithm } from "../matching/match.ts";
 
 /** A cue by name and how many groups it can tell apart: "Colour (12)". */

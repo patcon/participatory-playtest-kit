@@ -1,6 +1,6 @@
 import { datasetOf, firstComponent, seededRng, vectorsFor } from "@workspace/datasets";
-import type { Column, ColumnRef } from "@workspace/datasets";
-import type { DataInput, RoomSnapshot } from "../feature.ts";
+import type { Column, ColumnRef, DataInput } from "@workspace/datasets";
+import type { RoomSnapshot } from "../feature.ts";
 
 /** Who has no value. */
 export const MISSING = "#a3a3a3";
