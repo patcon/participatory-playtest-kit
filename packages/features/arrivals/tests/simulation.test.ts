@@ -16,11 +16,11 @@ describe("readyOnArrival", () => {
       () => 0.5,
       "sim",
     );
-    expect(act(0)).toEqual([]);
-    expect(act(9999)).toEqual([]);
-    expect(act(10_000)).toEqual([{ type: "ready" }]);
-    expect(act(10_100)).toEqual([]);
-    expect(act(60_000)).toEqual([]);
+    expect(act(0, 0)).toEqual([]);
+    expect(act(9999, 9999)).toEqual([]);
+    expect(act(10_000, 10_000)).toEqual([{ type: "ready" }]);
+    expect(act(10_100, 10_100)).toEqual([]);
+    expect(act(60_000, 60_000)).toEqual([]);
   });
 });
 
@@ -42,6 +42,7 @@ function run(plan: SimPlan) {
         socket.calls.push(`${method} ${JSON.stringify(args)}`);
         socket.at.push(now);
       },
+      send: () => {},
       close: () => {},
     };
   };

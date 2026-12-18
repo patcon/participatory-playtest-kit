@@ -19,6 +19,7 @@ function run(plan: SimPlan, code: (pid: string) => string | undefined) {
         const action = ParticipantActionSchema.parse(args[0]);
         sent.push({ from: id, code: action.code });
       },
+      send: noop,
       close: noop,
     };
   };

@@ -18,7 +18,7 @@ function entries(
   const { joinAtMs = 0, act } = enterNeighbours(plan, seats, codeOf)(seededRng(seed), id);
   const made: Array<{ tMs: number; pid: string }> = [];
   for (let tMs = 0; tMs <= plan.durationMs + 1000; tMs += TICK_MS) {
-    for (const action of act(tMs)) {
+    for (const action of act(tMs, tMs)) {
       made.push({ tMs, pid: pidOf(action.code) });
     }
   }
@@ -52,7 +52,7 @@ describe("enterNeighbours", () => {
     )(seededRng(1), id);
     const made: Array<number> = [];
     for (now = 0; now <= 25_000; now += TICK_MS) {
-      if (act(now).length > 0) {
+      if (act(now, now).length > 0) {
         made.push(now);
       }
     }

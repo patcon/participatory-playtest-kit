@@ -6,15 +6,17 @@ import { SimCrowd } from "./crowd.ts";
  * How one sim behaves, given its own seeded `random` and its connection id: when its socket opens, in ms after it was
  * added to the crowd (at once if unset, or for 0 or less; otherwise on the first tick at or past
  * it), and `act`, a function from the time since it was added (ms) to the actions it takes at
- * that tick. Each feature writes its own; it never sees a socket or a timer, so a test can run it
- * on made-up times.
+ * that tick. `act` also gets the crowd's clock, `crowdMs`: the time since the crowd's first sim was
+ * added, the same for every sim, so sims can share a timeline (such as moments everyone reacts to).
+ * Each feature writes its own; it never sees a socket or a timer, so a test can run it on made-up
+ * times.
  */
 export type SimPolicy<A> = (
   random: () => number,
   id: string,
 ) => {
   joinAtMs?: number;
-  act: (tMs: number) => ReadonlyArray<A>;
+  act: (tMs: number, crowdMs: number) => ReadonlyArray<A>;
 };
 
 /** Time and one repeating timer, swappable so tests step time by hand. */
@@ -51,6 +53,7 @@ export interface PolicyCrowdOptions<A> {
  * A crowd whose sims follow `policy`, all on one timer. A sim acts only while its socket is
  * open, so every action counted reaches the room; one whose socket isn't open yet acts at its
  * first open tick. A policy's `joinAtMs` opens its sim's socket at that time rather than at start.
+ * The crowd's clock starts with its first sim and starts again once every sim is gone.
  */
 export function policyCrowd<A>({
   connect,
@@ -66,13 +69,16 @@ export function policyCrowd<A>({
     socket: SimSocket | undefined;
     join: () => SimSocket;
     joinAt: number;
-    act: (tMs: number) => ReadonlyArray<A>;
+    act: (tMs: number, crowdMs: number) => ReadonlyArray<A>;
     added: number;
     acted: () => void;
   }>();
   let cancel: (() => void) | undefined;
+  /** When the crowd's first sim was added; unset while it has none. */
+  let began: number | undefined;
   const tick = () => {
     const now = clock.now();
+    const crowdMs = now - (began ?? now);
     for (const sim of live) {
       const tMs = now - sim.added;
       if (sim.socket === undefined && tMs >= sim.joinAt) {
@@ -81,7 +87,7 @@ export function policyCrowd<A>({
       if (!sim.socket?.open) {
         continue;
       }
-      for (const action of sim.act(tMs)) {
+      for (const action of sim.act(tMs, crowdMs)) {
         // close() rejects calls still awaiting a reply; the action already reached the room.
         send(sim.socket, action).catch(() => {});
         sim.acted();
@@ -101,6 +107,7 @@ export function policyCrowd<A>({
       acted: events.acted,
     };
     live.add(sim);
+    began ??= sim.added;
     cancel ??= clock.every(TICK_MS, tick);
     return {
       dispose: () => {
@@ -108,6 +115,7 @@ export function policyCrowd<A>({
         if (live.size === 0) {
           cancel?.();
           cancel = undefined;
+          began = undefined;
         }
         sim.socket?.close();
       },

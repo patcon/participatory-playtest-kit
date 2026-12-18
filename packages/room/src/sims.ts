@@ -39,6 +39,7 @@ export function connectSims(
       call: async (method, args = []) => {
         await socket.call(method, args);
       },
+      send: (message) => socket.send(message),
       close: () => socket.close(),
     };
   };

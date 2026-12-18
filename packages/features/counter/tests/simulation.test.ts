@@ -9,7 +9,7 @@ function tapTimes(random: () => number, ms: number): Array<number> {
   const { act } = tapper(random, "sim");
   const times: Array<number> = [];
   for (let t = 0; t <= ms; t += 100) {
-    if (act(t).length > 0) {
+    if (act(t, t).length > 0) {
       times.push(t);
     }
   }
@@ -26,9 +26,9 @@ describe("tapper", () => {
 
   it("taps +1, and nothing between taps", () => {
     const { act } = tapper(() => 0, "sim");
-    expect(act(399)).toEqual([]);
-    expect(act(400)).toEqual([{ type: "increment" }]);
-    expect(act(401)).toEqual([]);
+    expect(act(399, 399)).toEqual([]);
+    expect(act(400, 400)).toEqual([{ type: "increment" }]);
+    expect(act(401, 401)).toEqual([]);
   });
 
   it("never waits outside its range", () => {
@@ -52,6 +52,7 @@ describe("roomCrowd", () => {
         call: async (method, args = []) => {
           socket.calls.push(`${method} ${JSON.stringify(args)}`);
         },
+        send: () => {},
         close: () => {},
       };
     };
