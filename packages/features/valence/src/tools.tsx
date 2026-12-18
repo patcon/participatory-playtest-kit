@@ -32,25 +32,16 @@ export function Simulator({ uuid }: { uuid: string }) {
   );
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <div className="flex items-center gap-2">
-        <CountStepper
-          disabled={sims.running}
-          label="Simulated phones"
-          max={MAX_SIMS}
-          min={1}
-          onChange={setSize}
-          value={size}
-        />
-        {sims.running ? (
-          <Button variant="outline" onClick={sims.stop}>
-            Stop
-          </Button>
-        ) : (
-          <Button onClick={() => sims.start(size, { groups, momentGapMs: gapS * 1000 })}>
-            Start
-          </Button>
-        )}
-      </div>
+      <CountStepper
+        disabled={sims.running}
+        label="Simulated phones"
+        max={MAX_SIMS}
+        min={1}
+        onChange={setSize}
+        value={size}
+      >
+        <span className="text-muted-foreground">{size === 1 ? "sim" : "sims"}</span>
+      </CountStepper>
       <CountStepper
         disabled={sims.running}
         label="Groups"
@@ -71,6 +62,18 @@ export function Simulator({ uuid }: { uuid: string }) {
       >
         <span className="text-muted-foreground">s between moments</span>
       </CountStepper>
+      {sims.running ? (
+        <Button className="self-start" variant="outline" onClick={sims.stop}>
+          Stop
+        </Button>
+      ) : (
+        <Button
+          className="self-start"
+          onClick={() => sims.start(size, { groups, momentGapMs: gapS * 1000 })}
+        >
+          Start
+        </Button>
+      )}
       <p className="text-muted-foreground tabular-nums" data-testid="sim-status">
         {sims.running
           ? `${sims.open}/${sims.ids.length} connected · ${sims.actions} samples`
