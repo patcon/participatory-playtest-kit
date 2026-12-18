@@ -13,7 +13,8 @@ export type ActingRole = Exclude<Role, "front">;
 
 /**
  * The types one feature is made of: its state, what each acting role can do, what each role sees,
- * and any streams: each channel's sample, a value a participant sends many times a second.
+ * any streams (each channel's sample, a value a participant sends many times a second), and any
+ * derived channels (each one's value per participant, which the room computes from the streams).
  */
 export interface FeatureTypes {
   state: unknown;
@@ -21,6 +22,8 @@ export interface FeatureTypes {
   views: { participant: unknown; emcee: unknown; front: unknown };
   /** By channel name, each channel's sample. */
   streams?: object;
+  /** By channel name, each derived channel's value for one participant. Names apart from `streams`'. */
+  derived?: object;
 }
 
 /** A feature's stream channels, each to its sample's type; none when it declares no `streams`. */
@@ -29,6 +32,63 @@ export type StreamsOf<T extends FeatureTypes> = T extends {
 }
   ? S
   : Record<never, never>;
+
+/** A feature's derived channels, each to its value's type; none when it declares no `derived`. */
+export type DerivedOf<T extends FeatureTypes> = T extends {
+  derived: infer D extends object;
+}
+  ? D
+  : Record<never, never>;
+
+/** Every channel the emcee and the front read: the streams and the derived channels. */
+export type ChannelsOf<T extends FeatureTypes> = StreamsOf<T> & DerivedOf<T>;
+
+/** One sample as the room received it, with when it arrived (ms since the epoch). */
+export interface TimedSample<V> {
+  at: number;
+  value: V;
+}
+
+/**
+ * The room's recent samples on stream channels `S`, by channel and participant, oldest first: those
+ * within the window, and the one before it, which says what the value was when the window opened.
+ */
+export type StreamHistory<S> = {
+  readonly [C in keyof S]?: ReadonlyMap<ParticipantId, ReadonlyArray<TimedSample<S[C]>>>;
+};
+
+/** How the room computes one derived channel, whose value for a participant is a `V`. */
+export interface Derivation<S, V> {
+  /** The stream channels whose history `run` reads. Each is in the history it gets. */
+  from: ReadonlyArray<keyof S & string>;
+  /** How far back the history it gets goes, in ms. */
+  windowMs: number;
+  /** The least time between two runs, in ms. */
+  everyMs: number;
+  /**
+   * Each participant's value now, or none for one that has none. Must be pure: the same history,
+   * `now` and `previous` give the same result. `previous` is the last run's, without anyone who
+   * has left since, so a feature can keep its values stable from one run to the next.
+   */
+  run(
+    history: StreamHistory<S>,
+    now: number,
+    previous: ReadonlyMap<ParticipantId, V>,
+  ): ReadonlyMap<ParticipantId, V>;
+}
+
+/**
+ * How the room computes each of `T`'s derived channels. A name shared with a stream channel makes
+ * this type a message instead, so the feature's `derive` doesn't compile.
+ */
+export type Derivations<T extends FeatureTypes> = [
+  keyof DerivedOf<T> & keyof StreamsOf<T>,
+] extends [never]
+  ? { [C in keyof DerivedOf<T>]: Derivation<StreamsOf<T>, DerivedOf<T>[C]> }
+  : {
+      "derived channels can't share a stream channel's name": keyof DerivedOf<T> &
+        keyof StreamsOf<T>;
+    };
 
 /** One sample on one of `T`'s channels, as a sim's policy says it. */
 export type StreamSample<T extends FeatureTypes> = {
@@ -86,6 +146,11 @@ export interface Feature<T extends FeatureTypes> {
    * `reduce` or the views, and never saved.
    */
   streams?: { [C in keyof StreamsOf<T>]: z.ZodType<StreamsOf<T>[C]> };
+  /**
+   * Channels the room computes from the history of the streams, each a value per participant, sent
+   * to the emcee and the front alongside the samples. Never saved and never through `reduce`.
+   */
+  derive?: Derivations<T>;
 }
 
 const PRUNED = { type: "pruned" } as const;

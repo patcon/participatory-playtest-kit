@@ -1,5 +1,12 @@
 import { AgentClient } from "agents/client";
-import type { ActingRole, FeatureTypes, ParticipantId, Role, StreamsOf } from "./feature.ts";
+import type {
+  ActingRole,
+  ChannelsOf,
+  FeatureTypes,
+  ParticipantId,
+  Role,
+  StreamsOf,
+} from "./feature.ts";
 import { ACT, answerPing, parseServerMessage, sampleFrame } from "./protocol.ts";
 import type { ConnectQuery, StreamMessage } from "./protocol.ts";
 
@@ -44,7 +51,10 @@ export function roomSocket(address: RoomAddress, query: ConnectQuery): AgentClie
   });
 }
 
-/** Each stream channel's latest sample from each participant, as the room last told this screen. */
+/**
+ * Each channel's latest value for each participant, as the room last told this screen: the
+ * samples on its streams and the values of its derived channels.
+ */
 export type StreamSnapshot<S> = ReadonlyMap<
   keyof S & string,
   ReadonlyMap<ParticipantId, S[keyof S & string]>
@@ -70,8 +80,8 @@ export interface RoomConnection<T extends FeatureTypes, R extends Role> {
     channel: R extends "participant" ? C : never,
     value: StreamsOf<T>[C],
   ) => void;
-  /** Everyone's samples, for the emcee and the front; participants get none. */
-  streams: StreamStore<StreamsOf<T>>;
+  /** Everyone's samples and derived values, for the emcee and the front; participants get none. */
+  streams: StreamStore<ChannelsOf<T>>;
   close: () => void;
 }
 
@@ -81,13 +91,14 @@ export interface RoomConnection<T extends FeatureTypes, R extends Role> {
  */
 function applyStream(
   streams: ReadonlyMap<string, ReadonlyMap<ParticipantId, unknown>>,
-  { samples, left }: StreamMessage,
+  { samples, left, cleared = {} }: StreamMessage,
   fresh: boolean,
 ): ReadonlyMap<string, ReadonlyMap<ParticipantId, unknown>> {
   const next = new Map(fresh ? [] : streams);
   for (const [channel, byPid] of next) {
-    if (left.some((pid) => byPid.has(pid))) {
-      next.set(channel, new Map([...byPid].filter(([pid]) => !left.includes(pid))));
+    const gone = [...left, ...(cleared[channel] ?? [])];
+    if (gone.some((pid) => byPid.has(pid))) {
+      next.set(channel, new Map([...byPid].filter(([pid]) => !gone.includes(pid))));
     }
   }
   for (const [channel, byPid] of Object.entries(samples)) {
@@ -165,7 +176,7 @@ export function connectRoom<T extends FeatureTypes, R extends Role>(
       },
       // The room parsed each sample against its channel's schema, from the feature this screen has.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      getSnapshot: () => streams as StreamSnapshot<StreamsOf<T>>,
+      getSnapshot: () => streams as StreamSnapshot<ChannelsOf<T>>,
     },
     close: () => socket.close(),
   };

@@ -28,8 +28,11 @@ const SamplesByPid = z.record(z.string(), z.unknown());
  * which the room parsed against their channel's schema.
  *
  * `room.stream` goes to the emcee and the front: the whole current set right after they connect,
- * then only what changed. Apply `left` first, forgetting each of those participants' samples on
- * every channel, then `samples`, the latest by channel and pid.
+ * then only what changed. Apply `left` first, forgetting each of those participants' values on
+ * every channel, then `cleared`, forgetting a participant's value on one channel, then `samples`,
+ * the latest by channel and pid. `samples` holds the feature's derived channels' values too, by
+ * their own channels; `cleared` is only for those, when a participant still here has a value no
+ * more, and is left out when empty.
  */
 export const ServerMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("room.view"), view: z.unknown() }),
@@ -38,6 +41,7 @@ export const ServerMessage = z.discriminatedUnion("type", [
     type: z.literal("room.stream"),
     samples: z.record(z.string(), SamplesByPid),
     left: z.array(z.string()),
+    cleared: z.record(z.string(), z.array(z.string())).optional(),
   }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
