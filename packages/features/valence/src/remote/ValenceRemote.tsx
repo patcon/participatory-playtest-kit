@@ -5,7 +5,7 @@ import type { BarVariant } from "./components/BarTracks.tsx";
 import type { BackgroundMode } from "./components/RemoteScreen.tsx";
 import type { BarPosition } from "./components/ValenceBar.tsx";
 import type { AxisLabels } from "./lib/axisLabels.ts";
-import { DetectionBadge } from "./components/DetectionBadge.tsx";
+import { DetectionSelect } from "./components/DetectionSelect.tsx";
 import { FlipIllustration } from "./components/FlipIllustration.tsx";
 import { inkFor } from "./components/ink.ts";
 import { RemoteScreen } from "./components/RemoteScreen.tsx";
@@ -34,13 +34,17 @@ export interface ValenceRemoteProps extends Partial<ValenceRemoteOptions> {
   background?: BackgroundMode;
   /** Words beside the valence bar's ends (and middle), or none. */
   axisLabels?: AxisLabels | null;
-  /** Badges for the running screen's top-left corner (e.g. the connection), or none. */
-  badges?: ReactNode;
   /**
-   * Called with the next detection when the holder taps the mode badge, top right of the running
-   * screen. Without it there's no badge. The new detection takes effect once passed back in.
+   * Called with the detection the holder picks from the detection control. Without it there's no
+   * control. The new detection takes effect once passed back in.
    */
   onPickDetection?: (detection: Detection) => void;
+  /**
+   * A header floating over the start and running screens, such as `PhoneHeader overlaid`, given
+   * the detection control to place (null without `onPickDetection`). The running screen's bar
+   * starts below it. Put the remote in a positioned flex box, as the header's own docs say.
+   */
+  header?: (detectionControl: ReactNode) => ReactNode;
 }
 
 const START_WARNINGS: Partial<Record<OrientationStatus, string>> = {
@@ -85,8 +89,8 @@ export function ValenceRemote({
   background,
   axisLabels,
   detection = "flip",
-  badges,
   onPickDetection,
+  header,
   ...options
 }: ValenceRemoteProps) {
   const remote = useValenceRemote({ ...options, detection });
@@ -109,45 +113,53 @@ export function ValenceRemote({
     detection === "flip" ? (
       <FlipIllustration className={className} label={flipInstruction(axisLabels)} />
     ) : undefined;
+  const overlay = header?.(
+    onPickDetection && <DetectionSelect onChange={pick} value={detection} />,
+  );
   if (warning !== undefined) {
     return (
-      <StartScreen
-        title="Valence remote"
-        illustration={illustrate("size-32 text-muted-foreground")}
-        instruction={INSTRUCTIONS[detection]}
-        onStart={remote.start}
-        startLabel="Tap to start"
-        warning={warning}
-      />
+      <>
+        <StartScreen
+          title="Valence remote"
+          illustration={illustrate("size-32 text-muted-foreground")}
+          instruction={INSTRUCTIONS[detection]}
+          onStart={remote.start}
+          startLabel="Tap to start"
+          warning={warning}
+        />
+        {overlay}
+      </>
     );
   }
 
   return (
-    <RemoteScreen
-      badges={badges}
-      axisLabels={axisLabels}
-      barPosition={barPosition}
-      barVariant={barVariant}
-      background={background}
-      controls={onPickDetection && <DetectionBadge onChange={pick} value={detection} />}
-      idle={idle}
-      illustration={illustrate(`size-40 ${inkFor(idle).picture}`)}
-      instruction={INSTRUCTIONS[detection]}
-      snapped={remote.snapped}
-      notes={notesFor(touch, remote.tilt.status, remote.wakeLockLost)}
-      onPointer={touch ? onPointer : undefined}
-      onRelease={touch ? remote.touch.release : undefined}
-      showNumeric={showNumeric}
-      valence={remote.valence}
-    >
-      {touch && (
-        <TouchGuides
-          ends={remote.touch.ends}
-          fingerY={remote.touch.y}
-          idle={idle}
-          showLabels={showNumeric}
-        />
-      )}
-    </RemoteScreen>
+    <>
+      <RemoteScreen
+        axisLabels={axisLabels}
+        barPosition={barPosition}
+        barVariant={barVariant}
+        background={background}
+        belowHeader={header !== undefined}
+        idle={idle}
+        illustration={illustrate(`size-40 ${inkFor(idle).picture}`)}
+        instruction={INSTRUCTIONS[detection]}
+        snapped={remote.snapped}
+        notes={notesFor(touch, remote.tilt.status, remote.wakeLockLost)}
+        onPointer={touch ? onPointer : undefined}
+        onRelease={touch ? remote.touch.release : undefined}
+        showNumeric={showNumeric}
+        valence={remote.valence}
+      >
+        {touch && (
+          <TouchGuides
+            ends={remote.touch.ends}
+            fingerY={remote.touch.y}
+            idle={idle}
+            showLabels={showNumeric}
+          />
+        )}
+      </RemoteScreen>
+      {overlay}
+    </>
   );
 }

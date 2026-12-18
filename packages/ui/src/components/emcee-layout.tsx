@@ -123,9 +123,10 @@ function JoinQr({ url = joinPage() }: { url?: string }) {
 
 /**
  * A frosted tile in the page's own theme: on a plain page it looks like any outline button, and
- * over a colour (a cue, a canvas) it still reads, as the blur and the border lift it off.
+ * over a colour (a cue, a canvas) it still reads, as the blur and the border lift it off. For a
+ * control of a page's own in an overlaid `PhoneHeader`, so it sits on the same tiles.
  */
-const FROSTED =
+export const FROSTED =
   "pointer-events-auto bg-background/70 shadow-xs ring-1 ring-border backdrop-blur-sm";
 
 export interface PhoneHeaderProps {

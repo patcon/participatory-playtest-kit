@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
 import type { StreamStore } from "@workspace/room/client";
 import type { StreamsOf } from "@workspace/room";
-import { EmceeLayout, RoomStatusDot } from "@workspace/ui/components/emcee-layout";
+import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { valence } from "./feature.ts";
 import type { ValenceTypes } from "./feature.ts";
@@ -80,8 +80,8 @@ function detectionFromUrl(): Detection {
 
 /**
  * /participate: this phone as a valence remote. `pid` says who it is, such as the demo's person;
- * this tab's own id by default. `?detection=` picks how it reads (flip by default), and the badge
- * on the running screen cycles through the others.
+ * this tab's own id by default. `?detection=` picks how it reads (flip by default), and the
+ * header's picker changes it. The header's QR button lets another phone join.
  */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
   const { status, sample } = useRoom(
@@ -92,10 +92,12 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
   );
   const [detection, setDetection] = useState(detectionFromUrl);
   return (
-    <div className="relative size-full min-h-64 overflow-hidden">
+    <div className="relative isolate flex size-full min-h-64 flex-col overflow-hidden bg-background text-foreground">
       <ValenceRemote
-        badges={status === "open" ? null : <RoomStatusDot status={status} />}
         detection={detection}
+        header={(detectionControl) => (
+          <PhoneHeader controls={detectionControl} overlaid status={status} />
+        )}
         onPickDetection={setDetection}
         onValence={(v) => sample("valence", v)}
       />

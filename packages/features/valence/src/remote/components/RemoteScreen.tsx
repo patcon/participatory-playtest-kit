@@ -37,10 +37,11 @@ interface RemoteScreenProps {
   /** Shown in place of the instruction card: a picture, tinted to sit over the colour behind it. */
   illustration?: ReactNode;
   notes: Array<string>;
-  /** Badges for the top-left corner, or none. */
-  badges?: ReactNode;
-  /** Controls for the top-right corner, or none. Pointers on them don't reach `onPointer`. */
-  controls?: ReactNode;
+  /**
+   * Leave the top 3rem to a header floating over the screen (`PhoneHeader overlaid`): the bar and
+   * what's centred start below it.
+   */
+  belowHeader?: boolean;
   onPointer?: (y: number, event: PointerEvent<HTMLDivElement>) => void;
   /** A finger lifted, or the browser took the pointer away. */
   onRelease?: () => void;
@@ -59,26 +60,6 @@ function transitionFor(shown: number | null, idle: boolean, background: Backgrou
   return background === "discrete" ? "transition-colors duration-300 ease-out" : "";
 }
 
-/** Keeps a pointer on the controls from reading as touch. */
-function stop(event: PointerEvent) {
-  event.stopPropagation();
-}
-
-/** Where the corners sit, clear of the bar's labels when they run along that corner's edge. */
-type Clearance = "none" | BarPosition;
-
-const BADGES_INSET: Record<Clearance, string> = {
-  left: "pt-[max(1rem,env(safe-area-inset-top))] pl-[calc(max(1rem,env(safe-area-inset-left))+1.25rem)]",
-  none: "pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))]",
-  top: "pt-[calc(max(1rem,env(safe-area-inset-top))+1.25rem)] pl-[max(1rem,env(safe-area-inset-left))]",
-};
-
-const CONTROLS_INSET: Record<Clearance, string> = {
-  left: "pt-[max(1rem,env(safe-area-inset-top))]",
-  none: "pt-[max(1rem,env(safe-area-inset-top))]",
-  top: "pt-[calc(max(1rem,env(safe-area-inset-top))+1.25rem)]",
-};
-
 function share(event: PointerEvent<HTMLDivElement>): number {
   const rect = event.currentTarget.getBoundingClientRect();
   return Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
@@ -86,8 +67,8 @@ function share(event: PointerEvent<HTMLDivElement>): number {
 
 /**
  * The running remote: the whole screen in the valence's colour, a thin bar along one edge for where
- * it sits from −1 to +1 (with any axis labels), any badges top left and controls top right, an optional readout,
- * the instruction on a card (or an illustration in its place), and any notes as banners.
+ * it sits from −1 to +1 (with any axis labels), an optional readout, the instruction on a card (or
+ * an illustration in its place), and any notes as banners.
  */
 export function RemoteScreen({
   valence,
@@ -101,13 +82,11 @@ export function RemoteScreen({
   instruction,
   illustration,
   notes,
-  badges,
-  controls,
+  belowHeader = false,
   onPointer,
   onRelease,
   children,
 }: RemoteScreenProps) {
-  const clearance: Clearance = axisLabels ? barPosition : "none";
   const handle = (event: PointerEvent<HTMLDivElement>) => onPointer?.(share(event), event);
   const shown = background === "discrete" ? snapped : valence;
 
@@ -122,55 +101,42 @@ export function RemoteScreen({
       onPointerUp={onRelease}
       style={{ backgroundColor: valenceColor(shown, idle) }}
     >
-      <ValenceBar
-        idle={idle}
-        labels={axisLabels}
-        position={barPosition}
-        snapped={snapped}
-        valence={valence}
-        variant={barVariant}
-      />
       {children}
-      {badges && (
-        <div className={`pointer-events-none absolute top-0 left-0 p-4 ${BADGES_INSET[clearance]}`}>
-          <div className="flex items-center gap-2 rounded-full bg-background px-3 py-1.5 text-foreground shadow-xs ring-1 ring-border">
-            {badges}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 ${belowHeader ? "top-12" : "top-0"}`}
+      >
+        <ValenceBar
+          idle={idle}
+          labels={axisLabels}
+          position={barPosition}
+          snapped={snapped}
+          valence={valence}
+          variant={barVariant}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
+          {/* The readout hangs above the instruction, so showing it doesn't move the instruction. */}
+          <div className="relative">
+            {showNumeric && (
+              <output
+                aria-label="Valence"
+                className={`absolute bottom-full left-1/2 mb-3 -translate-x-1/2 font-mono text-5xl whitespace-nowrap tabular-nums ${inkFor(idle).picture}`}
+              >
+                {formatValence(valence)}
+              </output>
+            )}
+            {illustration ?? (
+              <div className="max-w-sm rounded-lg bg-background/85 px-4 py-2 text-sm text-foreground ring-1 ring-border backdrop-blur">
+                {instruction}
+              </div>
+            )}
           </div>
+          {notes.map((note) => (
+            <Alert className="max-w-sm text-left" key={note}>
+              <TriangleAlertIcon />
+              <AlertDescription>{note}</AlertDescription>
+            </Alert>
+          ))}
         </div>
-      )}
-      {controls && (
-        <div
-          className={`absolute top-0 right-0 p-4 pr-[max(1rem,env(safe-area-inset-right))] ${CONTROLS_INSET[clearance]}`}
-          onPointerDown={stop}
-          onPointerMove={stop}
-          onPointerUp={stop}
-        >
-          {controls}
-        </div>
-      )}
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-        {/* The readout hangs above the instruction, so showing it doesn't move the instruction. */}
-        <div className="relative">
-          {showNumeric && (
-            <output
-              aria-label="Valence"
-              className={`absolute bottom-full left-1/2 mb-3 -translate-x-1/2 font-mono text-5xl whitespace-nowrap tabular-nums ${inkFor(idle).picture}`}
-            >
-              {formatValence(valence)}
-            </output>
-          )}
-          {illustration ?? (
-            <div className="max-w-sm rounded-lg bg-background/85 px-4 py-2 text-sm text-foreground ring-1 ring-border backdrop-blur">
-              {instruction}
-            </div>
-          )}
-        </div>
-        {notes.map((note) => (
-          <Alert className="max-w-sm text-left" key={note}>
-            <TriangleAlertIcon />
-            <AlertDescription>{note}</AlertDescription>
-          </Alert>
-        ))}
       </div>
     </div>
   );

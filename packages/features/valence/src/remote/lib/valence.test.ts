@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { detected, nextDetection, upOf } from "./valence.ts";
+import { detected, upOf } from "./valence.ts";
 import type { Vec } from "./valence.ts";
 
 function up(beta: number, gamma: number): Vec {
@@ -42,13 +42,5 @@ describe("spin", () => {
 describe("upOf", () => {
   it("is null without beta or gamma", () => {
     expect(upOf(null, 0)).toBeNull();
-  });
-});
-
-describe("nextDetection", () => {
-  it("steps through every detection and wraps around", () => {
-    expect(nextDetection("flip")).toBe("invert");
-    expect(nextDetection("spin")).toBe("touch");
-    expect(nextDetection("touch")).toBe("flip");
   });
 });
