@@ -1,6 +1,6 @@
 import type { DemoManifest } from "@workspace/demo-shell/react";
 import { Emcee, Front, Participate } from "@workspace/valence/screens";
-import { Simulator } from "@workspace/valence/tools";
+import { Data, Simulator } from "@workspace/valence/tools";
 
 /**
  * The demo's two participants: the session's person, and the emcee taking part from their
@@ -14,5 +14,8 @@ export const demo: DemoManifest = {
   front: { view: Front, demo: true },
   participate: { view: ({ uuid }) => <Participate pid={DEMO_PIDS.person} uuid={uuid} /> },
   emcee: { view: ({ uuid }) => <Emcee previewPid={DEMO_PIDS.emcee} uuid={uuid} /> },
-  toolPanes: [{ id: "sim", label: "Simulator", view: Simulator }],
+  toolPanes: [
+    { id: "sim", label: "Simulator", view: Simulator },
+    { id: "data", label: "Data", view: Data },
+  ],
 };

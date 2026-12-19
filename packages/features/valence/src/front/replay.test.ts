@@ -8,6 +8,17 @@ const samples = [
 ];
 
 describe("replayAt", () => {
+  it("steps into and out of a gap (NaN) at the samples' moments, rather than gliding", () => {
+    const gap = [
+      { at: 1000, v: 0.4 },
+      { at: 1100, v: Number.NaN },
+      { at: 1200, v: -0.2 },
+    ];
+    expect(replayAt(gap, 1050)).toBe(0.4);
+    expect(replayAt(gap, 1150)).toBeNaN();
+    expect(replayAt(gap, 1200)).toBe(-0.2);
+  });
+
   it("glides in a straight line between the samples around the moment", () => {
     expect(replayAt(samples, 1025)).toBeCloseTo(0.25, 10);
     expect(replayAt(samples, 1100)).toBeCloseTo(0, 10);

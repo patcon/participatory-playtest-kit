@@ -1,27 +1,30 @@
-import { useState } from "react";
-import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
-import type { RoomStatus, StreamStore } from "@workspace/room/client";
-import type { StreamsOf } from "@workspace/room";
-import { isSimId } from "@workspace/simulator";
+import { lazy, Suspense, useState } from "react";
+import { useParticipantId, useRoom } from "@workspace/room/react";
+import type { RoomStatus } from "@workspace/room/client";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
-import { Badge } from "@workspace/ui/components/shadcn/badge";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { FrontTool } from "./emcee/FrontTool.tsx";
 import { PhoneSettings } from "./emcee/PhoneSettings.tsx";
+import { Roster } from "./emcee/Roster.tsx";
 import { valence } from "./feature.ts";
-import type { Activity, Valence, ValenceSettings, ValenceTypes } from "./feature.ts";
-import { PhoneBar, PhoneBars } from "./front/PhoneBars.tsx";
-import { phoneRow, phoneSummary } from "./front/phoneSummary.ts";
-import type { PhoneRow, PhoneSummary } from "./front/phoneSummary.ts";
+import type { Activity, FrontView, Valence, ValenceSettings } from "./feature.ts";
+import { PhoneBars } from "./front/PhoneBars.tsx";
+import { phoneSummary } from "./front/phoneSummary.ts";
+import type { PhoneSummary } from "./front/phoneSummary.ts";
+import { useTraceFeed } from "./hooks/effects/useTraceFeed.ts";
+import { usePhones } from "./hooks/usePhones.ts";
+import type { Streams } from "./hooks/usePhones.ts";
 import type { AxisLabels } from "./remote/lib/axisLabels.ts";
-import { formatValence, valenceColor } from "./remote/lib/valenceColor.ts";
+import { formatValence } from "./remote/lib/valenceColor.ts";
 import { isDetection } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
 import { ValenceRemote } from "./remote/ValenceRemote.tsx";
 
-type Streams = StreamStore<StreamsOf<ValenceTypes>>;
+/** The trace visualiser, with three.js, downloaded only when a front first shows traces. */
+const Traces = lazy(() => import("./front/Traces.tsx").then(({ Traces }) => ({ default: Traces })));
 
 /** How many phones there are, and their mean valence while any has one. */
 function Heading({ summary }: { summary: PhoneSummary }) {
@@ -47,36 +50,47 @@ function AxisEnds({ labels, className }: { labels: AxisLabels | null; className?
 }
 
 /**
- * Every phone that has sent anything, by its participant's pid: its valence now and what its holder
- * is doing. Read on its own, so a batch re-renders only what reads it.
+ * Every phone, live, with no names, and the room's mean: as a bar towards −1 or +1, or as a trace
+ * from `ring`, as the emcee picks.
  */
-function usePhones(streams: Streams): Array<PhoneRow> {
-  const valences = useStream(streams, "valence");
-  const activities = useStream(streams, "activity");
-  return [...new Set([...valences.keys(), ...activities.keys()])].map((id) =>
-    phoneRow(id, valences.get(id), activities.get(id)),
-  );
-}
-
-/** Every phone as a bar towards −1 or +1, live, with no names, and the room's mean. */
-function Phones({ streams, axisLabels }: { streams: Streams; axisLabels: AxisLabels | null }) {
+function Phones({
+  streams,
+  view,
+  ring,
+}: {
+  streams: Streams;
+  view: FrontView | undefined;
+  ring: ReturnType<typeof useTraceFeed>;
+}) {
   const phones = usePhones(streams);
+  const display = view?.display;
   return (
     <div className="flex size-full flex-col gap-4 p-8">
       <Heading summary={phoneSummary(phones)} />
-      <AxisEnds className="text-xl" labels={axisLabels} />
-      <PhoneBars phones={phones} />
+      <AxisEnds className="text-xl" labels={view?.axisLabels ?? null} />
+      {display?.kind === "traces" ? (
+        <Suspense fallback={<Spinner className="m-auto" />}>
+          <Traces display={display} inputs={view?.inputs ?? []} ring={ring} streams={streams} />
+        </Suspense>
+      ) : (
+        <PhoneBars phones={phones} />
+      )}
     </div>
   );
 }
 
-/** The room's shared screen: every phone's bar and the mean, under a header whose QR button lets people join. */
+/**
+ * The room's shared screen: every phone's bar or trace and the mean, under a header whose QR button
+ * lets people join. It keeps every phone's recent valence from when it opens, so traces reach back
+ * as soon as the emcee shows them.
+ */
 export function Front({ uuid }: { uuid: string }) {
   const { status, streams, view } = useRoom(valence, uuid, "front");
+  const ring = useTraceFeed(streams);
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`valence.front-qr.${uuid}`}>
-        <Phones axisLabels={view?.axisLabels ?? null} streams={streams} />
+        <Phones ring={ring} streams={streams} view={view} />
       </FrontLayout>
     </div>
   );
@@ -181,130 +195,10 @@ function Preview({
   );
 }
 
-/** "1 person", "0 people", "2 sims". */
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-/** People before sims, then by pid: never by valence, which changes many times a second. */
-function byPeopleThenId(a: PhoneRow, b: PhoneRow): number {
-  return Number(isSimId(a.id)) - Number(isSimId(b.id)) || a.id.localeCompare(b.id);
-}
-
 /**
- * The list's head: the axis's words (or −1 and +1) flanking the bars' column, the low end before it
- * and the high end after, as the column itself is too narrow for them on a phone; any middle over it.
- */
-function AxisHead({ labels }: { labels: AxisLabels | null }) {
-  return (
-    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-      <span aria-hidden className="invisible">
-        👤
-      </span>
-      <span className="w-16 shrink-0 text-right">{labels?.negative ?? "−1"}</span>
-      <span className="flex-1 text-center whitespace-nowrap">{labels?.neutral}</span>
-      <span className="w-12">{labels?.positive ?? "+1"}</span>
-    </li>
-  );
-}
-
-/** "idle", with a dot in the idle yellow, as the playtest kit's emcee badged it. */
-function IdleBadge() {
-  return (
-    <Badge variant="outline">
-      <span
-        aria-hidden
-        className="size-1.5 rounded-full"
-        style={{ backgroundColor: valenceColor(null, true) }}
-      />
-      idle
-    </Badge>
-  );
-}
-
-/**
- * One row per phone, in an order that holds still: sims marked 🤖, a bar from the centre towards
- * −1 or +1 in the phone's colour, and its valence. An idle phone's bar is yellow and its valence an
- * idle badge. Otherwise no valence (a lifted finger, or a phone still on its start screen) shows —
- * and dims its row.
- */
-function PhoneList({
-  phones,
-  axisLabels,
-}: {
-  phones: ReadonlyArray<PhoneRow>;
-  axisLabels: AxisLabels | null;
-}) {
-  if (phones.length === 0) {
-    return (
-      <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
-        <div>
-          <p className="font-medium text-foreground">No one&rsquo;s here yet</p>
-          <p>Open the participant view to join.</p>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <ul className="flex flex-col gap-1">
-      <AxisHead labels={axisLabels} />
-      {phones.map((row) => (
-        <li
-          className={`flex items-center gap-2 text-sm transition-opacity ${row.v === null && row.activity !== "idle" ? "opacity-40" : ""}`}
-          key={row.id}
-        >
-          <span aria-label={isSimId(row.id) ? "Sim" : "Person"} role="img">
-            {isSimId(row.id) ? "🤖" : "👤"}
-          </span>
-          <span className="w-16 shrink-0 font-mono text-xs text-muted-foreground">
-            {row.id.replace(/^sim-/, "").slice(0, 6)}
-          </span>
-          <span className="relative flex h-2 flex-1">
-            <PhoneBar className="flex-1 rounded-full" row={row} />
-            <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-border" />
-          </span>
-          <span className="flex w-12 justify-end tabular-nums">
-            {row.activity === "idle" ? <IdleBadge /> : row.v === null ? "—" : formatValence(row.v)}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Who's here and the room's mean on top, every phone under it. Reads the stream, so a batch re-renders only this. */
-function Roster({ streams, axisLabels }: { streams: Streams; axisLabels: AxisLabels | null }) {
-  const phones = usePhones(streams).toSorted(byPeopleThenId);
-  const { mean, idle } = phoneSummary(phones);
-  const sims = phones.filter(({ id }) => isSimId(id)).length;
-  return (
-    <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-      <div className="flex items-baseline-last justify-between gap-2">
-        <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="participants">
-          {plural(phones.length - sims, "person", "people") +
-            (sims > 0 ? ` · ${plural(sims, "sim", "sims")}` : "") +
-            (idle > 0 ? ` · ${idle} idle` : "")}
-        </p>
-        {/* Always there and as wide as "−1.00", so nothing moves when a value comes or goes. */}
-        <p className="shrink-0 text-right" data-testid="mean">
-          <span className="block text-xs text-muted-foreground">mean</span>
-          <span
-            className={`block w-[5ch] text-2xl font-semibold tabular-nums ${mean === null ? "text-muted-foreground" : ""}`}
-          >
-            {mean === null ? "—" : formatValence(mean)}
-          </span>
-        </p>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <PhoneList axisLabels={axisLabels} phones={phones} />
-      </div>
-    </main>
-  );
-}
-
-/**
- * The emcee's phone: who's here, the room's mean and every phone's valence, with a preview of the
- * remote and the front, and a Phones tool setting the detection and axis labels for every phone.
+ * The emcee's phone: who's here, the room's mean and every phone's valence and group, with a preview
+ * of the remote and the front, a Phones tool setting the detection and axis labels for every phone,
+ * and a Front tool picking bars or traces and exporting the groups.
  */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { status, streams, view, act } = useRoom(valence, uuid, "emcee");
@@ -312,7 +206,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   return (
     <EmceeLayout
       title="Emcee"
-      actions={<Preview pid={pid} settings={view} uuid={uuid} />}
+      actions={<Preview pid={pid} settings={view?.settings} uuid={uuid} />}
       status={status}
       tools={[
         {
@@ -321,15 +215,24 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
           content: view ? (
             <PhoneSettings
               onChange={(settings) => void act({ type: "configure", settings })}
-              settings={view}
+              settings={view.settings}
             />
+          ) : (
+            <Spinner />
+          ),
+        },
+        {
+          id: "front",
+          label: "Front",
+          content: view ? (
+            <FrontTool act={(action) => void act(action)} streams={streams} view={view} />
           ) : (
             <Spinner />
           ),
         },
       ]}
     >
-      <Roster axisLabels={view?.axisLabels ?? null} streams={streams} />
+      <Roster axisLabels={view?.settings.axisLabels ?? null} streams={streams} />
     </EmceeLayout>
   );
 }

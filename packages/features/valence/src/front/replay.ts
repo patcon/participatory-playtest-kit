@@ -12,7 +12,8 @@ export const REPLAY_DELAY_MS = 100;
 
 /**
  * Where the samples put a bar at time `at`: on the straight line between the two around it, the
- * first before they start and the last once they run out; 0 with none.
+ * first before they start and the last once they run out; 0 with none. A NaN (no reading) is a
+ * step: the value before it holds until its moment, and it until the next sample's.
  */
 export function replayAt(samples: ReadonlyArray<Sample>, at: number): number {
   const next = samples.findIndex((sample) => sample.at > at);
@@ -24,6 +25,9 @@ export function replayAt(samples: ReadonlyArray<Sample>, at: number): number {
   }
   const from = samples[next - 1];
   const to = samples[next];
+  if (Number.isNaN(from.v) || Number.isNaN(to.v)) {
+    return from.v;
+  }
   return from.v + ((to.v - from.v) * (at - from.at)) / (to.at - from.at);
 }
 
