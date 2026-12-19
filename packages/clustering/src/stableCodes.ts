@@ -10,19 +10,7 @@ export function stableCodes<K>(
   previous: ReadonlyMap<K, number>,
   next: ReadonlyMap<K, number>,
 ): Map<K, number> {
-  const shared = new Map<number, Map<number, number>>();
-  for (const [item, code] of next) {
-    const before = previous.get(item);
-    if (before === undefined) {
-      continue;
-    }
-    const row = shared.get(code) ?? new Map<number, number>();
-    row.set(before, (row.get(before) ?? 0) + 1);
-    shared.set(code, row);
-  }
-  const candidates = [...shared].flatMap(([code, row]) =>
-    [...row].map(([before, count]) => ({ code, before, count })),
-  );
+  const candidates = overlaps(previous, next);
   candidates.sort((x, y) => y.count - x.count || x.before - y.before || x.code - y.code);
   const to = new Map<number, number>();
   const taken = new Set<number>();
@@ -44,4 +32,21 @@ export function stableCodes<K>(
     }
   }
   return new Map([...next].map(([item, code]) => [item, to.get(code)!]));
+}
+
+/** Each pair of a `next` cluster and a `previous` one that share items, with how many they share. */
+function overlaps<K>(previous: ReadonlyMap<K, number>, next: ReadonlyMap<K, number>) {
+  const shared = new Map<number, Map<number, number>>();
+  for (const [item, code] of next) {
+    const before = previous.get(item);
+    if (before === undefined) {
+      continue;
+    }
+    const row = shared.get(code) ?? new Map<number, number>();
+    row.set(before, (row.get(before) ?? 0) + 1);
+    shared.set(code, row);
+  }
+  return [...shared].flatMap(([code, row]) =>
+    [...row].map(([before, count]) => ({ code, before, count })),
+  );
 }

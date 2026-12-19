@@ -88,15 +88,9 @@ export class DerivedChannels {
     present: ReadonlySet<ParticipantId>,
     left: ReadonlySet<ParticipantId>,
   ): DerivedChanges {
-    for (const [channel, byPid] of this.#history) {
-      const cutoff = now - (this.#windows.get(channel) ?? 0);
-      for (const samples of byPid.values()) {
-        samples.splice(0, firstKept(samples, cutoff));
-      }
-    }
+    this.#trim(now);
     const changes: DerivedChanges = { values: {}, cleared: {}, dueIn: undefined };
     for (const [channel, derivation] of this.#derive) {
-      const before = this.#values.get(channel);
       const dueIn = (this.#ranAt.get(channel) ?? -Infinity) + derivation.everyMs - now;
       if (left.size === 0 && dueIn > 0) {
         if (this.#unread.has(channel)) {
@@ -104,24 +98,7 @@ export class DerivedChannels {
         }
         continue;
       }
-      this.#unread.delete(channel);
-      const after = new Map(
-        derivation.run(this.#historyFor(derivation, now), now, before ?? new Map()),
-      );
-      this.#values.set(channel, after);
-      this.#ranAt.set(channel, now);
-      const values = Object.fromEntries(
-        [...after].filter(
-          ([pid, value]) =>
-            before === undefined ||
-            left.has(pid) ||
-            !before.has(pid) ||
-            JSON.stringify(before.get(pid)) !== JSON.stringify(value),
-        ),
-      );
-      const cleared = [...(before?.keys() ?? present)].filter(
-        (pid) => !after.has(pid) && !left.has(pid),
-      );
+      const { values, cleared } = this.#runChannel(channel, derivation, now, present, left);
       if (Object.keys(values).length > 0) {
         changes.values[channel] = values;
       }
@@ -130,6 +107,34 @@ export class DerivedChannels {
       }
     }
     return changes;
+  }
+
+  /** Drops samples older than each stream channel's window needs. */
+  #trim(now: number): void {
+    for (const [channel, byPid] of this.#history) {
+      const cutoff = now - (this.#windows.get(channel) ?? 0);
+      for (const samples of byPid.values()) {
+        samples.splice(0, firstKept(samples, cutoff));
+      }
+    }
+  }
+
+  /** Runs one derived channel, keeps its values, and returns what screens need of them. */
+  #runChannel(
+    channel: string,
+    derivation: AnyDerivation,
+    now: number,
+    present: ReadonlySet<ParticipantId>,
+    left: ReadonlySet<ParticipantId>,
+  ) {
+    this.#unread.delete(channel);
+    const before = this.#values.get(channel);
+    const after = new Map(
+      derivation.run(this.#historyFor(derivation, now), now, before ?? new Map()),
+    );
+    this.#values.set(channel, after);
+    this.#ranAt.set(channel, now);
+    return changesBetween(before, after, present, left);
   }
 
   /** `derivation`'s `from` channels, each pid's samples cut to its own window. */
@@ -156,4 +161,30 @@ export class DerivedChannels {
 function firstKept(samples: ReadonlyArray<TimedSample<Value>>, cutoff: number): number {
   const inside = samples.findIndex(({ at }) => at >= cutoff);
   return Math.max(0, (inside === -1 ? samples.length : inside) - 1);
+}
+
+/**
+ * What screens holding a channel's `before` (undefined on its first run here) need to show `after`:
+ * each value that changed or is new to them, and each pid whose value went. Those in `left` were
+ * forgotten by screens, so their values go again and nothing of theirs is cleared.
+ */
+function changesBetween(
+  before: ReadonlyMap<ParticipantId, Value> | undefined,
+  after: ReadonlyMap<ParticipantId, Value>,
+  present: ReadonlySet<ParticipantId>,
+  left: ReadonlySet<ParticipantId>,
+) {
+  const values = Object.fromEntries(
+    [...after].filter(
+      ([pid, value]) =>
+        before === undefined ||
+        left.has(pid) ||
+        !before.has(pid) ||
+        JSON.stringify(before.get(pid)) !== JSON.stringify(value),
+    ),
+  );
+  const cleared = [...(before?.keys() ?? present)].filter(
+    (pid) => !after.has(pid) && !left.has(pid),
+  );
+  return { values, cleared };
 }

@@ -124,13 +124,10 @@ export function leiden(
       }
       const { next, mapping } = aggregate(level, refined);
       // The collapsed graph starts from the unrefined clusters, so refinement never undoes a merge.
-      const ids = new Map<number, number>();
+      const clusterIds = firstAppearance(partition);
       const nextPartition = new Int32Array(next.graph.n);
       for (let v = 0; v < level.graph.n; v++) {
-        if (!ids.has(partition[v])) {
-          ids.set(partition[v], ids.size);
-        }
-        nextPartition[mapping[v]] = ids.get(partition[v])!;
+        nextPartition[mapping[v]] = clusterIds[v];
       }
       nodeOf = nodeOf.map((v) => mapping[v]);
       level = next;
@@ -144,6 +141,71 @@ export function leiden(
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
+/** Each id renumbered 0, 1, … in the order it first appears. */
+function firstAppearance(ids: Int32Array): Int32Array {
+  const to = new Map<number, number>();
+  return ids.map((id) => {
+    if (!to.has(id)) {
+      to.set(id, to.size);
+    }
+    return to.get(id)!;
+  });
+}
+
+/** Per cluster id (below n), the summed strength of its nodes. */
+function clusterTotals(partition: Int32Array, strength: Float64Array): Float64Array {
+  const total = new Float64Array(partition.length);
+  for (let v = 0; v < partition.length; v++) {
+    total[partition[v]] += strength[v];
+  }
+  return total;
+}
+
+/**
+ * Scratch for one node's edge weight to each neighbouring cluster (or piece): `linkTo` by cluster,
+ * `touched` the clusters it holds weight for. Allocated once per call, cleared after each node.
+ */
+interface Links {
+  linkTo: Float64Array;
+  touched: Array<number>;
+}
+
+function addLink({ linkTo, touched }: Links, c: number, w: number): void {
+  if (linkTo[c] === 0) {
+    touched.push(c);
+  }
+  linkTo[c] += w;
+}
+
+function clearLinks({ linkTo, touched }: Links): void {
+  for (const c of touched) {
+    linkTo[c] = 0;
+  }
+  touched.length = 0;
+}
+
+/** The clusters during the fast move: each one's strength and size, and the ids free to open a new one, lowest last. */
+interface Clusters {
+  total: Float64Array;
+  size: Int32Array;
+  empty: Array<number>;
+}
+
+function tally(partition: Int32Array, strength: Float64Array): Clusters {
+  const n = partition.length;
+  const size = new Int32Array(n);
+  for (const c of partition) {
+    size[c]++;
+  }
+  const empty: Array<number> = [];
+  for (let c = n - 1; c >= 0; c--) {
+    if (size[c] === 0) {
+      empty.push(c);
+    }
+  }
+  return { total: clusterTotals(partition, strength), size, empty };
+}
+
 /** Moves each node, from a queue in random order, to the neighbouring cluster (or a new, empty one) that gains most. */
 function moveNodesFast(
   { graph, strength }: Level,
@@ -153,76 +215,102 @@ function moveNodesFast(
 ): Int32Array {
   const n = graph.n;
   const partition = Int32Array.from(initial);
-  const total = new Float64Array(n);
-  const size = new Int32Array(n);
-  for (let v = 0; v < n; v++) {
-    total[partition[v]] += strength[v];
-    size[partition[v]]++;
-  }
-  const empty: Array<number> = [];
-  for (let c = n - 1; c >= 0; c--) {
-    if (size[c] === 0) {
-      empty.push(c);
-    }
-  }
-
+  const clusters = tally(partition, strength);
   const queue = shuffle(range(n), rand);
   const queued = new Uint8Array(n).fill(1);
-  const linkTo = new Float64Array(n);
-  const touched: Array<number> = [];
-  let head = 0;
-  while (head < queue.length) {
-    const v = queue[head++];
+  const links: Links = { linkTo: new Float64Array(n), touched: [] };
+  for (let head = 0; head < queue.length; head++) {
+    const v = queue[head];
     queued[v] = 0;
     const from = partition[v];
     for (let e = graph.offsets[v]; e < graph.offsets[v + 1]; e++) {
-      const u = graph.nbrs[e];
-      if (u === v) {
-        continue;
-      }
-      const c = partition[u];
-      if (linkTo[c] === 0) {
-        touched.push(c);
-      }
-      linkTo[c] += graph.weights[e];
-    }
-    total[from] -= strength[v];
-    size[from]--;
-    // Staying put competes on the same footing as moving.
-    let best = from;
-    let bestGain = linkTo[from] - gamma * strength[v] * total[from];
-    for (const c of touched) {
-      const gain = linkTo[c] - gamma * strength[v] * total[c];
-      if (gain > bestGain) {
-        best = c;
-        bestGain = gain;
+      if (graph.nbrs[e] !== v) {
+        addLink(links, partition[graph.nbrs[e]], graph.weights[e]);
       }
     }
-    if (bestGain < 0) {
-      // On its own beats every neighbour: an empty cluster (its old one, if it was alone there).
-      best = size[from] === 0 ? from : empty.pop()!;
-    }
-    for (const c of touched) {
-      linkTo[c] = 0;
-    }
-    touched.length = 0;
-    total[best] += strength[v];
-    size[best]++;
-    if (size[from] === 0 && best !== from) {
-      empty.push(from);
-    }
+    clusters.total[from] -= strength[v];
+    clusters.size[from]--;
+    const best = bestCluster(links, clusters, from, gamma * strength[v]);
+    clearLinks(links);
+    clusters.total[best] += strength[v];
+    clusters.size[best]++;
     if (best !== from) {
-      partition[v] = best;
-      for (let e = graph.offsets[v]; e < graph.offsets[v + 1]; e++) {
-        const u = graph.nbrs[e];
-        if (!queued[u] && partition[u] !== best) {
-          queued[u] = 1;
-          queue.push(u);
-        }
+      if (clusters.size[from] === 0) {
+        clusters.empty.push(from);
       }
+      partition[v] = best;
+      requeueNeighbours(graph, v, partition, queue, queued);
     }
   }
   return partition;
+}
+
+/**
+ * Where a node taken out of `from` gains most, `cost` being γ/2m times its strength: staying put
+ * competes on the same footing as moving, and when every option loses, it goes on its own to an
+ * empty cluster (its old one, if it was alone there; otherwise one taken from `empty`).
+ */
+function bestCluster(
+  { linkTo, touched }: Links,
+  { total, size, empty }: Clusters,
+  from: number,
+  cost: number,
+): number {
+  let best = from;
+  let bestGain = linkTo[from] - cost * total[from];
+  for (const c of touched) {
+    const gain = linkTo[c] - cost * total[c];
+    if (gain > bestGain) {
+      best = c;
+      bestGain = gain;
+    }
+  }
+  if (bestGain >= 0) {
+    return best;
+  }
+  return size[from] === 0 ? from : empty.pop()!;
+}
+
+/** After v moved, queues each neighbour not already queued and not in v's new cluster. */
+function requeueNeighbours(
+  graph: Graph,
+  v: number,
+  partition: Int32Array,
+  queue: Array<number>,
+  queued: Uint8Array,
+): void {
+  for (let e = graph.offsets[v]; e < graph.offsets[v + 1]; e++) {
+    const u = graph.nbrs[e];
+    if (!queued[u] && partition[u] !== partition[v]) {
+      queued[u] = 1;
+      queue.push(u);
+    }
+  }
+}
+
+/** The refined pieces: each one's strength, size, and edge weight to the rest of its cluster. */
+interface Pieces {
+  total: Float64Array;
+  size: Int32Array;
+  external: Float64Array;
+}
+
+/** Every node a piece of its own. */
+function singletons({ graph, strength }: Level, partition: Int32Array): Pieces {
+  const external = new Float64Array(graph.n);
+  for (let v = 0; v < graph.n; v++) {
+    for (let e = graph.offsets[v]; e < graph.offsets[v + 1]; e++) {
+      if (graph.nbrs[e] !== v && partition[graph.nbrs[e]] === partition[v]) {
+        external[v] += graph.weights[e];
+      }
+    }
+  }
+  return { total: Float64Array.from(strength), size: new Int32Array(graph.n).fill(1), external };
+}
+
+/** Whether a piece of strength `s` links to the rest of its cluster (strength C) at least as much as chance would. */
+function wellConnected(external: number, s: number, C: number, gamma: number): boolean {
+  return external >= gamma * s * (C - s);
 }
 
 /**
@@ -231,102 +319,85 @@ function moveNodesFast(
  * the same cluster, picked at random weighted towards the biggest gain.
  */
 function refine(
-  { graph, strength }: Level,
+  level: Level,
   partition: Int32Array,
   gamma: number,
   beta: number,
   rand: Rng,
 ): Int32Array {
+  const { graph, strength } = level;
   const n = graph.n;
   const refined = Int32Array.from(range(n));
-  const clusterTotal = new Float64Array(n);
-  for (let v = 0; v < n; v++) {
-    clusterTotal[partition[v]] += strength[v];
-  }
-  // Per refined piece: its strength, size, and edge weight to the rest of its cluster.
-  const total = Float64Array.from(strength);
-  const size = new Int32Array(n).fill(1);
-  const external = new Float64Array(n);
-  for (let v = 0; v < n; v++) {
-    for (let e = graph.offsets[v]; e < graph.offsets[v + 1]; e++) {
-      if (graph.nbrs[e] !== v && partition[graph.nbrs[e]] === partition[v]) {
-        external[v] += graph.weights[e];
-      }
-    }
-  }
-
-  const linkTo = new Float64Array(n);
-  const touched: Array<number> = [];
+  const clusterTotal = clusterTotals(partition, strength);
+  const pieces = singletons(level, partition);
+  const links: Links = { linkTo: new Float64Array(n), touched: [] };
   for (const v of shuffle(range(n), rand)) {
     const own = refined[v];
-    if (size[own] !== 1) {
-      continue;
-    }
     const C = clusterTotal[partition[v]];
-    if (external[own] < gamma * strength[v] * (C - strength[v])) {
+    if (pieces.size[own] !== 1 || !wellConnected(pieces.external[own], strength[v], C, gamma)) {
       continue;
     }
     for (let e = graph.offsets[v]; e < graph.offsets[v + 1]; e++) {
       const u = graph.nbrs[e];
-      if (u === v || partition[u] !== partition[v]) {
-        continue;
-      }
-      const r = refined[u];
-      if (linkTo[r] === 0) {
-        touched.push(r);
-      }
-      linkTo[r] += graph.weights[e];
-    }
-    const options: Array<number> = [own];
-    const gains: Array<number> = [0];
-    for (const r of touched) {
-      if (r === own || external[r] < gamma * total[r] * (C - total[r])) {
-        continue;
-      }
-      const gain = linkTo[r] - gamma * strength[v] * total[r];
-      if (gain >= 0) {
-        options.push(r);
-        gains.push(gain);
+      if (u !== v && partition[u] === partition[v]) {
+        addLink(links, refined[u], graph.weights[e]);
       }
     }
-    const maxGain = Math.max(...gains);
-    const odds = gains.map((g) => Math.exp((g - maxGain) / beta));
-    let pick = rand() * sum(odds);
-    let chosen = options.at(-1)!;
-    for (const [o, odd] of odds.entries()) {
-      pick -= odd;
-      if (pick <= 0) {
-        chosen = options[o];
-        break;
-      }
-    }
+    const chosen = choosePiece(links, pieces, own, strength[v], C, gamma, beta, rand);
     if (chosen !== own) {
       // Joining r: its external weight gains v's, less the edges between them (now inside).
-      external[chosen] += external[own] - 2 * linkTo[chosen];
-      total[chosen] += strength[v];
-      size[chosen]++;
-      size[own] = 0;
+      pieces.external[chosen] += pieces.external[own] - 2 * links.linkTo[chosen];
+      pieces.total[chosen] += strength[v];
+      pieces.size[chosen]++;
+      pieces.size[own] = 0;
       refined[v] = chosen;
     }
-    for (const r of touched) {
-      linkTo[r] = 0;
-    }
-    touched.length = 0;
+    clearLinks(links);
   }
   return refined;
 }
 
+/**
+ * The piece a lone node of strength `s` joins, in a cluster of strength C: staying alone (gain 0),
+ * or any other well-connected piece it links to that it gains by joining, picked at random with
+ * odds exp(gain / β), so mostly the biggest gain.
+ */
+function choosePiece(
+  { linkTo, touched }: Links,
+  { total, external }: Pieces,
+  own: number,
+  s: number,
+  C: number,
+  gamma: number,
+  beta: number,
+  rand: Rng,
+): number {
+  const options: Array<number> = [own];
+  const gains: Array<number> = [0];
+  for (const r of touched) {
+    const gain = linkTo[r] - gamma * s * total[r];
+    if (r !== own && wellConnected(external[r], total[r], C, gamma) && gain >= 0) {
+      options.push(r);
+      gains.push(gain);
+    }
+  }
+  const maxGain = Math.max(...gains);
+  const odds = gains.map((g) => Math.exp((g - maxGain) / beta));
+  let pick = rand() * sum(odds);
+  for (const [o, odd] of odds.entries()) {
+    pick -= odd;
+    if (pick <= 0) {
+      return options[o];
+    }
+  }
+  return options.at(-1)!;
+}
+
 /** Collapses each refined piece into one node, summing edge weights between pieces and the strengths within each. */
 function aggregate({ graph, strength }: Level, refined: Int32Array) {
-  const ids = new Map<number, number>();
-  const mapping = new Int32Array(graph.n);
-  for (let v = 0; v < graph.n; v++) {
-    if (!ids.has(refined[v])) {
-      ids.set(refined[v], ids.size);
-    }
-    mapping[v] = ids.get(refined[v])!;
-  }
-  const m = ids.size;
+  const mapping = firstAppearance(refined);
+  // Ids by first appearance: the last new one is the largest.
+  const m = mapping.reduce((top, id) => Math.max(top, id + 1), 0);
   const nextStrength = new Float64Array(m);
   const rows = Array.from({ length: m }, () => new Map<number, number>());
   for (let v = 0; v < graph.n; v++) {
