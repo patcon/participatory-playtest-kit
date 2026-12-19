@@ -1,5 +1,10 @@
+import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { CountStepper } from "@workspace/ui/components/count-stepper";
+import { DataPane } from "@workspace/ui/components/data-pane";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { valence } from "./feature.ts";
+import { usePhones } from "./hooks/usePhones.ts";
 import { parseNumber, useSessionState } from "@workspace/ui/hooks/use-session-state";
 import {
   DEFAULT_GROUPS,
@@ -80,5 +85,24 @@ export function Simulator({ uuid }: { uuid: string }) {
           : `${sims.actions} samples last run`}
       </p>
     </div>
+  );
+}
+
+/**
+ * The room's data inputs: samples and imported datasets, each summarised over the phones here. The
+ * front's traces colour, group and order phones by their columns, as the emcee's Front tool picks.
+ */
+export function Data({ uuid }: { uuid: string }) {
+  const { view, act, streams } = useRoom(valence, uuid, "emcee");
+  const ids = usePhones(streams).map((phone) => phone.id);
+  if (!view) {
+    return <Spinner />;
+  }
+  return (
+    <DataPane
+      ids={ids}
+      inputs={view.inputs}
+      onChange={(inputs) => void act({ type: "inputs", inputs })}
+    />
   );
 }

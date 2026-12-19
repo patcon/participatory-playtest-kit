@@ -10,8 +10,8 @@ import { EmceePane } from "./emcee/EmceePane.tsx";
 import { FrontPanel } from "./emcee/FrontPanel.tsx";
 import { matchmaking } from "./feature.ts";
 import type { EmceeAction } from "./feature.ts";
-import { DataLegend } from "./front/DataLegend.tsx";
-import { frontColours } from "./front/dataColours.ts";
+import { DataLegend } from "@workspace/ui/components/data-legend";
+import { frontColours } from "./front/frontColours.ts";
 import { FoundField } from "./front/FoundField.tsx";
 import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
 

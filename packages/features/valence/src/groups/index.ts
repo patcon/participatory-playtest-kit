@@ -24,6 +24,8 @@ export interface GroupOptions {
   resolution: number;
   /** Leiden's seed, so the same histories always group the same way. */
   seed: number;
+  /** Whether Leiden starts from `previous`'s groups, rather than from every phone alone. */
+  warmStart: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export const DEFAULT_GROUP_OPTIONS: GroupOptions = {
   k: 8,
   resolution: 0.5,
   seed: 0,
+  warmStart: true,
 };
 
 /** Leiden's whole passes, scanpy's default. */
@@ -74,18 +77,41 @@ export function resample(
   return raw.map((v) => (held = v ?? held));
 }
 
+/** Each grouped phone's group, and its neighbours in the kNN graph with the edge's weight, 0 to 1. */
+export interface Grouping {
+  groups: ReadonlyMap<string, number>;
+  neighbours: ReadonlyMap<string, ReadonlyArray<readonly [string, number]>>;
+}
+
+/**
+ * Where Leiden starts: each phone in its `previous` group, numbered from 0, and each phone new to
+ * it alone, so every cluster id is below the phones' count as Leiden needs.
+ */
+function initialClusters(ids: ReadonlyArray<string>, previous: ReadonlyMap<string, number>) {
+  const ofCode = new Map<number, number>();
+  return ids.map((id) => {
+    const code = previous.get(id);
+    const key = code === undefined ? -1 - ofCode.size : code;
+    if (!ofCode.has(key)) {
+      ofCode.set(key, ofCode.size);
+    }
+    return ofCode.get(key)!;
+  });
+}
+
 /**
  * Each phone's group, by how its valence moved over the window ending at `now`: each phone's
  * resampled valence is a point, scanpy's kNN graph joins the nearest, and Leiden splits the graph
- * into groups. Codes follow `previous`'s by most shared phones, so a group keeps its code from one
- * run to the next. A phone with no value anywhere in the window gets no group.
+ * into groups, starting from `previous`'s when `warmStart` is on. Codes follow `previous`'s by most
+ * shared phones, so a group keeps its code from one run to the next. A phone with no value anywhere
+ * in the window gets no group and no neighbours.
  */
 export function groupPhones(
   histories: Histories,
   now: number,
   options: GroupOptions = DEFAULT_GROUP_OPTIONS,
   previous: ReadonlyMap<string, number> = new Map(),
-): ReadonlyMap<string, number> {
+): Grouping {
   const ids: Array<string> = [];
   const rows: Array<Array<number>> = [];
   for (const [id, readings] of histories) {
@@ -101,6 +127,19 @@ export function groupPhones(
     resolution: options.resolution,
     iterations: ITERATIONS,
     seed: options.seed,
+    initial: options.warmStart ? initialClusters(ids, previous) : undefined,
   });
-  return stableCodes(previous, new Map(ids.map((id, i) => [id, membership[i]])));
+  const neighbours = new Map(
+    ids.map((id, i) => {
+      const edges: Array<readonly [string, number]> = [];
+      for (let e = graph.offsets[i]; e < graph.offsets[i + 1]; e++) {
+        edges.push([ids[graph.nbrs[e]], graph.weights[e]]);
+      }
+      return [id, edges] as const;
+    }),
+  );
+  return {
+    groups: stableCodes(previous, new Map(ids.map((id, i) => [id, membership[i]]))),
+    neighbours,
+  };
 }

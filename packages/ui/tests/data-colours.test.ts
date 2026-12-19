@@ -1,6 +1,6 @@
 import type { DataInput, Dataset } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
-import { dataColours, LEVEL_COLOURS, MISSING, SCALE } from "../src/front/dataColours.ts";
+import { dataColours, LEVEL_COLOURS, MISSING, SCALE } from "../src/lib/data-colours.ts";
 
 const SURVEY: Dataset = {
   producedBy: "Survey",

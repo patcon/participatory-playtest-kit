@@ -81,6 +81,8 @@ export interface SceneInput extends TracesSettings {
   particleReset?: unknown;
   /** Changes when the camera should ease back from wherever it was dragged or zoomed to. */
   cameraReset?: unknown;
+  /** The camera cuts to a new view and the chords to a new geometry, rather than sweeping and morphing; trails still move. */
+  reducedMotion?: boolean;
   /** A cursor (or its chord) was clicked, or nothing was (null). */
   onFocus?: (id: string | null) => void;
   /** The pointer is over a cursor (or its chord), or none. */
@@ -553,7 +555,7 @@ export function startScene(
    * A new view, or a camera reset, starts a sweep from wherever the camera is. Moving to another view, drags and zooms
    * fade out sooner than the view changes, so the camera swings through about where the old view puts it.
    */
-  function moveCamera({ view, cameraReset }: SceneInput, trailSeconds: number) {
+  function moveCamera({ view, cameraReset, reducedMotion }: SceneInput, trailSeconds: number) {
     if (view !== sweepView || cameraReset !== lastCameraReset) {
       sweep = {
         u: 0,
@@ -566,7 +568,7 @@ export function startScene(
       lastCameraReset = cameraReset;
     }
     if (sweep.u < 1) {
-      sweep.u = Math.min(1, sweep.u + 1 / VIEW_FRAMES);
+      sweep.u = reducedMotion ? 1 : Math.min(1, sweep.u + 1 / VIEW_FRAMES);
       const s = ease(sweep.u);
       to3d = sweep.from3d + (Number(view === "3d") - sweep.from3d) * s;
       toTs = sweep.fromTs + (Number(view === "2d-ts") - sweep.fromTs) * s;
@@ -586,11 +588,12 @@ export function startScene(
   }
 
   /** The chord geometries morph into one another; the particle geometry keeps the last one's shape for its chords. */
-  function morphGeometry(geometry: GeoMode, depth: number) {
+  function morphGeometry(geometry: GeoMode, depth: number, cut: boolean) {
     if (geometry !== "particle") {
       chordGeo = geometry;
     }
-    morphT = Math.max(-2, Math.min(1, morphT + (GEO_TARGET[chordGeo] - morphT) * 0.05));
+    const target = GEO_TARGET[chordGeo];
+    morphT = cut ? target : Math.max(-2, Math.min(1, morphT + (target - morphT) * 0.05));
     morphAt(morphT, chordGeo, morph);
     outerRing.material.opacity = 0.8;
     midRing.material.opacity = morph.p1 * 0.35 * (1 - particleBlend);
@@ -877,9 +880,10 @@ export function startScene(
 
     moveCamera(input, trailSeconds);
     const depth = Math.max(to3d, toTs);
-    morphGeometry(input.geometry, depth);
+    morphGeometry(input.geometry, depth, input.reducedMotion === true);
     const inParticles = input.geometry === "particle";
-    particleBlend = inParticles ? 1 : Math.max(0, particleBlend - 1 / PARTICLE_EXIT_FRAMES);
+    const exitStep = input.reducedMotion === true ? 1 : 1 / PARTICLE_EXIT_FRAMES;
+    particleBlend = inParticles ? 1 : Math.max(0, particleBlend - exitStep);
     const step = (trailSeconds * traces.rate) / TRACE_SEGS;
     const f: Frame = {
       input,

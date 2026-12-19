@@ -3,7 +3,7 @@
  * true group, over settings and seeds: the measurement `tests/groups.test.ts`'s thresholds and the
  * defaults come from. Prints markdown tables.
  *
- *     vpx packages/features/valence/scripts/sweep-groups.ts [seeds]
+ *     vpx packages/features/valence/scripts/sweep-groups.ts [seeds] [stability]
  *
  * Each run is 20 sims (50 in one table) in one scene, clustered on the window ending at each of 60, 90, ... 300 s of
  * sim time. Runs at one time and seed share a scene, so the spread across seeds is the one that
@@ -35,7 +35,7 @@ const roomOf = (groups: number, seed: number, sims = SIMS) => {
 };
 
 function score(room: Room, now: number, options: GroupOptions): number {
-  const found = groupPhones(room.historiesAt(now, options.windowMs), now, options);
+  const found = groupPhones(room.historiesAt(now, options.windowMs), now, options).groups;
   const ids = [...found.keys()];
   return adjustedRandIndex(
     ids.map((id) => found.get(id)!),
@@ -46,6 +46,7 @@ function score(room: Room, now: number, options: GroupOptions): number {
 const mean = (xs: ReadonlyArray<number>) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const sd = (xs: ReadonlyArray<number>) => Math.sqrt(mean(xs.map((x) => (x - mean(xs)) ** 2)));
 const f2 = (x: number) => x.toFixed(2);
+const f3 = (x: number) => x.toFixed(3);
 
 /** Every run's ARI for `groups` at `options`, seed by seed. */
 function runs(groups: number, options: GroupOptions, sims = SIMS): Array<Array<number>> {
@@ -149,6 +150,62 @@ function limits(options: GroupOptions) {
   }
 }
 
+/** Runs at each of `times` on one room, each handed the last one's codes: their ARI, and each one's flicker after the first. */
+function runsInTurn(room: Room, times: ReadonlyArray<number>, options: GroupOptions) {
+  const aris: Array<number> = [];
+  const flickers: Array<number> = [];
+  let previous: ReadonlyMap<string, number> = new Map();
+  for (const now of times) {
+    const found = groupPhones(
+      room.historiesAt(now, options.windowMs),
+      now,
+      options,
+      previous,
+    ).groups;
+    const ids = [...found.keys()];
+    aris.push(
+      adjustedRandIndex(
+        ids.map((id) => found.get(id)!),
+        ids.map((id) => room.truth.get(id)!),
+      ),
+    );
+    if (previous.size > 0) {
+      flickers.push(ids.filter((id) => previous.get(id) !== found.get(id)).length / ids.length);
+    }
+    previous = found;
+  }
+  return { aris, flickers };
+}
+
+/**
+ * What starting Leiden from the last run's groups does, as the room runs it: every 2 s from 30 s to
+ * 300 s of sim time, each run handed the last one's codes. Flicker is the share of phones whose code
+ * changed from the run before; ARI is against the true groups, as above.
+ */
+function stability() {
+  print(`\n### Runs every 2 s, each from the last one's groups or not\n`);
+  print(`| groups | warm start | runs | mean ARI | mean flicker | runs with any flicker |`);
+  print(`| --- | --- | --- | --- | --- | --- |`);
+  const times = Array.from({ length: 136 }, (_, i) => 30_000 + i * 2000);
+  for (const groups of GROUPS) {
+    for (const warmStart of [false, true]) {
+      const options = { ...DEFAULT_GROUP_OPTIONS, warmStart };
+      const runs = SEEDS.map((seed) => runsInTurn(roomOf(groups, seed), times, options));
+      const aris = runs.flatMap((run) => run.aris);
+      const flickers = runs.flatMap((run) => run.flickers);
+      const anyFlicker = flickers.filter((f) => f > 0).length / flickers.length;
+      print(
+        `| ${groups} | ${warmStart ? "yes" : "no"} | ${aris.length} | ${f3(mean(aris))} | ${f3(mean(flickers))} | ${f3(anyFlicker)} |`,
+      );
+    }
+  }
+}
+
+if (process.argv[3] === "stability") {
+  stability();
+  process.exit(0);
+}
+
 print(
   `${SIMS} sims, ${SEEDS.length} seeds × ${TIMES.length} times = ${SEEDS.length * TIMES.length} runs per cell. Cells: mean ±sd, min, batch min.`,
 );
@@ -170,3 +227,4 @@ table(
   50,
 );
 limits(DEFAULT_GROUP_OPTIONS);
+stability();

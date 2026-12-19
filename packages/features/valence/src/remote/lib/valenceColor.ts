@@ -5,7 +5,28 @@ const HIGH = { l: 0.627, c: 0.17, h: 149 };
 const FLOOR = 0.42;
 const UNKNOWN = "rgb(115 115 115)";
 /** The idle badge's dot colour, as the playtest kit's Kumo theme has it. */
-const IDLE = "oklch(81.5% 0.197 76)";
+const IDLE = { l: 0.815, c: 0.197, h: 76 };
+
+/** A colour in OKLCH: lightness 0–1, chroma, and hue in degrees. */
+interface Oklch {
+  l: number;
+  c: number;
+  h: number;
+}
+
+/** A valence's colour in OKLCH, as `valenceColor` describes it; null for none. */
+function valenceOklch(v: number | null, idle: boolean): Oklch | null {
+  if (idle) {
+    return IDLE;
+  }
+  if (v === null) {
+    return null;
+  }
+  const clamped = Math.max(-1, Math.min(1, v));
+  const end = clamped < 0 ? LOW : HIGH;
+  const e = 1 - (1 - Math.abs(clamped)) ** 2.2;
+  return { l: FLOOR + (end.l - FLOOR) * e, c: end.c * Math.min(1, e * 1.4), h: end.h };
+}
 
 /**
  * The fill for a valence: from a dark grey at 0 out to red at −1 and green at +1, its lightness
@@ -15,17 +36,39 @@ const IDLE = "oklch(81.5% 0.197 76)";
  */
 export function valenceColor(v: number | null, idle = false): string {
   if (idle) {
-    return IDLE;
+    return "oklch(81.5% 0.197 76)";
   }
-  if (v === null) {
+  const colour = valenceOklch(v, false);
+  if (colour === null) {
     return UNKNOWN;
   }
-  const clamped = Math.max(-1, Math.min(1, v));
-  const end = clamped < 0 ? LOW : HIGH;
-  const e = 1 - (1 - Math.abs(clamped)) ** 2.2;
-  const l = FLOOR + (end.l - FLOOR) * e;
-  const c = end.c * Math.min(1, e * 1.4);
-  return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${end.h})`;
+  return `oklch(${colour.l.toFixed(3)} ${colour.c.toFixed(3)} ${colour.h})`;
+}
+
+/** One sRGB channel, 0–1, from linear light, gamma-encoded and clipped. */
+function encode(x: number): number {
+  const v = x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+  return Math.round(Math.max(0, Math.min(1, v)) * 255);
+}
+
+/** An OKLCH colour as sRGB, 0–255 a channel, clipped where it lies outside sRGB (Björn Ottosson's matrices). */
+function toRgb({ l, c, h }: Oklch): [number, number, number] {
+  const a = c * Math.cos((h * Math.PI) / 180);
+  const b = c * Math.sin((h * Math.PI) / 180);
+  const L = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const M = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const S = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    encode(4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S),
+    encode(-1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S),
+    encode(-0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S),
+  ];
+}
+
+/** `valenceColor`'s colour as sRGB, 0–255 a channel, for a canvas: rgb(115 115 115) when it can't tell. */
+export function valenceRgb(v: number | null, idle = false): [number, number, number] {
+  const colour = valenceOklch(v, idle);
+  return colour === null ? [115, 115, 115] : toRgb(colour);
 }
 
 /** A valence as a signed number with two decimals, or `---` when it can't tell (three hyphens, so it doesn't read as a minus sign). */
