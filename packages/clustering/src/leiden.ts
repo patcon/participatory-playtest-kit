@@ -126,8 +126,8 @@ export function leiden(
       // The collapsed graph starts from the unrefined clusters, so refinement never undoes a merge.
       const clusterIds = firstAppearance(partition);
       const nextPartition = new Int32Array(next.graph.n);
-      for (const [v, piece] of mapping.entries()) {
-        nextPartition[piece] = clusterIds[v];
+      for (let v = 0; v < level.graph.n; v++) {
+        nextPartition[mapping[v]] = clusterIds[v];
       }
       nodeOf = nodeOf.map((v) => mapping[v]);
       level = next;
@@ -155,8 +155,8 @@ function firstAppearance(ids: Int32Array): Int32Array {
 /** Per cluster id (below n), the summed strength of its nodes. */
 function clusterTotals(partition: Int32Array, strength: Float64Array): Float64Array {
   const total = new Float64Array(partition.length);
-  for (const [v, c] of partition.entries()) {
-    total[c] += strength[v];
+  for (let v = 0; v < partition.length; v++) {
+    total[partition[v]] += strength[v];
   }
   return total;
 }
@@ -396,7 +396,8 @@ function choosePiece(
 /** Collapses each refined piece into one node, summing edge weights between pieces and the strengths within each. */
 function aggregate({ graph, strength }: Level, refined: Int32Array) {
   const mapping = firstAppearance(refined);
-  const m = new Set(refined).size;
+  // Ids by first appearance: the last new one is the largest.
+  const m = mapping.reduce((top, id) => Math.max(top, id + 1), 0);
   const nextStrength = new Float64Array(m);
   const rows = Array.from({ length: m }, () => new Map<number, number>());
   for (let v = 0; v < graph.n; v++) {
