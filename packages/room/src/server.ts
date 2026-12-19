@@ -2,7 +2,7 @@ import { Agent, callable, getCurrentAgent } from "agents";
 import type { Connection, ConnectionContext, WSMessage } from "agents";
 import { z } from "zod";
 import { DerivedChannels } from "./derive.ts";
-import type { AnyDerivation } from "./derive.ts";
+import type { AnyDerivation, DerivedChanges } from "./derive.ts";
 import { applyEvent } from "./feature.ts";
 import type {
   ActingRole,
@@ -73,6 +73,13 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const derive = feature.derive as Record<string, AnyDerivation> | undefined;
 
+  /** A participant's frame as a sample on one of the feature's stream channels, its value parsed; undefined if it isn't one. */
+  function streamSample(message: WSMessage): { channel: string; value: unknown } | undefined {
+    const sample = parseSample(message);
+    const parsed = sample && streams[sample.channel]?.safeParse(sample.value);
+    return sample && parsed?.success ? { channel: sample.channel, value: parsed.data } : undefined;
+  }
+
   class FeatureRoom extends Agent<Cloudflare.Env, T["state"]> {
     override initialState = feature.initial;
 
@@ -138,22 +145,26 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         connection.setState({ ...screen, pinged: false });
         return;
       }
-      const sample = screen.role === "participant" ? parseSample(message) : undefined;
-      const parsed = sample && streams[sample.channel]?.safeParse(sample.value);
-      if (!sample || !parsed?.success) {
-        if (!this.#ignored.has(connection.id)) {
-          this.#ignored.add(connection.id);
-          console.error(`${feature.name}: ignored a frame from a ${screen.role}`, message);
-        }
+      const sample = screen.role === "participant" ? streamSample(message) : undefined;
+      if (!sample) {
+        this.#logIgnored(connection, screen, message);
         return;
       }
-      const timed = { value: parsed.data, at: Date.now() };
+      const timed = { value: sample.value, at: Date.now() };
       // Before it's on the connection, which a first use of the derived channels starts from.
       this.#derivedChannels()?.record(sample.channel, screen.pid, timed);
       connection.setState({ ...screen, samples: { ...screen.samples, [sample.channel]: timed } });
       this.#queue((pending) => {
-        (pending.samples[sample.channel] ??= {})[screen.pid] = parsed.data;
+        (pending.samples[sample.channel] ??= {})[screen.pid] = sample.value;
       });
+    }
+
+    /** Logs a frame the room ignores, once per connection. */
+    #logIgnored(connection: Connection, screen: Screen, message: WSMessage): void {
+      if (!this.#ignored.has(connection.id)) {
+        this.#ignored.add(connection.id);
+        console.error(`${feature.name}: ignored a frame from a ${screen.role}`, message);
+      }
     }
 
     /** Every action, from any acting screen, checked against what its role may do. */
@@ -265,31 +276,37 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
       this.#batch = setTimeout(() => {
         this.#batch = undefined;
-        const { samples, left } = this.#pending;
-        this.#pending = noChanges();
-        const derived = this.#derivedChannels()?.run(Date.now(), this.#context().present, left);
-        if (derived?.dueIn !== undefined && this.#rerun === undefined) {
-          this.#rerun = setTimeout(() => {
-            this.#rerun = undefined;
-            this.#queue(() => {});
-          }, derived.dueIn);
-        }
-        const cleared = derived?.cleared ?? {};
-        const batch = {
-          samples: { ...samples, ...derived?.values },
-          left: [...left],
-          ...(Object.keys(cleared).length > 0 && { cleared }),
-        };
-        if (Object.keys(batch.samples).length === 0 && left.size === 0 && !batch.cleared) {
-          return;
-        }
-        const frame = streamFrame(batch);
-        for (const { connection, screen } of this.#live()) {
-          if (screen.role !== "participant" && screen.views !== "none") {
-            connection.send(frame);
-          }
-        }
+        this.#sendBatch();
       }, STREAM_BATCH_MS);
+    }
+
+    /** Runs the derived channels that are due and sends what changed since the last batch to the screens showing streams. */
+    #sendBatch(): void {
+      const { samples, left } = this.#pending;
+      this.#pending = noChanges();
+      const derived = this.#derivedChannels()?.run(Date.now(), this.#context().present, left);
+      this.#rerunIn(derived?.dueIn);
+      const batch = streamBatch(samples, left, derived);
+      if (batch === undefined) {
+        return;
+      }
+      const frame = streamFrame(batch);
+      for (const { connection, screen } of this.#live()) {
+        if (screen.role !== "participant" && screen.views !== "none") {
+          connection.send(frame);
+        }
+      }
+    }
+
+    /** Queues an empty change `dueIn` ms from now, so a channel skipped with unread samples runs once due. */
+    #rerunIn(dueIn: number | undefined): void {
+      if (dueIn === undefined || this.#rerun !== undefined) {
+        return;
+      }
+      this.#rerun = setTimeout(() => {
+        this.#rerun = undefined;
+        this.#queue(() => {});
+      }, dueIn);
     }
 
     /** Each participant's newest sample per channel across its open screens; only `pid`'s, if given. */
@@ -379,6 +396,24 @@ function frame(view: unknown): string {
 
 function streamFrame(stream: Omit<StreamMessage, "type">): string {
   return JSON.stringify({ type: "room.stream", ...stream } satisfies ServerMessage);
+}
+
+/** A stream batch of `samples`, `left` and the derived channels' run; undefined when it holds nothing. */
+function streamBatch(
+  samples: Samples,
+  left: ReadonlySet<ParticipantId>,
+  derived: DerivedChanges | undefined,
+): Omit<StreamMessage, "type"> | undefined {
+  const cleared = derived?.cleared ?? {};
+  const batch = {
+    samples: { ...samples, ...derived?.values },
+    left: [...left],
+    ...(Object.keys(cleared).length > 0 && { cleared }),
+  };
+  if (Object.keys(batch.samples).length === 0 && left.size === 0 && !batch.cleared) {
+    return undefined;
+  }
+  return batch;
 }
 
 function noChanges(): PendingStream {
