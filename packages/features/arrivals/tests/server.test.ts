@@ -101,7 +101,7 @@ test("a phone that reconnects with its pid still counts as ready", async () => {
   const again = phone(uuid, "person");
   await until(() => emcee.getSnapshot().view?.count === 1, "counted again without a tap");
   expect(emcee.getSnapshot().view).toMatchObject({ connected: 1, ready: 1 });
-  expect(again.seen()?.count).toBe(1);
+  await until(() => again.seen()?.count === 1, "the phone sees itself counted");
   again.close();
   emcee.close();
 });
