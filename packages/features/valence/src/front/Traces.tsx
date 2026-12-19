@@ -11,6 +11,8 @@ import { traceScene } from "./traceScene.ts";
 /**
  * Every phone's valence as a trace from the front's ring, in the emcee's options: slots, groups and
  * colours from the room's live groups or a data column (with its legend), and the kNN graph's edges.
+ * Cursors and chords wear each phone's colour (its valence's when it's coloured by valence, the idle
+ * yellow while idle); trails and fills keep valence's, so the history still reads as valence.
  * The front loads this with `import()`, so only a page showing traces downloads three.js. With
  * reduced motion the camera cuts between views and chords between geometries; trails still move.
  */
@@ -28,10 +30,12 @@ export function Traces({
   const phones = usePhones(streams);
   const clusters = useClusters(streams);
   const { cursors, edges, legend } = traceScene({ phones, clusters, display, inputs });
+  const { style } = display.traces;
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg" data-testid="traces">
       <ValenceTraces
         {...display.traces}
+        style={{ ...style, colorBy: { ...style.colorBy, cursor: "cursor", chord: "cursor" } }}
         colorOf={(v) => valenceRgb(v)}
         cursors={cursors}
         edges={edges}
@@ -39,7 +43,7 @@ export function Traces({
         traces={ring}
       />
       {legend && (
-        <div className="pointer-events-none absolute top-3 left-3 rounded-md bg-background/80 p-2">
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-background/80 p-2">
           <DataLegend colours={legend} />
         </div>
       )}
