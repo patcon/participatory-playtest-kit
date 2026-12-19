@@ -11,5 +11,5 @@ vp run @workspace/datasets#typecheck
 - `src/source.ts` — a `DatasetSource` is a sample with a seed, or a table. `datasetOf` gives its rows for any ids.
 - `src/inputs.ts` — a `DataInput` is a source loaded into a room by an id of its own, and `DataInputsSchema` checks a room's list of them from outside. A feature keeps `inputs: Array<DataInput>` in its state and shows them with `@workspace/ui`'s `DataPane`, as matchmaking does.
 - `src/samples/` — the samples, one file each, in the `SAMPLES` registry. A person's row comes from a seeded RNG of their id and the sample's seed, so a phone or a sim gets the same values in any crowd.
-- `src/vectors.ts` — `vectorsFor` turns picked columns into one vector per person, each pick scaled to the same total variance, and `firstComponent` places rows along the direction they spread out most.
+- `src/vectors.ts` — a `ColumnRef` names one column of one input (`ColumnRefSchema` checks one from outside); `vectorsFor` turns picked columns into one vector per person, each pick scaled to the same total variance, and `firstComponent` places rows along the direction they spread out most.
 - `src/rng.ts` — the seeded RNG (mulberry32) and the shuffles built on it: the repo's one seeded RNG, which matchmaking, the simulator and `@workspace/ui`'s force layout use too.

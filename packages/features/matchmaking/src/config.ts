@@ -1,3 +1,4 @@
+import { ColumnRefSchema } from "@workspace/datasets";
 import { z } from "zod";
 import { CUE_TYPE_IDS } from "./cues/cueTypes.ts";
 import type { CueTypeId } from "./cues/cueTypes.ts";
@@ -8,8 +9,6 @@ import type { Algorithm, Grouping } from "./matching/match.ts";
 export const MAX_GROUPING = 50;
 
 const whole = (min: number) => z.int().min(min).max(MAX_GROUPING);
-
-const ColumnRefSchema = z.object({ dataset: z.string(), column: z.string() });
 
 export const AlgorithmSchema = z.discriminatedUnion("by", [
   z.object({ by: z.literal("random") }),

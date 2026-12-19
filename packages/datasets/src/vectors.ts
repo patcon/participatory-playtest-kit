@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { rowsFor } from "./dataset.ts";
 import type { Column, Dataset } from "./dataset.ts";
 import type { Rng } from "./rng.ts";
@@ -7,6 +8,12 @@ export interface ColumnRef {
   dataset: string;
   column: string;
 }
+
+/** A `ColumnRef` from outside, such as an emcee's action; whether the room has it is the reader's to check. */
+export const ColumnRefSchema = z.object({
+  dataset: z.string(),
+  column: z.string(),
+}) satisfies z.ZodType<ColumnRef>;
 
 type Rows = Array<Array<number> | null>;
 

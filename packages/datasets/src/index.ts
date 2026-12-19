@@ -8,7 +8,7 @@ export { SAMPLE_IDS, SAMPLES } from "./samples/index.ts";
 export type { Sample, SampleId } from "./samples/index.ts";
 export { aboutSource, datasetOf, DatasetSourceSchema } from "./source.ts";
 export type { DatasetSource, SourceInfo } from "./source.ts";
-export { firstComponent, vectorsFor } from "./vectors.ts";
+export { ColumnRefSchema, firstComponent, vectorsFor } from "./vectors.ts";
 export type { ColumnRef } from "./vectors.ts";
 export { summaryOf } from "./summary.ts";
 export type { ColumnSummary } from "./summary.ts";
