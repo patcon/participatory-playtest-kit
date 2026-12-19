@@ -23,6 +23,12 @@ const FLOOR = new Map([
   [4, 0.36],
 ]);
 
+/**
+ * A case groups 20 sims SEEDS × TIMES = 90 times and simulates 10 rooms of 300 s: about 2 s alone, and
+ * up to three times that while every package's tests run at once, past the default 5 s.
+ */
+const NINETY_GROUPINGS_TIMEOUT_MS = 30_000;
+
 const window = { windowMs: 9000, stepMs: 1000 };
 
 /** Readings from [ms, value] pairs. */
@@ -130,32 +136,36 @@ describe("groupPhones", () => {
   });
 
   describe.each([2, 3, 4])("on %i groups of sims", (groups) => {
-    it("recovers the sims' groups well beyond chance, and beyond a split by mean valence", () => {
-      const scores = SEEDS.flatMap((seed) => {
-        const room = simulatedRoom(seed, SIMS, groups, RUN_MS);
-        return TIMES.map((now) => {
-          const histories = room.historiesAt(now, DEFAULT_GROUP_OPTIONS.windowMs);
-          const found = groupPhones(histories, now).groups;
-          const ids = [...room.truth.keys()];
-          expect(found.size).toBe(SIMS);
-          const truth = ids.map((id) => room.truth.get(id)!);
-          const split = byMeanValence(histories, now, groups);
-          return {
-            found: adjustedRandIndex(
-              ids.map((id) => found.get(id)!),
-              truth,
-            ),
-            split: adjustedRandIndex(
-              ids.map((id) => split.get(id)!),
-              truth,
-            ),
-          };
+    it(
+      "recovers the sims' groups well beyond chance, and beyond a split by mean valence",
+      { timeout: NINETY_GROUPINGS_TIMEOUT_MS },
+      () => {
+        const scores = SEEDS.flatMap((seed) => {
+          const room = simulatedRoom(seed, SIMS, groups, RUN_MS);
+          return TIMES.map((now) => {
+            const histories = room.historiesAt(now, DEFAULT_GROUP_OPTIONS.windowMs);
+            const found = groupPhones(histories, now).groups;
+            const ids = [...room.truth.keys()];
+            expect(found.size).toBe(SIMS);
+            const truth = ids.map((id) => room.truth.get(id)!);
+            const split = byMeanValence(histories, now, groups);
+            return {
+              found: adjustedRandIndex(
+                ids.map((id) => found.get(id)!),
+                truth,
+              ),
+              split: adjustedRandIndex(
+                ids.map((id) => split.get(id)!),
+                truth,
+              ),
+            };
+          });
         });
-      });
-      expect(mean(scores.map((s) => s.found))).toBeGreaterThanOrEqual(FLOOR.get(groups)!);
-      // The floor is one a grouping that ignores how phones move together can't reach.
-      expect(mean(scores.map((s) => s.split))).toBeLessThan(FLOOR.get(groups)!);
-    });
+        expect(mean(scores.map((s) => s.found))).toBeGreaterThanOrEqual(FLOOR.get(groups)!);
+        // The floor is one a grouping that ignores how phones move together can't reach.
+        expect(mean(scores.map((s) => s.split))).toBeLessThan(FLOOR.get(groups)!);
+      },
+    );
   });
 });
 
