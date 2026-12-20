@@ -51,7 +51,8 @@ function AxisEnds({ labels, className }: { labels: AxisLabels | null; className?
 
 /**
  * Every phone, live, with no names, and the room's mean: as a bar towards −1 or +1, or as a trace
- * from `ring`, as the emcee picks.
+ * from `ring`, as the emcee picks. Traces fill the whole screen under the header, the heading and
+ * the axis's ends over them and letting drags through, so trails aren't cut off at a box's edge.
  */
 function Phones({
   streams,
@@ -64,17 +65,32 @@ function Phones({
 }) {
   const phones = usePhones(streams);
   const display = view?.display;
-  return (
-    <div className="flex size-full flex-col gap-4 p-8">
+  const top = (
+    <>
       <Heading summary={phoneSummary(phones)} />
       <AxisEnds className="text-xl" labels={view?.axisLabels ?? null} />
-      {display?.kind === "traces" ? (
-        <Suspense fallback={<Spinner className="m-auto" />}>
+    </>
+  );
+  if (display?.kind === "traces") {
+    return (
+      <div className="relative size-full">
+        <Suspense
+          fallback={
+            <div className="absolute inset-0 grid place-items-center">
+              <Spinner />
+            </div>
+          }
+        >
           <Traces display={display} inputs={view?.inputs ?? []} ring={ring} streams={streams} />
         </Suspense>
-      ) : (
-        <PhoneBars phones={phones} />
-      )}
+        <div className="pointer-events-none relative flex flex-col gap-4 p-8">{top}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex size-full flex-col gap-4 p-8">
+      {top}
+      <PhoneBars phones={phones} />
     </div>
   );
 }

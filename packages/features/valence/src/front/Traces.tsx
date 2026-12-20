@@ -55,10 +55,7 @@ export function Traces({
   }
   const shown = { view: own.view ?? emceeView, geometry: own.geometry ?? emceeGeometry };
   return (
-    <div
-      className="@container relative min-h-0 flex-1 overflow-hidden rounded-lg"
-      data-testid="traces"
-    >
+    <div className="@container absolute inset-0 overflow-hidden" data-testid="traces">
       <ValenceTraces
         {...display.traces}
         geometry={shown.geometry}
@@ -77,7 +74,7 @@ export function Traces({
         view={shown.view}
       />
       {legend && (
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-background/80 p-2">
+        <div className="pointer-events-none absolute bottom-8 left-8 rounded-md bg-background/80 p-2">
           <DataLegend colours={legend} />
         </div>
       )}

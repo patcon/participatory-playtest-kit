@@ -38,7 +38,7 @@ export function TraceSwitches({
   onGeometry: (geometry: GeoMode) => void;
 }) {
   return (
-    <div className="absolute right-3 bottom-3 flex gap-2">
+    <div className="absolute right-8 bottom-8 flex gap-2">
       <CycleButton
         aria-label="Geometry"
         className={FROSTED_OUTLINE}
