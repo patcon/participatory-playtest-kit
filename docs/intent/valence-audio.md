@@ -1,14 +1,15 @@
 # Intent: valence audio
 
-Talked through on 2026-12-20. The emcee of the valence feature (`packages/features/valence`) can play generative audio that follows the room's mean valence. Two sounds to start: the reaction canvas's [Mood Tones](https://github.com/patcon/polislike-partykit-reaction-canvas) (`plugins/moodTones/component.tsx`, audio only), and the Valence Ambient artifact (`Valence Ambient.html`), with its arousal layer.
+Talked through on 2026-12-20. The valence feature (`packages/features/valence`) can play generative audio that follows the room's mean valence, from the front by default, as the emcee sets it, in the valence app and its demo. Two sounds to start: the reaction canvas's [Mood Tones](https://github.com/patcon/polislike-partykit-reaction-canvas) (`plugins/moodTones/component.tsx`, audio only), and the Valence Ambient artifact (`Valence Ambient.html`), with its arousal layer.
 
 ## Outcome
 
-- The emcee's tool drawer has an Audio tab, after Phones and Front. It has a Start/Stop button, a volume slider, and a select for the sound: Off, Mood tones or Ambient. A gear before the select opens that sound's options in a dialog, as the Front tool does for traces.
-- The mean valence of the phones sending one drives the sound. When no phone has a valence, the sound holds at 0.
-- Audio keeps playing when the drawer closes or another tab opens.
+- The emcee's tool drawer has an Audio tab, after Phones and Front. It has a Start/Stop button, a volume slider, a "Play on" select (the front, by default, or this phone), and a select for the sound: Mood tones or Ambient. A gear before the sound's select opens its options in a dialog, as the Front tool does for traces.
+- The front plays the sound. Browsers won't start audio without a tap, so while the emcee has sound on and the front can't play yet, the front shows a button to turn sound on. The emcee's preview of the front never plays.
+- The mean valence of the phones sending one drives the sound. When no phone has a valence, the sound fades to silence, and fades back in when one does.
+- Audio keeps playing when the emcee's drawer closes or another tab opens.
 - Mood tones options: the preset (sad → happy, angry → happy, tense → serene, eerie → wonder).
-- Ambient options: the preset (Melancholic drift, Upbeat pulse), the tonic, "Also move tempo, tone and register", and arousal. Arousal is off, inferred from valence (a rise on each side, 0 to 1), or set by hand.
+- Ambient options: the preset (Melancholic drift, Upbeat pulse), the tonic, "Also move tempo, tone and register", and arousal. Arousal is "Preset as designed" (the default: no arousal layer, the preset untouched), inferred from valence (a rise on each side, 0 to 1), or set by hand.
 
 Left out on purpose: Mood Tones' bars, lit note, manual mood slider, unit mode and audience-sync toggle. Ambient's note wheel, mode ladder, wander, JSON presets, `postMessage` API and hue theming.
 
@@ -17,7 +18,7 @@ Left out on purpose: Mood Tones' bars, lit note, manual mood slider, unit mode a
 ```ts
 /** What drives a sound. Only valence for now; graph properties join later as optional fields. */
 interface AudioSignal {
-  valence: number; // −1..+1, the mean, 0 when no phone has one
+  valence: number | null; // −1..+1, the mean; null when no phone has one, and the sound fades out
 }
 
 /** One running sound. Built by a voice on Start, fed signals while playing, torn down on Stop. */
@@ -38,13 +39,21 @@ interface Voice<O> {
 
 /** The registry. `AudioChoice` is a union keyed by it, so options only exist with their kind. */
 const VOICES = { "mood-tones": moodTones, ambient } satisfies Record<string, Voice<any>>;
-type AudioChoice =
-  | { kind: "off" }
-  | { [K in keyof typeof VOICES]: { kind: K; options: OptionsOf<K> } }[keyof typeof VOICES];
+type AudioChoice = {
+  [K in keyof typeof VOICES]: { kind: K; options: OptionsOf<K> };
+}[keyof typeof VOICES];
+
+/** The emcee's audio settings, in the valence feature's state. */
+interface AudioSettings {
+  playing: boolean;
+  on: "front" | "emcee"; // which screen plays; the front by default
+  volume: number; // 0..1
+  choice: AudioChoice;
+}
 
 /** Ambient's arousal. A union, so a later source such as "room" (graph-derived) is one more member. */
 type ArousalSource =
-  | { source: "off" }
+  | { source: "preset" } // "Preset as designed": the default, no arousal layer
   | { source: "infer"; dark: number; bright: number } // 0..1 each
   | { source: "manual"; value: number }; // 0..1
 ```
@@ -53,13 +62,14 @@ type ArousalSource =
 
 - **`@workspace/valence-audio`** (`packages/valence-audio`) holds the voices, the registry and the hook. It depends on React, zod and `@workspace/ui`, never on `room` or `valence`, as `@workspace/valence-traces` doesn't. Another feature can play it by passing its own `AudioSignal`.
 - **Each voice splits into a pure score and a Web Audio shell.** The score maps signal and options to what to play: `moodScore(preset, valence)` interpolates waypoints, and `ambientScore(preset, valence, options)` picks the mode stop and evaluates the curves and arousal multipliers. Scores have unit tests. The shell schedules oscillators from the score and stays thin.
-- **One hook owns the `AudioContext`.** `useValenceAudio(choice, signal, { playing, volume })` makes the context on the first Start (a user gesture, as browsers require), swaps the sound when the kind changes, calls `configure` when options change, and calls `update` when the signal changes.
-- **The hook mounts in `Emcee`, above `EmceeLayout`, not in the Audio tab.** Tool tabs are Radix tabs in a drawer, so a tab's content unmounts when hidden. Audio started inside the tab would stop when the emcee looks at Phones. The tab gets the controls as props.
-- **The choice is per emcee device**, in `useSessionState` (`valence:audio:*`), not in room state. Sound plays from the device that pressed Start, and no other screen needs to know. Moving playback to the front later means moving the choice into the feature's state with a `play` action, and the front calling the same hook.
+- **One hook owns the `AudioContext`.** `useValenceAudio(choice, signal, { playing, volume })` swaps the sound when the kind changes, calls `configure` when options change, and `update` when the signal changes. It returns whether the context is running and an `unlock()` to call from a tap, since browsers start audio only from a user gesture. A null valence ramps the sound's gain to 0 over a few seconds, and a number ramps it back.
+- **The audio settings live in the feature's state**, set whole by an emcee `audio` action, as `show` sets the front. The front and the emcee both read them in their views. Each screen mounts the hook with `playing && on === <its role>`, so exactly one screen plays.
+- **The emcee's hook mounts in `Emcee`, above `EmceeLayout`, not in the Audio tab.** Tool tabs are Radix tabs in a drawer, so a tab's content unmounts when hidden. Audio started inside the tab would stop when the emcee looks at Phones. The tab only edits the settings.
+- **`Front` takes a `silent` prop**, set by the emcee's preview sheet, so a preview of the front never plays alongside the real one.
 - **Arousal stays an Ambient option.** Mood Tones has no arousal axis. If a later graph property drives arousal, it becomes an optional `AudioSignal.arousal`, and `ArousalSource` gains `{ source: "room" }`.
 
 ## Plan
 
 - [ ] **1. Package and scores.** Scaffold `packages/valence-audio`. Port the Mood Tones presets and `interpolateWaypoints` as `moodScore`, and the Ambient presets, `curve`, `stopIdx` and arousal multipliers as `ambientScore`, with tests. **Gate:** `vp check` and `vp test` pass.
 - [ ] **2. Voices.** The Web Audio shells for both voices, the registry, and `useValenceAudio`. **Gate:** a scratch page plays each voice with a slider for valence.
-- [ ] **3. Audio tab.** In valence: the mean from `phoneSummary`, the hook in `Emcee`, and `AudioTool` with Start/Stop, volume, select, gear and options dialogs. **Gate:** in the valence demo with sims running, both sounds play and follow the mean, and keep playing with the drawer closed. Checked in the browser.
+- [ ] **3. Audio in valence.** `AudioSettings` in the feature's state and views with an `audio` action, and tests. The mean from `phoneSummary`; the hook in `Front` (with `silent`) and `Emcee`; the front's sound-on button; `AudioTool` with Start/Stop, play-on, volume, sound select, gear and options dialogs. **Gate:** in the valence demo with sims running, the front plays both sounds, follows the mean, and fades out when the sims stop. Playing on the emcee works with the drawer closed. Checked in the browser.
