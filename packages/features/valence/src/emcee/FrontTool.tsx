@@ -20,9 +20,9 @@ import {
   SelectValue,
 } from "@workspace/ui/components/shadcn/select";
 import { useSessionState } from "@workspace/ui/hooks/use-session-state";
-import type { GeoMode, TracesSettings, ViewMode } from "@workspace/valence-traces/settings";
+import type { TracesSettings } from "@workspace/valence-traces/settings";
 import { DownloadIcon, SettingsIcon } from "lucide-react";
-import { DEFAULT_TRACES, FrontDisplaySchema } from "../display.ts";
+import { DEFAULT_TRACES, FrontDisplaySchema, GEOMETRIES, VIEWS } from "../display.ts";
 import type { ColorBy, FrontDisplay, GroupBy, OrderBy } from "../display.ts";
 import type { EmceeAction, EmceeView } from "../feature.ts";
 import { useClusters, usePhones } from "../hooks/usePhones.ts";
@@ -35,20 +35,6 @@ type Item<T extends string> = { label: string; value: T };
 const SHOWS: Array<Item<FrontDisplay["kind"]>> = [
   { label: "Bars", value: "bars" },
   { label: "Traces", value: "traces" },
-];
-
-const VIEWS: Array<Item<ViewMode>> = [
-  { label: "Face on", value: "2d" },
-  { label: "Side on (time series)", value: "2d-ts" },
-  { label: "3D", value: "3d" },
-];
-
-const GEOMETRIES: Array<Item<GeoMode>> = [
-  { label: "Parallel", value: "parallel" },
-  { label: "Linear", value: "linear" },
-  { label: "Diametric", value: "diametric" },
-  { label: "Radial", value: "radial" },
-  { label: "Particles", value: "particle" },
 ];
 
 const TRAIL_SECONDS = [5, 10, 30, 60, 120, 300];

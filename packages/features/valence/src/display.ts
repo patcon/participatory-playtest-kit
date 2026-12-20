@@ -1,7 +1,7 @@
 import { ColumnRefSchema } from "@workspace/datasets";
 import type { ColumnRef, DataInput } from "@workspace/datasets";
 import { DEFAULT_TRACES_SETTINGS, TracesSettingsSchema } from "@workspace/valence-traces/settings";
-import type { TracesSettings } from "@workspace/valence-traces/settings";
+import type { GeoMode, TracesSettings, ViewMode } from "@workspace/valence-traces/settings";
 import { z } from "zod";
 
 /** Which phones cohere in the particle geometry: the room's live groups, or a label column's levels. */
@@ -49,6 +49,22 @@ export const DEFAULT_TRACES: Extract<FrontDisplay, { kind: "traces" }> = {
   orderBy: { by: "arrival" },
   colorBy: { by: "group" },
 };
+
+/** Each view, in the order the emcee's select lists them and the front's button steps through them. */
+export const VIEWS: ReadonlyArray<{ label: string; value: ViewMode }> = [
+  { label: "Face on", value: "2d" },
+  { label: "Side on (time series)", value: "2d-ts" },
+  { label: "3D", value: "3d" },
+];
+
+/** Each geometry, in the order the emcee's select lists them and the front's button steps through them. */
+export const GEOMETRIES: ReadonlyArray<{ label: string; value: GeoMode }> = [
+  { label: "Parallel", value: "parallel" },
+  { label: "Linear", value: "linear" },
+  { label: "Diametric", value: "diametric" },
+  { label: "Radial", value: "radial" },
+  { label: "Particles", value: "particle" },
+];
 
 /** The columns `display` reads, to group, order or colour by. */
 export function columnsOf(display: FrontDisplay): Array<ColumnRef> {
