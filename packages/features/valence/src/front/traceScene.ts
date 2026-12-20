@@ -141,7 +141,7 @@ export function traceScene({
     const colour = colours[i];
     const color: RGB | undefined =
       activity === "idle"
-        ? valenceRgb(null, true)
+        ? valenceRgb(null, { idle: true })
         : colour === undefined
           ? undefined
           : hexToRgb(colour);

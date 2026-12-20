@@ -85,10 +85,13 @@ describe("traceScene", () => {
       hexToRgb(levelColour(1)),
       hexToRgb(levelColour(0)),
       hexToRgb(MISSING),
-      valenceRgb(null, true),
+      valenceRgb(null, { idle: true }),
     ]);
     const byValence = scene({ colorBy: { by: "valence" } }, [row("a"), row("d", "idle")]);
-    expect(byValence.cursors.map((c) => c.color)).toEqual([undefined, valenceRgb(null, true)]);
+    expect(byValence.cursors.map((c) => c.color)).toEqual([
+      undefined,
+      valenceRgb(null, { idle: true }),
+    ]);
   });
 
   it("joins neighbours here once each, as the room's kNN graph has them", () => {

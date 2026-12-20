@@ -75,16 +75,16 @@ describe("valenceRgb", () => {
     expect(r).toBe(g);
     expect(g).toBe(b);
     expect(valenceRgb(null)).toEqual([115, 115, 115]);
-    const [yr, yg, yb] = valenceRgb(0.5, true);
+    const [yr, yg, yb] = valenceRgb(0.5, { idle: true });
     expect(yr).toBeGreaterThan(yb + 100);
     expect(yg).toBeGreaterThan(yb + 50);
   });
 
   it("is white at 0 with zero white, paler than grey's on the way to the same ends", () => {
-    expect(valenceRgb(0, false, "white")).toEqual([255, 255, 255]);
-    expect(valenceRgb(-1, false, "white")).toEqual(valenceRgb(-1));
-    expect(valenceRgb(1, false, "white")).toEqual(valenceRgb(1));
-    const [r, g] = valenceRgb(-0.2, false, "white");
+    expect(valenceRgb(0, { zero: "white" })).toEqual([255, 255, 255]);
+    expect(valenceRgb(-1, { zero: "white" })).toEqual(valenceRgb(-1));
+    expect(valenceRgb(1, { zero: "white" })).toEqual(valenceRgb(1));
+    const [r, g] = valenceRgb(-0.2, { zero: "white" });
     expect(r).toBeGreaterThan(g);
     expect(g).toBeGreaterThan(valenceRgb(-0.2)[1]);
   });

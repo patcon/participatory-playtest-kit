@@ -70,12 +70,12 @@ function toRgb({ l, c, h }: Oklch): [number, number, number] {
 
 /**
  * `valenceColor`'s colour as sRGB, 0–255 a channel, for a canvas: rgb(115 115 115) when it can't
- * tell. With `zero` white, a valence of 0 is white, lightness easing to each end as before.
+ * tell. When `idle`, the idle yellow. With `zero` white, a valence of 0 is white, lightness easing
+ * to each end as before.
  */
 export function valenceRgb(
   v: number | null,
-  idle = false,
-  zero: ValenceZero = "grey",
+  { idle = false, zero = "grey" }: { idle?: boolean; zero?: ValenceZero } = {},
 ): [number, number, number] {
   const colour = valenceOklch(v, idle, zero);
   return colour === null ? [115, 115, 115] : toRgb(colour);

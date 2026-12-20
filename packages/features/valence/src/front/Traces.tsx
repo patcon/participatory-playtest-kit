@@ -50,7 +50,7 @@ export function Traces({
         {...display.traces}
         geometry={shown.geometry}
         style={{ ...style, colorBy: { ...style.colorBy, cursor: "cursor", chord: "cursor" } }}
-        colorOf={(v) => valenceRgb(v, false, dark ? "grey" : "white")}
+        colorOf={(v) => valenceRgb(v, { zero: dark ? "grey" : "white" })}
         cursors={cursors}
         edges={edges}
         reducedMotion={matchMedia("(prefers-reduced-motion: reduce)").matches}
