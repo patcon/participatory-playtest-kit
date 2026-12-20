@@ -2,10 +2,11 @@
   "name": "@workspace/valence",
   "version": "0.0.0",
   "private": true,
-  "description": "The valence feature: each phone streams a valence from −1 to +1, and the front shows a bar per phone and the room's mean.",
+  "description": "The valence feature: each phone streams a valence from −1 to +1, the room groups phones by how it moves, and the front shows a bar or a trace per phone.",
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
+    "./groups": "./src/groups/index.ts",
     "./screens": "./src/screens.tsx",
     "./simulation": "./src/simulation/index.ts",
     "./tools": "./src/tools.tsx",
@@ -16,9 +17,12 @@
     "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
   },
   "dependencies": {
+    "@workspace/clustering": "workspace:*",
+    "@workspace/datasets": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
+    "@workspace/valence-traces": "workspace:*",
     "agents": "catalog:",
     "lucide-react": "catalog:",
     "zod": "catalog:"

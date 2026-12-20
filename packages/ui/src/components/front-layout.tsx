@@ -39,7 +39,8 @@ export interface FrontLayoutProps {
  * brings out a code to scan from across the room (`FloatingQr`) and puts it away, rather than
  * opening a dialog. The code moves and resizes inside the screen under the header and stays under
  * anything floating over the page, such as the demo shell's phone frame. Whether it's out, and
- * where, last the tab's session. It fills what holds it.
+ * where, last the tab's session. It fills what holds it, in the page's own background, so the
+ * front looks the same alone on /front, on the demo shell's stage and in the emcee's preview.
  */
 export function FrontLayout({
   title,
@@ -56,7 +57,7 @@ export function FrontLayout({
   });
   const label = qr.open ? "Hide QR code" : "Show QR code";
   return (
-    <div className="relative flex size-full flex-col overflow-hidden">
+    <div className="relative flex size-full flex-col overflow-hidden bg-background">
       <header
         className={cn(
           "flex h-12 shrink-0 items-center gap-2 px-2",

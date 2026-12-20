@@ -13,8 +13,8 @@ import {
   SelectValue,
 } from "@workspace/ui/components/shadcn/select";
 import type { EmceeAction, RoomSnapshot } from "../feature.ts";
-import { DataLegend } from "../front/DataLegend.tsx";
-import { frontColours } from "../front/dataColours.ts";
+import { DataLegend } from "@workspace/ui/components/data-legend";
+import { frontColours } from "../front/frontColours.ts";
 
 const NONE = "none";
 

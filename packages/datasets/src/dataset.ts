@@ -12,12 +12,27 @@ export type Column =
 
 export type ColumnKind = Column["kind"];
 
-/** What one activity produced: a row per participant in `ids`, and any number of columns lined up with them. */
+/**
+ * Weighted edges between a dataset's rows, as AnnData's `obsp`: edge `k` runs from row `i[k]` to row
+ * `j[k]` of `ids` with weight `weight[k]`, each pair at most once. A graph has a direction, so one
+ * without, such as scanpy's kNN connectivities, lists each pair both ways.
+ */
+export interface Graph {
+  i: Array<number>;
+  j: Array<number>;
+  weight: Array<number>;
+}
+
+/**
+ * What one activity produced: a row per participant in `ids`, any number of columns lined up with
+ * them, and any number of graphs between them.
+ */
 export interface Dataset {
   /** The activity that produced it, such as "Opinion survey (mock)". */
   producedBy: string;
   ids: Array<string>;
   columns: Record<string, Column>;
+  graphs?: Record<string, Graph>;
 }
 
 const ColumnSchema = z.discriminatedUnion("kind", [
@@ -57,12 +72,38 @@ function problemOf(column: Column, rows: number): string | null {
   return null;
 }
 
-/** A `Dataset` from outside, such as an imported file or an emcee's action: every column checked against `ids`. */
+const GraphSchema = z.object({
+  i: z.array(z.int().min(0)),
+  j: z.array(z.int().min(0)),
+  weight: z.array(z.number()),
+});
+
+/** Where a graph breaks its own shape: lists of different lengths, an end past the rows, a pair given twice. */
+function graphProblemOf({ i, j, weight }: Graph, rows: number): string | null {
+  if (j.length !== i.length || weight.length !== i.length) {
+    return `has ${i.length} i, ${j.length} j and ${weight.length} weights, not one of each per edge`;
+  }
+  const seen = new Set<number>();
+  for (const [k, from] of i.entries()) {
+    const to = j[k] ?? 0;
+    if (from >= rows || to >= rows) {
+      return `has an edge from row ${from} to row ${to}, past its ${rows} rows`;
+    }
+    if (seen.has(from * rows + to)) {
+      return `has the edge from row ${from} to row ${to} twice`;
+    }
+    seen.add(from * rows + to);
+  }
+  return null;
+}
+
+/** A `Dataset` from outside, such as an imported file or an emcee's action: every column and graph checked against `ids`. */
 export const DatasetSchema = z
   .object({
     producedBy: z.string(),
     ids: z.array(z.string()),
     columns: z.record(z.string(), ColumnSchema),
+    graphs: z.record(z.string(), GraphSchema).optional(),
   })
   .superRefine((dataset, ctx) => {
     for (const [name, column] of Object.entries(dataset.columns)) {
@@ -72,6 +113,16 @@ export const DatasetSchema = z
           code: "custom",
           message: `Column ${name} ${problem}.`,
           path: ["columns", name],
+        });
+      }
+    }
+    for (const [name, graph] of Object.entries(dataset.graphs ?? {})) {
+      const problem = graphProblemOf(graph, dataset.ids.length);
+      if (problem !== null) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Graph ${name} ${problem}.`,
+          path: ["graphs", name],
         });
       }
     }
@@ -106,15 +157,45 @@ function pickColumn(column: Column, rows: ReadonlyArray<number>): Column {
   }
 }
 
-/** `dataset`'s rows for `ids`, in that order. An id it has no row for gets missing values. */
+/** `graph`'s edges between the picked `rows`, renumbered to their place among them. */
+function pickGraph(graph: Graph, rows: ReadonlyArray<number>): Graph {
+  const placesOf = new Map<number, Array<number>>();
+  rows.forEach((row, place) => {
+    if (row !== -1) {
+      placesOf.set(row, [...(placesOf.get(row) ?? []), place]);
+    }
+  });
+  const picked: Graph = { i: [], j: [], weight: [] };
+  graph.i.forEach((from, k) => {
+    for (const i of placesOf.get(from) ?? []) {
+      for (const j of placesOf.get(graph.j[k] ?? -1) ?? []) {
+        picked.i.push(i);
+        picked.j.push(j);
+        picked.weight.push(graph.weight[k] ?? 0);
+      }
+    }
+  });
+  return picked;
+}
+
+/**
+ * `dataset`'s rows for `ids`, in that order. An id it has no row for gets missing values, and a
+ * graph keeps the edges between rows it kept.
+ */
 export function rowsFor(dataset: Dataset, ids: ReadonlyArray<string>): Dataset {
   const rowOf = new Map(dataset.ids.map((id, row) => [id, row]));
   const rows = ids.map((id) => rowOf.get(id) ?? -1);
-  return {
+  const picked: Dataset = {
     producedBy: dataset.producedBy,
     ids: [...ids],
     columns: Object.fromEntries(
       Object.entries(dataset.columns).map(([name, column]) => [name, pickColumn(column, rows)]),
     ),
   };
+  if (dataset.graphs) {
+    picked.graphs = Object.fromEntries(
+      Object.entries(dataset.graphs).map(([name, graph]) => [name, pickGraph(graph, rows)]),
+    );
+  }
+  return picked;
 }

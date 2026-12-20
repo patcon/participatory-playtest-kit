@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { formatValence, valenceColor } from "./valenceColor.ts";
+import { formatValence, valenceColor, valenceRgb } from "./valenceColor.ts";
 
 function oklch(color: string) {
   const match = /^oklch\((\S+) (\S+) (\S+)\)$/.exec(color);
@@ -59,5 +59,33 @@ describe("formatValence", () => {
     expect(formatValence(0.5)).toBe("+0.50");
     expect(formatValence(-0.25)).toBe("−0.25");
     expect(formatValence(null)).toBe("---");
+  });
+});
+
+describe("valenceRgb", () => {
+  it("is valenceColor's colour in sRGB: red-600 and green-600 at the ends, grey at 0, the idle yellow", () => {
+    // Tailwind's red-600 (#dc2626) and green-600 (#16a34a), within rounding of their OKLCH.
+    expect(valenceRgb(-1).map((c, i) => Math.abs(c - [0xdc, 0x26, 0x26][i]))).toSatisfy(
+      (d: Array<number>) => d.every((x) => x <= 3),
+    );
+    expect(valenceRgb(1).map((c, i) => Math.abs(c - [0x16, 0xa3, 0x4a][i]))).toSatisfy(
+      (d: Array<number>) => d.every((x) => x <= 3),
+    );
+    const [r, g, b] = valenceRgb(0);
+    expect(r).toBe(g);
+    expect(g).toBe(b);
+    expect(valenceRgb(null)).toEqual([115, 115, 115]);
+    const [yr, yg, yb] = valenceRgb(0.5, { idle: true });
+    expect(yr).toBeGreaterThan(yb + 100);
+    expect(yg).toBeGreaterThan(yb + 50);
+  });
+
+  it("is white at 0 with zero white, paler than grey's on the way to the same ends", () => {
+    expect(valenceRgb(0, { zero: "white" })).toEqual([255, 255, 255]);
+    expect(valenceRgb(-1, { zero: "white" })).toEqual(valenceRgb(-1));
+    expect(valenceRgb(1, { zero: "white" })).toEqual(valenceRgb(1));
+    const [r, g] = valenceRgb(-0.2, { zero: "white" });
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(valenceRgb(-0.2)[1]);
   });
 });

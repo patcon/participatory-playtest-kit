@@ -1,5 +1,5 @@
-import { MISSING } from "./dataColours.ts";
-import type { DataColours } from "./dataColours.ts";
+import { MISSING } from "@workspace/ui/lib/data-colours";
+import type { DataColours } from "@workspace/ui/lib/data-colours";
 
 function Swatch({ colour, label }: { colour: string; label: string }) {
   return (

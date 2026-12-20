@@ -1,6 +1,8 @@
 import { Agent, callable, getCurrentAgent } from "agents";
 import type { Connection, ConnectionContext, WSMessage } from "agents";
 import { z } from "zod";
+import { DerivedChannels } from "./derive.ts";
+import type { AnyDerivation, DerivedChanges } from "./derive.ts";
 import { applyEvent } from "./feature.ts";
 import type {
   ActingRole,
@@ -67,6 +69,16 @@ export type FeatureRoomClass<T extends FeatureTypes> = new (
 export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): FeatureRoomClass<T> {
   const streams: Partial<Record<string, z.ZodType>> = feature.streams ?? {};
   const streaming = feature.streams !== undefined;
+  // `Derivations<T>` names each derivation's types; the room only passes values through them.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const derive = feature.derive as Record<string, AnyDerivation> | undefined;
+
+  /** A participant's frame as a sample on one of the feature's stream channels, its value parsed; undefined if it isn't one. */
+  function streamSample(message: WSMessage): { channel: string; value: unknown } | undefined {
+    const sample = parseSample(message);
+    const parsed = sample && streams[sample.channel]?.safeParse(sample.value);
+    return sample && parsed?.success ? { channel: sample.channel, value: parsed.data } : undefined;
+  }
 
   class FeatureRoom extends Agent<Cloudflare.Env, T["state"]> {
     override initialState = feature.initial;
@@ -74,6 +86,10 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     /** Stream changes since the last batch went out. */
     #pending: PendingStream = noChanges();
     #batch: ReturnType<typeof setTimeout> | undefined;
+    /** Made on first use, by `#derivedChannels`; lost when the room sleeps. */
+    #derived: DerivedChannels | undefined;
+    /** A batch to come once a derived channel skipped with unread samples is due. */
+    #rerun: ReturnType<typeof setTimeout> | undefined;
     /** Connections already logged for sending a frame the room ignores, so a bad stream logs once. */
     #ignored = new Set<string>();
 
@@ -101,7 +117,8 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         this.#sendViews([connection]);
       }
       if (streaming && role !== "participant" && views !== "none") {
-        connection.send(streamFrame({ samples: this.#newest(), left: [] }));
+        const samples = { ...this.#newest(), ...this.#derivedChannels()?.current() };
+        connection.send(streamFrame({ samples, left: [] }));
       }
     }
 
@@ -128,23 +145,26 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         connection.setState({ ...screen, pinged: false });
         return;
       }
-      const sample = screen.role === "participant" ? parseSample(message) : undefined;
-      const parsed = sample && streams[sample.channel]?.safeParse(sample.value);
-      if (!sample || !parsed?.success) {
-        if (!this.#ignored.has(connection.id)) {
-          this.#ignored.add(connection.id);
-          console.error(`${feature.name}: ignored a frame from a ${screen.role}`, message);
-        }
+      const sample = screen.role === "participant" ? streamSample(message) : undefined;
+      if (!sample) {
+        this.#logIgnored(connection, screen, message);
         return;
       }
-      const samples = {
-        ...screen.samples,
-        [sample.channel]: { value: parsed.data, at: Date.now() },
-      };
-      connection.setState({ ...screen, samples });
+      const timed = { value: sample.value, at: Date.now() };
+      // Before it's on the connection, which a first use of the derived channels starts from.
+      this.#derivedChannels()?.record(sample.channel, screen.pid, timed);
+      connection.setState({ ...screen, samples: { ...screen.samples, [sample.channel]: timed } });
       this.#queue((pending) => {
-        (pending.samples[sample.channel] ??= {})[screen.pid] = parsed.data;
+        (pending.samples[sample.channel] ??= {})[screen.pid] = sample.value;
       });
+    }
+
+    /** Logs a frame the room ignores, once per connection. */
+    #logIgnored(connection: Connection, screen: Screen, message: WSMessage): void {
+      if (!this.#ignored.has(connection.id)) {
+        this.#ignored.add(connection.id);
+        console.error(`${feature.name}: ignored a frame from a ${screen.role}`, message);
+      }
     }
 
     /** Every action, from any acting screen, checked against what its role may do. */
@@ -222,10 +242,14 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     /**
      * After one of `pid`'s screens closes: its samples are forgotten, then its remaining screens'
      * newest sent again, so what's shown for it stays its newest across the screens still open.
+     * After its last, its history goes too.
      */
     #restream(pid: ParticipantId): void {
       if (!streaming) {
         return;
+      }
+      if (this.#screensOf(pid) === 0) {
+        this.#derived?.forget(pid);
       }
       const remaining = this.#newest(pid);
       this.#queue((pending) => {
@@ -239,7 +263,12 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       });
     }
 
-    /** Records a stream change, and sends the batch it joins at most STREAM_BATCH_MS from now. */
+    /**
+     * Records a stream change, and sends the batch it joins at most STREAM_BATCH_MS from now, with
+     * the derived channels that are due run just before. A channel not yet due when samples it
+     * reads came in gets a batch of its own once it is, so only a stream change leads to a run: a
+     * room where nothing moves doesn't recompute.
+     */
     #queue(change: (pending: PendingStream) => void): void {
       change(this.#pending);
       if (this.#batch !== undefined) {
@@ -247,15 +276,37 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
       this.#batch = setTimeout(() => {
         this.#batch = undefined;
-        const { samples, left } = this.#pending;
-        this.#pending = noChanges();
-        const frame = streamFrame({ samples, left: [...left] });
-        for (const { connection, screen } of this.#live()) {
-          if (screen.role !== "participant" && screen.views !== "none") {
-            connection.send(frame);
-          }
-        }
+        this.#sendBatch();
       }, STREAM_BATCH_MS);
+    }
+
+    /** Runs the derived channels that are due and sends what changed since the last batch to the screens showing streams. */
+    #sendBatch(): void {
+      const { samples, left } = this.#pending;
+      this.#pending = noChanges();
+      const derived = this.#derivedChannels()?.run(Date.now(), this.#context().present, left);
+      this.#rerunIn(derived?.dueIn);
+      const batch = streamBatch(samples, left, derived);
+      if (batch === undefined) {
+        return;
+      }
+      const frame = streamFrame(batch);
+      for (const { connection, screen } of this.#live()) {
+        if (screen.role !== "participant" && screen.views !== "none") {
+          connection.send(frame);
+        }
+      }
+    }
+
+    /** Queues an empty change `dueIn` ms from now, so a channel skipped with unread samples runs once due. */
+    #rerunIn(dueIn: number | undefined): void {
+      if (dueIn === undefined || this.#rerun !== undefined) {
+        return;
+      }
+      this.#rerun = setTimeout(() => {
+        this.#rerun = undefined;
+        this.#queue(() => {});
+      }, dueIn);
     }
 
     /** Each participant's newest sample per channel across its open screens; only `pid`'s, if given. */
@@ -278,6 +329,31 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
           Object.fromEntries(Object.entries(byPid).map(([id, { value }]) => [id, value])),
         ]),
       );
+    }
+
+    /**
+     * The feature's derived channels, or undefined when it has none. Their history is in memory,
+     * so after the room sleeps they start again from each screen's last sample on its connection.
+     */
+    #derivedChannels(): DerivedChannels | undefined {
+      if (derive === undefined || this.#derived !== undefined) {
+        return this.#derived;
+      }
+      const derived = new DerivedChannels(derive);
+      const kept = [...this.#live()].flatMap(({ screen }) =>
+        Object.entries(screen.samples ?? {}).map(([channel, sample]) => ({
+          channel,
+          screen,
+          sample,
+        })),
+      );
+      for (const { channel, screen, sample } of kept.toSorted(
+        (a, b) => a.sample.at - b.sample.at,
+      )) {
+        derived.record(channel, screen.pid, sample);
+      }
+      this.#derived = derived;
+      return derived;
     }
 
     #context(): RoomContext {
@@ -320,6 +396,24 @@ function frame(view: unknown): string {
 
 function streamFrame(stream: Omit<StreamMessage, "type">): string {
   return JSON.stringify({ type: "room.stream", ...stream } satisfies ServerMessage);
+}
+
+/** A stream batch of `samples`, `left` and the derived channels' run; undefined when it holds nothing. */
+function streamBatch(
+  samples: Samples,
+  left: ReadonlySet<ParticipantId>,
+  derived: DerivedChanges | undefined,
+): Omit<StreamMessage, "type"> | undefined {
+  const cleared = derived?.cleared ?? {};
+  const batch = {
+    samples: { ...samples, ...derived?.values },
+    left: [...left],
+    ...(Object.keys(cleared).length > 0 && { cleared }),
+  };
+  if (Object.keys(batch.samples).length === 0 && left.size === 0 && !batch.cleared) {
+    return undefined;
+  }
+  return batch;
 }
 
 function noChanges(): PendingStream {

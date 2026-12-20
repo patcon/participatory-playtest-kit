@@ -12,9 +12,9 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 `vp run dev:share` (`SHARE=1`) also opens a public trycloudflare.com tunnel, for phones off the local network; press `t + enter` to close it, or `a + enter` to extend it past its one hour. The tunnel serves its own https, so the self-signed cert is dropped. Open the desktop at the `Tunnel:` URL so the invite link uses it. Anyone with the link can reach the dev server.
 
-This app holds only its routes, Worker and config. The screens, the feature, the sims and the Simulator pane come from `valence`, and the demo manifest from [`@workspace/demos/valence`](../../packages/demos/README.md); fix them there.
+This app holds only its routes, Worker and config. The screens, the feature, the sims and the Simulator and Data panes come from `valence`, and the demo manifest from [`@workspace/demos/valence`](../../packages/demos/README.md); fix them there.
 
-- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes, `@workspace/valence/tools`'s Simulator first, then a placeholder. It gives the demo's participant a fixed pid, `person`, so its bar follows a swap between devices.
+- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes, `@workspace/valence/tools`'s Simulator first, then Data. It gives the demo's participant a fixed pid, `person`, so its bar follows a swap between devices.
 - `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/valence/styles.css` and `@workspace/demos/styles.css`, which point Tailwind at the screens and the manifest's panes.
 - `worker/index.ts` — `Valence`, the feature's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the valence room. The feature's own behaviour is tested in `packages/features/valence`.

@@ -137,6 +137,24 @@ export default defineConfig({
         },
       },
       {
+        // Grouping is pure computation the room runs: it may import clustering and its own files, nothing else.
+        files: ["packages/features/valence/src/groups/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                NO_DEMO_IMPORTS,
+                {
+                  group: ["*", "!@workspace/clustering", "!./*"],
+                  message: "src/groups may only import @workspace/clustering and its own files.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         files: [EFFECTS_DIR],
         rules: { "no-restricted-imports": "off", "no-restricted-properties": "off" },
       },

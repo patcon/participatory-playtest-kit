@@ -1,0 +1,31 @@
+{
+  "name": "@workspace/valence-traces",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A three.js visualiser of each participant's recent valence as a chord and its trail, or a particle, ported from dimensional-reduction-exploration v4.0, reading a ring of live valence.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./icons": "./src/icons.tsx",
+    "./settings": "./src/settings.ts",
+    "./traces": "./src/traces.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vp test --run"
+  },
+  "dependencies": {
+    "three": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/three": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

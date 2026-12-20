@@ -18,7 +18,7 @@
   "scripts": {
     "build": "vp pack",
     "watch": "vp pack --watch",
-    "test": "vp test",
+    "test": "cd tests/worker && cf build -q && cd ../.. && vp test",
     "check": "vp check"
   },
   "dependencies": {
@@ -27,13 +27,17 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/test-server": "catalog:",
+    "@cloudflare/vite-plugin": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "cf": "catalog:",
     "oxc-transform-react": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {

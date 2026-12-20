@@ -1,6 +1,5 @@
 import { datasetOf, firstComponent, seededRng, vectorsFor } from "@workspace/datasets";
-import type { Column, ColumnRef } from "@workspace/datasets";
-import type { DataInput, RoomSnapshot } from "../feature.ts";
+import type { Column, ColumnRef, DataInput } from "@workspace/datasets";
 
 /** Who has no value. */
 export const MISSING = "#a3a3a3";
@@ -21,6 +20,11 @@ export const LEVEL_COLOURS: ReadonlyArray<string> = [
 ];
 
 const OTHER = "#737373";
+
+/** A level's or a group's colour by its code: `LEVEL_COLOURS` in order, then `OTHER` for any past them. */
+export function levelColour(code: number): string {
+  return LEVEL_COLOURS[code] ?? OTHER;
+}
 
 /** A number from low to high: one blue, light to dark. */
 export const SCALE: ReadonlyArray<string> = [
@@ -51,7 +55,11 @@ export interface DataColours {
   missing: boolean;
 }
 
-const hexToRgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+/** A `#rrggbb` colour's channels, 0–255 each. */
+export function hexToRgb(hex: string): [number, number, number] {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  return [r, g, b];
+}
 
 /** The scale's colour `t` of the way along it, 0 to 1, between its stops. */
 function scaleAt(t: number): string {
@@ -83,7 +91,7 @@ function scaled(
 
 /** Each level in its own colour, in `LEVEL_COLOURS`' order. */
 function byLevel(column: Extract<Column, { kind: "label" }>): Coloured {
-  const colourOf = (code: number) => LEVEL_COLOURS[code] ?? OTHER;
+  const colourOf = levelColour;
   const shown = column.levels.slice(0, LEVEL_COLOURS.length);
   const levels = shown.map((label, code) => ({ label, colour: colourOf(code) }));
   if (column.levels.length > shown.length) {
@@ -149,18 +157,4 @@ export function dataColours(
     legend,
     missing: colours.includes(MISSING),
   };
-}
-
-/** The colours the emcee picked for the front, over the people here, or null for none. */
-export function frontColours({ config, inputs, participants }: RoomSnapshot): DataColours | null {
-  // A room kept from before `frontColour` existed has none at all.
-  const ref = config.frontColour ?? null;
-  return (
-    ref &&
-    dataColours(
-      inputs,
-      ref,
-      participants.map(({ id }) => id),
-    )
-  );
 }

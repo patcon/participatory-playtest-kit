@@ -1,6 +1,6 @@
 # valence-app
 
-The [`valence`](../../packages/features/valence/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/valence-demo`](../valence-demo/README.md) shows the same screens inside the demo shell.
+The [`valence`](../../packages/features/valence/README.md) feature's plain screens, as their own Worker: the front shows bars or traces as the emcee's Front tool picks, and /participate never downloads the trace visualiser's three.js. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/valence-demo`](../valence-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run valence-app#dev     # local dev (vp dev)
