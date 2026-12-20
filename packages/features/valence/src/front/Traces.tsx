@@ -14,7 +14,8 @@ import { traceScene } from "./traceScene.ts";
 
 /**
  * Every phone's valence as a trace from the front's ring, in the emcee's options: slots, groups and
- * colours from the room's live groups or a data column (with its legend), and the kNN graph's edges.
+ * colours from the room's live groups or a data column (with its legend). It draws no edges: v4.0
+ * drew none, and the room's kNN graph goes to the emcee's export instead.
  * Cursors and chords wear each phone's colour (its valence's when it's coloured by valence, the idle
  * yellow while idle); trails and fills keep valence's, so the history still reads as valence.
  * The front loads this with `import()`, so only a page showing traces downloads three.js. With
@@ -39,7 +40,7 @@ export function Traces({
   const phones = usePhones(streams);
   const clusters = useClusters(streams);
   const dark = useDarkMode();
-  const { cursors, edges, legend } = traceScene({ phones, clusters, display, inputs });
+  const { cursors, legend } = traceScene({ phones, clusters, display, inputs });
   const { style, view: emceeView, geometry: emceeGeometry } = display.traces;
   const [own, setOwn] = useState<{ view?: ViewMode; geometry?: GeoMode }>({});
   // The emcee's last pick, to forget this screen's own pick of whichever the emcee changes, set
@@ -64,7 +65,6 @@ export function Traces({
         style={{ ...style, colorBy: { ...style.colorBy, cursor: "cursor", chord: "cursor" } }}
         colorOf={(v) => valenceRgb(v, { zero: dark ? "grey" : "white" })}
         cursors={cursors}
-        edges={edges}
         reducedMotion={matchMedia("(prefers-reduced-motion: reduce)").matches}
         theme={dark ? "dark" : "light"}
         traces={ring}

@@ -7,7 +7,7 @@ Talked through on 2026-12-18. The front of the valence feature (`packages/featur
 - The emcee's Front tool picks what the front shows: the bars it shows today, or Traces. A gear before that select opens the trace options in a dialog, as matchmaking's algorithm options do.
 - Traces keep v4.0's animations: the geometry morph, the camera sweep between views, chords growing in and shrinking away, trails fading with age, the particle geometry. Order is arrival order and jumps when it changes, as in the [reaction canvas](https://github.com/patcon/polislike-partykit-reaction-canvas)'s `plugins/valenceCrossSection`. v4.0's reorder glide is not ported.
 - The room clusters phones every 2 s by their last 30 s of valence (kNN graph, then Leiden), and every screen that reads streams sees the same groups.
-- Traces can group, order and colour nodes and edges by a dataset column, as matchmaking reads datasets.
+- Traces can group, order and colour nodes by a dataset column, as matchmaking reads datasets.
 - The emcee can export a `Dataset` JSON with a `valence group` label column, which matchmaking imports as a table.
 
 ## Decisions
@@ -34,6 +34,6 @@ Wave 1 runs in parallel, each in its own worktree, then merges to main. Wave 2 w
 
 - **Grouping recovers the sims' groups only partly, and that's the sims.** With 20 sims, a 30 s window and the defaults, the mean adjusted Rand index is about 0.43, 0.39 and 0.33 for 2, 3 and 4 groups (40 seeds × 9 windows), against 0.59, 0.48 and 0.44 for a ceiling that knows the true groups' mean traces: the sims' groups mostly move together by design. The gate held: grouping clearly beats chance and a trivial split by mean valence (0.37, 0.24 and 0.26 on the test's runs), so traces ship with Leiden grouping. The test's floors sit about 0.05 under what grouping scores on its runs and above that split.
 - **Leiden starts from the last run's groups.** Every 2 s, over 40 seeds, that cuts the share of phones changing group between runs from 0.047 to about 0.04 (runs with any change from about 0.29 to 0.26), with ARI unchanged; the rest of the churn is the window sliding.
-- **One run gives groups and neighbours.** The derived channel is `cluster`, `{ group, neighbours }` per phone, so the front draws the kNN graph's edges and the export carries it without computing kNN twice.
+- **One run gives groups and neighbours.** The derived channel is `cluster`, `{ group, neighbours }` per phone, so the emcee's export carries the kNN graph that grouped them. The front draws no edges: v4.0 drew none, and they weren't asked for, so they wait until they are.
 - **Colouring is shared.** `dataColours` and `DataLegend` moved from matchmaking to `@workspace/ui`, and `ColumnRefSchema` to `@workspace/datasets`, so a group, a label and a number colour alike in both features.
 - **Traces colour cursors and chords by the phone's colour** (its group's, a column's, or its valence's; idle yellow while idle) and keep trails and fills by valence, so the history still reads as valence. With reduced motion the camera cuts between views and chords between geometries; trails still move.

@@ -94,10 +94,6 @@ describe("traceScene", () => {
     ]);
   });
 
-  it("joins neighbours here once each, as the room's kNN graph has them", () => {
-    expect(scene({}).edges).toEqual([{ from: "a", to: "b", weight: 0.5 }]);
-  });
-
   it("treats a column the room doesn't have as no value for anyone", () => {
     const gone = { dataset: "gone", column: "home" };
     const { cursors } = scene({

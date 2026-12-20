@@ -2,7 +2,7 @@ import { datasetOf } from "@workspace/datasets";
 import type { ColumnRef, DataInput } from "@workspace/datasets";
 import { dataColours, hexToRgb, levelColour, MISSING } from "@workspace/ui/lib/data-colours";
 import type { DataColours } from "@workspace/ui/lib/data-colours";
-import type { Cursor, Edge, RGB } from "@workspace/valence-traces";
+import type { Cursor, RGB } from "@workspace/valence-traces";
 import type { FrontDisplay } from "../display.ts";
 import type { Cluster } from "../feature.ts";
 import { valenceRgb } from "../remote/lib/valenceColor.ts";
@@ -13,7 +13,6 @@ type Traces = Extract<FrontDisplay, { kind: "traces" }>;
 /** What the visualiser draws, and the legend for a column's colours when the cursors wear them. */
 export interface TraceScene {
   cursors: Array<Cursor>;
-  edges: Array<Edge>;
   legend: DataColours | null;
 }
 
@@ -107,18 +106,8 @@ function coloursOf(
   }
 }
 
-/** The kNN graph's edges among `ids`, each pair once. */
-function edgesOf(ids: ReadonlyArray<string>, clusters: ReadonlyMap<string, Cluster>): Array<Edge> {
-  const here = new Set(ids);
-  return ids.flatMap((from) =>
-    (clusters.get(from)?.neighbours ?? []).flatMap(([to, weight]) =>
-      here.has(to) && from < to ? [{ from, to, weight }] : [],
-    ),
-  );
-}
-
 /**
- * The cursors, edges and legend for `phones` (in arrival order) as `display` asks: slots by arrival
+ * The cursors and legend for `phones` (in arrival order) as `display` asks: slots by arrival
  * or a column, groups the room's or a label's, colours none (valence), the group's or a column's,
  * and an idle phone's the idle yellow whatever it's coloured by.
  */
@@ -147,5 +136,5 @@ export function traceScene({
           : hexToRgb(colour);
     return { id, slot: slots[i], group: groups[i], color };
   });
-  return { cursors, edges: edgesOf(ids, clusters), legend };
+  return { cursors, legend };
 }
