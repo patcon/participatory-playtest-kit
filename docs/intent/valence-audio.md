@@ -70,6 +70,6 @@ type ArousalSource =
 
 ## Plan
 
-- [ ] **1. Package and scores.** Scaffold `packages/valence-audio`. Port the Mood Tones presets and `interpolateWaypoints` as `moodScore`, and the Ambient presets, `curve`, `stopIdx` and arousal multipliers as `ambientScore`, with tests. **Gate:** `vp check` and `vp test` pass.
+- [x] **1. Package and scores.** Scaffold `packages/valence-audio`. Port the Mood Tones presets and `interpolateWaypoints` as `moodScore`, and the Ambient presets, `curve`, `stopIdx` and arousal multipliers as `ambientScore`, with tests. **Gate:** `vp check` and `vp test` pass.
 - [ ] **2. Voices.** The Web Audio shells for both voices, the registry, and `useValenceAudio`. **Gate:** a scratch page plays each voice with a slider for valence.
 - [ ] **3. Audio in valence.** `AudioSettings` in the feature's state and views with an `audio` action, and tests. The mean from `phoneSummary`; the hook in `Front` (with `silent`) and `Emcee`; the front's sound-on button; `AudioTool` with Start/Stop, play-on, volume, sound select, gear and options dialogs. **Gate:** in the valence demo with sims running, the front plays both sounds, follows the mean, and fades out when the sims stop. Playing on the emcee works with the drawer closed. Checked in the browser.
