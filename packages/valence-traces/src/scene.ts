@@ -146,7 +146,7 @@ interface Palette {
   ringDots: number;
   focus: number;
 }
-/** A palette for a page in light or dark mode, dark being v4.0's on the page's own background. */
+/** A palette for a page in light or dark mode, dark being v4.0's, each on @workspace/ui's --background. */
 const PALETTES: Record<Theme, Palette> = {
   dark: {
     // @workspace/ui's dark --background, oklch(0.145 0 0), as sRGB: v4.0's was [15, 15, 14].
@@ -159,7 +159,8 @@ const PALETTES: Record<Theme, Palette> = {
     focus: 0xff_ff_ff,
   },
   light: {
-    bg: [250, 250, 249],
+    // @workspace/ui's light --background, oklch(1 0 0).
+    bg: [255, 255, 255],
     outerRing: 0x9a_9a_95,
     midRing: 0xa8_a8_a4,
     ghostRing: 0x8a_8a_86,
