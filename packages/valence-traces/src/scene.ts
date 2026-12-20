@@ -126,7 +126,7 @@ const TOUCH_PULSE = 0.18;
 const TOUCH_PULSE_RATE = 7;
 /** The outer ring's dots, in the authoring space's units. */
 const RING_DOT_SIZE = 3;
-/** How far from its root a chord reaches full width; shorter chords never get there. */
+/** How far from its root a chord reaches full width in the diametric geometry; shorter chords never get there. Others are full width from the root. */
 const CHORD_TAPER = 60;
 /** A chord's ribbon: root, then the two corners where the taper ends, then the two at the tip. */
 const CHORD_VERTS = 9;
@@ -544,14 +544,16 @@ export function startScene(
     let pz = ux * vy - uy * vx;
     const pl = Math.hypot(px, py, pz) || 1;
     const dist = Math.hypot(vx, vy, vz);
+    // Tapered only in the diametric geometry, easing in and out as the chords morph to and from it.
+    const taper = CHORD_TAPER * clamp01(1 - Math.abs(morphT - GEO_TARGET.diametric));
     const half =
       (width / 2) *
       ((2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / viewHeight) *
-      Math.min(1, len / CHORD_TAPER);
+      (taper > 1e-6 ? Math.min(1, len / taper) : 1);
     px *= half / pl;
     py *= half / pl;
     pz *= half / pl;
-    const tm = Math.min(len, CHORD_TAPER);
+    const tm = Math.min(len, taper);
     const mx = rx + ux * tm;
     const my = ry + uy * tm;
     const f = len > 1e-6 ? tm / len : 1;
