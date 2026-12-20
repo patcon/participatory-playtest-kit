@@ -1,0 +1,65 @@
+TLC2 Version 0.0.22 (rev: tla-ts)
+Running breadth-first search Model-Checking with fp 73 and seed -4308425350349594972 with 1 worker on 8 cores with 2240MB heap and 64MB offheap memory [pid: 30014] (Darwin 24.6.0 x64, Node.js 26.15.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file docs/research/tla/stream.tla.ts
+Starting... (2026-12-19 20:55:25)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-19 20:55:25.
+Error: Invariant frontShowsNewest is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ socks = [ c |-> [open |-> FALSE, sample |-> Null],
+  a |-> [open |-> FALSE, sample |-> Null],
+  b |-> [open |-> FALSE, sample |-> Null] ]
+/\ clock = 0
+/\ pending = [left |-> [p2 |-> FALSE, p1 |-> FALSE], samples |-> [p2 |-> Null, p1 |-> Null]]
+/\ batchDue = FALSE
+/\ front = [p2 |-> Null, p1 |-> Null]
+
+State 2: <connect("a") line 1028, col 15 to line 1028, col 51 of module ProgramCode>
+/\ socks = [ c |-> [open |-> FALSE, sample |-> Null],
+  a |-> [open |-> TRUE, sample |-> Null],
+  b |-> [open |-> FALSE, sample |-> Null] ]
+/\ clock = 0
+/\ pending = [left |-> [p2 |-> FALSE, p1 |-> FALSE], samples |-> [p2 |-> Null, p1 |-> Null]]
+/\ batchDue = FALSE
+/\ front = [p2 |-> Null, p1 |-> Null]
+
+State 3: <connect("b") line 1028, col 15 to line 1028, col 51 of module ProgramCode>
+/\ socks = [ c |-> [open |-> FALSE, sample |-> Null],
+  a |-> [open |-> TRUE, sample |-> Null],
+  b |-> [open |-> TRUE, sample |-> Null] ]
+/\ clock = 0
+/\ pending = [left |-> [p2 |-> FALSE, p1 |-> FALSE], samples |-> [p2 |-> Null, p1 |-> Null]]
+/\ batchDue = FALSE
+/\ front = [p2 |-> Null, p1 |-> Null]
+
+State 4: <send("b",0,FALSE) line 1036, col 27 to line 1036, col 78 of module ProgramCode>
+/\ socks = [ c |-> [open |-> FALSE, sample |-> Null],
+  a |-> [open |-> TRUE, sample |-> Null],
+  b |-> [open |-> TRUE, sample |-> [value |-> 0, at |-> 0]] ]
+/\ clock = 0
+/\ pending = [left |-> [p2 |-> FALSE, p1 |-> FALSE], samples |-> [p2 |-> Null, p1 |-> 0]]
+/\ batchDue = TRUE
+/\ front = [p2 |-> Null, p1 |-> Null]
+
+State 5: <send("a",1,FALSE) line 1036, col 27 to line 1036, col 78 of module ProgramCode>
+/\ socks = [ c |-> [open |-> FALSE, sample |-> Null],
+  a |-> [open |-> TRUE, sample |-> [value |-> 1, at |-> 0]],
+  b |-> [open |-> TRUE, sample |-> [value |-> 0, at |-> 0]] ]
+/\ clock = 0
+/\ pending = [left |-> [p2 |-> FALSE, p1 |-> FALSE], samples |-> [p2 |-> Null, p1 |-> 1]]
+/\ batchDue = TRUE
+/\ front = [p2 |-> Null, p1 |-> Null]
+
+State 6: <flush line 1047, col 10 to line 1047, col 43 of module ProgramCode>
+/\ socks = [ c |-> [open |-> FALSE, sample |-> Null],
+  a |-> [open |-> TRUE, sample |-> [value |-> 1, at |-> 0]],
+  b |-> [open |-> TRUE, sample |-> [value |-> 0, at |-> 0]] ]
+/\ clock = 0
+/\ pending = [left |-> [p2 |-> FALSE, p1 |-> FALSE], samples |-> [p2 |-> Null, p1 |-> Null]]
+/\ batchDue = FALSE
+/\ front = [p2 |-> Null, p1 |-> 1]
+
+2137 states generated, 753 distinct states found, 541 states left on queue.
+The depth of the complete state graph search is 6.
+Finished in 01s at (2026-12-19 20:55:26)

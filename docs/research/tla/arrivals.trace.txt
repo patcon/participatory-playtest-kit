@@ -1,0 +1,82 @@
+TLC2 Version 0.0.22 (rev: tla-ts)
+Running breadth-first search Model-Checking with fp 59 and seed -8229850100332446267 with 2 workers on 8 cores with 2240MB heap and 64MB offheap memory [pid: 29384] (Darwin 24.6.0 x64, Node.js 26.15.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file docs/research/tla/arrivals.tla.ts
+Starting... (2026-12-19 20:44:23)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-19 20:44:40.
+Progress(3) at 2026-12-19 20:44:44: 16 states generated (16 s/min), 15 distinct states found (15 ds/min), 12 states left on queue.
+Error: Invariant emceeCanGoBackToArriving is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ state = [ source |-> "ready",
+  phase |-> "arriving",
+  ready |-> <<>>,
+  threshold |-> 20,
+  finales |-> 0,
+  sound |-> "deepNote",
+  soundBeforeJoin |-> TRUE,
+  visual |-> "darkToLight",
+  showNumbers |-> TRUE ]
+/\ present = <<>>
+/\ sweepDue = FALSE
+/\ last = "other"
+
+State 2: <join("p2") line 124803, col 14 to line 124803, col 52 of module ProgramCode>
+/\ state = [ source |-> "ready",
+  phase |-> "arriving",
+  ready |-> <<>>,
+  threshold |-> 20,
+  finales |-> 0,
+  sound |-> "deepNote",
+  soundBeforeJoin |-> TRUE,
+  visual |-> "darkToLight",
+  showNumbers |-> TRUE ]
+/\ present = <<"p2">>
+/\ sweepDue = FALSE
+/\ last = "other"
+
+State 3: <ready("p2") line 124815, col 17 to line 124815, col 57 of module ProgramCode>
+/\ state = [ source |-> "ready",
+  phase |-> "arriving",
+  ready |-> <<"p2">>,
+  threshold |-> 20,
+  finales |-> 0,
+  sound |-> "deepNote",
+  soundBeforeJoin |-> TRUE,
+  visual |-> "darkToLight",
+  showNumbers |-> TRUE ]
+/\ present = <<"p2">>
+/\ sweepDue = FALSE
+/\ last = "other"
+
+State 4: <setThreshold(1) line 124821, col 28 to line 124821, col 72 of module ProgramCode>
+/\ state = [ source |-> "ready",
+  phase |-> "activity",
+  ready |-> <<"p2">>,
+  threshold |-> 1,
+  finales |-> 1,
+  sound |-> "deepNote",
+  soundBeforeJoin |-> TRUE,
+  visual |-> "darkToLight",
+  showNumbers |-> TRUE ]
+/\ present = <<"p2">>
+/\ sweepDue = FALSE
+/\ last = "other"
+
+State 5: <toArriving line 124832, col 15 to line 124832, col 48 of module ProgramCode>
+/\ state = [ source |-> "ready",
+  phase |-> "activity",
+  ready |-> <<"p2">>,
+  threshold |-> 1,
+  finales |-> 2,
+  sound |-> "deepNote",
+  soundBeforeJoin |-> TRUE,
+  visual |-> "darkToLight",
+  showNumbers |-> TRUE ]
+/\ present = <<"p2">>
+/\ sweepDue = FALSE
+/\ last = "toArriving"
+
+350 states generated, 117 distinct states found, 73 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 26s at (2026-12-19 20:44:47)

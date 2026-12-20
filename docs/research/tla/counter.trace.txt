@@ -1,0 +1,42 @@
+TLC2 Version 0.0.22 (rev: tla-ts)
+Running breadth-first search Model-Checking with fp 126 and seed 471024512665736398 with 2 workers on 8 cores with 2240MB heap and 64MB offheap memory [pid: 29320] (Darwin 24.6.0 x64, Node.js 26.15.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file docs/research/tla/counter.tla.ts
+Starting... (2026-12-19 20:43:13)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-19 20:43:32.
+Progress(3) at 2026-12-19 20:43:36: 8 states generated (8 s/min), 8 distinct states found (8 ds/min), 5 states left on queue.
+Error: Invariant countIsSumOfTaps is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ state = [count |-> 0, taps |-> <<>>]
+/\ present = <<>>
+/\ sweepDue = FALSE
+
+State 2: <join("p2") line 124169, col 14 to line 124169, col 52 of module ProgramCode>
+/\ state = [count |-> 0, taps |-> [p2 |-> 0]]
+/\ present = <<"p2">>
+/\ sweepDue = FALSE
+
+State 3: <reset line 124186, col 10 to line 124186, col 43 of module ProgramCode>
+/\ state = [count |-> 0, taps |-> [p2 |-> 0]]
+/\ present = <<"p2">>
+/\ sweepDue = TRUE
+
+State 4: <tap("p2") line 124181, col 15 to line 124181, col 55 of module ProgramCode>
+/\ state = [count |-> 1, taps |-> [p2 |-> 1]]
+/\ present = <<"p2">>
+/\ sweepDue = TRUE
+
+State 5: <leave("p2") line 124175, col 17 to line 124175, col 57 of module ProgramCode>
+/\ state = [count |-> 1, taps |-> [p2 |-> 1]]
+/\ present = <<>>
+/\ sweepDue = TRUE
+
+State 6: <sweep line 124191, col 10 to line 124191, col 43 of module ProgramCode>
+/\ state = [count |-> 1, taps |-> <<>>]
+/\ present = <<>>
+/\ sweepDue = FALSE
+
+201 states generated, 83 distinct states found, 36 states left on queue.
+The depth of the complete state graph search is 6.
+Finished in 27s at (2026-12-19 20:43:38)

@@ -56,7 +56,8 @@ export default defineConfig({
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
-    ignorePatterns: cloudflare.ignorePatterns,
+    // TLA-ts models: written for the model checker, not held to these rules.
+    ignorePatterns: [...cloudflare.ignorePatterns, "docs/research/tla/**"],
     options: { typeCheck: true },
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {

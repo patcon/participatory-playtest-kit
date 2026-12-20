@@ -1,0 +1,62 @@
+TLC2 Version 0.0.22 (rev: tla-ts)
+Running breadth-first search Model-Checking with fp 95 and seed 2768967705739502727 with 2 workers on 8 cores with 2240MB heap and 64MB offheap memory [pid: 29408] (Darwin 24.6.0 x64, Node.js 26.15.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file docs/research/tla/seatmap.tla.ts
+Starting... (2026-12-19 20:44:53)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-19 20:45:10.
+Progress(3) at 2026-12-19 20:45:13: 8 states generated (8 s/min), 8 distinct states found (8 ds/min), 5 states left on queue.
+Error: Invariant lastEntryMatchesLinks is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ state = [entries |-> <<>>, links |-> <<>>, codes |-> <<>>, issued |-> 0]
+/\ present = <<>>
+/\ sweepDue = FALSE
+
+State 2: <join("p2") line 124866, col 14 to line 124866, col 52 of module ProgramCode>
+/\ state = [entries |-> <<>>, links |-> <<>>, codes |-> [p2 |-> "4271"], issued |-> 1]
+/\ present = <<"p2">>
+/\ sweepDue = FALSE
+
+State 3: <join("p1") line 124866, col 14 to line 124866, col 52 of module ProgramCode>
+/\ state = [ entries |-> <<>>,
+  links |-> <<>>,
+  codes |-> [p2 |-> "4271", p1 |-> "2190"],
+  issued |-> 2 ]
+/\ present = <<"p2", "p1">>
+/\ sweepDue = FALSE
+
+State 4: <reset line 124884, col 10 to line 124884, col 43 of module ProgramCode>
+/\ state = [ entries |-> <<>>,
+  links |-> <<>>,
+  codes |-> [p2 |-> "4271", p1 |-> "2190"],
+  issued |-> 2 ]
+/\ present = <<"p2", "p1">>
+/\ sweepDue = TRUE
+
+State 5: <leave("p2") line 124872, col 17 to line 124872, col 57 of module ProgramCode>
+/\ state = [ entries |-> <<>>,
+  links |-> <<>>,
+  codes |-> [p2 |-> "4271", p1 |-> "2190"],
+  issued |-> 2 ]
+/\ present = <<"p1">>
+/\ sweepDue = TRUE
+
+State 6: <enterCodeOf("p1","p2") line 124879, col 30 to line 124879, col 77 of module ProgramCode>
+/\ state = [ entries |-> [p1 |-> [n |-> 1, code |-> "4271", outcome |-> "linked"]],
+  links |-> <<<<"p1", "p2">>>>,
+  codes |-> [p2 |-> "4271", p1 |-> "2190"],
+  issued |-> 2 ]
+/\ present = <<"p1">>
+/\ sweepDue = TRUE
+
+State 7: <sweep line 124889, col 10 to line 124889, col 43 of module ProgramCode>
+/\ state = [ entries |-> [p1 |-> [n |-> 1, code |-> "4271", outcome |-> "linked"]],
+  links |-> <<>>,
+  codes |-> [p1 |-> "2190"],
+  issued |-> 2 ]
+/\ present = <<"p1">>
+/\ sweepDue = FALSE
+
+1154 states generated, 486 distinct states found, 284 states left on queue.
+The depth of the complete state graph search is 7.
+Finished in 29s at (2026-12-19 20:45:20)

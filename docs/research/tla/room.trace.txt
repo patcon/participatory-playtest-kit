@@ -1,0 +1,66 @@
+TLC2 Version 0.0.22 (rev: tla-ts)
+Running breadth-first search Model-Checking with fp 46 and seed -9036858719413080270 with 1 worker on 8 cores with 2240MB heap and 64MB offheap memory [pid: 29254] (Darwin 24.6.0 x64, Node.js 26.15.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file docs/research/tla/room.tla.ts
+Starting... (2026-12-19 20:42:07)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-19 20:42:07.
+Error: Invariant neverDropsAnAnsweringPhone is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ socks = [ c |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  a |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  b |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE] ]
+/\ here = [p2 |-> FALSE, p1 |-> FALSE]
+/\ sweeps = <<>>
+/\ pings = 0
+
+State 2: <prune line 1402, col 10 to line 1402, col 43 of module ProgramCode>
+/\ socks = [ c |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  a |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  b |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE] ]
+/\ here = [p2 |-> FALSE, p1 |-> FALSE]
+/\ sweeps = <<[c |-> FALSE, a |-> FALSE, b |-> FALSE]>>
+/\ pings = 1
+
+State 3: <connect("c") line 1373, col 15 to line 1373, col 51 of module ProgramCode>
+/\ socks = [ c |->
+      [status |-> "open", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  a |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  b |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE] ]
+/\ here = [p2 |-> TRUE, p1 |-> FALSE]
+/\ sweeps = <<[c |-> FALSE, a |-> FALSE, b |-> FALSE]>>
+/\ pings = 1
+
+State 4: <prune line 1402, col 10 to line 1402, col 43 of module ProgramCode>
+/\ socks = [ c |-> [status |-> "open", dropped |-> FALSE, alive |-> TRUE, pinged |-> TRUE],
+  a |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  b |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE] ]
+/\ here = [p2 |-> TRUE, p1 |-> FALSE]
+/\ sweeps = << [c |-> FALSE, a |-> FALSE, b |-> FALSE],
+   [c |-> TRUE, a |-> FALSE, b |-> FALSE] >>
+/\ pings = 2
+
+State 5: <sweep line 1407, col 10 to line 1407, col 43 of module ProgramCode>
+/\ socks = [ c |->
+      [status |-> "closing", dropped |-> TRUE, alive |-> TRUE, pinged |-> TRUE],
+  a |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE],
+  b |->
+      [status |-> "idle", dropped |-> FALSE, alive |-> TRUE, pinged |-> FALSE] ]
+/\ here = [p2 |-> FALSE, p1 |-> FALSE]
+/\ sweeps = <<[c |-> TRUE, a |-> FALSE, b |-> FALSE]>>
+/\ pings = 2
+
+338 states generated, 214 distinct states found, 150 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 00s at (2026-12-19 20:42:08)
