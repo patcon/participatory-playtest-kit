@@ -79,4 +79,13 @@ describe("valenceRgb", () => {
     expect(yr).toBeGreaterThan(yb + 100);
     expect(yg).toBeGreaterThan(yb + 50);
   });
+
+  it("is white at 0 with zero white, paler than grey's on the way to the same ends", () => {
+    expect(valenceRgb(0, false, "white")).toEqual([255, 255, 255]);
+    expect(valenceRgb(-1, false, "white")).toEqual(valenceRgb(-1));
+    expect(valenceRgb(1, false, "white")).toEqual(valenceRgb(1));
+    const [r, g] = valenceRgb(-0.2, false, "white");
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(valenceRgb(-0.2)[1]);
+  });
 });

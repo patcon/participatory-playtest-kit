@@ -3,6 +3,8 @@ const LOW = { l: 0.577, c: 0.215, h: 27 };
 const HIGH = { l: 0.627, c: 0.17, h: 149 };
 /** The lightness at 0: a dark grey rather than black, so a valence near 0 still shows its hue, in dark mode too. */
 const FLOOR = 0.42;
+/** What a valence of 0 is: the dark grey, or white, to fade into a light background as a diverging scale does. */
+export type ValenceZero = "grey" | "white";
 const UNKNOWN = "rgb(115 115 115)";
 /** The idle badge's dot colour, as the playtest kit's Kumo theme has it. */
 const IDLE = { l: 0.815, c: 0.197, h: 76 };
@@ -15,7 +17,7 @@ interface Oklch {
 }
 
 /** A valence's colour in OKLCH, as `valenceColor` describes it; null for none. */
-function valenceOklch(v: number | null, idle: boolean): Oklch | null {
+function valenceOklch(v: number | null, idle: boolean, zero: ValenceZero = "grey"): Oklch | null {
   if (idle) {
     return IDLE;
   }
@@ -25,7 +27,8 @@ function valenceOklch(v: number | null, idle: boolean): Oklch | null {
   const clamped = Math.max(-1, Math.min(1, v));
   const end = clamped < 0 ? LOW : HIGH;
   const e = 1 - (1 - Math.abs(clamped)) ** 2.2;
-  return { l: FLOOR + (end.l - FLOOR) * e, c: end.c * Math.min(1, e * 1.4), h: end.h };
+  const floor = zero === "white" ? 1 : FLOOR;
+  return { l: floor + (end.l - floor) * e, c: end.c * Math.min(1, e * 1.4), h: end.h };
 }
 
 /**
@@ -65,9 +68,16 @@ function toRgb({ l, c, h }: Oklch): [number, number, number] {
   ];
 }
 
-/** `valenceColor`'s colour as sRGB, 0–255 a channel, for a canvas: rgb(115 115 115) when it can't tell. */
-export function valenceRgb(v: number | null, idle = false): [number, number, number] {
-  const colour = valenceOklch(v, idle);
+/**
+ * `valenceColor`'s colour as sRGB, 0–255 a channel, for a canvas: rgb(115 115 115) when it can't
+ * tell. With `zero` white, a valence of 0 is white, lightness easing to each end as before.
+ */
+export function valenceRgb(
+  v: number | null,
+  idle = false,
+  zero: ValenceZero = "grey",
+): [number, number, number] {
+  const colour = valenceOklch(v, idle, zero);
   return colour === null ? [115, 115, 115] : toRgb(colour);
 }
 

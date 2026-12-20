@@ -16,7 +16,8 @@ import { traceScene } from "./traceScene.ts";
  * yellow while idle); trails and fills keep valence's, so the history still reads as valence.
  * The front loads this with `import()`, so only a page showing traces downloads three.js. With
  * reduced motion the camera cuts between views and chords between geometries; trails still move.
- * Its background and guides follow the page's light or dark mode.
+ * Its background and guides follow the page's light or dark mode, and in light mode a valence of 0
+ * is white rather than the dark grey, fading into the background as a diverging scale does.
  */
 export function Traces({
   ring,
@@ -39,7 +40,7 @@ export function Traces({
       <ValenceTraces
         {...display.traces}
         style={{ ...style, colorBy: { ...style.colorBy, cursor: "cursor", chord: "cursor" } }}
-        colorOf={(v) => valenceRgb(v)}
+        colorOf={(v) => valenceRgb(v, false, dark ? "grey" : "white")}
         cursors={cursors}
         edges={edges}
         reducedMotion={matchMedia("(prefers-reduced-motion: reduce)").matches}
