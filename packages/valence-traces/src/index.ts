@@ -1,6 +1,6 @@
 export { ValenceTraces } from "./ValenceTraces.tsx";
 export type { ValenceTracesProps } from "./ValenceTraces.tsx";
-export type { Edge } from "./scene.ts";
+export type { Edge, Theme } from "./scene.ts";
 export { MAX_CURSORS } from "./scene.ts";
 export type { Cursor, RGB } from "./cursors.ts";
 export { createTraces, valenceAt, writeTraces } from "./traces.ts";

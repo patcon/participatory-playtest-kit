@@ -16,6 +16,7 @@ export function ValenceTraces(props: ValenceTracesProps) {
   const holdRing = useRef<HTMLDivElement>(null);
   const [orbiting, setOrbiting] = useState(false);
   useTracesScene({ canvas, wrap, holdRing }, props, setOrbiting);
+  const ink = props.theme === "light" ? "0 0 0" : "255 255 255";
 
   return (
     <div
@@ -40,8 +41,8 @@ export function ValenceTraces(props: ValenceTracesProps) {
           height: JITTER_RADIUS * 2,
           margin: -JITTER_RADIUS,
           borderRadius: "50%",
-          border: "1px solid rgb(255 255 255 / 0.6)",
-          background: "rgb(255 255 255 / 0.05)",
+          border: `1px solid rgb(${ink} / 0.6)`,
+          background: `rgb(${ink} / 0.05)`,
         }}
       />
     </div>

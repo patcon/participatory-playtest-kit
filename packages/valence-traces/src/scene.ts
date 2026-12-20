@@ -2,6 +2,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  Color,
   ColorManagement,
   DoubleSide,
   DynamicDrawUsage,
@@ -65,6 +66,8 @@ interface Frame {
   zero: Array<number>;
 }
 
+export type Theme = "light" | "dark";
+
 /** What the scene reads every frame. */
 export interface SceneInput extends TracesSettings {
   traces: Traces;
@@ -81,6 +84,8 @@ export interface SceneInput extends TracesSettings {
   particleReset?: unknown;
   /** Changes when the camera should ease back from wherever it was dragged or zoomed to. */
   cameraReset?: unknown;
+  /** The page's mode, which the background, guides and focus ring follow; dark when not given. */
+  theme?: Theme;
   /** The camera cuts to a new view and the chords to a new geometry, rather than sweeping and morphing; trails still move. */
   reducedMotion?: boolean;
   /** A cursor (or its chord) was clicked, or nothing was (null). */
@@ -131,7 +136,37 @@ const VIEW_FRAMES = 40;
 const FOV = 53.13;
 /** Its field of view at no perspective: narrow enough to look orthographic. */
 const FLAT_FOV = 1;
-const BG: RGB = [15, 15, 14];
+/** The scene's own colours: its background, which trails fade into, the guides and the focus ring. */
+interface Palette {
+  bg: RGB;
+  outerRing: number;
+  midRing: number;
+  ghostRing: number;
+  zAxis: number;
+  ringDots: number;
+  focus: number;
+}
+/** A palette for a page in light or dark mode, dark being v4.0's. */
+const PALETTES: Record<Theme, Palette> = {
+  dark: {
+    bg: [15, 15, 14],
+    outerRing: 0x38_38_35,
+    midRing: 0x2a_2a_28,
+    ghostRing: 0x1e_1e_1c,
+    zAxis: 0x40_40_40,
+    ringDots: 0x3a_39_35,
+    focus: 0xff_ff_ff,
+  },
+  light: {
+    bg: [250, 250, 249],
+    outerRing: 0xc2_c2_bd,
+    midRing: 0xd2_d2_ce,
+    ghostRing: 0xd8_d8_d4,
+    zAxis: 0xb8_b8_b8,
+    ringDots: 0xbc_bb_b6,
+    focus: 0x17_17_17,
+  },
+};
 /** Frames a cursor takes to glide from its particle back onto its chord. */
 const PARTICLE_EXIT_FRAMES = 30;
 /** Seconds of the ring per step of the particle simulation: one step a frame at 60 frames a second, as it was tuned. */
@@ -231,22 +266,21 @@ export function startScene(
 
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0x0f_0f_0e, 1);
   ColorManagement.enabled = false;
   renderer.outputColorSpace = LinearSRGBColorSpace;
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 10_000);
 
-  const outerRing = makeRingLine(R, 0, 0x38_38_35);
-  const midRing = makeRingLine(R_MID, 0, 0x2a_2a_28);
-  const ghostRings = [-120, -240, -360].map((z) => makeRingLine(R, z, 0x1e_1e_1c));
+  const outerRing = makeRingLine(R, 0, 0);
+  const midRing = makeRingLine(R_MID, 0, 0);
+  const ghostRings = [-120, -240, -360].map((z) => makeRingLine(R, z, 0));
   const zAxis = makeLine(
     [
       [0, 0],
       [0, 0],
     ],
     0,
-    0x40_40_40,
+    0,
     false,
   );
   zAxis.geometry.attributes.position.setZ(1, -420);
@@ -261,7 +295,6 @@ export function startScene(
   const ringDotsGeo = new BufferGeometry();
   ringDotsGeo.setAttribute("position", new BufferAttribute(ringDotsArr, 3));
   const ringDotsMat = new PointsMaterial({
-    color: 0x3a_39_35,
     size: RING_DOT_SIZE,
     sizeAttenuation: true,
     transparent: true,
@@ -301,7 +334,7 @@ export function startScene(
   focusGeo.setAttribute("position", new BufferAttribute(new Float32Array(3), 3));
   const { mat: focusMat, points: focusPoint } = pointsOf(
     focusGeo,
-    { color: 0xff_ff_ff, size: DEFAULT_STYLE.cursorSize * FOCUS_RING_SCALE, map: ringTex },
+    { size: DEFAULT_STYLE.cursorSize * FOCUS_RING_SCALE, map: ringTex },
     11,
   );
   scene.add(focusPoint);
@@ -459,7 +492,29 @@ export function startScene(
       rgb[k] = c[k] / 255;
     }
   }
-  const bg = BG.map((c) => c / 255);
+  const bg = [0, 0, 0];
+  let theme: Theme | null = null;
+  /** Paints the background, guides and focus ring in `next`'s palette, and fades trails into its background from now on. */
+  function applyTheme(next: Theme) {
+    if (next === theme) {
+      return;
+    }
+    theme = next;
+    const palette = PALETTES[next];
+    palette.bg.forEach((c, k) => {
+      bg[k] = c / 255;
+    });
+    renderer.setClearColor(new Color(bg[0], bg[1], bg[2]), 1);
+    outerRing.material.color.setHex(palette.outerRing);
+    midRing.material.color.setHex(palette.midRing);
+    for (const r of ghostRings) {
+      r.material.color.setHex(palette.ghostRing);
+    }
+    zAxis.material.color.setHex(palette.zAxis);
+    ringDotsMat.color.setHex(palette.ringDots);
+    focusMat.color.setHex(palette.focus);
+  }
+  applyTheme(live.current.theme ?? "dark");
   function fadeRgb(amount: number) {
     for (let k = 0; k < 3; k++) {
       rgb[k] = bg[k] + (rgb[k] - bg[k]) * amount;
@@ -869,6 +924,7 @@ export function startScene(
   function animate() {
     animFrameId = requestAnimationFrame(animate);
     const input = live.current;
+    applyTheme(input.theme ?? "dark");
     const { traces } = input;
     const now = performance.now();
     const at = readRing(traces, now);

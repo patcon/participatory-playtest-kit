@@ -1,5 +1,6 @@
 import type { DataInput } from "@workspace/datasets";
 import { DataLegend } from "@workspace/ui/components/data-legend";
+import { useDarkMode } from "@workspace/ui/hooks/use-dark-mode";
 import { ValenceTraces } from "@workspace/valence-traces";
 import type { Traces as Ring } from "@workspace/valence-traces/traces";
 import type { FrontDisplay } from "../display.ts";
@@ -15,6 +16,7 @@ import { traceScene } from "./traceScene.ts";
  * yellow while idle); trails and fills keep valence's, so the history still reads as valence.
  * The front loads this with `import()`, so only a page showing traces downloads three.js. With
  * reduced motion the camera cuts between views and chords between geometries; trails still move.
+ * Its background and guides follow the page's light or dark mode.
  */
 export function Traces({
   ring,
@@ -29,6 +31,7 @@ export function Traces({
 }) {
   const phones = usePhones(streams);
   const clusters = useClusters(streams);
+  const dark = useDarkMode();
   const { cursors, edges, legend } = traceScene({ phones, clusters, display, inputs });
   const { style } = display.traces;
   return (
@@ -40,6 +43,7 @@ export function Traces({
         cursors={cursors}
         edges={edges}
         reducedMotion={matchMedia("(prefers-reduced-motion: reduce)").matches}
+        theme={dark ? "dark" : "light"}
         traces={ring}
       />
       {legend && (
