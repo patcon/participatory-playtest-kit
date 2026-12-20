@@ -71,5 +71,16 @@ type ArousalSource =
 ## Plan
 
 - [x] **1. Package and scores.** Scaffold `packages/valence-audio`. Port the Mood Tones presets and `interpolateWaypoints` as `moodScore`, and the Ambient presets, `curve`, `stopIdx` and arousal multipliers as `ambientScore`, with tests. **Gate:** `vp check` and `vp test` pass.
-- [ ] **2. Voices.** The Web Audio shells for both voices, the registry, and `useValenceAudio`. **Gate:** a scratch page plays each voice with a slider for valence.
-- [ ] **3. Audio in valence.** `AudioSettings` in the feature's state and views with an `audio` action, and tests. The mean from `phoneSummary`; the hook in `Front` (with `silent`) and `Emcee`; the front's sound-on button; `AudioTool` with Start/Stop, play-on, volume, sound select, gear and options dialogs. **Gate:** in the valence demo with sims running, the front plays both sounds, follows the mean, and fades out when the sims stop. Playing on the emcee works with the drawer closed. Checked in the browser.
+- [x] **2. Voices.** The Web Audio shells for both voices, the registry, and `useValenceAudio`. **Gate:** a scratch page plays each voice with a slider for valence.
+- [x] **3. Audio in valence.** `AudioSettings` in the feature's state and views with an `audio` action, and tests. The mean from `phoneSummary`; the hook in `Front` (with `silent`) and `Emcee`; the front's sound-on button; `AudioTool` with Start/Stop, play-on, volume, sound select, gear and options dialogs. **Gate:** in the valence demo with sims running, the front plays both sounds, follows the mean, and fades out when the sims stop. Playing on the emcee works with the drawer closed. Checked in the browser.
+
+## As built
+
+Built on 2026-12-20. Where it differs from the above, and why:
+
+- **The registry is two maps, not one.** `KINDS` (`@workspace/valence-audio/settings`) holds each kind's label, schema and defaults, and `AudioChoice` and `AudioChoiceSchema` come from it. `VOICES` adds each kind's `start` and `Options`. The feature's state imports the schema on the server, which must not load React or Web Audio, as `@workspace/valence-traces/settings` is split from its visualiser. Both are mapped over one `AudioOptions` interface, so a new kind fails to compile until it's in each.
+- **The hook wraps a plain player.** `createPlayer()` (`src/player.ts`) owns the `AudioContext` and converges on what's wanted each time `set` is called, so React's effects only call `set`, and `release` on unmount. The context is made on first need and kept: stopping fades the sound out and suspends the context after a second, rather than closing it, so a later Start needs no new tap.
+- **The step 2 gate became part of step 3's.** Rather than a scratch page with a slider, the browser check drove both voices from the sims' mean in the valence demo: Mood Tones scheduling notes, Ambient's pad filter following the mean (1,227 Hz at a mean of −0.22, as its curve gives), the fade to 0.007 within five seconds of the sims stopping and back to 1 when they restart, playing on the emcee with the drawer closed, and the front's "Turn sound on" button in a tab with no tap yet.
+- **`@workspace/ui` gained `SliderField`, `SelectField` and a shadcn `Slider`.** A slider shows its drag and sends its value once, on release, so a drag doesn't flood the room with actions.
+- **The volume starts at 0.7**, the artifact's, and the sound at Mood Tones' sad → happy.
+- **Switching sounds keeps each one's options for the tab**, as switching the front back to traces does.
