@@ -1,5 +1,5 @@
 import { CycleButton } from "@workspace/ui/components/cycle-button";
-import { FROSTED } from "@workspace/ui/components/emcee-layout";
+import { FROSTED_OUTLINE } from "@workspace/ui/components/emcee-layout";
 import { StartScreen } from "@workspace/ui/components/start-screen";
 import type { PointerEvent, ReactNode } from "react";
 import type { OrientationStatus } from "../hooks/effects/useDeviceOrientation.ts";
@@ -57,8 +57,6 @@ export interface ValenceRemoteProps extends Partial<ValenceRemoteOptions> {
 const DETECTION_OPTIONS = DETECTIONS.map((value) => ({ value, ...DETECTION_NAMES[value] }));
 
 /** On the overlaid header's frosted tiles, in both themes, rather than an outline button's own. */
-const FROSTED_BUTTON = `${FROSTED} border-transparent hover:bg-background/90 dark:border-transparent dark:bg-background/70 dark:hover:bg-background/90`;
-
 const START_WARNINGS: Partial<Record<OrientationStatus, string>> = {
   insecure: "Tilt needs a secure (https) page, and this one isn’t.",
   unsupported: "This browser can’t read tilt.",
@@ -129,7 +127,7 @@ export function ValenceRemote({
     onPickDetection && (
       <CycleButton
         aria-label="Detection"
-        className={FROSTED_BUTTON}
+        className={FROSTED_OUTLINE}
         onValueChange={pick}
         options={DETECTION_OPTIONS}
         value={detection}

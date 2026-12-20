@@ -129,6 +129,9 @@ function JoinQr({ url = joinPage() }: { url?: string }) {
 export const FROSTED =
   "pointer-events-auto bg-background/70 shadow-xs ring-1 ring-border backdrop-blur-sm";
 
+/** `FROSTED` for an outline button, such as a `CycleButton`, whose own border and fill it replaces. */
+export const FROSTED_OUTLINE = `${FROSTED} border-transparent hover:bg-background/90 dark:border-transparent dark:bg-background/70 dark:hover:bg-background/90`;
+
 export interface PhoneHeaderProps {
   /** This device's connection to the room, for the dot at the end. */
   status: RoomStatus;
