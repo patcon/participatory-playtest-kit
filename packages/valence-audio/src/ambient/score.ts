@@ -4,6 +4,8 @@
  * that scales them all.
  */
 
+import type { Wave } from "../mood/score.ts";
+
 /** A number, or a curve of `[x, y]` points, linear between them and flat past the ends. */
 export type Curve = number | ReadonlyArray<readonly [x: number, y: number]>;
 
@@ -70,7 +72,7 @@ export interface AmbientPreset {
   drone: { level: Curve; intervals: ReadonlyArray<number> };
   pad: {
     level: Curve;
-    wave: OscillatorType;
+    wave: Wave;
     detuneCents: number;
     filterHz: Curve;
     attackSec: number;

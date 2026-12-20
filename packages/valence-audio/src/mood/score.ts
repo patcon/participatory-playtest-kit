@@ -4,6 +4,9 @@
  * either side of it.
  */
 
+/** An oscillator's wave, as Web Audio names it. */
+export type Wave = "sine" | "square" | "sawtooth" | "triangle";
+
 /** A timbre: an oscillator's wave, or `angry`, detuned saws and inharmonic FM over a triangle. */
 export type MoodTimbre = "triangle" | "sawtooth" | "angry";
 
@@ -99,8 +102,8 @@ export interface MoodStep {
   tempo: number;
   pitchBend: number;
   /** The waves either side, `angry` played as a triangle under its own layer. */
-  waveA: OscillatorType;
-  waveB: OscillatorType;
+  waveA: Wave;
+  waveB: Wave;
   /** How far towards `waveB`: 0 when they're the same. */
   waveBlend: number;
   /** How loud the angry layer is, 0 to 1. */
@@ -108,7 +111,7 @@ export interface MoodStep {
 }
 
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
-const waveOf = (timbre: MoodTimbre): OscillatorType => (timbre === "angry" ? "triangle" : timbre);
+const waveOf = (timbre: MoodTimbre): Wave => (timbre === "angry" ? "triangle" : timbre);
 const evilOf = (timbre: MoodTimbre) => (timbre === "angry" ? 1 : 0);
 const sameChord = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) =>
   a.length === b.length && a.every((note, i) => note === b[i]);

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { DataInputsSchema } from "@workspace/datasets";
 import type { DataInput } from "@workspace/datasets";
 import type { Feature, ParticipantId, StreamHistory } from "@workspace/room";
+import { AudioSettingsSchema, DEFAULT_AUDIO } from "./audio.ts";
+import type { AudioSettings } from "./audio.ts";
 import { DEFAULT_DISPLAY, FrontDisplaySchema, inputsFor } from "./display.ts";
 import type { FrontDisplay } from "./display.ts";
 import { DEFAULT_GROUP_OPTIONS, groupPhones } from "./groups/index.ts";
@@ -17,7 +19,7 @@ export type { Levels };
 import { DETECTIONS } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
 
-export type { Activity, FrontDisplay };
+export type { Activity, AudioSettings, FrontDisplay };
 
 /** A phone's valence, from −1 to +1, or null when it can't tell (a lifted finger, a lost reading). */
 export type Valence = number | null;
@@ -69,36 +71,44 @@ export interface Cluster {
 /** How often the room regroups phones, at most. */
 export const CLUSTER_EVERY_MS = 2000;
 
-/** The emcee's whole say: the phones' settings, what the front shows, and the data loaded. */
+/** The emcee's whole say: the phones' settings, what the front shows, the data loaded, and the audio. */
 export interface EmceeView {
   settings: ValenceSettings;
   front: FrontDisplay;
   inputs: Array<DataInput>;
+  audio: AudioSettings;
 }
 
-/** The front's: the axis's words, what it shows, and the inputs that reads a column of. */
+/** The front's: the axis's words, what it shows, the inputs that reads a column of, and the audio. */
 export interface FrontView {
   axisLabels: AxisLabels | null;
   display: FrontDisplay;
   inputs: Array<DataInput>;
+  audio: AudioSettings;
 }
 
 export type EmceeAction =
   | { type: "configure"; settings: ValenceSettings }
   | { type: "show"; front: FrontDisplay }
-  | { type: "inputs"; inputs: Array<DataInput> };
+  | { type: "inputs"; inputs: Array<DataInput> }
+  | { type: "audio"; audio: AudioSettings };
 
 /**
- * The emcee's settings, front display and data inputs in state, each phone's valence and activity
- * streams beside it, and each phone's live group derived from its valence. Phones can't act; the
- * emcee replaces each of the three whole.
+ * The emcee's settings, front display, data inputs and audio in state, each phone's valence and
+ * activity streams beside it, and each phone's live group derived from its valence. Phones can't
+ * act; the emcee replaces each of the four whole.
  */
 export interface ValenceTypes {
   /**
    * Each missing until the emcee sets it, as rooms saved before it existed lack it; settings saved
    * before one of them existed lack that one.
    */
-  state: { settings?: Partial<ValenceSettings>; front?: FrontDisplay; inputs?: Array<DataInput> };
+  state: {
+    settings?: Partial<ValenceSettings>;
+    front?: FrontDisplay;
+    inputs?: Array<DataInput>;
+    audio?: AudioSettings;
+  };
   actions: { participant: never; emcee: EmceeAction };
   views: {
     participant: ValenceSettings;
@@ -114,6 +124,7 @@ function emceeView(state: ValenceTypes["state"]): EmceeView {
     settings: settingsOf(state),
     front: state.front ?? DEFAULT_DISPLAY,
     inputs: state.inputs ?? [],
+    audio: state.audio ?? DEFAULT_AUDIO,
   };
 }
 
@@ -156,6 +167,7 @@ export const valence: Feature<ValenceTypes> = {
       z.object({ type: z.literal("configure"), settings: ValenceSettingsSchema }),
       z.object({ type: z.literal("show"), front: FrontDisplaySchema }),
       z.object({ type: z.literal("inputs"), inputs: DataInputsSchema }),
+      z.object({ type: z.literal("audio"), audio: AudioSettingsSchema }),
     ]),
   },
   reduce(state, event) {
@@ -170,14 +182,21 @@ export const valence: Feature<ValenceTypes> = {
         return { state: { ...state, front: action.front } };
       case "inputs":
         return { state: { ...state, inputs: action.inputs } };
+      case "audio":
+        return { state: { ...state, audio: action.audio } };
     }
   },
   views: {
     participant: settingsOf,
     emcee: emceeView,
     front: (state) => {
-      const { settings, front, inputs } = emceeView(state);
-      return { axisLabels: settings.axisLabels, display: front, inputs: inputsFor(front, inputs) };
+      const { settings, front, inputs, audio } = emceeView(state);
+      return {
+        axisLabels: settings.axisLabels,
+        display: front,
+        inputs: inputsFor(front, inputs),
+        audio,
+      };
     },
   },
   streams: { valence: z.number().min(-1).max(1).nullable(), activity: z.enum(ACTIVITIES) },

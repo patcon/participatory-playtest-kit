@@ -1515,6 +1515,9 @@ importers:
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../ui
+      '@workspace/valence-audio':
+        specifier: workspace:*
+        version: link:../../valence-audio
       '@workspace/valence-traces':
         specifier: workspace:*
         version: link:../../valence-traces
