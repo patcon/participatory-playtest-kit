@@ -159,11 +159,11 @@ const PALETTES: Record<Theme, Palette> = {
   },
   light: {
     bg: [250, 250, 249],
-    outerRing: 0xc2_c2_bd,
-    midRing: 0xd2_d2_ce,
-    ghostRing: 0xd8_d8_d4,
-    zAxis: 0xb8_b8_b8,
-    ringDots: 0xbc_bb_b6,
+    outerRing: 0x9a_9a_95,
+    midRing: 0xa8_a8_a4,
+    ghostRing: 0x8a_8a_86,
+    zAxis: 0x90_90_90,
+    ringDots: 0x8f_8e_89,
     focus: 0x17_17_17,
   },
 };
