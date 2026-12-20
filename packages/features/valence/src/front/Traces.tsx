@@ -22,7 +22,8 @@ import { traceScene } from "./traceScene.ts";
  * Its background and guides follow the page's light or dark mode, and in light mode a valence of 0
  * is white rather than the dark grey, fading into the background as a diverging scale does.
  * Buttons in the bottom right switch the view and geometry on this screen only, as the front can't
- * act: until the emcee picks another view or geometry, which it then shows.
+ * act. The emcee's pick still wins: when the emcee changes the view or the geometry, this screen
+ * shows the new one and forgets its own pick of it.
  */
 export function Traces({
   ring,
@@ -39,13 +40,24 @@ export function Traces({
   const clusters = useClusters(streams);
   const dark = useDarkMode();
   const { cursors, edges, legend } = traceScene({ phones, clusters, display, inputs });
-  const { style } = display.traces;
-  const picked = { view: display.traces.view, geometry: display.traces.geometry };
-  const [own, setOwn] = useState<{ over: typeof picked; view: ViewMode; geometry: GeoMode }>();
-  const shown =
-    own && own.over.view === picked.view && own.over.geometry === picked.geometry ? own : picked;
+  const { style, view: emceeView, geometry: emceeGeometry } = display.traces;
+  const [own, setOwn] = useState<{ view?: ViewMode; geometry?: GeoMode }>({});
+  // The emcee's last pick, to forget this screen's own pick of whichever the emcee changes, set
+  // while rendering as React's docs keep information from previous renders.
+  const [emcee, setEmcee] = useState({ view: emceeView, geometry: emceeGeometry });
+  if (emcee.view !== emceeView || emcee.geometry !== emceeGeometry) {
+    setEmcee({ view: emceeView, geometry: emceeGeometry });
+    setOwn({
+      view: emcee.view === emceeView ? own.view : undefined,
+      geometry: emcee.geometry === emceeGeometry ? own.geometry : undefined,
+    });
+  }
+  const shown = { view: own.view ?? emceeView, geometry: own.geometry ?? emceeGeometry };
   return (
-    <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg" data-testid="traces">
+    <div
+      className="@container relative min-h-0 flex-1 overflow-hidden rounded-lg"
+      data-testid="traces"
+    >
       <ValenceTraces
         {...display.traces}
         geometry={shown.geometry}
@@ -60,8 +72,8 @@ export function Traces({
       />
       <TraceSwitches
         geometry={shown.geometry}
-        onGeometry={(geometry) => setOwn({ over: picked, view: shown.view, geometry })}
-        onView={(view) => setOwn({ over: picked, view, geometry: shown.geometry })}
+        onGeometry={(geometry) => setOwn({ ...own, geometry })}
+        onView={(view) => setOwn({ ...own, view })}
         view={shown.view}
       />
       {legend && (
