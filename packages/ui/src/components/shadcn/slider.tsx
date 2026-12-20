@@ -10,7 +10,7 @@ import {
 } from "@ui-sdk/react/slider";
 import { cn } from "cn";
 
-/** One thumb on a track, filled up to it. The thumb takes the label: `aria-label` or `aria-labelledby`. */
+/** One thumb on a track, filled up to it, kept inside the track at either end. The thumb takes the label: `aria-label` or `aria-labelledby`. */
 function Slider({
   className,
   "aria-label": label,
@@ -20,6 +20,7 @@ function Slider({
   return (
     <SliderPrimitive<number>
       data-slot="slider"
+      thumbAlignment="edge"
       className={cn("w-full data-disabled:opacity-50", className)}
       {...props}
     >
