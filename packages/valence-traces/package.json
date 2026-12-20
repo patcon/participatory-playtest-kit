@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./icons": "./src/icons.tsx",
     "./settings": "./src/settings.ts",
     "./traces": "./src/traces.ts"
   },
