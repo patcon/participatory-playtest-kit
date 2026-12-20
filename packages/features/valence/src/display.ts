@@ -50,11 +50,15 @@ export const DEFAULT_TRACES: Extract<FrontDisplay, { kind: "traces" }> = {
   colorBy: { by: "group" },
 };
 
-/** Each view, in the order the emcee's select lists them and the front's button steps through them. */
+/**
+ * Each view, named for what it shows: everyone's valence now (face on), each one's over time (side
+ * on, a time series), and both in 3D. In the order the emcee's select lists them and the front's
+ * button steps through them.
+ */
 export const VIEWS: ReadonlyArray<{ label: string; value: ViewMode }> = [
-  { label: "Face on", value: "2d" },
-  { label: "Side on (time series)", value: "2d-ts" },
-  { label: "3D", value: "3d" },
+  { label: "Now", value: "2d" },
+  { label: "Over time", value: "2d-ts" },
+  { label: "Both (3D)", value: "3d" },
 ];
 
 /** Each geometry, in the order the emcee's select lists them and the front's button steps through them. */
