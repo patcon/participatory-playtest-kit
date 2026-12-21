@@ -22,10 +22,10 @@ export const AudioSettingsSchema = z.object({
   choice: AudioChoiceSchema,
 }) satisfies z.ZodType<AudioSettings>;
 
-/** Off, on the front, at 0.7 (Ambient's volume to start), with Mood Tones as designed. */
+/** Off, on the emcee's phone (so a phone alone plays it), at 0.7, with Blade Runner. */
 export const DEFAULT_AUDIO: AudioSettings = {
   playing: false,
-  on: "front",
+  on: "emcee",
   volume: 0.7,
-  choice: defaultChoice("mood-tones"),
+  choice: defaultChoice("blade-runner"),
 };

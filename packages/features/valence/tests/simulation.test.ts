@@ -1,8 +1,10 @@
 import { seededRng, TICK_MS } from "@workspace/simulator";
+import { CHORD_SECONDS } from "@workspace/valence-audio/settings";
 import { describe, expect, it } from "vite-plus/test";
 import type { Activity, Valence } from "../src/feature.ts";
 import {
   DEFAULT_GROUPS,
+  DEFAULT_MOMENT_GAP_MS,
   sharedExperience,
   sharedPerson,
   sharedScene,
@@ -147,6 +149,10 @@ describe("sharedExperience", () => {
   it("moves everyone with the scene with one group, where with more someone may go against it", () => {
     expect(lowestCorrelation(1)).toBeGreaterThan(0.5);
     expect(lowestCorrelation(3)).toBeLessThan(0);
+  });
+
+  it("lands moments a Blade Runner swell apart by default", () => {
+    expect(DEFAULT_MOMENT_GAP_MS).toBe(CHORD_SECONDS * 1000);
   });
 
   it("lands moments about as far apart as asked", () => {

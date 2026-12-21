@@ -48,10 +48,16 @@ const scene = (display: Partial<typeof DEFAULT_TRACES>, phones = PHONES) =>
   });
 
 describe("traceScene", () => {
-  it("slots phones by arrival, groups them by the room and colours them by group, by default", () => {
+  it("slots phones by arrival, groups them by the room and colours them by valence, by default", () => {
     const { cursors, legend } = scene({});
     expect(cursors.map((c) => c.slot)).toEqual([0, 1, 2]);
     expect(cursors.map((c) => c.group)).toEqual([1, 0, -3]);
+    expect(cursors.map((c) => c.color)).toEqual([undefined, undefined, undefined]);
+    expect(legend).toBeNull();
+  });
+
+  it("colours by the room's groups", () => {
+    const { cursors, legend } = scene({ colorBy: { by: "group" } });
     expect(cursors.map((c) => c.color)).toEqual([
       hexToRgb(levelColour(1)),
       hexToRgb(levelColour(0)),

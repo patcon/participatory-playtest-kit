@@ -5,6 +5,7 @@ import { MOOD_PRESET_IDS } from "./mood/score.ts";
 import type { MoodPresetId } from "./mood/score.ts";
 
 export type { AmbientPresetId, ArousalSource, MoodPresetId };
+export { CHORD_SECONDS } from "./blade-runner/score.ts";
 
 /** What drives a sound. Only valence for now; graph properties join later as optional fields. */
 export interface AudioSignal {

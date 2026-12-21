@@ -15,12 +15,13 @@ export const MAX_GROUPS = GROUP_SIZES.length;
 export interface SceneOptions {
   /** How many groups the crowd splits into, from 1 to MAX_GROUPS; 3 by default. */
   groups?: number;
-  /** The time between moments, on average (ms): each gap is drawn from half to one and a half times it. 14 s by default. */
+  /** The time between moments, on average (ms): each gap is drawn from half to one and a half times it. 8 s by default. */
   momentGapMs?: number;
 }
 
 export const DEFAULT_GROUPS = 3;
-export const DEFAULT_MOMENT_GAP_MS = 14_000;
+/** Blade Runner's chord length (a test keeps them equal), so moments land about a swell apart. */
+export const DEFAULT_MOMENT_GAP_MS = 8000;
 /** How far reactions fade back towards each group's resting opinion after a moment: 0 stays put, 1 returns all the way. */
 const SETTLE = 0.45;
 /** How long settling takes to mostly happen (ms). */

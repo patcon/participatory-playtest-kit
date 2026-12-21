@@ -41,24 +41,24 @@ export const FrontDisplaySchema = z.discriminatedUnion("kind", [
 
 export const DEFAULT_DISPLAY: FrontDisplay = { kind: "bars" };
 
-/** Traces as the emcee first picks them: v4.0's settings, grouped by the room, by arrival, coloured by group. */
+/** Traces as the emcee first picks them: v4.0's settings, grouped by the room, by arrival, coloured by valence. */
 export const DEFAULT_TRACES: Extract<FrontDisplay, { kind: "traces" }> = {
   kind: "traces",
   traces: DEFAULT_TRACES_SETTINGS,
   groupBy: { by: "leiden" },
   orderBy: { by: "arrival" },
-  colorBy: { by: "group" },
+  colorBy: { by: "valence" },
 };
 
 /**
  * Each view, named for what it shows: everyone's valence now (face on), each one's over time (side
- * on, a time series), and both in 3D. In the order the emcee's select lists them and the front's
+ * on, a time series), and both in 3D. Now, then 3D, then over time: in the order the emcee's select lists them and the front's
  * button steps through them.
  */
 export const VIEWS: ReadonlyArray<{ label: string; value: ViewMode }> = [
   { label: "Now", value: "2d" },
-  { label: "Over time", value: "2d-ts" },
   { label: "Both (3D)", value: "3d" },
+  { label: "Over time", value: "2d-ts" },
 ];
 
 /** Each geometry, in the order the emcee's select lists them and the front's button steps through them. */
