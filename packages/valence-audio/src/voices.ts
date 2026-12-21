@@ -1,5 +1,7 @@
 import { AmbientOptions } from "./ambient/Options.tsx";
 import { startAmbient } from "./ambient/sound.ts";
+import { BladeRunnerOptions } from "./blade-runner/Options.tsx";
+import { startBladeRunner } from "./blade-runner/sound.ts";
 import { MoodTonesOptions } from "./mood/Options.tsx";
 import { startMoodTones } from "./mood/sound.ts";
 import { KINDS } from "./settings.ts";
@@ -12,6 +14,11 @@ export type Voices = { [K in AudioKind]: Voice<AudioOptions[K]> };
 export const VOICES: Voices = {
   "mood-tones": { ...KINDS["mood-tones"], start: startMoodTones, Options: MoodTonesOptions },
   ambient: { ...KINDS.ambient, start: startAmbient, Options: AmbientOptions },
+  "blade-runner": {
+    ...KINDS["blade-runner"],
+    start: startBladeRunner,
+    Options: BladeRunnerOptions,
+  },
 };
 
 /** A running sound, its kind erased: it takes any choice and configures itself only from its own kind's. */

@@ -25,10 +25,14 @@ export interface AmbientOptions {
   arousal: ArousalSource;
 }
 
+/** Blade Runner has no options. */
+export type BladeRunnerOptions = Record<string, never>;
+
 /** Each kind of sound's options, by kind. A new kind goes here, then in `KINDS` and `VOICES`. */
 export interface AudioOptions {
   "mood-tones": MoodOptions;
   ambient: AmbientOptions;
+  "blade-runner": BladeRunnerOptions;
 }
 
 export type AudioKind = keyof AudioOptions;
@@ -62,6 +66,8 @@ const AmbientOptionsSchema = z.object({
   arousal: ArousalSourceSchema,
 }) satisfies z.ZodType<AmbientOptions>;
 
+const BladeRunnerOptionsSchema = z.object({}) satisfies z.ZodType<BladeRunnerOptions>;
+
 /** Every kind, by kind: a mapped type, so a kind in `AudioOptions` must be here. */
 export type Kinds = { [K in AudioKind]: Kind<AudioOptions[K]> };
 
@@ -81,11 +87,17 @@ export const KINDS: Kinds = {
       arousal: { source: "preset" },
     },
   },
+  "blade-runner": {
+    label: "Blade Runner",
+    schema: BladeRunnerOptionsSchema,
+    defaults: {},
+  },
 };
 
 export const AudioChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("mood-tones"), options: KINDS["mood-tones"].schema }),
   z.object({ kind: z.literal("ambient"), options: KINDS.ambient.schema }),
+  z.object({ kind: z.literal("blade-runner"), options: KINDS["blade-runner"].schema }),
 ]) satisfies z.ZodType<AudioChoice>;
 
 type DefaultChoices = { [K in AudioKind]: { kind: K; options: AudioOptions[K] } };
@@ -93,6 +105,7 @@ type DefaultChoices = { [K in AudioKind]: { kind: K; options: AudioOptions[K] } 
 const DEFAULT_CHOICES: DefaultChoices = {
   "mood-tones": { kind: "mood-tones", options: KINDS["mood-tones"].defaults },
   ambient: { kind: "ambient", options: KINDS.ambient.defaults },
+  "blade-runner": { kind: "blade-runner", options: KINDS["blade-runner"].defaults },
 };
 
 /** `kind` with its default options. */

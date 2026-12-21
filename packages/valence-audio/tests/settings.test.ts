@@ -3,7 +3,7 @@ import { AudioChoiceSchema, defaultChoice } from "../src/settings.ts";
 
 describe("an audio choice", () => {
   it("takes each kind with its default options", () => {
-    for (const kind of ["mood-tones", "ambient"] as const) {
+    for (const kind of ["mood-tones", "ambient", "blade-runner"] as const) {
       expect(AudioChoiceSchema.parse(defaultChoice(kind))).toEqual(defaultChoice(kind));
     }
   });

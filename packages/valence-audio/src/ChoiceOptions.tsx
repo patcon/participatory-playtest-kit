@@ -28,5 +28,14 @@ export function ChoiceOptions({
         />
       );
     }
+    case "blade-runner": {
+      const { Options } = VOICES["blade-runner"];
+      return (
+        <Options
+          onChange={(options) => onChange({ kind: "blade-runner", options })}
+          value={choice.options}
+        />
+      );
+    }
   }
 }
