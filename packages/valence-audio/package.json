@@ -2,7 +2,7 @@
   "name": "@workspace/valence-audio",
   "version": "0.0.0",
   "private": true,
-  "description": "Generative audio that follows a valence from −1 to +1: the reaction canvas's Mood Tones and the Valence Ambient artifact, each a pure score and a thin Web Audio shell, behind one React hook.",
+  "description": "Generative audio that follows a valence from −1 to +1: the reaction canvas's Mood Tones, the Valence Ambient artifact, and Blade Runner from Valence Rooms' Long swell, each a pure score and a thin Web Audio shell, behind one React hook.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
