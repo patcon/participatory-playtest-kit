@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@workspace/ui/components/shadcn/dialog";
 import { Field, FieldLabel } from "@workspace/ui/components/shadcn/field";
+import { SliderField } from "@workspace/ui/components/slider-field";
 import {
   Select,
   SelectContent,
@@ -22,19 +23,30 @@ import {
 import { useSessionState } from "@workspace/ui/hooks/use-session-state";
 import type { TracesSettings } from "@workspace/valence-traces/settings";
 import { DownloadIcon, SettingsIcon } from "lucide-react";
-import { DEFAULT_TRACES, FrontDisplaySchema, GEOMETRIES, VIEWS } from "../display.ts";
+import {
+  DEFAULT_NEIGHBOURHOODS,
+  DEFAULT_TRACES,
+  FrontDisplaySchema,
+  GEOMETRIES,
+  VIEWS,
+} from "../display.ts";
 import type { ColorBy, FrontDisplay, GroupBy, OrderBy } from "../display.ts";
 import type { EmceeAction, EmceeView } from "../feature.ts";
+import { DEFAULT_TUNING, KNOB_KEYS, KNOBS } from "../tuning.ts";
 import { useClusters, usePhones } from "../hooks/usePhones.ts";
 import type { Streams } from "../hooks/usePhones.ts";
 import { groupsDataset } from "./groupsDataset.ts";
 
 type Traces = Extract<FrontDisplay, { kind: "traces" }>;
+type Neighbourhoods = Extract<FrontDisplay, { kind: "neighbourhoods" }>;
+/** A display with options behind the gear. */
+type Tuned = Traces | Neighbourhoods;
 type Item<T extends string> = { label: string; value: T };
 
 const SHOWS: Array<Item<FrontDisplay["kind"]>> = [
   { label: "Bars", value: "bars" },
   { label: "Traces", value: "traces" },
+  { label: "Neighbourhoods", value: "neighbourhoods" },
 ];
 
 const TRAIL_SECONDS = [5, 10, 30, 60, 120, 300];
@@ -204,35 +216,82 @@ function TracesFields({
   );
 }
 
-/** A gear before the front's select, opening the trace options in a dialog. Bars have none, so the gear is off. */
-function TracesOptions({
+/** A slider per knob of the neighbourhoods physics, each applied on release, and a reset to the defaults. */
+function NeighbourhoodsFields({
+  display,
+  onChange,
+}: {
+  display: Neighbourhoods;
+  onChange: (display: Neighbourhoods) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      {KNOB_KEYS.map((key) => (
+        <SliderField
+          key={key}
+          label={KNOBS[key].label}
+          max={KNOBS[key].max}
+          min={KNOBS[key].min}
+          onChange={(value) =>
+            onChange({ ...display, tuning: { ...display.tuning, [key]: value } })
+          }
+          step={KNOBS[key].step}
+          value={display.tuning[key]}
+        />
+      ))}
+      <Button
+        className="self-start"
+        onClick={() => onChange({ ...display, tuning: DEFAULT_TUNING })}
+        variant="outline"
+      >
+        Reset to defaults
+      </Button>
+    </div>
+  );
+}
+
+/** Each display's options' title and description; bars have none. */
+const OPTIONS = {
+  traces: { title: "Traces", about: "How the front draws each phone’s valence." },
+  neighbourhoods: {
+    title: "Neighbourhoods",
+    about: "How each phone’s dot is pulled towards like valences and pushed from unlike ones.",
+  },
+} satisfies Record<Tuned["kind"], { title: string; about: string }>;
+
+/** A gear before the front's select, opening the shown display's options in a dialog. Bars have none, so the gear is off. */
+function DisplayOptions({
   display,
   inputs,
   onChange,
 }: {
   display: FrontDisplay;
   inputs: ReadonlyArray<DataInput>;
-  onChange: (display: Traces) => void;
+  onChange: (display: Tuned) => void;
 }) {
   const frame = useEmceeFrame();
+  const options = display.kind === "bars" ? null : OPTIONS[display.kind];
   return (
     <Dialog container={frame ?? undefined} modal="trap-focus">
       <DialogTrigger
-        disabled={display.kind !== "traces"}
+        disabled={options === null}
         render={
-          <Button aria-label="Trace options" size="icon" title="Trace options" variant="outline" />
+          <Button aria-label="Front options" size="icon" title="Front options" variant="outline" />
         }
       >
         <SettingsIcon />
       </DialogTrigger>
       <DialogContent className="grid-rows-[auto_1fr]" contained={frame !== null}>
         <DialogHeader>
-          <DialogTitle>Traces</DialogTitle>
-          <DialogDescription>How the front draws each phone&rsquo;s valence.</DialogDescription>
+          <DialogTitle>{options?.title}</DialogTitle>
+          <DialogDescription>{options?.about}</DialogDescription>
         </DialogHeader>
         <div className="flex min-h-0 flex-col gap-3 overflow-auto text-sm">
           {display.kind === "traces" && (
             <TracesFields display={display} inputs={inputs} onChange={onChange} />
+          )}
+          {display.kind === "neighbourhoods" && (
+            <NeighbourhoodsFields display={display} onChange={onChange} />
           )}
         </div>
       </DialogContent>
@@ -244,6 +303,12 @@ function TracesOptions({
 function parseTraces(value: unknown): Traces | null {
   const parsed = FrontDisplaySchema.safeParse(value);
   return parsed.success && parsed.data.kind === "traces" ? parsed.data : null;
+}
+
+/** A stored neighbourhoods display, and nothing else. */
+function parseNeighbourhoods(value: unknown): Neighbourhoods | null {
+  const parsed = FrontDisplaySchema.safeParse(value);
+  return parsed.success && parsed.data.kind === "neighbourhoods" ? parsed.data : null;
 }
 
 /** Saves `dataset` as `<name>.json`. */
@@ -283,9 +348,9 @@ function ExportGroups({ streams }: { streams: Streams }) {
 }
 
 /**
- * The emcee's Front tool: whether the front shows bars or traces, the trace options behind the gear,
- * and an export of the room's live groups. It applies at once. Switching back to traces brings back
- * the options last used in this tab.
+ * The emcee's Front tool: whether the front shows bars, traces or neighbourhoods, their options
+ * behind the gear, and an export of the room's live groups. It applies at once. Switching back to
+ * traces or neighbourhoods brings back the options last used in this tab.
  */
 export function FrontTool({
   view,
@@ -296,10 +361,20 @@ export function FrontTool({
   act: (action: EmceeAction) => void;
   streams: Streams;
 }) {
-  const [last, setLast] = useSessionState("valence:front:traces", parseTraces, DEFAULT_TRACES);
+  const [traces, setTraces] = useSessionState("valence:front:traces", parseTraces, DEFAULT_TRACES);
+  const [neighbourhoods, setNeighbourhoods] = useSessionState(
+    "valence:front:neighbourhoods",
+    parseNeighbourhoods,
+    DEFAULT_NEIGHBOURHOODS,
+  );
+  const last = { bars: { kind: "bars" }, traces, neighbourhoods } satisfies {
+    [K in FrontDisplay["kind"]]: Extract<FrontDisplay, { kind: K }>;
+  };
   const show = (front: FrontDisplay) => {
     if (front.kind === "traces") {
-      setLast(front);
+      setTraces(front);
+    } else if (front.kind === "neighbourhoods") {
+      setNeighbourhoods(front);
     }
     act({ type: "show", front });
   };
@@ -309,14 +384,10 @@ export function FrontTool({
       <Field>
         <FieldLabel htmlFor={id}>Front shows</FieldLabel>
         <div className="flex items-center gap-2">
-          <TracesOptions display={view.front} inputs={view.inputs} onChange={show} />
+          <DisplayOptions display={view.front} inputs={view.inputs} onChange={show} />
           <Select<FrontDisplay["kind"]>
             items={SHOWS}
-            onValueChange={(kind) =>
-              kind !== null &&
-              kind !== view.front.kind &&
-              show(kind === "bars" ? { kind: "bars" } : last)
-            }
+            onValueChange={(kind) => kind !== null && kind !== view.front.kind && show(last[kind])}
             value={view.front.kind}
           >
             <SelectTrigger className="w-full" data-testid="front-shows" id={id}>

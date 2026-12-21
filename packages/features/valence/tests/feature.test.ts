@@ -4,7 +4,8 @@ import { applyEvent } from "@workspace/room";
 import { defaultChoice } from "@workspace/valence-audio/settings";
 import { AudioSettingsSchema, DEFAULT_AUDIO } from "../src/audio.ts";
 import type { AudioSettings } from "../src/audio.ts";
-import { DEFAULT_TRACES, FrontDisplaySchema } from "../src/display.ts";
+import { DEFAULT_NEIGHBOURHOODS, DEFAULT_TRACES, FrontDisplaySchema } from "../src/display.ts";
+import { DEFAULT_TUNING } from "../src/tuning.ts";
 import type { FrontDisplay } from "../src/display.ts";
 import { DEFAULT_SETTINGS, valence, ValenceSettingsSchema } from "../src/feature.ts";
 import type { EmceeAction, ValenceTypes } from "../src/feature.ts";
@@ -129,6 +130,23 @@ describe("valence's front display and data", () => {
       { ...DEFAULT_TRACES, colorBy: { by: "mood" } },
       { kind: "traces" },
       { kind: "dots" },
+    ]) {
+      expect(FrontDisplaySchema.safeParse(junk).success).toBe(false);
+    }
+  });
+});
+
+describe("valence's neighbourhoods display", () => {
+  it("takes the emcee's tuning, each knob within its slider's range", () => {
+    expect(FrontDisplaySchema.parse(DEFAULT_NEIGHBOURHOODS)).toEqual(DEFAULT_NEIGHBOURHOODS);
+    const tuned = { ...DEFAULT_NEIGHBOURHOODS, tuning: { ...DEFAULT_TUNING, kick: 9.5 } };
+    expect(valence.views.front(acted({}, { type: "show", front: tuned }), context).display).toEqual(
+      tuned,
+    );
+    for (const junk of [
+      { kind: "neighbourhoods" },
+      { ...DEFAULT_NEIGHBOURHOODS, tuning: { ...DEFAULT_TUNING, kick: 11 } },
+      { ...DEFAULT_NEIGHBOURHOODS, tuning: { ...DEFAULT_TUNING, friction: undefined } },
     ]) {
       expect(FrontDisplaySchema.safeParse(junk).success).toBe(false);
     }

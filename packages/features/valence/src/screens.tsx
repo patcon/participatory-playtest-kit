@@ -18,6 +18,7 @@ import { PhoneSettings } from "./emcee/PhoneSettings.tsx";
 import { Roster } from "./emcee/Roster.tsx";
 import { valence } from "./feature.ts";
 import type { Activity, FrontView, Valence, ValenceSettings } from "./feature.ts";
+import { Neighbourhoods } from "./front/Neighbourhoods.tsx";
 import { PhoneBars } from "./front/PhoneBars.tsx";
 import { SoundToggle } from "./front/SoundToggle.tsx";
 import { phoneSummary } from "./front/phoneSummary.ts";
@@ -58,10 +59,11 @@ function AxisEnds({ labels, className }: { labels: AxisLabels | null; className?
 }
 
 /**
- * Every phone, live, with no names, and the room's mean: as a bar towards −1 or +1, or as a trace
- * from `ring`, as the emcee picks. Traces fill the whole screen under the header, the heading and
- * the axis's ends over them and letting drags through, so trails aren't cut off at a box's edge.
- * `controls` sit in the bottom right: before the traces' view and geometry buttons, or below the bars.
+ * Every phone, live, with no names, and the room's mean: as a bar towards −1 or +1, a trace from
+ * `ring`, or a dot among its neighbourhood, as the emcee picks. Traces and neighbourhoods fill the
+ * whole screen under the header, the heading and the axis's ends over them and letting drags through,
+ * so trails aren't cut off at a box's edge. `controls` sit in the bottom right: before the traces'
+ * view and geometry buttons, or below the bars.
  */
 function Phones({
   streams,
@@ -82,6 +84,14 @@ function Phones({
       <AxisEnds className="text-xl" labels={view?.axisLabels ?? null} />
     </>
   );
+  if (display?.kind === "neighbourhoods") {
+    return (
+      <div className="relative size-full">
+        <Neighbourhoods controls={controls} display={display} streams={streams} />
+        <div className="pointer-events-none relative flex flex-col gap-4 p-8">{top}</div>
+      </div>
+    );
+  }
   if (display?.kind === "traces") {
     return (
       <div className="relative size-full">
