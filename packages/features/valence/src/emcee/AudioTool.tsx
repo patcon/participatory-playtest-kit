@@ -34,6 +34,7 @@ const SCREENS: ReadonlyArray<{ label: string; value: AudioScreen }> = [
 const SOUNDS: ReadonlyArray<{ label: string; value: AudioKind }> = [
   { label: KINDS["mood-tones"].label, value: "mood-tones" },
   { label: KINDS.ambient.label, value: "ambient" },
+  { label: KINDS["blade-runner"].label, value: "blade-runner" },
 ];
 
 const percent = (volume: number) => `${Math.round(volume * 100)}%`;
