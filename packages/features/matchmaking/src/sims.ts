@@ -19,23 +19,30 @@ const statusIn = (room: EmceeRoom, id: string) =>
  * This page's sims for each session, the taps on their cards, and one emcee
  * connection that tells each sim where the room has it. They outlive the pane that shows them.
  */
-const sessionSims = crowdsByKey((uuid) => {
-  const room = connectRoom<MatchmakingTypes, "emcee">({
-    feature: matchmaking,
-    session: uuid,
-    role: "emcee",
-  });
-  const taps = new Set<string>();
-  const crowd = matchmakingCrowd(connectSims(matchmaking, uuid), {
-    statusOf: (id) => statusIn(room, id),
-    takeTap: (id) => taps.delete(id),
-  });
-  return {
-    crowd,
-    room,
-    tap: (id: string) => taps.add(id),
-  };
-});
+const sessionSims = crowdsByKey(
+  "matchmaking",
+  (uuid) => {
+    const room = connectRoom<MatchmakingTypes, "emcee">({
+      feature: matchmaking,
+      session: uuid,
+      role: "emcee",
+    });
+    const taps = new Set<string>();
+    const crowd = matchmakingCrowd(connectSims(matchmaking, uuid), {
+      statusOf: (id) => statusIn(room, id),
+      takeTap: (id) => taps.delete(id),
+    });
+    return {
+      crowd,
+      room,
+      tap: (id: string) => taps.add(id),
+    };
+  },
+  ({ crowd, room }) => {
+    crowd.stop();
+    room.close();
+  },
+);
 
 /**
  * The session's sims, the room as the emcee sees it, and the controls: start, stop, how many sims,

@@ -86,7 +86,11 @@ export function valenceCrowd(uuid: string, target: SimTarget = {}) {
 }
 
 /** This page's sims for each session. They outlive the pane that shows them, until stopped. */
-const sessionCrowd = crowdsByKey((uuid) => valenceCrowd(uuid));
+const sessionCrowd = crowdsByKey(
+  "valence",
+  (uuid) => valenceCrowd(uuid),
+  ({ crowd }) => crowd.stop(),
+);
 
 /** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */
 export function useValenceSims(uuid: string) {

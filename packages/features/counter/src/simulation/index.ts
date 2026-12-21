@@ -27,8 +27,10 @@ export const tapper: SimPolicy<Increment> = (random) => {
 };
 
 /** This page's sims for each session, each following `tapper`. They outlive the pane that shows them, until stopped. */
-const sessionCrowd = crowdsByKey((uuid) =>
-  roomCrowd({ connect: connectSims(counter, uuid), policy: tapper }),
+const sessionCrowd = crowdsByKey(
+  "counter",
+  (uuid) => roomCrowd({ connect: connectSims(counter, uuid), policy: tapper }),
+  (crowd) => crowd.stop(),
 );
 
 /** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */

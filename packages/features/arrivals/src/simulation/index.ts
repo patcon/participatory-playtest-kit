@@ -59,17 +59,21 @@ export function arrivalsCrowd(
   });
 }
 
-const sessionSims = crowdsByKey((uuid) => {
-  let plan = DEFAULT_PLAN;
-  const crowd = arrivalsCrowd(connectSims(arrivals, uuid), () => plan);
-  return {
-    crowd,
-    start: (next: SimPlan) => {
-      plan = next;
-      crowd.start(next.people);
-    },
-  };
-});
+const sessionSims = crowdsByKey(
+  "arrivals",
+  (uuid) => {
+    let plan = DEFAULT_PLAN;
+    const crowd = arrivalsCrowd(connectSims(arrivals, uuid), () => plan);
+    return {
+      crowd,
+      start: (next: SimPlan) => {
+        plan = next;
+        crowd.start(next.people);
+      },
+    };
+  },
+  ({ crowd }) => crowd.stop(),
+);
 
 export function useArrivalSims(uuid: string) {
   const { crowd, start } = sessionSims(uuid);

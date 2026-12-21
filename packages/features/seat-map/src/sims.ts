@@ -21,28 +21,35 @@ function codeIn(room: EmceeRoom, pid: string) {
  * This page's sims for each session, and one emcee connection that tells them, and the toasts,
  * everyone's code. They outlive the pane that shows them, until stopped.
  */
-const sessionSims = crowdsByKey((uuid) => {
-  const room = connectRoom<SeatMapTypes, "emcee">({
-    feature: seatMap,
-    session: uuid,
-    role: "emcee",
-  });
-  let current: SimRun | undefined;
-  const crowd = seatMapCrowd(
-    connectSims(seatMap, uuid),
-    () => current!,
-    (pid) => codeIn(room, pid),
-  );
-  return {
-    crowd,
-    room,
-    run: () => current,
-    start: (plan: SimPlan, person: string) => {
-      current = { plan, person };
-      crowd.start(plan.rows * plan.cols - 1);
-    },
-  };
-});
+const sessionSims = crowdsByKey(
+  "seat-map",
+  (uuid) => {
+    const room = connectRoom<SeatMapTypes, "emcee">({
+      feature: seatMap,
+      session: uuid,
+      role: "emcee",
+    });
+    let current: SimRun | undefined;
+    const crowd = seatMapCrowd(
+      connectSims(seatMap, uuid),
+      () => current!,
+      (pid) => codeIn(room, pid),
+    );
+    return {
+      crowd,
+      room,
+      run: () => current,
+      start: (plan: SimPlan, person: string) => {
+        current = { plan, person };
+        crowd.start(plan.rows * plan.cols - 1);
+      },
+    };
+  },
+  ({ crowd, room }) => {
+    crowd.stop();
+    room.close();
+  },
+);
 
 /**
  * The session's sims, where each sits while they run, and everyone's codes. Reading them doesn't
