@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { DataInput } from "@workspace/datasets";
 import { applyEvent } from "@workspace/room";
+import { defaultChoice } from "@workspace/valence-audio/settings";
+import { AudioSettingsSchema, DEFAULT_AUDIO } from "../src/audio.ts";
+import type { AudioSettings } from "../src/audio.ts";
 import { DEFAULT_TRACES, FrontDisplaySchema } from "../src/display.ts";
 import type { FrontDisplay } from "../src/display.ts";
 import { DEFAULT_SETTINGS, valence, ValenceSettingsSchema } from "../src/feature.ts";
@@ -67,17 +70,19 @@ function acted(state: ValenceTypes["state"], ...actions: Array<EmceeAction>) {
 }
 
 describe("valence's front display and data", () => {
-  it("show bars and no data in a room saved before either existed", () => {
+  it("show bars, no data and no sound in a room saved before any existed", () => {
     const saved = { settings: DEFAULT_SETTINGS };
     expect(valence.views.emcee(saved, context)).toEqual({
       settings: DEFAULT_SETTINGS,
       front: { kind: "bars" },
       inputs: [],
+      audio: DEFAULT_AUDIO,
     });
     expect(valence.views.front(saved, context)).toEqual({
       axisLabels: null,
       display: { kind: "bars" },
       inputs: [],
+      audio: DEFAULT_AUDIO,
     });
   });
 
@@ -92,6 +97,7 @@ describe("valence's front display and data", () => {
       settings: { ...DEFAULT_SETTINGS, levels: 3 },
       front: DEFAULT_TRACES,
       inputs: [SURVEY],
+      audio: DEFAULT_AUDIO,
     });
     expect(valence.views.participant(state, "a", context).levels).toBe(3);
   });
@@ -107,6 +113,7 @@ describe("valence's front display and data", () => {
       axisLabels: null,
       display: byColumn,
       inputs: [SURVEY],
+      audio: DEFAULT_AUDIO,
     });
   });
 
@@ -124,6 +131,43 @@ describe("valence's front display and data", () => {
       { kind: "dots" },
     ]) {
       expect(FrontDisplaySchema.safeParse(junk).success).toBe(false);
+    }
+  });
+});
+
+describe("valence's audio", () => {
+  it("is off, on the front, playing Mood Tones by default", () => {
+    const audio = valence.views.emcee(valence.initial, context).audio;
+    expect(audio).toMatchObject({ playing: false, on: "front", choice: { kind: "mood-tones" } });
+  });
+
+  it("reaches the emcee and the front as the emcee sets it, keeping the rest", () => {
+    const ambient: AudioSettings = {
+      playing: true,
+      on: "emcee",
+      volume: 0.4,
+      choice: defaultChoice("ambient"),
+    };
+    const state = acted(
+      {},
+      { type: "show", front: DEFAULT_TRACES },
+      { type: "audio", audio: ambient },
+    );
+    expect(valence.views.emcee(state, context).audio).toEqual(ambient);
+    expect(valence.views.emcee(state, context).front).toEqual(DEFAULT_TRACES);
+    expect(valence.views.front(state, context).audio).toEqual(ambient);
+  });
+
+  it("takes only a known screen, a volume from 0 to 1, and options of the sound's own kind", () => {
+    expect(AudioSettingsSchema.safeParse(DEFAULT_AUDIO).success).toBe(true);
+    for (const junk of [
+      { ...DEFAULT_AUDIO, on: "participant" },
+      { ...DEFAULT_AUDIO, volume: 1.5 },
+      { ...DEFAULT_AUDIO, choice: { kind: "ambient", options: { preset: "sad-happy" } } },
+      { ...DEFAULT_AUDIO, playing: undefined },
+    ]) {
+      expect(AudioSettingsSchema.safeParse(junk).success).toBe(false);
+      expect(valence.actions.emcee.safeParse({ type: "audio", audio: junk }).success).toBe(false);
     }
   });
 });

@@ -9,6 +9,7 @@ import { isSimId } from "@workspace/simulator";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { adjustedRandIndex } from "@workspace/clustering";
 import type { DataInput } from "@workspace/datasets";
+import { DEFAULT_AUDIO } from "../src/audio.ts";
 import { DEFAULT_TRACES } from "../src/display.ts";
 import type { FrontDisplay } from "../src/display.ts";
 import { CLUSTER_EVERY_MS, DEFAULT_SETTINGS, valence } from "../src/feature.ts";
@@ -307,6 +308,7 @@ test("a phone can't configure, and the emcee's junk settings are refused", async
     axisLabels: null,
     display: { kind: "bars" },
     inputs: [],
+    audio: DEFAULT_AUDIO,
   });
   phone.close();
   emcee.close();
@@ -385,12 +387,20 @@ test("what the front shows and the data loaded reach the front, and only the emc
   await emcee.act({ type: "inputs", inputs: [SURVEY] });
   await emcee.act({ type: "show", front: traces });
   await until(() => front.getSnapshot().view?.display.kind === "traces", "the front shows traces");
-  expect(front.getSnapshot().view).toEqual({ axisLabels: null, display: traces, inputs: [SURVEY] });
+  expect(front.getSnapshot().view).toEqual({
+    axisLabels: null,
+    display: traces,
+    inputs: [SURVEY],
+    audio: DEFAULT_AUDIO,
+  });
   expect(emcee.getSnapshot().view).toEqual({
     settings: DEFAULT_SETTINGS,
     front: traces,
     inputs: [SURVEY],
+    audio: DEFAULT_AUDIO,
   });
+  await emcee.act({ type: "audio", audio: { ...DEFAULT_AUDIO, playing: true } });
+  await until(() => front.getSnapshot().view?.audio.playing === true, "the front plays");
   const stray = (role: Role, pid?: string) =>
     new AgentClient({
       agent: valence.name,
@@ -403,12 +413,16 @@ test("what the front shows and the data loaded reach the front, and only the emc
   await expect(phone.call("act", [{ type: "show", front: { kind: "bars" } }])).rejects.toThrow(
     /participant action/,
   );
+  await expect(phone.call("act", [{ type: "audio", audio: DEFAULT_AUDIO }])).rejects.toThrow(
+    /participant action/,
+  );
   const junkEmcee = stray("emcee");
   for (const action of [
     { type: "show", front: { kind: "dots" } },
     { type: "show", front: { ...traces, orderBy: { by: "height" } } },
     { type: "inputs", inputs: [SURVEY, SURVEY] },
     { type: "inputs", inputs: [{ id: "x", source: { kind: "sample", sample: "nope", seed: 1 } }] },
+    { type: "audio", audio: { ...DEFAULT_AUDIO, volume: 2 } },
   ]) {
     await expect(junkEmcee.call("act", [action])).rejects.toThrow(/emcee action/);
   }

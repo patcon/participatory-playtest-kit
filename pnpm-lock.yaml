@@ -1515,6 +1515,9 @@ importers:
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../ui
+      '@workspace/valence-audio':
+        specifier: workspace:*
+        version: link:../../valence-audio
       '@workspace/valence-traces':
         specifier: workspace:*
         version: link:../../valence-traces
@@ -1726,6 +1729,28 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/valence-audio:
+    dependencies:
+      '@workspace/ui':
+        specifier: workspace:*
+        version: link:../ui
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

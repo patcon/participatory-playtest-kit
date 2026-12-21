@@ -1,11 +1,17 @@
 import { lazy, Suspense, useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import type { RoomStatus } from "@workspace/room/client";
-import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
+import { EmceeLayout, FROSTED_OUTLINE, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { useValenceAudio } from "@workspace/valence-audio";
+import { Volume2Icon } from "lucide-react";
+import { DEFAULT_AUDIO } from "./audio.ts";
+import type { AudioScreen, AudioSettings } from "./audio.ts";
+import { AudioTool } from "./emcee/AudioTool.tsx";
 import { FrontTool } from "./emcee/FrontTool.tsx";
 import { PhoneSettings } from "./emcee/PhoneSettings.tsx";
 import { Roster } from "./emcee/Roster.tsx";
@@ -96,17 +102,51 @@ function Phones({
 }
 
 /**
- * The room's shared screen: every phone's bar or trace and the mean, under a header whose QR button
- * lets people join. It keeps every phone's recent valence from when it opens, so traces reach back
- * as soon as the emcee shows them.
+ * The emcee's sound on `screen`, from the room's mean valence while the emcee plays it there, or
+ * none. Undefined `audio` (before the room's first view) is off.
  */
-export function Front({ uuid }: { uuid: string }) {
+function useRoomAudio(streams: Streams, audio: AudioSettings | undefined, screen: AudioScreen) {
+  const { choice, playing, on, volume } = audio ?? DEFAULT_AUDIO;
+  const here = playing && on === screen;
+  const { mean } = phoneSummary(usePhones(streams));
+  return { here, ...useValenceAudio(choice, { valence: mean }, { playing: here, volume }) };
+}
+
+/** The front's sound, and while the emcee plays it here and the browser holds it, a button to turn it on. */
+function FrontSound({ streams, audio }: { streams: Streams; audio: AudioSettings | undefined }) {
+  const { here, running, unlock } = useRoomAudio(streams, audio, "front");
+  if (!here || running) {
+    return null;
+  }
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-8 z-10 flex justify-center">
+      <Button
+        className={`${FROSTED_OUTLINE} shadow-md`}
+        onClick={unlock}
+        size="lg"
+        variant="outline"
+      >
+        <Volume2Icon />
+        Turn sound on
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The room's shared screen: every phone's bar or trace and the mean, under a header whose QR button
+ * lets people join, and the emcee's sound while it plays on the front. It keeps every phone's recent
+ * valence from when it opens, so traces reach back as soon as the emcee shows them. `silent`, as in
+ * the emcee's preview, never plays.
+ */
+export function Front({ uuid, silent = false }: { uuid: string; silent?: boolean }) {
   const { status, streams, view } = useRoom(valence, uuid, "front");
   const ring = useTraceFeed(streams);
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`valence.front-qr.${uuid}`}>
         <Phones ring={ring} streams={streams} view={view} />
+        {!silent && <FrontSound audio={view?.audio} streams={streams} />}
       </FrontLayout>
     </div>
   );
@@ -201,7 +241,7 @@ function Preview({
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
       {mode === "front" ? (
-        <Front uuid={uuid} />
+        <Front silent uuid={uuid} />
       ) : mode === "participate" ? (
         <Participate pid={pid} uuid={uuid} />
       ) : (
@@ -214,11 +254,14 @@ function Preview({
 /**
  * The emcee's phone: who's here, the room's mean and every phone's valence and group, with a preview
  * of the remote and the front, a Phones tool setting the detection and axis labels for every phone,
- * and a Front tool picking bars or traces and exporting the groups.
+ * a Front tool picking bars or traces and exporting the groups, and an Audio tool playing the room's
+ * mood on the front or here. Played here, it plays from this page, so closing the drawer or opening
+ * another tool doesn't stop it.
  */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { status, streams, view, act } = useRoom(valence, uuid, "emcee");
   const pid = useParticipantId("emcee", previewPid);
+  const { running, unlock } = useRoomAudio(streams, view?.audio, "emcee");
   return (
     <EmceeLayout
       title="Emcee"
@@ -242,6 +285,19 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
           label: "Front",
           content: view ? (
             <FrontTool act={(action) => void act(action)} streams={streams} view={view} />
+          ) : (
+            <Spinner />
+          ),
+        },
+        {
+          id: "audio",
+          label: "Audio",
+          content: view ? (
+            <AudioTool
+              audio={view.audio}
+              onChange={(audio) => void act({ type: "audio", audio })}
+              sound={{ running, unlock }}
+            />
           ) : (
             <Spinner />
           ),
