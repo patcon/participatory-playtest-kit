@@ -5,10 +5,12 @@ import { DerivedChannels } from "./derive.ts";
 import type { AnyDerivation, DerivedChanges } from "./derive.ts";
 import { applyEvent } from "./feature.ts";
 import type {
-  ActingRole,
+  ActedEvent,
+  ActionOf,
   Feature,
   FeatureTypes,
   ParticipantId,
+  Role,
   RoomContext,
   RoomEvent,
 } from "./feature.ts";
@@ -78,6 +80,21 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     const sample = parseSample(message);
     const parsed = sample && streams[sample.channel]?.safeParse(sample.value);
     return sample && parsed?.success ? { channel: sample.channel, value: parsed.data } : undefined;
+  }
+
+  const schemas: { [R in Role]?: z.ZodType<ActionOf<T, R>> } = feature.actions;
+
+  /** `action` from a screen in `role`, checked against what that role may do; a front acts only if its feature lets it. */
+  function acted<R extends Role>(role: R, from: ParticipantId, action: unknown): ActedEvent<T, R> {
+    const schema = schemas[role];
+    if (!schema) {
+      throw new Error("This screen can't act.");
+    }
+    const parsed = schema.safeParse(action);
+    if (!parsed.success) {
+      throw new Error(`Not a ${role} action: ${z.prettifyError(parsed.error)}`);
+    }
+    return { type: "acted", role, from, action: parsed.data };
   }
 
   class FeatureRoom extends Agent<Cloudflare.Env, T["state"]> {
@@ -171,15 +188,10 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     act(action: unknown): void {
       const { connection } = getCurrentAgent();
       const screen = connection && screenOf(connection);
-      if (!screen || screen.role === "front") {
+      if (!screen) {
         throw new Error("This screen can't act.");
       }
-      const role: ActingRole = screen.role;
-      const parsed = feature.actions[role].safeParse(action);
-      if (!parsed.success) {
-        throw new Error(`Not a ${role} action: ${z.prettifyError(parsed.error)}`);
-      }
-      this.#apply({ type: "acted", role, from: screen.pid, action: parsed.data });
+      this.#apply(acted(screen.role, screen.pid, action));
     }
 
     /** Drops the participants that didn't answer the last prune's ping, then prunes again. Run by the room's schedule. */

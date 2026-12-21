@@ -7,9 +7,14 @@ import type { z } from "zod";
  */
 export type ParticipantId = string;
 
-/** The screens a feature renders. Only participants and the emcee can act; the front only shows. */
+/**
+ * The screens a feature renders. Participants and the emcee act; the front only shows, unless its
+ * feature gives it actions too.
+ */
 export type Role = "participant" | "emcee" | "front";
-export type ActingRole = Exclude<Role, "front">;
+
+/** What `R` can do in `T`: never for a front its feature gives no actions. */
+export type ActionOf<T extends FeatureTypes, R extends Role> = T["actions"][R & keyof T["actions"]];
 
 /**
  * The types one feature is made of: its state, what each acting role can do, what each role sees,
@@ -18,7 +23,8 @@ export type ActingRole = Exclude<Role, "front">;
  */
 export interface FeatureTypes {
   state: unknown;
-  actions: { participant: unknown; emcee: unknown };
+  /** The front's only if the feature lets it act. */
+  actions: { participant: unknown; emcee: unknown; front?: unknown };
   views: { participant: unknown; emcee: unknown; front: unknown };
   /** By channel name, each channel's sample. */
   streams?: object;
@@ -104,9 +110,12 @@ export type RoomEvent<T extends FeatureTypes> =
   | { type: "joined"; id: ParticipantId }
   | { type: "left"; id: ParticipantId }
   | { type: "pruned" }
-  | {
-      [R in ActingRole]: { type: "acted"; role: R; from: ParticipantId; action: T["actions"][R] };
-    }[ActingRole];
+  | ActedEvent<T>;
+
+/** An action from a screen in role `R`, checked against its schema; a front's only in a feature that lets it act. */
+export type ActedEvent<T extends FeatureTypes, R extends Role = Role> = {
+  [K in R]: { type: "acted"; role: K; from: ParticipantId; action: ActionOf<T, K> };
+}[R];
 
 /** What the room knows that a feature can read but doesn't own. */
 export interface RoomContext {
@@ -133,7 +142,12 @@ export interface Feature<T extends FeatureTypes> {
   /** The path segment its room is reached at, `/agents/<name>/<session>`. */
   name: string;
   initial: T["state"];
-  actions: { [R in ActingRole]: z.ZodType<T["actions"][R]> };
+  /** A schema for each role's actions: the front's only, and then always, if `T` gives it actions. */
+  actions: {
+    participant: z.ZodType<ActionOf<T, "participant">>;
+    emcee: z.ZodType<ActionOf<T, "emcee">>;
+    front?: z.ZodType<ActionOf<T, "front">>;
+  };
   reduce(state: T["state"], event: RoomEvent<T>, room: RoomContext): Next<T["state"]>;
   views: {
     participant(state: T["state"], me: ParticipantId, room: RoomContext): T["views"]["participant"];

@@ -1,6 +1,6 @@
 import { AgentClient } from "agents/client";
 import type {
-  ActingRole,
+  ActionOf,
   ChannelsOf,
   FeatureTypes,
   ParticipantId,
@@ -71,7 +71,7 @@ export interface RoomConnection<T extends FeatureTypes, R extends Role> {
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => RoomSnapshot<T["views"][R]>;
   /** Rejects with the room's reason when it refuses the action. */
-  act: (action: R extends ActingRole ? T["actions"][R] : never) => Promise<void>;
+  act: (action: R extends Role ? ActionOf<T, R> : never) => Promise<void>;
   /**
    * This participant's latest value on `channel`. Fire and forget: the room keeps only the latest,
    * so send on change. Sent again whenever the socket reopens.
