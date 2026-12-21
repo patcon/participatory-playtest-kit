@@ -147,6 +147,7 @@ describe("valence's neighbourhoods display", () => {
       { kind: "neighbourhoods" },
       { ...DEFAULT_NEIGHBOURHOODS, tuning: { ...DEFAULT_TUNING, kick: 11 } },
       { ...DEFAULT_NEIGHBOURHOODS, tuning: { ...DEFAULT_TUNING, friction: undefined } },
+      { ...DEFAULT_NEIGHBOURHOODS, easing: "cubic" },
     ]) {
       expect(FrontDisplaySchema.safeParse(junk).success).toBe(false);
     }

@@ -39,7 +39,11 @@ export function Neighbourhoods({
       if (!body) {
         continue;
       }
-      const [r, g, b] = valenceRgb(v, { idle: activity === "idle", zero: dark ? "grey" : "white" });
+      const [r, g, b] = valenceRgb(v, {
+        idle: activity === "idle",
+        zero: dark ? "grey" : "white",
+        easing: display.easing,
+      });
       const colour = `rgb(${r} ${g} ${b})`;
       const m = v === null ? 0 : Math.abs(motion(body, tuning));
       if (m > 0.12) {

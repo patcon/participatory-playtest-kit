@@ -89,3 +89,22 @@ describe("valenceRgb", () => {
     expect(g).toBeGreaterThan(valenceRgb(-0.2)[1]);
   });
 });
+
+describe("valenceRgb, linear", () => {
+  it("shares the eased ends and middle", () => {
+    for (const v of [-1, 0, 1]) {
+      expect(valenceRgb(v, { easing: "linear" })).toEqual(valenceRgb(v));
+    }
+  });
+
+  it("is halfway to an end at ±0.5, where eased is nearly there", () => {
+    const [zero, end, half, eased] = [0, 1, 0.5, 0.5].map((v, i) =>
+      valenceRgb(v, { zero: "white", easing: i === 3 ? "eased" : "linear" }),
+    );
+    // Green's red channel falls from white's 255 towards the end's, by half linearly.
+    const share = (rgb: [number, number, number]) => (zero[0] - rgb[0]) / (zero[0] - end[0]);
+    expect(share(half)).toBeGreaterThan(0.3);
+    expect(share(half)).toBeLessThan(0.7);
+    expect(share(eased)).toBeGreaterThan(share(half));
+  });
+});

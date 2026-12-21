@@ -5,6 +5,7 @@ import type { GeoMode, TracesSettings, ViewMode } from "@workspace/valence-trace
 import { z } from "zod";
 import { DEFAULT_TUNING, TuningSchema } from "./tuning.ts";
 import type { Tuning } from "./tuning.ts";
+import type { ValenceEasing } from "./remote/lib/valenceColor.ts";
 
 /** Which phones cohere in the particle geometry: the room's live groups, or a label column's levels. */
 export type GroupBy = { by: "leiden" } | { by: "column"; column: ColumnRef };
@@ -19,7 +20,7 @@ export type ColorBy = { by: "valence" } | { by: "group" } | { by: "column"; colu
  */
 export type FrontDisplay =
   | { kind: "bars" }
-  | { kind: "neighbourhoods"; tuning: Tuning }
+  | { kind: "neighbourhoods"; tuning: Tuning; easing: ValenceEasing }
   | {
       kind: "traces";
       traces: TracesSettings;
@@ -32,7 +33,11 @@ const byColumn = z.object({ by: z.literal("column"), column: ColumnRefSchema });
 
 export const FrontDisplaySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("bars") }),
-  z.object({ kind: z.literal("neighbourhoods"), tuning: TuningSchema }),
+  z.object({
+    kind: z.literal("neighbourhoods"),
+    tuning: TuningSchema,
+    easing: z.enum(["eased", "linear"]),
+  }),
   z.object({
     kind: z.literal("traces"),
     traces: TracesSettingsSchema,
@@ -48,10 +53,11 @@ export const FrontDisplaySchema = z.discriminatedUnion("kind", [
 
 export const DEFAULT_DISPLAY: FrontDisplay = { kind: "bars" };
 
-/** Neighbourhoods as the emcee first picks them: the sketch's physics. */
+/** Neighbourhoods as the emcee first picks them: the sketch's physics, in the app's eased colours. */
 export const DEFAULT_NEIGHBOURHOODS: Extract<FrontDisplay, { kind: "neighbourhoods" }> = {
   kind: "neighbourhoods",
   tuning: DEFAULT_TUNING,
+  easing: "eased",
 };
 
 /** Traces as the emcee first picks them: v4.0's settings, grouped by the room, by arrival, coloured by valence. */

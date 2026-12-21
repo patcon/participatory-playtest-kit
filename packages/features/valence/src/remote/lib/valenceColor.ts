@@ -6,6 +6,12 @@ const FLOOR = 0.42;
 /** What a valence of 0 is: the dark grey, or white, to fade into a light background as a diverging scale does. */
 export type ValenceZero = "grey" | "white";
 const UNKNOWN = "rgb(115 115 115)";
+/**
+ * How a valence's colour runs from 0 out to each end: eased, already a clear hue at a small valence,
+ * or linear, a straight blend that only reaches full colour at ±1, as the "Valence neighbourhoods"
+ * sketch blends.
+ */
+export type ValenceEasing = "eased" | "linear";
 /** The idle badge's dot colour, as the playtest kit's Kumo theme has it. */
 const IDLE = { l: 0.815, c: 0.197, h: 76 };
 
@@ -17,7 +23,12 @@ interface Oklch {
 }
 
 /** A valence's colour in OKLCH, as `valenceColor` describes it; null for none. */
-function valenceOklch(v: number | null, idle: boolean, zero: ValenceZero = "grey"): Oklch | null {
+function valenceOklch(
+  v: number | null,
+  idle: boolean,
+  zero: ValenceZero = "grey",
+  easing: ValenceEasing = "eased",
+): Oklch | null {
   if (idle) {
     return IDLE;
   }
@@ -26,9 +37,10 @@ function valenceOklch(v: number | null, idle: boolean, zero: ValenceZero = "grey
   }
   const clamped = Math.max(-1, Math.min(1, v));
   const end = clamped < 0 ? LOW : HIGH;
-  const e = 1 - (1 - Math.abs(clamped)) ** 2.2;
+  const linear = easing === "linear";
+  const e = linear ? Math.abs(clamped) : 1 - (1 - Math.abs(clamped)) ** 2.2;
   const floor = zero === "white" ? 1 : FLOOR;
-  return { l: floor + (end.l - floor) * e, c: end.c * Math.min(1, e * 1.4), h: end.h };
+  return { l: floor + (end.l - floor) * e, c: end.c * Math.min(1, linear ? e : e * 1.4), h: end.h };
 }
 
 /**
@@ -71,13 +83,17 @@ function toRgb({ l, c, h }: Oklch): [number, number, number] {
 /**
  * `valenceColor`'s colour as sRGB, 0–255 a channel, for a canvas: rgb(115 115 115) when it can't
  * tell. When `idle`, the idle yellow. With `zero` white, a valence of 0 is white, lightness easing
- * to each end as before.
+ * to each end as before. With `easing` linear, the colour blends in a straight line to each end.
  */
 export function valenceRgb(
   v: number | null,
-  { idle = false, zero = "grey" }: { idle?: boolean; zero?: ValenceZero } = {},
+  {
+    idle = false,
+    zero = "grey",
+    easing = "eased",
+  }: { idle?: boolean; zero?: ValenceZero; easing?: ValenceEasing } = {},
 ): [number, number, number] {
-  const colour = valenceOklch(v, idle, zero);
+  const colour = valenceOklch(v, idle, zero, easing);
   return colour === null ? [115, 115, 115] : toRgb(colour);
 }
 

@@ -32,6 +32,7 @@ import {
 } from "../display.ts";
 import type { ColorBy, FrontDisplay, GroupBy, OrderBy } from "../display.ts";
 import type { EmceeAction, EmceeView } from "../feature.ts";
+import type { ValenceEasing } from "../remote/lib/valenceColor.ts";
 import { DEFAULT_TUNING, KNOB_KEYS, KNOBS } from "../tuning.ts";
 import { useClusters, usePhones } from "../hooks/usePhones.ts";
 import type { Streams } from "../hooks/usePhones.ts";
@@ -216,7 +217,16 @@ function TracesFields({
   );
 }
 
-/** A slider per knob of the neighbourhoods physics, each applied on release, and a reset to the defaults. */
+/** How a dot's colour runs from 0 out to each end. */
+const EASINGS: Array<Item<ValenceEasing>> = [
+  { label: "Eased (a clear hue at a small valence)", value: "eased" },
+  { label: "Linear (full colour only at ±1)", value: "linear" },
+];
+
+/**
+ * The dots' colour easing, then a slider per knob of the neighbourhoods physics, each applied on
+ * release, and a reset of the knobs to their defaults.
+ */
 function NeighbourhoodsFields({
   display,
   onChange,
@@ -226,6 +236,12 @@ function NeighbourhoodsFields({
 }) {
   return (
     <div className="flex flex-col gap-3">
+      <Choice
+        items={EASINGS}
+        label="Colour easing"
+        onChange={(easing) => onChange({ ...display, easing })}
+        value={display.easing}
+      />
       {KNOB_KEYS.map((key) => (
         <SliderField
           key={key}
