@@ -2,49 +2,16 @@ import type { AmbientOptions, AudioSignal } from "../settings.ts";
 import type { Sound } from "../voice.ts";
 import { AMBIENT_PRESETS, ambientScore } from "./score.ts";
 import type { AmbientScore } from "./score.ts";
+import { gainNode, holdAt, hz, impulse } from "../web-audio.ts";
 
-const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const pick = <T>(items: ReadonlyArray<T>) => items[Math.floor(Math.random() * items.length)];
-
-/** A reverb's impulse: `seconds` of stereo noise, decaying. */
-function impulse(ctx: AudioContext, seconds: number): AudioBuffer {
-  const length = Math.floor(ctx.sampleRate * seconds);
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const data = buffer.getChannelData(c);
-    for (let i = 0; i < length; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2.6;
-    }
-  }
-  return buffer;
-}
-
-/**
- * Holds `param` at its value at `t`, dropping what's scheduled after. Firefox has no
- * cancelAndHoldAtTime, so there it holds the value it has now.
- */
-function holdAt(param: AudioParam, t: number) {
-  const maybe: Partial<AudioParam> = param;
-  if (maybe.cancelAndHoldAtTime) {
-    param.cancelAndHoldAtTime(t);
-  } else {
-    param.cancelScheduledValues(t);
-    param.setValueAtTime(param.value, t);
-  }
-}
-
-function gainNode(ctx: AudioContext, value = 1): GainNode {
-  const gain = ctx.createGain();
-  gain.gain.value = value;
-  return gain;
-}
 
 /** The mixer: a master into a compressor into `out`, a reverb send, and a bus for each part. */
 function mixer(ctx: AudioContext, out: AudioNode, reverbSeconds: number) {
   const master = gainNode(ctx, 0);
   master.connect(ctx.createDynamicsCompressor()).connect(out);
   const verb = ctx.createConvolver();
-  verb.buffer = impulse(ctx, reverbSeconds);
+  verb.buffer = impulse(ctx, reverbSeconds, 2.6);
   const wet = gainNode(ctx);
   verb.connect(wet).connect(master);
   const dry = gainNode(ctx, 0.45);
@@ -382,7 +349,7 @@ export function startAmbient(
       const before = opts;
       opts = next;
       if (next.preset !== before.preset) {
-        m.verb.buffer = impulse(ctx, preset().reverb.seconds);
+        m.verb.buffer = impulse(ctx, preset().reverb.seconds, 2.6);
         startDrone();
         restart();
       }
