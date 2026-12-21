@@ -4,8 +4,8 @@ Talked through on 2026-12-20. The valence feature (`packages/features/valence`) 
 
 ## Outcome
 
-- The emcee's tool drawer has an Audio tab, after Phones and Front. It has a Start/Stop button, a volume slider, a "Play on" select (the front, by default, or this phone), and a select for the sound: Mood tones or Ambient. A gear before the sound's select opens its options in a dialog, as the Front tool does for traces.
-- The front plays the sound. Browsers won't start audio without a tap, so while the emcee has sound on and the front can't play yet, the front shows a button to turn sound on. The emcee's preview of the front never plays.
+- The emcee's tool drawer has an Audio tab, after Phones and Front. It has a Start/Stop button, a volume slider, a "Play on" select (this phone, by default since 2026-12-21 so it works on a phone alone, or the front), and a select for the sound: Mood tones or Ambient. A gear before the sound's select opens its options in a dialog, as the Front tool does for traces.
+- The front plays the sound. Browsers won't start audio without a tap, so while the emcee has sound on and the front can't play yet, the front shows a button to turn sound on. The emcee's preview of the front never plays. Since 2026-12-21 the front also has a sound toggle beside its view and geometry buttons, starting and stopping the sound wherever it plays: the one action the front has. Blade Runner is the default sound.
 - The mean valence of the phones sending one drives the sound. When no phone has a valence, the sound fades to silence, and fades back in when one does.
 - Audio keeps playing when the emcee's drawer closes or another tab opens.
 - Mood tones options: the preset (sad → happy, angry → happy, tense → serene, eerie → wonder).
@@ -46,7 +46,7 @@ type AudioChoice = {
 /** The emcee's audio settings, in the valence feature's state. */
 interface AudioSettings {
   playing: boolean;
-  on: "front" | "emcee"; // which screen plays; the front by default
+  on: "front" | "emcee"; // which screen plays; the emcee's phone by default
   volume: number; // 0..1
   choice: AudioChoice;
 }

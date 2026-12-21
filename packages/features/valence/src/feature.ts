@@ -93,10 +93,13 @@ export type EmceeAction =
   | { type: "inputs"; inputs: Array<DataInput> }
   | { type: "audio"; audio: AudioSettings };
 
+/** The front's one say: starting or stopping the emcee's sound, wherever it plays. */
+export type FrontAction = { type: "playing"; playing: boolean };
+
 /**
  * The emcee's settings, front display, data inputs and audio in state, each phone's valence and
  * activity streams beside it, and each phone's live group derived from its valence. Phones can't
- * act; the emcee replaces each of the four whole.
+ * act; the emcee replaces each of the four whole, and the front can only start or stop the sound.
  */
 export interface ValenceTypes {
   /**
@@ -109,7 +112,7 @@ export interface ValenceTypes {
     inputs?: Array<DataInput>;
     audio?: AudioSettings;
   };
-  actions: { participant: never; emcee: EmceeAction };
+  actions: { participant: never; emcee: EmceeAction; front: FrontAction };
   views: {
     participant: ValenceSettings;
     emcee: EmceeView;
@@ -169,10 +172,15 @@ export const valence: Feature<ValenceTypes> = {
       z.object({ type: z.literal("inputs"), inputs: DataInputsSchema }),
       z.object({ type: z.literal("audio"), audio: AudioSettingsSchema }),
     ]),
+    front: z.object({ type: z.literal("playing"), playing: z.boolean() }),
   },
   reduce(state, event) {
-    if (event.type !== "acted" || event.role !== "emcee") {
+    if (event.type !== "acted" || event.role === "participant") {
       return { state };
+    }
+    if (event.role === "front") {
+      const audio = state.audio ?? DEFAULT_AUDIO;
+      return { state: { ...state, audio: { ...audio, playing: event.action.playing } } };
     }
     const { action } = event;
     switch (action.type) {

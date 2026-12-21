@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import type { ReactNode } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import type { RoomStatus } from "@workspace/room/client";
 import { EmceeLayout, FROSTED_OUTLINE, PhoneHeader } from "@workspace/ui/components/emcee-layout";
@@ -18,6 +19,7 @@ import { Roster } from "./emcee/Roster.tsx";
 import { valence } from "./feature.ts";
 import type { Activity, FrontView, Valence, ValenceSettings } from "./feature.ts";
 import { PhoneBars } from "./front/PhoneBars.tsx";
+import { SoundToggle } from "./front/SoundToggle.tsx";
 import { phoneSummary } from "./front/phoneSummary.ts";
 import type { PhoneSummary } from "./front/phoneSummary.ts";
 import { useTraceFeed } from "./hooks/effects/useTraceFeed.ts";
@@ -59,15 +61,18 @@ function AxisEnds({ labels, className }: { labels: AxisLabels | null; className?
  * Every phone, live, with no names, and the room's mean: as a bar towards −1 or +1, or as a trace
  * from `ring`, as the emcee picks. Traces fill the whole screen under the header, the heading and
  * the axis's ends over them and letting drags through, so trails aren't cut off at a box's edge.
+ * `controls` sit in the bottom right: before the traces' view and geometry buttons, or below the bars.
  */
 function Phones({
   streams,
   view,
   ring,
+  controls,
 }: {
   streams: Streams;
   view: FrontView | undefined;
   ring: ReturnType<typeof useTraceFeed>;
+  controls: ReactNode;
 }) {
   const phones = usePhones(streams);
   const display = view?.display;
@@ -87,16 +92,23 @@ function Phones({
             </div>
           }
         >
-          <Traces display={display} inputs={view?.inputs ?? []} ring={ring} streams={streams} />
+          <Traces
+            controls={controls}
+            display={display}
+            inputs={view?.inputs ?? []}
+            ring={ring}
+            streams={streams}
+          />
         </Suspense>
         <div className="pointer-events-none relative flex flex-col gap-4 p-8">{top}</div>
       </div>
     );
   }
   return (
-    <div className="flex size-full flex-col gap-4 p-8">
+    <div className="@container flex size-full flex-col gap-4 p-8">
       {top}
       <PhoneBars phones={phones} />
+      <div className="flex justify-end">{controls}</div>
     </div>
   );
 }
@@ -112,9 +124,8 @@ function useRoomAudio(streams: Streams, audio: AudioSettings | undefined, screen
   return { here, ...useValenceAudio(choice, { valence: mean }, { playing: here, volume }) };
 }
 
-/** The front's sound, and while the emcee plays it here and the browser holds it, a button to turn it on. */
-function FrontSound({ streams, audio }: { streams: Streams; audio: AudioSettings | undefined }) {
-  const { here, running, unlock } = useRoomAudio(streams, audio, "front");
+/** While the emcee plays the sound on the front and the browser holds it, a button to turn it on. */
+function TurnSoundOn({ here, running, unlock }: ReturnType<typeof useRoomAudio>) {
   if (!here || running) {
     return null;
   }
@@ -135,18 +146,45 @@ function FrontSound({ streams, audio }: { streams: Streams; audio: AudioSettings
 
 /**
  * The room's shared screen: every phone's bar or trace and the mean, under a header whose QR button
- * lets people join, and the emcee's sound while it plays on the front. It keeps every phone's recent
- * valence from when it opens, so traces reach back as soon as the emcee shows them. `silent`, as in
- * the emcee's preview, never plays.
+ * lets people join, and the emcee's sound while it plays on the front. A sound toggle in the bottom
+ * right starts and stops the emcee's sound wherever it plays. It keeps every phone's recent valence
+ * from when it opens, so traces reach back as soon as the emcee shows them. `silent`, as in the
+ * emcee's preview, never plays; there `unlock` starts the emcee's own audio from the toggle's tap.
  */
-export function Front({ uuid, silent = false }: { uuid: string; silent?: boolean }) {
-  const { status, streams, view } = useRoom(valence, uuid, "front");
+export function Front({
+  uuid,
+  silent = false,
+  unlock,
+}: {
+  uuid: string;
+  silent?: boolean;
+  /** Called from the sound toggle's tap, so audio playing elsewhere on this page can start. */
+  unlock?: () => void;
+}) {
+  const { status, streams, view, act } = useRoom(valence, uuid, "front");
   const ring = useTraceFeed(streams);
+  const sound = useRoomAudio(streams, silent ? undefined : view?.audio, "front");
+  const toggle = view && (
+    <SoundToggle
+      onToggle={() => {
+        const playing = !view.audio.playing;
+        // A tap, so this screen's audio can start, if it's the one that plays.
+        if (playing && !silent) {
+          sound.unlock();
+        }
+        if (playing) {
+          unlock?.();
+        }
+        void act({ type: "playing", playing });
+      }}
+      playing={view.audio.playing}
+    />
+  );
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout status={status} storageKey={`valence.front-qr.${uuid}`}>
-        <Phones ring={ring} streams={streams} view={view} />
-        {!silent && <FrontSound audio={view?.audio} streams={streams} />}
+        <Phones controls={toggle} ring={ring} streams={streams} view={view} />
+        <TurnSoundOn {...sound} />
       </FrontLayout>
     </div>
   );
@@ -232,16 +270,19 @@ function Preview({
   uuid,
   pid,
   settings,
+  unlock,
 }: {
   uuid: string;
   pid: string;
   settings: ValenceSettings | undefined;
+  /** Starts the emcee's own audio, from a tap on the front's sound toggle. */
+  unlock: () => void;
 }) {
   const [mode, setMode] = useState<PreviewMode>("observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
       {mode === "front" ? (
-        <Front silent uuid={uuid} />
+        <Front silent unlock={unlock} uuid={uuid} />
       ) : mode === "participate" ? (
         <Participate pid={pid} uuid={uuid} />
       ) : (
@@ -265,7 +306,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   return (
     <EmceeLayout
       title="Emcee"
-      actions={<Preview pid={pid} settings={view?.settings} uuid={uuid} />}
+      actions={<Preview pid={pid} settings={view?.settings} unlock={unlock} uuid={uuid} />}
       status={status}
       tools={[
         {

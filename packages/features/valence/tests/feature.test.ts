@@ -136,9 +136,9 @@ describe("valence's front display and data", () => {
 });
 
 describe("valence's audio", () => {
-  it("is off, on the front, playing Mood Tones by default", () => {
+  it("is off, on the emcee's phone, playing Blade Runner by default", () => {
     const audio = valence.views.emcee(valence.initial, context).audio;
-    expect(audio).toMatchObject({ playing: false, on: "front", choice: { kind: "mood-tones" } });
+    expect(audio).toMatchObject({ playing: false, on: "emcee", choice: { kind: "blade-runner" } });
   });
 
   it("reaches the emcee and the front as the emcee sets it, keeping the rest", () => {
@@ -156,6 +156,29 @@ describe("valence's audio", () => {
     expect(valence.views.emcee(state, context).audio).toEqual(ambient);
     expect(valence.views.emcee(state, context).front).toEqual(DEFAULT_TRACES);
     expect(valence.views.front(state, context).audio).toEqual(ambient);
+  });
+
+  it("starts and stops from the front, keeping the emcee's choice, screen and volume", () => {
+    const ambient: AudioSettings = {
+      ...DEFAULT_AUDIO,
+      volume: 0.4,
+      choice: defaultChoice("ambient"),
+    };
+    const toggle = (state: ValenceTypes["state"], playing: boolean) =>
+      applyEvent(
+        valence,
+        state,
+        { type: "acted", role: "front", from: "f", action: { type: "playing", playing } },
+        context,
+      ).state;
+    const on = toggle(acted({}, { type: "audio", audio: ambient }), true);
+    expect(valence.views.emcee(on, context).audio).toEqual({ ...ambient, playing: true });
+    expect(valence.views.front(toggle(on, false), context).audio).toEqual(ambient);
+    expect(valence.views.emcee(toggle({}, true), context).audio).toEqual({
+      ...DEFAULT_AUDIO,
+      playing: true,
+    });
+    expect(valence.actions.front?.safeParse({ type: "audio", audio: ambient }).success).toBe(false);
   });
 
   it("takes only a known screen, a volume from 0 to 1, and options of the sound's own kind", () => {

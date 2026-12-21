@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import type { DataInput } from "@workspace/datasets";
 import { DataLegend } from "@workspace/ui/components/data-legend";
 import { useDarkMode } from "@workspace/ui/hooks/use-dark-mode";
@@ -22,20 +23,23 @@ import { traceScene } from "./traceScene.ts";
  * reduced motion the camera cuts between views and chords between geometries; trails still move.
  * Its background and guides follow the page's light or dark mode, and in light mode a valence of 0
  * is white rather than the dark grey, fading into the background as a diverging scale does.
- * Buttons in the bottom right switch the view and geometry on this screen only, as the front can't
- * act. The emcee's pick still wins: when the emcee changes the view or the geometry, this screen
- * shows the new one and forgets its own pick of it.
+ * Buttons in the bottom right switch the view and geometry on this screen only, never the emcee's
+ * options. The emcee's pick still wins: when the emcee changes the view or the geometry, this screen
+ * shows the new one and forgets its own pick of it. `controls`, such as the sound toggle, go before
+ * them.
  */
 export function Traces({
   ring,
   streams,
   display,
   inputs,
+  controls,
 }: {
   ring: Ring;
   streams: Streams;
   display: Extract<FrontDisplay, { kind: "traces" }>;
   inputs: ReadonlyArray<DataInput>;
+  controls?: ReactNode;
 }) {
   const phones = usePhones(streams);
   const clusters = useClusters(streams);
@@ -68,6 +72,7 @@ export function Traces({
         view={shown.view}
       />
       <TraceSwitches
+        before={controls}
         geometry={shown.geometry}
         onGeometry={(geometry) => setOwn({ ...own, geometry })}
         onView={(view) => setOwn({ ...own, view })}

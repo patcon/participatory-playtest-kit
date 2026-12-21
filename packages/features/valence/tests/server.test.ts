@@ -401,6 +401,8 @@ test("what the front shows and the data loaded reach the front, and only the emc
   });
   await emcee.act({ type: "audio", audio: { ...DEFAULT_AUDIO, playing: true } });
   await until(() => front.getSnapshot().view?.audio.playing === true, "the front plays");
+  await front.act({ type: "playing", playing: false });
+  await until(() => emcee.getSnapshot().view?.audio.playing === false, "the front stops it");
   const stray = (role: Role, pid?: string) =>
     new AgentClient({
       agent: valence.name,
@@ -416,6 +418,10 @@ test("what the front shows and the data loaded reach the front, and only the emc
   await expect(phone.call("act", [{ type: "audio", audio: DEFAULT_AUDIO }])).rejects.toThrow(
     /participant action/,
   );
+  const strayFront = stray("front");
+  await expect(strayFront.call("act", [{ type: "show", front: { kind: "bars" } }])).rejects.toThrow(
+    /front action/,
+  );
   const junkEmcee = stray("emcee");
   for (const action of [
     { type: "show", front: { kind: "dots" } },
@@ -429,7 +435,7 @@ test("what the front shows and the data loaded reach the front, and only the emc
   await emcee.act({ type: "show", front: { kind: "bars" } });
   await until(() => front.getSnapshot().view?.display.kind === "bars", "back to bars");
   expect(front.getSnapshot().view?.inputs).toEqual([]);
-  for (const room of [emcee, front, phone, junkEmcee]) {
+  for (const room of [emcee, front, phone, strayFront, junkEmcee]) {
     room.close();
   }
 });
