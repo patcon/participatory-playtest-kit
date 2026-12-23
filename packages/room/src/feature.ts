@@ -104,12 +104,13 @@ export type StreamSample<T extends FeatureTypes> = {
 /**
  * What the room tells a feature. A participant joins when its first screen connects and
  * leaves when its last one closes. `pruned` follows a `prune`: the feature forgets anyone not
- * in `present`.
+ * in `present`. `woke` comes once the time the feature's `wakeAt` asked for has passed.
  */
 export type RoomEvent<T extends FeatureTypes> =
   | { type: "joined"; id: ParticipantId }
   | { type: "left"; id: ParticipantId }
   | { type: "pruned" }
+  | { type: "woke" }
   | ActedEvent<T>;
 
 /** An action from a screen in role `R`, checked against its schema; a front's only in a feature that lets it act. */
@@ -121,6 +122,16 @@ export type ActedEvent<T extends FeatureTypes, R extends Role = Role> = {
 export interface RoomContext {
   /** Participants with a screen connected now. */
   present: ReadonlySet<ParticipantId>;
+  /** The room's clock, in ms since the epoch: when this event came, or this view was made. */
+  now: number;
+}
+
+/**
+ * What `reduce` can read besides: each stream channel's latest sample by participant, as of this
+ * event, such as to save them. Views don't get it, as a sample sends no view.
+ */
+export interface EventContext<T extends FeatureTypes> extends RoomContext {
+  latest: { readonly [C in keyof StreamsOf<T>]?: ReadonlyMap<ParticipantId, StreamsOf<T>[C]> };
 }
 
 /**
@@ -148,7 +159,13 @@ export interface Feature<T extends FeatureTypes> {
     emcee: z.ZodType<ActionOf<T, "emcee">>;
     front?: z.ZodType<ActionOf<T, "front">>;
   };
-  reduce(state: T["state"], event: RoomEvent<T>, room: RoomContext): Next<T["state"]>;
+  reduce(state: T["state"], event: RoomEvent<T>, room: EventContext<T>): Next<T["state"]>;
+  /**
+   * When, on the room's clock, the feature next wants a `woke` event, read from its state after every
+   * event; undefined for never. Changing the state so it says otherwise reschedules or cancels it.
+   * `woke` can come late, if the room was down at that time, and comes once for each time asked.
+   */
+  wakeAt?(state: T["state"]): number | undefined;
   views: {
     participant(state: T["state"], me: ParticipantId, room: RoomContext): T["views"]["participant"];
     emcee(state: T["state"], room: RoomContext): T["views"]["emcee"];
@@ -178,7 +195,7 @@ export function applyEvent<T extends FeatureTypes>(
   feature: Feature<T>,
   state: T["state"],
   event: RoomEvent<T>,
-  room: RoomContext,
+  room: EventContext<T>,
 ): Next<T["state"]> {
   const next = feature.reduce(state, event, room);
   if (next.prune !== true || event.type === "pruned") {

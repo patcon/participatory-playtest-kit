@@ -60,6 +60,7 @@ export const counter: Feature<CounterTypes> = {
           state: { ...state, taps: { ...state.taps, [event.id]: state.taps[event.id] ?? 0 } },
         };
       case "left":
+      case "woke":
         return { state };
       case "pruned":
         return {

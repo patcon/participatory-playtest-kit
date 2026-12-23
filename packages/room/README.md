@@ -4,7 +4,7 @@ A session room that runs one feature. A feature is a pure value: its state, a `r
 
 | Import                   | What                                                                                                                                                                                                                                                                                                                      | Runs in  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `Next`, `StreamsOf`, `StreamSample`, `DerivedOf`, `ChannelsOf`, `Derivation`, `StreamHistory`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`, `sampleFrame`)                                                                                 | anywhere |
+| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `EventContext`, `Next`, `StreamsOf`, `StreamSample`, `DerivedOf`, `ChannelsOf`, `Derivation`, `StreamHistory`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`, `sampleFrame`)                                                                 | anywhere |
 | `@workspace/room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                                                                                                                                                                                                       | Worker   |
 | `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store, with its `sample` and `streams`                                                                                                                                                                                                      | browser  |
 | `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act, sample, streams }`; `useStream(streams, channel)`                                                                                                                                                                                                          | browser  |
@@ -52,7 +52,7 @@ export const valence: Feature<ValenceTypes> = {
 - **Up.** A participant sends `sample(channel, value)`, a plain `{ type: "room.sample", channel, value }` frame: no reply, latest wins, never saved. The client sends its latest per channel again whenever the socket reopens, so a screen need only send on change. `useRoom`'s `sample` keeps its latest per channel too, for when React connects: a child's mount effect runs before its parent's `useRoom` subscribes, and what it sent then goes out once connected. The room parses the value against its channel's schema and ignores anything else, from any role, logging once per connection.
 - **Kept on the connection.** Each socket's latest sample per channel is on its connection's attachment, with when it arrived, so a room that sleeps still knows a phone held still. A participant's value is its newest across its open screens. There's no separate roster.
 - **Down.** The emcee and the front get `{ type: "room.stream", samples, left, cleared? }`: the whole current set right after they connect, then only changes, batched at most every 50 ms. Apply `left` first, forgetting those participants' values on every channel, then `cleared`, forgetting one participant's value on one derived channel, then `samples`, by channel and pid. `samples` holds the derived channels' values too, under their own names. A participant is in `left` when it leaves, or when one of its screens closes, followed by what its other screens last sent. Participants and screens asking for no views get none.
-- **Read.** `useRoom` gives `streams`, a store apart from the view, so a batch re-renders only what reads it: `useStream(streams, "valence")` is a `ReadonlyMap` from pid to its latest sample, and `useStream(streams, "group")` the same for a derived channel. `RoomContext` has no streams: a feature reads them on the server only through derived channels.
+- **Read.** `useRoom` gives `streams`, a store apart from the view, so a batch re-renders only what reads it: `useStream(streams, "valence")` is a `ReadonlyMap` from pid to its latest sample, and `useStream(streams, "group")` the same for a derived channel. On the server, a feature reads a participant's recent samples through derived channels, and everyone's latest in `reduce` only, as `room.latest`, such as to save them. A sample alone never runs `reduce`.
 
 ## Derived channels
 
@@ -81,6 +81,14 @@ export const levels: Feature<LevelsTypes> = {
 - **Sleep.** History is in memory, so a room that sleeps starts again from each participant's last sample, kept on its connection, and has a full window one window later. The first run after it wakes clears every participant it gives no value, since screens may still hold one from before.
 
 `tests/worker/levels.ts` is the working example, with its behaviour tests in `tests/derive.test.ts`.
+
+## Waking
+
+A feature that needs something to happen at a set time, such as a countdown's end, keeps that time in its state and says so with `wakeAt(state)`. The room reads it after every event and sends `reduce` a `woke` event then. Setting another time moves the wake, and `undefined` calls it off, so the state is the only record of it. `RoomContext.now` is the room's clock, for setting the time in `reduce` and for telling screens how long is left, as their own clocks can be off.
+
+`woke` can come late: the timer is in memory, and a room that was down at that time wakes the feature once it's running again. Compare `now` with the time asked for if late is worse than never. Each time asked wakes it once.
+
+`tests/worker/snaps.ts` is the working example, with its behaviour tests in `tests/wake.test.ts`.
 
 ## What it doesn't do yet
 

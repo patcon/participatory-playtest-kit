@@ -15,6 +15,8 @@ import type { EmceeAction, MatchmakingState, MatchmakingTypes } from "../src/fea
 interface Room {
   state: MatchmakingState;
   present: ReadonlySet<ParticipantId>;
+  now: number;
+  latest: Record<never, never>;
 }
 
 type Step =
@@ -22,7 +24,7 @@ type Step =
   | { type: "found"; id: string; found: boolean }
   | EmceeAction;
 
-const EMPTY: Room = { state: matchmaking.initial, present: new Set() };
+const EMPTY: Room = { state: matchmaking.initial, present: new Set(), now: 0, latest: {} };
 
 function eventOf(step: Step): RoomEvent<MatchmakingTypes> {
   switch (step.type) {
@@ -53,8 +55,11 @@ function run(steps: ReadonlyArray<Step>, from: Room = EMPTY): Room {
       here.delete(step.id);
     }
     return {
-      state: applyEvent(matchmaking, state, eventOf(step), { present: here }).state,
+      state: applyEvent(matchmaking, state, eventOf(step), { present: here, now: 0, latest: {} })
+        .state,
       present: here,
+      now: 0,
+      latest: {},
     };
   }, from);
 }

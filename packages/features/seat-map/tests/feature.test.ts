@@ -9,9 +9,11 @@ type Event = RoomEvent<SeatMapTypes>;
 interface Room {
   state: SeatMapState;
   present: ReadonlySet<ParticipantId>;
+  now: number;
+  latest: Record<never, never>;
 }
 
-const EMPTY: Room = { state: seatMap.initial, present: new Set() };
+const EMPTY: Room = { state: seatMap.initial, present: new Set(), now: 0, latest: {} };
 
 function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
   return events.reduce<Room>(({ state, present }, event) => {
@@ -21,7 +23,12 @@ function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
     } else if (event.type === "left") {
       here.delete(event.id);
     }
-    return { state: applyEvent(seatMap, state, event, { present: here }).state, present: here };
+    return {
+      state: applyEvent(seatMap, state, event, { present: here, now: 0, latest: {} }).state,
+      present: here,
+      now: 0,
+      latest: {},
+    };
   }, from);
 }
 
@@ -113,7 +120,7 @@ describe("reset", () => {
     const before = run([joined("a"), joined("b"), joined("c"), enter("a", nthCode(1)), left("c")]);
     const next = applyEvent(seatMap, before.state, reset, before);
     expect(next.prune).toBe(true);
-    const after = { state: next.state, present: before.present };
+    const after = { state: next.state, present: before.present, now: 0, latest: {} };
     expect(seatMap.views.front(after.state, after)).toEqual({
       nodes: [
         { id: "a", present: true },

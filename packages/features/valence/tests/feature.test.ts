@@ -10,7 +10,7 @@ import type { FrontDisplay } from "../src/display.ts";
 import { DEFAULT_SETTINGS, valence, ValenceSettingsSchema } from "../src/feature.ts";
 import type { EmceeAction, ValenceTypes } from "../src/feature.ts";
 
-const context = { present: new Set<string>() };
+const context = { present: new Set<string>(), now: 0, latest: {} };
 
 describe("valence's settings", () => {
   it("tint idle phones by default", () => {

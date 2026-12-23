@@ -136,6 +136,7 @@ export const seatMap: Feature<SeatMapTypes> = {
               },
             };
       case "left":
+      case "woke":
         return { state };
       case "pruned":
         return { state: prune(state, present) };

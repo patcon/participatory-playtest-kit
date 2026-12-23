@@ -9,9 +9,11 @@ type Event = RoomEvent<ArrivalsTypes>;
 interface Room {
   state: ArrivalsState;
   present: ReadonlySet<ParticipantId>;
+  now: number;
+  latest: Record<never, never>;
 }
 
-const EMPTY: Room = { state: arrivals.initial, present: new Set() };
+const EMPTY: Room = { state: arrivals.initial, present: new Set(), now: 0, latest: {} };
 
 function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
   return events.reduce<Room>(({ state, present }, event) => {
@@ -21,12 +23,17 @@ function run(events: ReadonlyArray<Event>, from: Room = EMPTY): Room {
     } else if (event.type === "left") {
       here.delete(event.id);
     }
-    return { state: applyEvent(arrivals, state, event, { present: here }).state, present: here };
+    return {
+      state: applyEvent(arrivals, state, event, { present: here, now: 0, latest: {} }).state,
+      present: here,
+      now: 0,
+      latest: {},
+    };
   }, from);
 }
 
 const countIn = ({ state, present }: Room): number =>
-  arrivals.views.front(state, { present }).count;
+  arrivals.views.front(state, { present, now: 0 }).count;
 
 const joined = (id: string): Event => ({ type: "joined", id });
 const left = (id: string): Event => ({ type: "left", id });
@@ -78,9 +85,13 @@ describe("reduce", () => {
 
   it("goes back to arriving on reset, with phones here still counted, and prunes who's here", () => {
     const { state, present } = run([...arrive("a"), emcee({ type: "phase", phase: "activity" })]);
-    const next = applyEvent(arrivals, state, emcee({ type: "reset" }), { present });
+    const next = applyEvent(arrivals, state, emcee({ type: "reset" }), {
+      present,
+      now: 0,
+      latest: {},
+    });
     expect(next.state.phase).toBe("arriving");
-    expect(countIn({ state: next.state, present })).toBe(1);
+    expect(countIn({ state: next.state, present, now: 0, latest: {} })).toBe(1);
     expect(next.prune).toBe(true);
   });
 
@@ -180,12 +191,12 @@ describe("views", () => {
       visual: "darkToLight",
       showNumbers: true,
     };
-    expect(arrivals.views.participant(state, "a", { present })).toEqual(view);
-    expect(arrivals.views.front(state, { present })).toEqual(view);
+    expect(arrivals.views.participant(state, "a", { present, now: 0 })).toEqual(view);
+    expect(arrivals.views.front(state, { present, now: 0 })).toEqual(view);
   });
 
   it("shows the emcee the settings, the count, and how many phones are here and ready", () => {
-    expect(arrivals.views.emcee(state, { present })).toEqual({
+    expect(arrivals.views.emcee(state, { present, now: 0 })).toEqual({
       phase: "arriving",
       threshold: 10,
       source: "ready",

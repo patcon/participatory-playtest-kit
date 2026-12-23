@@ -9,6 +9,7 @@ export default defineConfig({
     entrypoint,
     exports: {
       Levels: exports.durableObject({ storage: "sqlite" }),
+      Snaps: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });

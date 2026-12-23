@@ -7,6 +7,7 @@ import { applyEvent } from "./feature.ts";
 import type {
   ActedEvent,
   ActionOf,
+  EventContext,
   Feature,
   FeatureTypes,
   ParticipantId,
@@ -109,6 +110,12 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     #rerun: ReturnType<typeof setTimeout> | undefined;
     /** Connections already logged for sending a frame the room ignores, so a bad stream logs once. */
     #ignored = new Set<string>();
+    /** The wake the feature asked for last, and its timer until it goes off. In memory: `onStart` sets it again. */
+    #wake: { at: number; timer: ReturnType<typeof setTimeout> } | undefined;
+
+    override onStart(): void {
+      this.#scheduleWake();
+    }
 
     /** Views replace state sync, so no identity or state frames. */
     override shouldSendProtocolMessages(): boolean {
@@ -214,12 +221,29 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     }
 
     #apply(event: RoomEvent<T>): void {
-      const next = applyEvent(feature, this.state, event, this.#context());
+      const next = applyEvent(feature, this.state, event, this.#eventContext());
       this.setState(next.state);
+      this.#scheduleWake();
       if (next.prune) {
         this.#ping();
       }
       this.#sendViews([...this.#live()].map(({ connection }) => connection));
+    }
+
+    /**
+     * Sets the timer for the feature's `wakeAt`, dropping one set for another time. A time already
+     * set, or already woken for, isn't set again, so a feature that keeps asking for it can't spin.
+     */
+    #scheduleWake(): void {
+      const at = feature.wakeAt?.(this.state);
+      if (at === this.#wake?.at) {
+        return;
+      }
+      clearTimeout(this.#wake?.timer);
+      this.#wake =
+        at === undefined
+          ? undefined
+          : { at, timer: setTimeout(() => this.#apply({ type: "woke" }), at - Date.now()) };
     }
 
     #ping(): void {
@@ -375,7 +399,24 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
           present.add(screen.pid);
         }
       }
-      return { present };
+      return { present, now: Date.now() };
+    }
+
+    /** `#context`, and the latest samples, gathered only if the feature reads them. */
+    #eventContext(): EventContext<T> {
+      const newest = () => this.#newest();
+      return {
+        ...this.#context(),
+        get latest() {
+          const byChannel = Object.entries(newest()).map(([channel, byPid]) => [
+            channel,
+            new Map(Object.entries(byPid)),
+          ]);
+          // Each sample was parsed against its channel's schema when it came in.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+          return Object.fromEntries(byChannel) as EventContext<T>["latest"];
+        },
+      };
     }
 
     #screensOf(pid: ParticipantId): number {

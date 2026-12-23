@@ -13,7 +13,9 @@
     "src/protocol.ts",
     "tests/sims.test.ts",
     "tests/derive.test.ts",
-    "tests/worker/levels.ts"
+    "tests/wake.test.ts",
+    "tests/worker/levels.ts",
+    "tests/worker/snaps.ts"
   ],
   "exclude": []
 }
