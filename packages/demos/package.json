@@ -10,7 +10,8 @@
     "./matchmaking": "./src/matchmaking.tsx",
     "./seat-map": "./src/seat-map.tsx",
     "./styles.css": "./src/styles.css",
-    "./valence": "./src/valence.tsx"
+    "./valence": "./src/valence.tsx",
+    "./valence-statements": "./src/valence-statements.tsx"
   },
   "scripts": {
     "typecheck": "tsc -b"
@@ -22,7 +23,8 @@
     "@workspace/matchmaking": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",
-    "@workspace/valence": "workspace:*"
+    "@workspace/valence": "workspace:*",
+    "@workspace/valence-statements": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "catalog:",

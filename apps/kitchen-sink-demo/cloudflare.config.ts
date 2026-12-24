@@ -18,6 +18,7 @@ export default defineConfig({
       SeatMap: exports.durableObject({ storage: "sqlite" }),
       Matchmaking: exports.durableObject({ storage: "sqlite" }),
       Valence: exports.durableObject({ storage: "sqlite" }),
+      ValenceStatements: exports.durableObject({ storage: "sqlite" }),
       DemoRoom: exports.durableObject({ storage: "sqlite" }),
     },
   },

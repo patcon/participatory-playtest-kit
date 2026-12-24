@@ -9,9 +9,11 @@ import { demo as counterDemo } from "@workspace/demos/counter";
 import { demo as matchmakingDemo } from "@workspace/demos/matchmaking";
 import { demo as seatMapDemo } from "@workspace/demos/seat-map";
 import { demo as valenceDemo } from "@workspace/demos/valence";
+import { demo as valenceStatementsDemo } from "@workspace/demos/valence-statements";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 import { valence } from "@workspace/valence/feature";
+import { valenceStatements } from "@workspace/valence-statements/feature";
 
 import "./index.css";
 
@@ -22,6 +24,7 @@ const DEMOS = new Map<string, DemoManifest>([
   [seatMap.name, seatMapDemo],
   [matchmaking.name, matchmakingDemo],
   [valence.name, valenceDemo],
+  [valenceStatements.name, valenceStatementsDemo],
 ]);
 
 /** `/` lists the demos; `/<feature>/...` is that feature's demo app; anything else is not found. */

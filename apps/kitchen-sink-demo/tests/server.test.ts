@@ -14,6 +14,8 @@ import { matchmaking } from "@workspace/matchmaking/feature";
 import type { MatchmakingTypes } from "@workspace/matchmaking/feature";
 import { valence } from "@workspace/valence/feature";
 import type { ValenceTypes } from "@workspace/valence/feature";
+import { valenceStatements } from "@workspace/valence-statements/feature";
+import type { ValenceStatementsTypes } from "@workspace/valence-statements/feature";
 
 // Runs the app's own Worker, built by the package's test script. Each feature's own behaviour is
 // tested in its package; this checks one Worker serves every feature's room beside the demo room.
@@ -103,6 +105,23 @@ test("the Worker serves the valence room", async () => {
   const at = target(valence);
   const emcee = connectRoom<ValenceTypes, "emcee">({ ...at, role: "emcee" });
   const person = connectRoom<ValenceTypes, "participant">({
+    ...at,
+    role: "participant",
+    pid: "person",
+  });
+  person.sample("valence", -0.5);
+  await until(
+    () => emcee.streams.getSnapshot().get("valence")?.get("person") === -0.5,
+    "the emcee sees −0.5",
+  );
+  emcee.close();
+  person.close();
+});
+
+test("the Worker serves the valence-statements room", async () => {
+  const at = target(valenceStatements);
+  const emcee = connectRoom<ValenceStatementsTypes, "emcee">({ ...at, role: "emcee" });
+  const person = connectRoom<ValenceStatementsTypes, "participant">({
     ...at,
     role: "participant",
     pid: "person",

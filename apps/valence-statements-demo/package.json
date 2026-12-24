@@ -1,0 +1,43 @@
+{
+  "name": "valence-statements-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp run --filter {.}^... build && vp run -t --parallel watch",
+    "dev:share": "SHARE=1 vp run dev",
+    "watch": "vp dev",
+    "build": "cf workers types && tsc -b && cf build",
+    "deploy": "cf deploy",
+    "typecheck": "cf workers types && tsc -b",
+    "test": "cf build -q && vp test --run -r tests"
+  },
+  "dependencies": {
+    "@workspace/demo-shell": "workspace:*",
+    "@workspace/demos": "workspace:*",
+    "@workspace/room": "workspace:*",
+    "@workspace/simulator": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "@workspace/valence-statements": "workspace:*",
+    "agents": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/plugin-proposal-decorators": "catalog:",
+    "@cloudflare/test-server": "catalog:",
+    "@cloudflare/vite-plugin": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-basic-ssl": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "cf": "catalog:",
+    "oxc-transform-react": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
