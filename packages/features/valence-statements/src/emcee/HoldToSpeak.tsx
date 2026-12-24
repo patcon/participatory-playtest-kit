@@ -20,7 +20,7 @@ const LABELS: Record<DictationState, { label: string; title: string }> = {
 };
 
 /**
- * Speaks a statement: held, by pointer or by Space or Enter, it listens, and let go it hands over
+ * Speaks an item: held, by pointer or by Space or Enter, it listens, and let go it hands over
  * what it heard. The first press asks for the mic. It says so, and typing still works, when the
  * browser has no speech recognition or the mic is refused.
  */

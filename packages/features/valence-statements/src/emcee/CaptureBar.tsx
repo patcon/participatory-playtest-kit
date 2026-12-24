@@ -5,7 +5,7 @@ import { parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-sta
 import type { CaptureAction } from "../feature.ts";
 import { useCountdown } from "../hooks/effects/useCountdown.ts";
 import { useJustChanged } from "../hooks/effects/useJustChanged.ts";
-import { AddStatement } from "./AddStatement.tsx";
+import { AddItems } from "./AddItems.tsx";
 import { HoldToSpeak } from "./HoldToSpeak.tsx";
 
 /** The shutter's delays, in seconds, as a phone's camera has them. */
@@ -20,7 +20,7 @@ const DELAY_OPTIONS: ReadonlyArray<CycleOption<Delay>> = DELAYS.map((value) => (
 
 /**
  * How long the shutter rests after a capture. A second tap, or one meant to cancel a countdown that
- * just ended, would otherwise capture the next statement, for good.
+ * just ended, would otherwise capture the next item, for good.
  */
 const REST_MS = 1000;
 
@@ -55,7 +55,7 @@ function Shutter({
 }
 
 /**
- * The emcee's bottom bar, in thumb's reach: a field to add statements, then hold to speak, the
+ * The emcee's bottom bar, in thumb's reach: a field to add items, then hold to speak, the
  * shutter and its timer. The timer's pick lasts the tab's session.
  */
 export function CaptureBar({
@@ -67,9 +67,9 @@ export function CaptureBar({
   onAdd,
 }: {
   captureMs: number | null;
-  /** How many statements are saved. */
+  /** How many items are saved. */
   captures: number;
-  /** Whether there's a statement to capture. */
+  /** Whether there's an item to capture. */
   canCapture: boolean;
   connected: boolean;
   act: (action: CaptureAction) => Promise<void>;
@@ -91,7 +91,7 @@ export function CaptureBar({
   };
   return (
     <div className="flex shrink-0 flex-col gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <AddStatement disabled={!connected} onAdd={onAdd} />
+      <AddItems disabled={!connected} onAdd={onAdd} />
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <HoldToSpeak disabled={!connected} onText={(text) => onAdd([text])} />
         <Shutter

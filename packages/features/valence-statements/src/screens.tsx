@@ -6,11 +6,11 @@ import { ExportResponses } from "./emcee/ExportResponses.tsx";
 import { Playlist } from "./emcee/Playlist.tsx";
 import { valenceStatements } from "./feature.ts";
 import { Flash } from "./front/Flash.tsx";
-import { Statement } from "./front/Statement.tsx";
+import { CurrentText } from "./front/CurrentText.tsx";
 import { withResponses } from "./responses.ts";
 
 /**
- * /front: valence's front, with the current statement drifting over whichever display the emcee
+ * /front: valence's front, with the current item's text drifting over whichever display the emcee
  * picks, the countdown to its capture, and a flash as it's taken. The emcee's preview passes
  * `silent` and `unlock`, as valence's does.
  */
@@ -34,7 +34,7 @@ export function Front({
       unlock={unlock}
       view={view?.valence}
     >
-      <Statement captureMs={view?.captureMs ?? null} text={view?.text ?? null} />
+      <CurrentText captureMs={view?.captureMs ?? null} text={view?.text ?? null} />
       <Flash captures={status === "open" && view ? view.captures : null} />
     </FrontScreen>
   );
@@ -65,7 +65,7 @@ function Observer({ uuid, settings }: { uuid: string; settings: ValenceSettings 
 }
 
 /**
- * The emcee's phone: the playlist of statements over a bar to add and capture them, with valence's
+ * The emcee's phone: the playlist over a bar to add and capture them, with valence's
  * preview and tools, its roster as a tool beside them, and one exporting the responses.
  */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {

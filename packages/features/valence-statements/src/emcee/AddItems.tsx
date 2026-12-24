@@ -5,8 +5,8 @@ import { Input } from "@workspace/ui/components/shadcn/input";
 import { PlusIcon } from "lucide-react";
 import { linesOf } from "./lines.ts";
 
-/** Types a statement, added on Enter. Pasting several lines adds a statement per line. */
-export function AddStatement({
+/** Types an item, added on Enter. Pasting several lines adds an item per line. */
+export function AddItems({
   disabled,
   onAdd,
 }: {

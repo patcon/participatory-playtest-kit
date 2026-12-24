@@ -148,7 +148,7 @@ const captureMs = ({ captureAt }: State, now: number) =>
   captureAt === null ? null : Math.max(0, captureAt - now);
 
 /**
- * Valence with a playlist of statements prepared ahead of time: the front shows the first one not
+ * Valence with a playlist of items prepared ahead of time: the front shows the first one not
  * saved, and the emcee has the room save everyone's valence for it, at once or after a countdown.
  */
 export const valenceStatements: Feature<ValenceStatementsTypes> = {
@@ -163,7 +163,7 @@ export const valenceStatements: Feature<ValenceStatementsTypes> = {
     const next = step(state, event, room);
     const before = currentOf(state.items);
     const after = currentOf(next.state.items);
-    // A countdown is for the statement people are answering: another, or other words, calls it off.
+    // A countdown is for the item people are answering: another, or other words, calls it off.
     return before?.id === after?.id && before?.text === after?.text
       ? next
       : { ...next, state: { ...next.state, captureAt: null } };

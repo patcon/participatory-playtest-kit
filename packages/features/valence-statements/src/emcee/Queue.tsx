@@ -66,7 +66,7 @@ function Handle({
 }
 
 /**
- * The statements still to capture, the first on the front now, larger and with `now` under it. Each
+ * The items still to capture, the first on the front now, larger and with `now` under it. Each
  * is edited in place, removed, or moved by its handle; one moved to the top goes on the front.
  */
 export function Queue({

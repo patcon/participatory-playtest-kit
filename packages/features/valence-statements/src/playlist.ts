@@ -5,7 +5,7 @@ import { z } from "zod";
 /** Everyone's valence for one item: an entry per phone that was here, null for one that had none. */
 export type Responses = Record<ParticipantId, Valence>;
 
-/** One statement of the playlist, locked once it has everyone's responses. */
+/** One entry of the playlist, locked once it has everyone's responses. */
 export interface Item {
   /** Made by the client that adds it. */
   id: string;

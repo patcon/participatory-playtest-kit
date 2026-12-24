@@ -32,11 +32,17 @@ function Countdown({ seconds }: { seconds: number }) {
 }
 
 /**
- * The statement people are answering, drifting slowly over the front's display (still with reduced
+ * The current item's text, drifting slowly over the front's display (still with reduced
  * motion) and letting every press through, and the countdown to its capture. Nothing once every
- * statement is saved.
+ * item is saved.
  */
-export function Statement({ text, captureMs }: { text: string | null; captureMs: number | null }) {
+export function CurrentText({
+  text,
+  captureMs,
+}: {
+  text: string | null;
+  captureMs: number | null;
+}) {
   const seconds = useCountdown(captureMs);
   return (
     <div className="[container-type:size] pointer-events-none absolute inset-0 overflow-hidden">
@@ -45,7 +51,7 @@ export function Statement({ text, captureMs }: { text: string | null; captureMs:
           <div className="motion-safe:animate-drift-y">
             <p
               className={`max-w-[84cqw] animate-in text-center leading-tight font-semibold text-balance break-words duration-1000 fade-in ${HALO}`}
-              data-testid="statement"
+              data-testid="current-text"
               key={text}
               style={{ fontSize: fontSize(text) }}
             >

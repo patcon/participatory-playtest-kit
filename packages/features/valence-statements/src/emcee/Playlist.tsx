@@ -31,7 +31,7 @@ function summaryOf(responses: Responses): PhoneSummary {
   return phoneSummary(Object.entries(responses).map(([id, v]) => ({ activity: null, id, v })));
 }
 
-/** What's been captured, latest first, a line each: a press shows a long statement whole. */
+/** What's been captured, latest first, a line each: a press shows a long text whole. */
 function Saved({ items }: { items: ReadonlyArray<Item> }) {
   const rows = items.flatMap(({ id, text, saved }) =>
     saved === null ? [] : [{ id, text, summary: summaryOf(saved.responses) }],
@@ -60,7 +60,7 @@ function Saved({ items }: { items: ReadonlyArray<Item> }) {
   );
 }
 
-/** The emcee's page: the statement on the front with the room's phones and mean, those to come, and what's been captured. */
+/** The emcee's page: the item on the front with the room's phones and mean, those to come, and what's been captured. */
 export function Playlist({
   items,
   streams,

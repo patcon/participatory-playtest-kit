@@ -3,7 +3,7 @@
 @source "./";
 
 @theme {
-  /* The statement's drift over the front, a slow loop that doesn't repeat: across and up at different paces. */
+  /* The current text's drift over the front, a slow loop that doesn't repeat: across and up at different paces. */
   --animate-drift-x: drift-x 37s ease-in-out infinite alternate;
   --animate-drift-y: drift-y 23s ease-in-out infinite alternate;
   /* A capture's flash. The soft one is for reduced motion. */
