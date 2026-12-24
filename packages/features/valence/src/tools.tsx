@@ -1,3 +1,4 @@
+import type { DataInput } from "@workspace/datasets";
 import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { CountStepper } from "@workspace/ui/components/count-stepper";
@@ -5,6 +6,7 @@ import { DataPane } from "@workspace/ui/components/data-pane";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { valence } from "./feature.ts";
 import { usePhones } from "./hooks/usePhones.ts";
+import type { Streams } from "./hooks/usePhones.ts";
 import { parseNumber, useSessionState } from "@workspace/ui/hooks/use-session-state";
 import {
   DEFAULT_GROUPS,
@@ -12,6 +14,7 @@ import {
   MAX_GROUPS,
   useValenceSims,
 } from "./simulation/index.ts";
+import type { ValenceSims } from "./simulation/index.ts";
 
 /** The most sims one tab runs. Each sends up to 10 samples a second. */
 const MAX_SIMS = 50;
@@ -22,8 +25,7 @@ const GAP_S = { min: 4, max: 40 };
  * Starts and stops simulated phones watching one shared scene: how many, in how many groups, and
  * how far apart its moments land on average. Each is fixed while a run goes, for the next start.
  */
-export function Simulator({ uuid }: { uuid: string }) {
-  const sims = useValenceSims(uuid);
+export function SimulatorPane({ sims }: { sims: ValenceSims }) {
   const [size, setSize] = useSessionState("valence:simulator:sims", parseNumber, 20);
   const [groups, setGroups] = useSessionState(
     "valence:simulator:groups",
@@ -88,21 +90,37 @@ export function Simulator({ uuid }: { uuid: string }) {
   );
 }
 
+/** `SimulatorPane` over valence's own room. */
+export function Simulator({ uuid }: { uuid: string }) {
+  return <SimulatorPane sims={useValenceSims(uuid)} />;
+}
+
 /**
  * The room's data inputs: samples and imported datasets, each summarised over the phones here. The
  * front's traces colour, group and order phones by their columns, as the emcee's Front tool picks.
  */
+export function DataInputsPane({
+  streams,
+  inputs,
+  onChange,
+}: {
+  streams: Streams;
+  /** Undefined until the room's first view. */
+  inputs: ReadonlyArray<DataInput> | undefined;
+  onChange: (inputs: Array<DataInput>) => void;
+}) {
+  const ids = usePhones(streams).map((phone) => phone.id);
+  return inputs ? <DataPane ids={ids} inputs={inputs} onChange={onChange} /> : <Spinner />;
+}
+
+/** `DataInputsPane` over valence's own room. */
 export function Data({ uuid }: { uuid: string }) {
   const { view, act, streams } = useRoom(valence, uuid, "emcee");
-  const ids = usePhones(streams).map((phone) => phone.id);
-  if (!view) {
-    return <Spinner />;
-  }
   return (
-    <DataPane
-      ids={ids}
-      inputs={view.inputs}
+    <DataInputsPane
+      inputs={view?.inputs}
       onChange={(inputs) => void act({ type: "inputs", inputs })}
+      streams={streams}
     />
   );
 }

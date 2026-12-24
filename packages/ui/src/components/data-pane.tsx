@@ -11,22 +11,12 @@ import {
   SelectValue,
 } from "@workspace/ui/components/shadcn/select";
 import { ColumnSummary } from "@workspace/ui/components/column-summary";
+import { downloadDataset } from "@workspace/ui/lib/download-dataset";
 
 const SAMPLE_ITEMS = SAMPLE_IDS.map((id) => ({ label: SAMPLES[id].name, value: id }));
 
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
-}
-
-/** Saves `dataset` as `<name>.json`. */
-function download(name: string, dataset: Dataset) {
-  const blob = new Blob([JSON.stringify(dataset, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${name}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url));
 }
 
 /** A dataset from a JSON file, or why it isn't one. */
@@ -71,7 +61,7 @@ function InputCard({
           <span className="truncate text-muted-foreground">{about.producedBy}</span>
         </div>
         <div className="flex shrink-0 gap-1">
-          <Button onClick={() => download(input.id, dataset)} size="xs" variant="outline">
+          <Button onClick={() => downloadDataset(input.id, dataset)} size="xs" variant="outline">
             Export
           </Button>
           <Button onClick={onRemove} size="xs" variant="ghost">

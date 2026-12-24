@@ -18,6 +18,19 @@ export function phoneRow(
   return { activity: activity ?? null, id, v: activity === "arrived" ? null : (v ?? null) };
 }
 
+/**
+ * Every phone that has sent anything, from everyone's latest on each channel, in the order they
+ * were first heard from (a phone says its activity first).
+ */
+export function phoneRows(
+  valences: ReadonlyMap<string, Valence>,
+  activities: ReadonlyMap<string, Activity>,
+): Array<PhoneRow> {
+  return [...new Set([...activities.keys(), ...valences.keys()])].map((id) =>
+    phoneRow(id, valences.get(id), activities.get(id)),
+  );
+}
+
 /** The room at a glance: how many phones, how many of them idle, and their mean valence. */
 export interface PhoneSummary {
   phones: number;

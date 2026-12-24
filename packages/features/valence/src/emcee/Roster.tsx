@@ -139,7 +139,7 @@ export function Roster({
   const { mean, idle } = phoneSummary(phones);
   const sims = phones.filter(({ id }) => isSimId(id)).length;
   return (
-    <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-baseline-last justify-between gap-2">
         <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="participants">
           {plural(phones.length - sims, "person", "people") +
@@ -159,6 +159,6 @@ export function Roster({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <PhoneList axisLabels={axisLabels} clusters={clusters} phones={phones} />
       </div>
-    </main>
+    </div>
   );
 }

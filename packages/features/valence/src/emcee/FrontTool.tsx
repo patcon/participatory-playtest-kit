@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { aboutSource } from "@workspace/datasets";
-import type { ColumnKind, ColumnRef, Dataset, DataInput } from "@workspace/datasets";
+import type { ColumnKind, ColumnRef, DataInput } from "@workspace/datasets";
 import { useEmceeFrame } from "@workspace/ui/components/emcee-layout";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import {
@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/shadcn/select";
 import { useSessionState } from "@workspace/ui/hooks/use-session-state";
+import { downloadDataset } from "@workspace/ui/lib/download-dataset";
 import type { TracesSettings } from "@workspace/valence-traces/settings";
 import { DownloadIcon, SettingsIcon } from "lucide-react";
 import {
@@ -327,17 +328,6 @@ function parseNeighbourhoods(value: unknown): Neighbourhoods | null {
   return parsed.success && parsed.data.kind === "neighbourhoods" ? parsed.data : null;
 }
 
-/** Saves `dataset` as `<name>.json`. */
-function download(name: string, dataset: Dataset) {
-  const blob = new Blob([JSON.stringify(dataset, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${name}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url));
-}
-
 /** Downloads the room's live groups and their kNN graph as a dataset, for matchmaking to import. */
 function ExportGroups({ streams }: { streams: Streams }) {
   const ids = usePhones(streams).map((phone) => phone.id);
@@ -348,7 +338,7 @@ function ExportGroups({ streams }: { streams: Streams }) {
       <Button
         className="self-start"
         disabled={grouped === 0}
-        onClick={() => download("valence-groups", groupsDataset(ids, clusters))}
+        onClick={() => downloadDataset("valence-groups", groupsDataset(ids, clusters))}
         variant="outline"
       >
         <DownloadIcon />

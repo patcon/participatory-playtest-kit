@@ -61,16 +61,24 @@ function snapped(
   };
 }
 
+/** Where the sims go: valence's own room, or that of a feature whose participants are valence's phones. */
+export interface ValenceSimTarget extends SimTarget {
+  feature?: { name: string };
+}
+
 /**
  * Sims for session `uuid`'s room. Each start watches a new scene, with a seed of its own and the
  * options it's given. Each sim gets its participant view, as a phone does, and the crowd keeps
  * the emcee's resolution from the latest, every sim snapping its valence to it before sending.
  */
-export function valenceCrowd(uuid: string, target: SimTarget = {}) {
+export function valenceCrowd(
+  uuid: string,
+  { feature = valence, ...target }: ValenceSimTarget = {},
+) {
   let scene: SimPolicy<ValenceSample> = sharedExperience(newSeed());
   let levels: Levels | undefined;
   const crowd = streamCrowd({
-    connect: connectSims(valence, uuid, { ...target, views: true }),
+    connect: connectSims(feature, uuid, { ...target, views: true }),
     policy: (random, id) => snapped(scene(random, id), () => levels),
     onMessage: (data) => {
       levels = levelsOfView(data) ?? levels;
@@ -85,20 +93,28 @@ export function valenceCrowd(uuid: string, target: SimTarget = {}) {
   };
 }
 
-/** This page's sims for each session. They outlive the pane that shows them, until stopped. */
-const sessionCrowd = crowdsByKey(
+/** This page's sims for each room, by its feature and session. They outlive the pane that shows them, until stopped. */
+const roomSims = crowdsByKey(
   "valence",
-  (uuid) => valenceCrowd(uuid),
+  (room) => {
+    const slash = room.indexOf("/");
+    return valenceCrowd(room.slice(slash + 1), { feature: { name: room.slice(0, slash) } });
+  },
   ({ crowd }) => crowd.stop(),
 );
 
-/** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */
-export function useValenceSims(uuid: string) {
-  const session = sessionCrowd(uuid);
-  const state = useCrowd(session.crowd);
+/**
+ * The sims of session `uuid`'s room, valence's own or `feature`'s: reading them doesn't own them, so
+ * hiding the pane leaves them running.
+ */
+export function useValenceSims(uuid: string, feature: { name: string } = valence) {
+  const room = roomSims(`${feature.name}/${uuid}`);
+  const state = useCrowd(room.crowd);
   return {
     ...state,
-    start: (size: number, options: SceneOptions) => session.start(size, options),
-    stop: () => session.crowd.stop(),
+    start: (size: number, options: SceneOptions) => room.start(size, options),
+    stop: () => room.crowd.stop(),
   };
 }
+
+export type ValenceSims = ReturnType<typeof useValenceSims>;

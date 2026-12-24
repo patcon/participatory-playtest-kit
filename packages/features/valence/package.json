@@ -5,8 +5,11 @@
   "description": "The valence feature: each phone streams a valence from −1 to +1, the room groups phones by how it moves, and the front shows a bar or a trace per phone.",
   "type": "module",
   "exports": {
+    "./display": "./src/display.ts",
     "./feature": "./src/feature.ts",
     "./groups": "./src/groups/index.ts",
+    "./parts": "./src/parts.ts",
+    "./phones": "./src/front/phoneSummary.ts",
     "./screens": "./src/screens.tsx",
     "./simulation": "./src/simulation/index.ts",
     "./tools": "./src/tools.tsx",
