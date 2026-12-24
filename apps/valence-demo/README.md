@@ -14,7 +14,7 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app holds only its routes, Worker and config. The screens, the feature, the sims and the Simulator and Data panes come from `valence`, and the demo manifest from [`@workspace/demos/valence`](../../packages/demos/README.md); fix them there.
 
-- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes, `@workspace/valence/tools`'s Simulator first, then Data. It gives the demo's participant a fixed pid, `person`, so its bar follows a swap between devices.
+- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes, `@workspace/valence/tools`'s Simulator first, then Data. On `/demo` the shell gives the demo's participant a fixed pid, `person`, so its bar follows a swap between devices.
 - `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/valence/styles.css` and `@workspace/demos/styles.css`, which point Tailwind at the screens and the manifest's panes.
 - `worker/index.ts` — `Valence`, the feature's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the valence room. The feature's own behaviour is tested in `packages/features/valence`.

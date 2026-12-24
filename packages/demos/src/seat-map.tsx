@@ -2,7 +2,7 @@ import type { DemoManifest } from "@workspace/demo-shell/react";
 import { Toaster } from "@workspace/ui/components/shadcn/toast";
 import { NeighbourToasts } from "./neighbourToasts.tsx";
 import { Emcee, Front, Participate } from "@workspace/seat-map/screens";
-import { PERSON, ResetDemo, Simulator } from "@workspace/seat-map/tools";
+import { ResetDemo, Simulator } from "@workspace/seat-map/tools";
 
 /** Over every screen of the demo: the toasts naming the codes of the sims seated around the person. */
 function Overlay({ uuid }: { uuid: string }) {
@@ -16,13 +16,13 @@ function Overlay({ uuid }: { uuid: string }) {
 
 /**
  * Seat Mapping in the demo shell: which screen plays each role, the tool panes, and the
- * neighbour toasts. The person connects as `PERSON`, the pid the sims seat mid-grid.
+ * neighbour toasts. The shell connects the person as `person`, the pid the sims seat mid-grid (`PERSON`).
  */
 export const demo: DemoManifest = {
   name: "Seat Mapping",
   front: { view: Front },
-  participate: { view: ({ uuid }) => <Participate pid={PERSON} uuid={uuid} /> },
-  emcee: { view: ({ uuid }) => <Emcee previewPid="emcee" uuid={uuid} /> },
+  participate: { view: Participate },
+  emcee: { view: Emcee },
   toolPanes: [{ id: "sim", label: "Simulator", view: Simulator }],
   reset: ResetDemo,
   overlay: Overlay,

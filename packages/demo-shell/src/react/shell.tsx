@@ -217,9 +217,14 @@ function CopyLink({ url }: { url: string }) {
   );
 }
 
+/** The demo's two participants: the session's person, and the emcee taking part from their preview. */
+const DEMO_PIDS = { person: "person", emcee: "emcee" };
+
 function RoleView({ role, page }: { role: Role; page: Page }) {
   const View = page.manifest[role]?.view;
-  return View ? <View uuid={page.uuid} /> : null;
+  return View ? (
+    <View pid={DEMO_PIDS.person} previewPid={DEMO_PIDS.emcee} uuid={page.uuid} />
+  ) : null;
 }
 
 /** A role's label row, 2.25rem tall with its `[demo]` badge or without, so what sits under it lines up in every app (`headerRowStart`). */

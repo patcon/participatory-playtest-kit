@@ -29,7 +29,7 @@ export class Counter extends featureRoom(counter) {}
 
 - Three roles: `participant`, `emcee`, and `front`. A screen sends its role on the connect query.
 - `participant` and `emcee` act, each with a schema in `feature.actions`. The front acts only in a feature that gives it actions: `front` in its types' `actions` and a `front` schema (valence's front starts and stops the sound); otherwise its `act` takes `never` and the room answers "This screen can't act." The room parses every action against the sender's role and rejects anything else, so a stray client gets an error back. `ActionOf<T, R>` names a role's actions, and `acted` events carry the role.
-- A participant is its `pid`, not its connection. A screen sends `pid` on the connect query, or the connection id stands in. Two devices with one `pid` are one participant: the demo connects as `pid=person` on whichever device holds /participate, so a swap keeps the count.
+- A participant is its `pid`, not its connection. A screen sends `pid` on the connect query, or the connection id stands in. Two devices with one `pid` are one participant: the demo connects as `pid=person` on whichever `/demo` device holds the participant role, so a swap keeps the count.
 
 ## What the room does
 

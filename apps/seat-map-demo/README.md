@@ -14,7 +14,7 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app holds only what the demo adds. The screens, the feature, the sims and the tool panes come from `@workspace/seat-map`, and the demo manifest, with its neighbour toasts, from [`@workspace/demos/seat-map`](../../packages/demos/README.md); fix them there.
 
-- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, the tool panes, Simulator first, then Reset demo, and the neighbour toasts over the demo with their `Toaster`. The demo's person connects as `PERSON` (`person`), the pid the sims seat mid-grid, and the emcee's preview as `emcee`.
+- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, the tool panes, Simulator first, then Reset demo, and the neighbour toasts over the demo with their `Toaster`. On `/demo` the person connects as `PERSON` (`person`), the pid the sims seat mid-grid, and the emcee's preview as `emcee`.
 - `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/seat-map/styles.css` and `@workspace/demos/styles.css`, which point Tailwind at the screens and the toasts.
 - `worker/index.ts` — `SeatMap`, the feature's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves the seat map's room. The feature's own behaviour is tested in `packages/features/seat-map`.

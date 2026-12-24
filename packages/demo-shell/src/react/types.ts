@@ -1,11 +1,18 @@
 import type { ComponentType } from "react";
 import type { RoleManifest, RoleMeta, ToolPane } from "../machine.ts";
 
-/** A role view or tool pane. It gets the session uuid and nothing from the shell. */
+/** A tool pane, or another view that takes no part. It gets the session uuid and nothing from the shell. */
 export type DemoView = ComponentType<{ uuid: string }>;
 
+/**
+ * A role's screen. On `/:uuid/demo` the shell says who it takes part as, `pid` for the participant
+ * and `previewPid` for the emcee's preview, so they follow a swap between devices. Its own page,
+ * such as `/:uuid/participate`, gets neither: whoever opens it there is someone new.
+ */
+export type DemoRoleView = ComponentType<{ uuid: string; pid?: string; previewPid?: string }>;
+
 export interface DemoRole extends RoleMeta {
-  view: DemoView;
+  view: DemoRoleView;
 }
 
 /**

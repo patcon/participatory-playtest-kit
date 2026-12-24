@@ -17,7 +17,7 @@ import type { Strategy } from "./simulation/index.ts";
 import { useSeatMapSims } from "./sims.ts";
 import { parseNumber, parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-state";
 
-/** The demo's person, seated mid-grid among the sims. */
+/** The demo's person, seated mid-grid among the sims: the pid the demo shell gives them (its `DEMO_PIDS`). */
 export const PERSON = "person";
 
 const LIMITS = {

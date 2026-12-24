@@ -14,7 +14,7 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app holds only what the demo adds. The screens, the feature, the sims, the tool panes and the sounds come from `@workspace/arrivals`, and the demo manifest from [`@workspace/demos/arrivals`](../../packages/demos/README.md); fix them there.
 
-- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, and the tool panes, Simulator first, then Reset demo. It gives the demo's two participants fixed pids, `person` and `emcee`, so a count follows a swap between devices.
+- `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, and the tool panes, Simulator first, then Reset demo. On `/demo` the shell gives the demo's two participants fixed pids, `person` and `emcee`, so a count follows a swap between devices.
 - `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/arrivals/styles.css`, the screens' animations and their Tailwind source, and `@workspace/demos/styles.css`.
 - `vite.config.ts` — adds `arrivalsAssets()`, which serves the feature's `public/` (the favicon and the jungle's sounds) and builds the sounds before every production build.
 - `worker/index.ts` — `Arrivals`, the arrivals room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.

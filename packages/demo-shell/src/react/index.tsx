@@ -5,7 +5,7 @@ import { COPY } from "./placeholders.tsx";
 import { DemoShell } from "./shell.tsx";
 import type { DemoManifest } from "./types.ts";
 
-export type { DemoManifest, DemoRole, DemoView } from "./types.ts";
+export type { DemoManifest, DemoRole, DemoRoleView, DemoView } from "./types.ts";
 
 /**
  * The whole app, at `base` ("" for the site's root, or a path such as "/counter"): `base` opens a
