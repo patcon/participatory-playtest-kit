@@ -19,8 +19,9 @@ const LABELS: Record<DictationState, { label: string; title: string }> = {
   },
 };
 
-/** A record button's red. */
-const RED = "bg-red-600 text-white hover:bg-red-700";
+/** A record button's red, darker and ringed while it's held. */
+const RED =
+  "bg-red-600 text-white hover:bg-red-700 aria-pressed:bg-red-700 aria-pressed:ring-4 aria-pressed:ring-red-600/40";
 
 /**
  * Speaks an item: held, by pointer or by Space or Enter, it listens, and let go it hands over
@@ -46,7 +47,7 @@ export function HoldToSpeak({
   return (
     <Button
       aria-pressed={holds ? state === "recording" : undefined}
-      className={`h-11 w-full touch-none rounded-full px-3 ${state === "unsupported" ? "" : RED} ${state === "recording" ? "bg-red-700 ring-4 ring-red-600/40 dark:bg-red-700" : ""}`}
+      className={`h-11 w-full touch-none rounded-full px-3 ${RED}`}
       disabled={disabled || state === "unsupported" || state === "requesting"}
       onBlur={stop}
       onClick={holds ? undefined : () => void enable()}
@@ -62,7 +63,6 @@ export function HoldToSpeak({
       onPointerLeave={stop}
       onPointerUp={stop}
       title={title}
-      variant={state === "unsupported" ? "outline" : "default"}
     >
       {state === "unsupported" || state === "refused" ? <MicOffIcon /> : <MicIcon />}
       <span className="truncate">{label}</span>
