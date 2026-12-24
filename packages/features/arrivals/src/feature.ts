@@ -119,7 +119,7 @@ function step(
     case "joined":
       return { state };
     case "left":
-    case "woke":
+    case "timer":
       return { state };
     case "pruned":
       return { state: { ...state, ready: readyHere(state.ready, present) } };

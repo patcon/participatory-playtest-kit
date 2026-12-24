@@ -25,7 +25,7 @@
     "src/sims.ts",
     "tests/sims.test.ts",
     "tests/derive.test.ts",
-    "tests/wake.test.ts",
+    "tests/timer.test.ts",
     "dist",
     "node_modules"
   ]

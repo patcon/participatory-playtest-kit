@@ -3,7 +3,7 @@ import type { Feature } from "../../src/feature.ts";
 
 /**
  * A feature that saves everyone's latest `level` in `inMs`, to test what `reduce` reads of the
- * streams and the room's `woke`: asking again moves the time, and `null` calls it off.
+ * streams and the room's `timer`: asking again moves the time, and `null` calls it off.
  */
 export interface SnapsTypes {
   state: { at: number | null; saved: Array<Record<string, number>> };
@@ -17,7 +17,7 @@ export const snaps: Feature<SnapsTypes> = {
   initial: { at: null, saved: [] },
   actions: { participant: z.never(), emcee: z.object({ inMs: z.number().nullable() }) },
   reduce(state, event, { now, latest }) {
-    if (event.type === "woke") {
+    if (event.type === "timer") {
       return {
         state: { at: null, saved: [...state.saved, Object.fromEntries(latest.level ?? [])] },
       };
@@ -28,7 +28,7 @@ export const snaps: Feature<SnapsTypes> = {
     }
     return { state };
   },
-  wakeAt: ({ at }) => at ?? undefined,
+  timerAt: ({ at }) => at ?? undefined,
   views: { participant: () => null, emcee: ({ saved }) => ({ saved }), front: () => null },
   streams: { level: z.number() },
 };

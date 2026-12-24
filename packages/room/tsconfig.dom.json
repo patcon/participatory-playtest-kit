@@ -13,7 +13,7 @@
     "src/protocol.ts",
     "tests/sims.test.ts",
     "tests/derive.test.ts",
-    "tests/wake.test.ts",
+    "tests/timer.test.ts",
     "tests/worker/levels.ts",
     "tests/worker/snaps.ts"
   ],

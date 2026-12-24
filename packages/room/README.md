@@ -82,13 +82,13 @@ export const levels: Feature<LevelsTypes> = {
 
 `tests/worker/levels.ts` is the working example, with its behaviour tests in `tests/derive.test.ts`.
 
-## Waking
+## Timers
 
-A feature that needs something to happen at a set time, such as a countdown's end, keeps that time in its state and says so with `wakeAt(state)`. The room reads it after every event and sends `reduce` a `woke` event then. Setting another time moves the wake, and `undefined` calls it off, so the state is the only record of it. `RoomContext.now` is the room's clock, for setting the time in `reduce` and for telling screens how long is left, as their own clocks can be off.
+A feature that needs something to happen at a set time, such as a countdown's end, keeps that time in its state and says so with `timerAt(state)`. The room reads it after every event and sends `reduce` a `timer` event then. Setting another time moves the timer, and `undefined` calls it off, so the state is the only record of it. `RoomContext.now` is the room's clock, for setting the time in `reduce` and for telling screens how long is left, as their own clocks can be off.
 
-`woke` can come late: the timer is in memory, and a room that was down at that time wakes the feature once it's running again. Compare `now` with the time asked for if late is worse than never. Each time asked wakes it once.
+`timer` can come late: it's held in memory, and a room that was down at that time sends it once it's running again. Compare `now` with the time asked for if late is worse than never. Each time asked comes once.
 
-`tests/worker/snaps.ts` is the working example, with its behaviour tests in `tests/wake.test.ts`.
+`tests/worker/snaps.ts` is the working example, with its behaviour tests in `tests/timer.test.ts`.
 
 ## What it doesn't do yet
 

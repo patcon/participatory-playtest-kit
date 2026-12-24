@@ -304,7 +304,7 @@ function reduce(
       return { state: join(state, event.id) };
     case "left":
       return { state: leave(state, event.id) };
-    case "woke":
+    case "timer":
       return { state };
     case "pruned":
       return {

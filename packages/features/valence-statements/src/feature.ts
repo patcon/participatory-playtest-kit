@@ -84,10 +84,16 @@ function isPlaylistAction(action: EmceeAction): action is PlaylistAction {
   return PLAYLIST_ACTIONS.has(action.type);
 }
 
-/** The current item saved with every phone's valence now, as valence's screens show it. */
+/**
+ * The current item saved with every phone's valence now, as valence's screens show it. Not while no
+ * phone has one: that would lock the item with no answers.
+ */
 function captured(state: State, { now, latest }: Context): State {
   const current = currentOf(state.items);
   const phones = phoneRows(latest.valence ?? new Map(), latest.activity ?? new Map());
+  if (phones.every(({ v }) => v === null)) {
+    return { ...state, captureAt: null };
+  }
   const saved = { at: now, responses: Object.fromEntries(phones.map(({ id, v }) => [id, v])) };
   return {
     ...state,
@@ -112,7 +118,7 @@ function onPlaylistAction(state: State, action: PlaylistAction, room: Context): 
 }
 
 /** The countdown's end: captures, unless the room was down and is far too late. */
-function onWoke(state: State, room: Context): State {
+function onTimer(state: State, room: Context): State {
   if (state.captureAt === null || room.now - state.captureAt > LATE_MS) {
     return { ...state, captureAt: null };
   }
@@ -136,8 +142,8 @@ function onEmcee(
 }
 
 function step(state: State, event: RoomEvent<ValenceStatementsTypes>, room: Context): Next<State> {
-  if (event.type === "woke") {
-    return { state: onWoke(state, room) };
+  if (event.type === "timer") {
+    return { state: onTimer(state, room) };
   }
   return event.type === "acted" && event.role === "emcee"
     ? onEmcee(state, event, room)
@@ -168,7 +174,7 @@ export const valenceStatements: Feature<ValenceStatementsTypes> = {
       ? next
       : { ...next, state: { ...next.state, captureAt: null } };
   },
-  wakeAt: ({ captureAt }) => captureAt ?? undefined,
+  timerAt: ({ captureAt }) => captureAt ?? undefined,
   views: {
     participant: (state, me, room) => valence.views.participant(state.valence, me, room),
     emcee: (state, room) => ({

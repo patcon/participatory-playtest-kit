@@ -2,6 +2,8 @@ import { useState } from "react";
 import { CycleButton } from "@workspace/ui/components/cycle-button";
 import type { CycleOption } from "@workspace/ui/components/cycle-button";
 import { parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-state";
+import { usePhones } from "@workspace/valence/parts";
+import type { Streams } from "@workspace/valence/parts";
 import type { CaptureAction } from "../feature.ts";
 import { useCountdown } from "../hooks/effects/useCountdown.ts";
 import { useJustChanged } from "../hooks/effects/useJustChanged.ts";
@@ -24,25 +26,32 @@ const DELAY_OPTIONS: ReadonlyArray<CycleOption<Delay>> = DELAYS.map((value) => (
  */
 const REST_MS = 1000;
 
-/** A camera's shutter, showing the seconds left while a countdown runs, when a press calls it off. */
+/**
+ * A camera's shutter, showing the seconds left while a countdown runs, when a press calls it off. Off
+ * while no phone has a valence, as the room would save nothing. It reads the stream itself, so a
+ * batch re-renders only this.
+ */
 function Shutter({
   seconds,
+  streams,
   disabled,
   onPress,
 }: {
   seconds: number | null;
+  streams: Streams;
   disabled: boolean;
   onPress: () => void;
 }) {
+  const answered = usePhones(streams).some(({ v }) => v !== null);
   const label = seconds === null ? "Capture" : "Cancel capture";
   return (
     <button
       aria-label={label}
       className="group size-16 rounded-full border-4 border-foreground p-1 transition-opacity outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40"
       data-testid="shutter"
-      disabled={disabled}
+      disabled={disabled || (seconds === null && !answered)}
       onClick={onPress}
-      title={label}
+      title={answered ? label : "No phone has a valence to capture yet"}
       type="button"
     >
       <span
@@ -65,6 +74,7 @@ export function CaptureBar({
   connected,
   act,
   onAdd,
+  streams,
 }: {
   captureMs: number | null;
   /** How many items are saved. */
@@ -74,6 +84,7 @@ export function CaptureBar({
   connected: boolean;
   act: (action: CaptureAction) => Promise<void>;
   onAdd: (texts: Array<string>) => void;
+  streams: Streams;
 }) {
   const [delay, setDelay] = useSessionState<Delay>(
     "valence-statements:timer",
@@ -98,6 +109,7 @@ export function CaptureBar({
           disabled={!connected || !canCapture || sending || resting}
           onPress={press}
           seconds={seconds}
+          streams={streams}
         />
         <CycleButton
           aria-label="Timer"

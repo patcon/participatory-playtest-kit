@@ -5,7 +5,7 @@ import { snaps } from "./snaps.ts";
 /** The levels room, for the behaviour tests in ../derive.test.ts. */
 export class Levels extends featureRoom(levels) {}
 
-/** The snaps room, for ../wake.test.ts. */
+/** The snaps room, for ../timer.test.ts. */
 export class Snaps extends featureRoom(snaps) {}
 
 export default {

@@ -45,7 +45,7 @@ async function screen<R extends Role>(uuid: string, role: R, pid?: string) {
   return room;
 }
 
-test("the room wakes a feature when it asked, with the samples as they are then", async () => {
+test("a feature's timer goes off when it asked, with the samples as they are then", async () => {
   const uuid = crypto.randomUUID();
   const emcee = await screen(uuid, "emcee");
   const [a, b] = [await screen(uuid, "participant", "a"), await screen(uuid, "participant", "b")];
@@ -56,7 +56,7 @@ test("the room wakes a feature when it asked, with the samples as they are then"
   a.sample("level", 3);
   await sleep(150);
   expect(saved()).toEqual([]);
-  await until(() => saved().length === 1, "the wake");
+  await until(() => saved().length === 1, "the timer");
   expect(saved()).toEqual([{ a: 3, b: 2 }]);
   await sleep(500);
   expect(saved()).toHaveLength(1);
@@ -65,14 +65,14 @@ test("the room wakes a feature when it asked, with the samples as they are then"
   }
 });
 
-test("a feature can move its wake, and call it off", async () => {
+test("a feature can move its timer, and call it off", async () => {
   const emcee = await screen(crypto.randomUUID(), "emcee");
   const saved = () => emcee.getSnapshot().view?.saved ?? [];
   await emcee.act({ inMs: 200 });
   await emcee.act({ inMs: 600 });
   await sleep(350);
   expect(saved()).toHaveLength(0);
-  await until(() => saved().length === 1, "the moved wake");
+  await until(() => saved().length === 1, "the moved timer");
   await emcee.act({ inMs: 200 });
   await emcee.act({ inMs: null });
   await sleep(400);

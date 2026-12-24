@@ -11,10 +11,10 @@ import { RESPONSES_INPUT } from "../src/responses.ts";
 type State = ValenceStatementsTypes["state"];
 type Event = RoomEvent<ValenceStatementsTypes>;
 
-/** What the room hands `reduce` at `now`, with each phone's latest valence and activity. */
+/** What the room hands `reduce` at `now`, with each phone's latest valence and activity: one phone's 0 by default. */
 function room(
   now = 0,
-  valences: Record<string, Valence> = {},
+  valences: Record<string, Valence> = { p: 0 },
   activities: Record<string, Activity> = {},
 ): EventContext<ValenceStatementsTypes> {
   return {
@@ -106,6 +106,17 @@ describe("a capture", () => {
     });
   });
 
+  it("saves nothing while no phone has a valence, at once or at a countdown's end", () => {
+    const state = playlist("a");
+    const nobody = room(0, {});
+    const noneYet = room(0, { lifted: null, back: 1 }, { back: "arrived" });
+    for (const at of [nobody, noneYet]) {
+      expect(act(state, captureNow, at)).toEqual(state);
+      const counting = act(state, { type: "capture", delayS: 3 }, at);
+      expect(apply(counting, { type: "timer" }, { ...at, now: 3000 })).toEqual(state);
+    }
+  });
+
   it("does nothing with no item to save", () => {
     expect(act(valenceStatements.initial, { type: "capture", delayS: 3 })).toEqual(
       valenceStatements.initial,
@@ -114,10 +125,10 @@ describe("a capture", () => {
 
   it("after a countdown takes the valences as they are when it ends", () => {
     const state = act(playlist("a", "b"), { type: "capture", delayS: 3 }, room(1000, { p: -1 }));
-    expect(valenceStatements.wakeAt?.(state)).toBe(4000);
+    expect(valenceStatements.timerAt?.(state)).toBe(4000);
     expect(front(state, 1500)).toMatchObject({ text: "A", captureMs: 2500, captures: 0 });
     expect(emcee(state, 1500).captureMs).toBe(2500);
-    const after = apply(state, { type: "woke" }, room(4001, { p: 1 }));
+    const after = apply(state, { type: "timer" }, room(4001, { p: 1 }));
     expect(after.items[0].saved).toEqual({ at: 4001, responses: { p: 1 } });
     expect(after.captureAt).toBeNull();
     expect(front(after)).toMatchObject({ text: "B", captureMs: null });
@@ -129,13 +140,13 @@ describe("a capture", () => {
     expect(act(state, { type: "capture", delayS: 10 }, room(10))).toEqual(state);
   });
 
-  it("is called off by the emcee, or when the room wakes far too late", () => {
+  it("is called off by the emcee, or when the timer comes far too late", () => {
     const state = act(playlist("a"), { type: "capture", delayS: 3 });
     const cancelled = act(state, { type: "cancel" });
-    expect(valenceStatements.wakeAt?.(cancelled)).toBeUndefined();
-    const late = apply(state, { type: "woke" }, room(3000 + LATE_MS + 1, { p: 1 }));
+    expect(valenceStatements.timerAt?.(cancelled)).toBeUndefined();
+    const late = apply(state, { type: "timer" }, room(3000 + LATE_MS + 1, { p: 1 }));
     expect(late).toEqual(cancelled);
-    expect(apply(state, { type: "woke" }, room(3000 + LATE_MS)).items[0].saved).not.toBeNull();
+    expect(apply(state, { type: "timer" }, room(3000 + LATE_MS)).items[0].saved).not.toBeNull();
   });
 
   it("is called off when the item people are answering changes, and by nothing else", () => {

@@ -4,16 +4,16 @@ import { useCountdown } from "../hooks/effects/useCountdown.ts";
 const HALO =
   "[text-shadow:0_0_0.08em_var(--background),0_0_0.25em_var(--background),0_0_0.6em_var(--background)]";
 
-/** The text's size, by its length: as large as reads from across a room and still fits, on any shape of screen. */
+/** The text's size, by its length: to read from across a room without hiding the dots behind it, on any shape of screen. */
 function fontSize(text: string): string {
   const [cqw, cqh] =
     text.length <= 60
-      ? [5.5, 10.5]
+      ? [3.6, 7]
       : text.length <= 140
-        ? [4.5, 8.5]
+        ? [3, 6]
         : text.length <= 280
-          ? [3.6, 6.5]
-          : [3, 5];
+          ? [2.5, 5]
+          : [2.1, 4];
   return `clamp(1.125rem, min(${cqw}cqw, ${cqh}cqh), 9rem)`;
 }
 

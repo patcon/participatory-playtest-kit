@@ -107,6 +107,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
           captures={items.filter((item) => item.saved !== null).length}
           connected={status === "open"}
           onAdd={add}
+          streams={streams}
         />
       </main>
     </EmceeScreen>

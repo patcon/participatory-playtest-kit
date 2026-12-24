@@ -104,13 +104,13 @@ export type StreamSample<T extends FeatureTypes> = {
 /**
  * What the room tells a feature. A participant joins when its first screen connects and
  * leaves when its last one closes. `pruned` follows a `prune`: the feature forgets anyone not
- * in `present`. `woke` comes once the time the feature's `wakeAt` asked for has passed.
+ * in `present`. `timer` comes once the time the feature's `timerAt` asked for has passed.
  */
 export type RoomEvent<T extends FeatureTypes> =
   | { type: "joined"; id: ParticipantId }
   | { type: "left"; id: ParticipantId }
   | { type: "pruned" }
-  | { type: "woke" }
+  | { type: "timer" }
   | ActedEvent<T>;
 
 /** An action from a screen in role `R`, checked against its schema; a front's only in a feature that lets it act. */
@@ -161,11 +161,11 @@ export interface Feature<T extends FeatureTypes> {
   };
   reduce(state: T["state"], event: RoomEvent<T>, room: EventContext<T>): Next<T["state"]>;
   /**
-   * When, on the room's clock, the feature next wants a `woke` event, read from its state after every
+   * When, on the room's clock, the feature next wants a `timer` event, read from its state after every
    * event; undefined for never. Changing the state so it says otherwise reschedules or cancels it.
-   * `woke` can come late, if the room was down at that time, and comes once for each time asked.
+   * `timer` can come late, if the room was down at that time, and comes once for each time asked.
    */
-  wakeAt?(state: T["state"]): number | undefined;
+  timerAt?(state: T["state"]): number | undefined;
   views: {
     participant(state: T["state"], me: ParticipantId, room: RoomContext): T["views"]["participant"];
     emcee(state: T["state"], room: RoomContext): T["views"]["emcee"];

@@ -110,11 +110,11 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     #rerun: ReturnType<typeof setTimeout> | undefined;
     /** Connections already logged for sending a frame the room ignores, so a bad stream logs once. */
     #ignored = new Set<string>();
-    /** The wake the feature asked for last, and its timer until it goes off. In memory: `onStart` sets it again. */
-    #wake: { at: number; timer: ReturnType<typeof setTimeout> } | undefined;
+    /** The timer the feature asked for last, and when it's for. In memory: `onStart` sets it again. */
+    #timer: { at: number; handle: ReturnType<typeof setTimeout> } | undefined;
 
     override onStart(): void {
-      this.#scheduleWake();
+      this.#setTimer();
     }
 
     /** Views replace state sync, so no identity or state frames. */
@@ -223,7 +223,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     #apply(event: RoomEvent<T>): void {
       const next = applyEvent(feature, this.state, event, this.#eventContext());
       this.setState(next.state);
-      this.#scheduleWake();
+      this.#setTimer();
       if (next.prune) {
         this.#ping();
       }
@@ -231,19 +231,19 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     }
 
     /**
-     * Sets the timer for the feature's `wakeAt`, dropping one set for another time. A time already
-     * set, or already woken for, isn't set again, so a feature that keeps asking for it can't spin.
+     * Sets the timer for the feature's `timerAt`, dropping one set for another time. A time already
+     * set, or already gone off, isn't set again, so a feature that keeps asking for it can't spin.
      */
-    #scheduleWake(): void {
-      const at = feature.wakeAt?.(this.state);
-      if (at === this.#wake?.at) {
+    #setTimer(): void {
+      const at = feature.timerAt?.(this.state);
+      if (at === this.#timer?.at) {
         return;
       }
-      clearTimeout(this.#wake?.timer);
-      this.#wake =
+      clearTimeout(this.#timer?.handle);
+      this.#timer =
         at === undefined
           ? undefined
-          : { at, timer: setTimeout(() => this.#apply({ type: "woke" }), at - Date.now()) };
+          : { at, handle: setTimeout(() => this.#apply({ type: "timer" }), at - Date.now()) };
     }
 
     #ping(): void {
