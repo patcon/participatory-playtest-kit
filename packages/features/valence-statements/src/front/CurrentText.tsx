@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { useCountdown } from "../hooks/effects/useCountdown.ts";
 
 /** Keeps text legible over any dots, bars or traces: a halo in the page's own background. */
@@ -6,14 +7,7 @@ const HALO =
 
 /** The text's size, by its length: to read from across a room without hiding the dots behind it, on any shape of screen. */
 function fontSize(text: string): string {
-  const [cqw, cqh] =
-    text.length <= 60
-      ? [3.6, 7]
-      : text.length <= 140
-        ? [3, 6]
-        : text.length <= 280
-          ? [2.5, 5]
-          : [2.1, 4];
+  const [cqw, cqh] = text.length <= 60 ? [3.6, 7] : [3, 6];
   return `clamp(1.125rem, min(${cqw}cqw, ${cqh}cqh), 9rem)`;
 }
 
@@ -34,28 +28,32 @@ function Countdown({ seconds }: { seconds: number }) {
 /**
  * The current item's text, still near the top of the front's display, above where the
  * neighbourhoods' dots gather (between the corners' labels on a wide screen, else under them), and letting every press through, and the countdown to its capture. Nothing once every
- * item is saved.
+ * item is saved. `ref` is on a box from the display's top to the text's bottom, for its height.
  */
 export function CurrentText({
   text,
   captureMs,
+  ref,
 }: {
   text: string | null;
   captureMs: number | null;
+  ref: Ref<HTMLDivElement>;
 }) {
   const seconds = useCountdown(captureMs);
   return (
     <div className="[container-type:size] pointer-events-none absolute inset-0 overflow-hidden">
       {text !== null && (
-        <div className="absolute inset-x-0 top-[max(13cqh,7rem)] grid justify-items-center @6xl:top-[4cqh]">
-          <p
-            className={`max-w-[84cqw] animate-in @6xl:max-w-[70cqw] text-center leading-tight font-semibold text-balance break-words duration-1000 fade-in ${HALO}`}
-            data-testid="current-text"
-            key={text}
-            style={{ fontSize: fontSize(text) }}
-          >
-            {text}
-          </p>
+        <div className="absolute inset-x-0 top-0" ref={ref}>
+          <div className="grid justify-items-center pt-[max(13cqh,7rem)] @6xl:pt-[4cqh]">
+            <p
+              className={`max-w-[84cqw] animate-in @6xl:max-w-[70cqw] text-center leading-tight font-semibold text-balance break-words duration-1000 fade-in ${HALO}`}
+              data-testid="current-text"
+              key={text}
+              style={{ fontSize: fontSize(text) }}
+            >
+              {text}
+            </p>
+          </div>
         </div>
       )}
       {seconds !== null && <Countdown seconds={seconds} />}

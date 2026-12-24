@@ -64,4 +64,14 @@ describe("neighbourhoods", () => {
     expect(world.has(low[0].id)).toBe(false);
     expect(world.get("quiet")).toMatchObject({ x, y });
   });
+
+  it("keeps every dot on a screen that gets shorter, those with no valence too", () => {
+    const world: World = new Map();
+    const random = seeded(3);
+    const quiet = Array.from({ length: 12 }, (_, i) => ({ id: `quiet${i}`, v: null }));
+    const all = [...low, ...high, ...quiet];
+    step(world, all, 1 / 60, 800, 600, DEFAULT_TUNING, random);
+    step(world, all, 1 / 60, 800, 300, DEFAULT_TUNING, random);
+    expect(Math.max(...[...world.values()].map(({ y }) => y))).toBeLessThanOrEqual(300);
+  });
 });

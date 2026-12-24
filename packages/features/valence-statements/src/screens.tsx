@@ -1,4 +1,5 @@
 import { useParticipantId, useRoom } from "@workspace/room/react";
+import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { EmceeScreen, FrontScreen, PhoneScreen, Roster } from "@workspace/valence/parts";
 import type { ValenceSettings } from "@workspace/valence/feature";
 import { CaptureBar } from "./emcee/CaptureBar.tsx";
@@ -27,9 +28,12 @@ export function Front({
   unlock?: () => void;
 }) {
   const { status, streams, view, act } = useRoom(valenceStatements, uuid, "front");
+  const [textBox, { height }] = useElementSize();
+  const text = view?.text ?? null;
   return (
     <FrontScreen
       act={act}
+      clearTop={text === null ? 0 : height}
       qrKey={`valence-statements.front-qr.${uuid}`}
       silent={silent}
       status={status}
@@ -37,7 +41,7 @@ export function Front({
       unlock={unlock}
       view={view?.valence}
     >
-      <CurrentText captureMs={view?.captureMs ?? null} text={view?.text ?? null} />
+      <CurrentText captureMs={view?.captureMs ?? null} ref={textBox} text={text} />
       <Flash captures={status === "open" && view ? view.captures : null} />
     </FrontScreen>
   );

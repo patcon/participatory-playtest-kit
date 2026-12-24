@@ -28,6 +28,9 @@ const TAU = 0.3;
 export const dotRadius = (width: number, height: number) =>
   Math.max(4, Math.min(width, height) / 90);
 
+/** How far a dot's glow reaches at most, in dot radii. */
+export const GLOW = 4.3;
+
 /** How much a dot is moving in valence now, from −1 (falling fast) to +1 (rising fast). */
 export const motion = (body: Body, { gain }: Tuning) => Math.tanh(gain * body.dv);
 
@@ -48,7 +51,7 @@ export function weightOf(q: number, { attract, repel }: Tuning): number {
  * Advances `world` one frame on a `width` × `height` screen: phones gone from `phones` leave, new ones
  * land near the centre, and every one with a valence is tied to every other, pulled towards those
  * whose valence is nearest now and pushed from the furthest, plus a kick apart while two valences
- * move apart. A phone with no valence keeps its place and takes no part.
+ * move apart. A phone with no valence keeps its place, while that's on the screen, and takes no part.
  */
 export function step(
   world: World,
@@ -60,6 +63,7 @@ export function step(
   random: () => number = Math.random,
 ): void {
   const ids = new Set(phones.map((phone) => phone.id));
+  const edge = dotRadius(width, height);
   for (const id of world.keys()) {
     if (!ids.has(id)) {
       world.delete(id);
@@ -86,6 +90,8 @@ export function step(
       body.v = v;
     } else {
       body.dv *= Math.exp(-dt / TAU);
+      body.x = Math.max(edge, Math.min(width - edge, body.x));
+      body.y = Math.max(edge, Math.min(height - edge, body.y));
     }
   }
 
@@ -169,7 +175,6 @@ export function step(
 
   const keep = 1 - tuning.friction;
   const pull = tuning.centre / (side / 2);
-  const edge = dotRadius(width, height);
   live.forEach((body, i) => {
     const jitter = tuning.jitter * Math.abs(motion(body, tuning)) * scale;
     body.vx =

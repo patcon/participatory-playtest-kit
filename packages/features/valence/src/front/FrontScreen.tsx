@@ -58,11 +58,13 @@ function Phones({
   view,
   ring,
   controls,
+  clearTop,
 }: {
   streams: Streams;
   view: FrontView | undefined;
   ring: ReturnType<typeof useTraceFeed>;
   controls: ReactNode;
+  clearTop: number | undefined;
 }) {
   const phones = usePhones(streams);
   const display = view?.display;
@@ -75,7 +77,12 @@ function Phones({
   if (display?.kind === "neighbourhoods") {
     return (
       <div className="relative size-full">
-        <Neighbourhoods controls={controls} display={display} streams={streams} />
+        <Neighbourhoods
+          clearTop={clearTop}
+          controls={controls}
+          display={display}
+          streams={streams}
+        />
         <div className="pointer-events-none relative flex flex-col gap-4 p-8">{top}</div>
       </div>
     );
@@ -137,7 +144,8 @@ function TurnSoundOn({ here, running, unlock }: ReturnType<typeof useRoomAudio>)
  * right starts and stops the emcee's sound wherever it plays, and held, picks the sound and its options. It keeps every phone's recent valence
  * from when it opens, so traces reach back as soon as the emcee shows them. `silent`, as in the
  * emcee's preview, never plays; there `unlock` starts the emcee's own audio from the toggle's tap.
- * Its caller connects it to a room. `children` go over whichever display the emcee picks.
+ * Its caller connects it to a room. `children` go over whichever display the emcee picks;
+ * `clearTop` is how many px at the top they cover, which neighbourhoods' dots keep out of.
  */
 export function FrontScreen({
   status,
@@ -147,6 +155,7 @@ export function FrontScreen({
   qrKey,
   silent = false,
   unlock,
+  clearTop,
   children,
 }: {
   status: RoomStatus;
@@ -159,6 +168,7 @@ export function FrontScreen({
   silent?: boolean;
   /** Called from the sound toggle's tap, so audio playing elsewhere on this page can start. */
   unlock?: () => void;
+  clearTop?: number;
   children?: ReactNode;
 }) {
   const ring = useTraceFeed(streams);
@@ -186,7 +196,7 @@ export function FrontScreen({
   return (
     <div className={`grid min-h-64 place-self-stretch ${DIALOG_BOX}`} ref={setFrame}>
       <FrontLayout status={status} storageKey={qrKey}>
-        <Phones controls={toggle} ring={ring} streams={streams} view={view} />
+        <Phones clearTop={clearTop} controls={toggle} ring={ring} streams={streams} view={view} />
         {children}
         <TurnSoundOn {...sound} />
       </FrontLayout>
