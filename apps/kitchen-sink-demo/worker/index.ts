@@ -6,6 +6,7 @@ import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
+import { stockedValenceStatements } from "@workspace/valence-statements/stocked";
 
 /** Each feature's room, one per demo session of that feature, named after the session uuid. */
 export class Counter extends featureRoom(counter) {}
@@ -13,7 +14,7 @@ export class Arrivals extends featureRoom(arrivals) {}
 export class SeatMap extends featureRoom(seatMap) {}
 export class Matchmaking extends featureRoom(matchmaking) {}
 export class Valence extends featureRoom(valence) {}
-export class ValenceStatements extends featureRoom(valenceStatements) {}
+export class ValenceStatements extends featureRoom(stockedValenceStatements) {}
 
 export { DemoRoom };
 

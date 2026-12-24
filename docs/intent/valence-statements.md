@@ -21,6 +21,7 @@ Talked through on 2026-12-23. An emcee prepares statements ahead of an event, th
 - **The responses are an input for each view, never stored as one.** The playlist is the only record of them. The emcee's Data pane lists only what the emcee loaded.
 - **Sims answer for themselves.** Valence's sims share one scene, so a crowd moves together. Here each statement splits the room its own way and each sim draws its own answer, with no groups that hold across statements. Decided 2026-12-23.
 - **Everything is in the room's saved state**, per session. There's no other database.
+- **A demo starts with stock statements, the plain app with none.** They're the room's initial state, not actions from a screen, so they're there once, whoever opens the session first, and don't come back when removed. Decided 2026-12-24.
 - **Code says item, playlist, capture and responses.** "Statement" is only for people, and the package's name.
 
 ## Not doing

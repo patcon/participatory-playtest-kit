@@ -16,6 +16,6 @@ This app holds only its routes, Worker and config. The screens, the feature, the
 
 - `src/main.tsx` — `<DemoApp>` showing the manifest: which screen plays each role, which is a stand-in (`demo: true`), and the tool panes, `@workspace/valence-statements/tools`'s Simulator first, then Data. On `/demo` the shell gives the demo's participant a fixed pid, `person`, so its bar follows a swap between devices.
 - `src/index.css` — the styles: `@workspace/ui`'s, and `@workspace/valence-statements/styles.css` and `@workspace/demos/styles.css`, which point Tailwind at the screens and the manifest's panes.
-- `worker/index.ts` — `ValenceStatements`, the feature's room, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
-- `tests/server.test.ts` — checks this Worker serves the feature's room. The feature's own behaviour is tested in `packages/features/valence-statements`.
+- `worker/index.ts` — `ValenceStatements`, the feature's room, whose playlist starts with stock statements, and `DemoRoom`, the session room, routed with `routeRoom` and `routeDemoRoom`.
+- `tests/server.test.ts` — checks this Worker serves the feature's room, stocked. The feature's own behaviour is tested in `packages/features/valence-statements`.
 - `cloudflare.config.ts` — Worker config (`cf/config`).

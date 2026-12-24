@@ -1,6 +1,6 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { connectRoom } from "@workspace/room/client";
-import { afterAll, beforeAll, test } from "vite-plus/test";
+import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import type { ValenceStatementsTypes } from "@workspace/valence-statements/feature";
 
@@ -39,6 +39,7 @@ test("the app's Worker serves the valence-statements room", async () => {
     () => emcee.streams.getSnapshot().get("valence")?.get("person") === 0.5,
     "the emcee sees 0.5",
   );
+  expect(emcee.getSnapshot().view?.items).toHaveLength(0);
   emcee.close();
   person.close();
 });

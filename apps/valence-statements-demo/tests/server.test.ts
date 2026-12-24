@@ -1,7 +1,8 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { connectRoom } from "@workspace/room/client";
-import { afterAll, beforeAll, test } from "vite-plus/test";
+import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { valenceStatements } from "@workspace/valence-statements/feature";
+import { stockedValenceStatements } from "@workspace/valence-statements/stocked";
 import type { ValenceStatementsTypes } from "@workspace/valence-statements/feature";
 
 // Runs the app's own Worker, built by the package's test script. The feature's own behaviour is
@@ -39,6 +40,7 @@ test("the demo's Worker serves the valence-statements room", async () => {
     () => emcee.streams.getSnapshot().get("valence")?.get("person") === 0.5,
     "the emcee sees 0.5",
   );
+  expect(emcee.getSnapshot().view?.items).toEqual(stockedValenceStatements.initial.items);
   emcee.close();
   person.close();
 });
