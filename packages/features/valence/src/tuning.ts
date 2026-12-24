@@ -11,7 +11,7 @@ interface Knob {
 
 /**
  * Every knob of the neighbourhoods view, in the order the emcee's sliders list them, with the
- * defaults of the "Valence neighbourhoods" sketch. Shares are of everyone else, ranked by how near
+ * defaults of the "Valence neighbourhoods" sketch, but for a stronger pull to the centre (its 0.05). Shares are of everyone else, ranked by how near
  * their valence is.
  */
 export const KNOBS = {
@@ -32,7 +32,7 @@ export const KNOBS = {
   collide: { label: "Collision radius (dot radii)", min: 0, max: 6, step: 0.1, value: 2.3 },
   collideForce: { label: "Collision force", min: 0, max: 2, step: 0.05, value: 0.8 },
   friction: { label: "Friction", min: 0.02, max: 0.6, step: 0.01, value: 0.15 },
-  centre: { label: "Pull to the centre", min: 0, max: 0.5, step: 0.01, value: 0.05 },
+  centre: { label: "Pull to the centre", min: 0, max: 0.5, step: 0.01, value: 0.25 },
   jitter: { label: "Jitter while moving", min: 0, max: 3, step: 0.05, value: 0.3 },
 } satisfies Record<string, Knob>;
 
