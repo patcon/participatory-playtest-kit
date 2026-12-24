@@ -18,6 +18,7 @@ Talked through on 2026-12-23. An emcee prepares statements ahead of an event, th
 - **A capture needs an answer.** With no phone that has a valence, at the press or at the countdown's end, nothing is saved and the statement stays up, as saving would lock it with no responses.
 - **A countdown belongs to the words people are answering.** If the current statement or its text changes, by any action, the countdown is off. One comparison in `reduce` decides it. A room down past the end of a countdown cancels it if it's more than 2 s late, rather than save answers to something no longer being asked.
 - **The responses are an input for each view, never stored as one.** The playlist is the only record of them. The emcee's Data pane lists only what the emcee loaded.
+- **Sims answer for themselves.** Valence's sims share one scene, so a crowd moves together. Here each statement splits the room its own way and each sim draws its own answer, with no groups that hold across statements. Decided 2026-12-23.
 - **Everything is in the room's saved state**, per session. There's no other database.
 - **Code says item, playlist, capture and responses.** "Statement" is only for people, and the package's name.
 

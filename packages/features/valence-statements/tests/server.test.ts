@@ -2,10 +2,10 @@ import { createTestServer } from "@cloudflare/test-server";
 import { connectRoom } from "@workspace/room/client";
 import type { RoomConnection } from "@workspace/room/client";
 import type { Role } from "@workspace/room";
-import { valenceCrowd } from "@workspace/valence/simulation";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { valenceStatements } from "../src/feature.ts";
 import type { ValenceStatementsTypes } from "../src/feature.ts";
+import { opinionCrowd } from "../src/simulation/index.ts";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -126,14 +126,29 @@ test("a front that joins later gets the statement and what's been saved", async 
   close();
 });
 
-test("valence's sims join this room as phones, and are captured", async () => {
-  const { uuid, emcee, valences, saved, close } = await room();
-  const sims = valenceCrowd(uuid, { feature: valenceStatements, host, protocol: "ws" });
-  sims.start(5);
-  await until(() => valences()?.size === 7, "5 sims beside the 2 phones", 10_000);
+test("sims join as phones and answer each statement for themselves", async () => {
+  const { uuid, emcee, a, b, close } = await room();
+  a.close();
+  b.close();
+  const sims = opinionCrowd(uuid, { host, protocol: "ws" });
+  sims.start(20);
+  const values = () =>
+    [...(emcee.streams.getSnapshot().get("valence")?.values() ?? [])].flatMap((v) =>
+      typeof v === "number" ? [v] : [],
+    );
+  const split = () => values().some((v) => v > 0.3) && values().some((v) => v < -0.3);
+  const joined = () => emcee.streams.getSnapshot().get("valence")?.size === 20;
+  await until(() => joined() && split(), "everyone, with answers on both sides", 12_000);
   await emcee.act({ type: "capture", delayS: 0 });
-  await until(() => saved() !== null, "the capture");
-  expect(Object.keys(saved()?.responses ?? {})).toHaveLength(7);
+  const before = emcee.getSnapshot().view?.items[0]?.saved?.responses ?? {};
+  expect(Object.keys(before)).toHaveLength(20);
+  const changed = () => {
+    const now = emcee.streams.getSnapshot().get("valence");
+    return Object.entries(before).filter(
+      ([id, v]) => Math.abs((v ?? 0) - Number(now?.get(id))) > 0.5,
+    );
+  };
+  await until(() => changed().length >= 5, "other answers to the next statement", 10_000);
   sims.crowd.stop();
   close();
-});
+}, 30_000);

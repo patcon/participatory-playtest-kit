@@ -13,19 +13,13 @@ export {
   DEFAULT_GROUPS,
   DEFAULT_MOMENT_GAP_MS,
   MAX_GROUPS,
+  phoneSim,
   sharedExperience,
+  sharedPerson,
 } from "./sharedExperience.ts";
-export type { SceneOptions } from "./sharedExperience.ts";
+export type { Moment, SceneOptions, ValenceSample } from "./sharedExperience.ts";
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
-
-/** The levels in a participant view, or undefined for any other frame. */
-function levelsOfView(data: unknown): Levels | undefined {
-  const message = parseServerMessage(data);
-  return message?.type === "room.view"
-    ? ValenceSettingsSchema.safeParse(message.view).data?.levels
-    : undefined;
-}
 
 /**
  * One sim's samples with each valence snapped to `levels()` as a phone snaps it, sending only
@@ -61,29 +55,43 @@ function snapped(
   };
 }
 
-/** Where the sims go: valence's own room, or that of a feature whose participants are valence's phones. */
-export interface ValenceSimTarget extends SimTarget {
+export interface PhoneCrowdOptions extends SimTarget {
+  /** Whose room they join: valence's own, or that of a feature whose participants are valence's phones. */
   feature?: { name: string };
+  /** Hears each participant view the sims get, for a policy that goes by more than valence's settings. */
+  onView?: (view: unknown) => void;
 }
 
 /**
- * Sims for session `uuid`'s room. Each start watches a new scene, with a seed of its own and the
- * options it's given. Each sim gets its participant view, as a phone does, and the crowd keeps
- * the emcee's resolution from the latest, every sim snapping its valence to it before sending.
+ * Sims for session `uuid`'s room, each a phone following `policy`. Each gets its participant view,
+ * as a phone does, and the crowd keeps the emcee's resolution from the latest, every sim snapping
+ * its valence to it before sending.
  */
-export function valenceCrowd(
+export function phoneCrowd(
   uuid: string,
-  { feature = valence, ...target }: ValenceSimTarget = {},
+  policy: SimPolicy<ValenceSample>,
+  { feature = valence, onView, ...target }: PhoneCrowdOptions = {},
 ) {
-  let scene: SimPolicy<ValenceSample> = sharedExperience(newSeed());
   let levels: Levels | undefined;
-  const crowd = streamCrowd({
+  return streamCrowd({
     connect: connectSims(feature, uuid, { ...target, views: true }),
-    policy: (random, id) => snapped(scene(random, id), () => levels),
+    policy: (random, id) => snapped(policy(random, id), () => levels),
     onMessage: (data) => {
-      levels = levelsOfView(data) ?? levels;
+      const message = parseServerMessage(data);
+      if (message?.type === "room.view") {
+        const settings = ValenceSettingsSchema.safeParse(message.view);
+        // Null is a resolution too: full precision.
+        levels = settings.success ? settings.data.levels : levels;
+        onView?.(message.view);
+      }
     },
   });
+}
+
+/** Sims for session `uuid`'s room. Each start watches a new scene, with a seed of its own and the options it's given. */
+export function valenceCrowd(uuid: string, target: SimTarget = {}) {
+  let scene: SimPolicy<ValenceSample> = sharedExperience(newSeed());
+  const crowd = phoneCrowd(uuid, (random, id) => scene(random, id), target);
   return {
     crowd,
     start(size: number, options: SceneOptions = {}) {
@@ -93,28 +101,20 @@ export function valenceCrowd(
   };
 }
 
-/** This page's sims for each room, by its feature and session. They outlive the pane that shows them, until stopped. */
-const roomSims = crowdsByKey(
+/** This page's sims for each session. They outlive the pane that shows them, until stopped. */
+const sessionCrowd = crowdsByKey(
   "valence",
-  (room) => {
-    const slash = room.indexOf("/");
-    return valenceCrowd(room.slice(slash + 1), { feature: { name: room.slice(0, slash) } });
-  },
+  (uuid) => valenceCrowd(uuid),
   ({ crowd }) => crowd.stop(),
 );
 
-/**
- * The sims of session `uuid`'s room, valence's own or `feature`'s: reading them doesn't own them, so
- * hiding the pane leaves them running.
- */
-export function useValenceSims(uuid: string, feature: { name: string } = valence) {
-  const room = roomSims(`${feature.name}/${uuid}`);
-  const state = useCrowd(room.crowd);
+/** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */
+export function useValenceSims(uuid: string) {
+  const session = sessionCrowd(uuid);
+  const state = useCrowd(session.crowd);
   return {
     ...state,
-    start: (size: number, options: SceneOptions) => room.start(size, options),
-    stop: () => room.crowd.stop(),
+    start: (size: number, options: SceneOptions) => session.start(size, options),
+    stop: () => session.crowd.stop(),
   };
 }
-
-export type ValenceSims = ReturnType<typeof useValenceSims>;

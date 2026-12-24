@@ -18,6 +18,33 @@ const NO_DEMO_IMPORTS = {
     "A feature's app can't import the demo shell or a -demo app; the -demo app imports the feature instead.",
 };
 
+/** A rule at "error" with its options, as the pair its type wants. */
+const deny = <T>(options: T): ["error", T] => ["error", options];
+
+/** What a feature's sims may import: they act like a phone. An override replaces the one before, so each repeats the demo rule. */
+const onlySimImports = (extra: Array<string> = []) => ({
+  "no-restricted-imports": deny({
+    patterns: [
+      NO_DEMO_IMPORTS,
+      {
+        group: [
+          "*",
+          "!@workspace/simulator",
+          "!@workspace/simulator/*",
+          "!@workspace/room",
+          "!@workspace/room/sims",
+          "!./*",
+          "!../../shared/*.ts",
+          "!../feature.ts",
+          ...extra,
+        ],
+        message:
+          "src/simulation may only import its feature (../feature.ts, or an app's ../../shared/<feature>.ts), room (its protocol, and its sims) and simulator.",
+      },
+    ],
+  }),
+});
+
 /**
  * Effects live only in a `hooks/effects/` folder (`src/hooks/effects/`, or `src/react/hooks/effects/` in
  * demo-shell, whose React code has its own tsconfig), each wrapped in a named hook. Everywhere else,
@@ -110,31 +137,12 @@ export default defineConfig({
       {
         // Sims act like a phone: they may import their feature, the room's protocol and sims, and simulator, nothing else.
         files: ["apps/*/src/simulation/**", "packages/features/*/src/simulation/**"],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                // An override replaces the one above for its files, so this one repeats the demo rule.
-                NO_DEMO_IMPORTS,
-                {
-                  group: [
-                    "*",
-                    "!@workspace/simulator",
-                    "!@workspace/simulator/*",
-                    "!@workspace/room",
-                    "!@workspace/room/sims",
-                    "!./*",
-                    "!../../shared/*.ts",
-                    "!../feature.ts",
-                  ],
-                  message:
-                    "src/simulation may only import its feature (../feature.ts, or an app's ../../shared/<feature>.ts), room (its protocol, and its sims) and simulator.",
-                },
-              ],
-            },
-          ],
-        },
+        rules: onlySimImports(),
+      },
+      {
+        // Its participants are valence's phones, so its sims are built from valence's.
+        files: ["packages/features/valence-statements/src/simulation/**"],
+        rules: onlySimImports(["!@workspace/valence/simulation"]),
       },
       {
         // Grouping is pure computation the room runs: it may import clustering and its own files, nothing else.

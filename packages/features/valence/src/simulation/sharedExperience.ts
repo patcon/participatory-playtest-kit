@@ -219,37 +219,41 @@ export function sharedPerson(random: () => number, scene: Scene): Person {
 }
 
 /**
+ * `person` as a sim's phone. It sends its valence only when it changes, at two decimals, null
+ * included; and its activity only when that changes, as touch mode has it: idle while its finger is
+ * lifted, active while it has a value.
+ */
+export function phoneSim(person: Person): ReturnType<SimPolicy<ValenceSample>> {
+  let sent: Valence | undefined;
+  let was: Activity | undefined;
+  return {
+    joinAtMs: person.joinAtMs,
+    act: (_tMs, crowdMs) => {
+      const value = person.valenceAt(crowdMs);
+      if (value === sent) {
+        return [];
+      }
+      sent = value;
+      const activity = value === null ? "idle" : "active";
+      const samples: Array<ValenceSample> = [];
+      if (activity !== was) {
+        was = activity;
+        samples.push({ channel: "activity", value: activity });
+      }
+      samples.push({ channel: "valence", value });
+      return samples;
+    },
+  };
+}
+
+/**
  * Sims watching one shared scene, built once from `seed` and `options`: moments on the crowd's
- * clock that everyone reacts to, in groups, each person in their own time. A sim sends its valence
- * only when it changes, at two decimals, null included; and its activity only when that changes,
- * as touch mode has it: idle while its finger is lifted, active while it has a value.
+ * clock that everyone reacts to, in groups, each person in their own time.
  */
 export function sharedExperience(
   seed: number,
   options: SceneOptions = {},
 ): SimPolicy<ValenceSample> {
   const scene = sharedScene(seededRng(seed), options);
-  return (random) => {
-    const person = sharedPerson(random, scene);
-    let sent: Valence | undefined;
-    let was: Activity | undefined;
-    return {
-      joinAtMs: person.joinAtMs,
-      act: (_tMs, crowdMs) => {
-        const value = person.valenceAt(crowdMs);
-        if (value === sent) {
-          return [];
-        }
-        sent = value;
-        const activity = value === null ? "idle" : "active";
-        const samples: Array<ValenceSample> = [];
-        if (activity !== was) {
-          was = activity;
-          samples.push({ channel: "activity", value: activity });
-        }
-        samples.push({ channel: "valence", value });
-        return samples;
-      },
-    };
-  };
+  return (random) => phoneSim(sharedPerson(random, scene));
 }

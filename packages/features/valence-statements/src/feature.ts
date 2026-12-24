@@ -1,6 +1,6 @@
 import type { ActedEvent, EventContext, Feature, Next, RoomEvent } from "@workspace/room";
 import { DEFAULT_NEIGHBOURHOODS } from "@workspace/valence/display";
-import { valence } from "@workspace/valence/feature";
+import { valence, ValenceSettingsSchema } from "@workspace/valence/feature";
 import type {
   EmceeAction as ValenceEmceeAction,
   EmceeView as ValenceEmceeView,
@@ -28,6 +28,16 @@ export type PlaylistAction = PlaylistEdit | CaptureAction;
 
 /** What the emcee can do: run the playlist, and all valence's emcee can. */
 export type EmceeAction = PlaylistAction | ValenceEmceeAction;
+
+/** Valence's settings, and which item is being asked: not shown on a phone, but sims answer it. */
+export type ParticipantView = ValenceTypes["views"]["participant"] & {
+  /** The current item's id; null once every item is saved. */
+  item: string | null;
+};
+
+export const ParticipantViewSchema = ValenceSettingsSchema.extend({
+  item: z.string().nullable(),
+}) satisfies z.ZodType<ParticipantView>;
 
 export interface EmceeView {
   valence: ValenceEmceeView;
@@ -59,7 +69,7 @@ export interface ValenceStatementsTypes {
     front: ValenceTypes["actions"]["front"];
   };
   views: {
-    participant: ValenceTypes["views"]["participant"];
+    participant: ParticipantView;
     emcee: EmceeView;
     front: FrontView;
   };
@@ -176,7 +186,10 @@ export const valenceStatements: Feature<ValenceStatementsTypes> = {
   },
   timerAt: ({ captureAt }) => captureAt ?? undefined,
   views: {
-    participant: (state, me, room) => valence.views.participant(state.valence, me, room),
+    participant: (state, me, room) => ({
+      ...valence.views.participant(state.valence, me, room),
+      item: currentOf(state.items)?.id ?? null,
+    }),
     emcee: (state, room) => ({
       valence: valence.views.emcee(state.valence, room),
       items: state.items,

@@ -1716,6 +1716,9 @@ importers:
       '@workspace/room':
         specifier: workspace:*
         version: link:../../room
+      '@workspace/simulator':
+        specifier: workspace:*
+        version: link:../../simulator
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../ui

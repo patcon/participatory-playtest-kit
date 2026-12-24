@@ -171,7 +171,10 @@ describe("valence's part", () => {
     expect(front(state).valence.display).toEqual(DEFAULT_NEIGHBOURHOODS);
     const settings = { ...DEFAULT_SETTINGS, levels: 3 };
     const configured = act(state, { type: "configure", settings });
-    expect(valenceStatements.views.participant(configured, "p", room())).toEqual(settings);
+    expect(valenceStatements.views.participant(configured, "p", room())).toEqual({
+      ...settings,
+      item: "a",
+    });
     const playing = apply(configured, {
       type: "acted",
       role: "front",

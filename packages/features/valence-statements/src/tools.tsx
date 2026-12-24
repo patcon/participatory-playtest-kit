@@ -1,12 +1,13 @@
 import { useRoom } from "@workspace/room/react";
-import { useValenceSims } from "@workspace/valence/simulation";
 import { DataInputsPane, SimulatorPane } from "@workspace/valence/tools";
 import { ExportResponses } from "./emcee/ExportResponses.tsx";
 import { valenceStatements } from "./feature.ts";
+import { useOpinionSims } from "./simulation/index.ts";
 
-/** Valence's Simulator, its sims in this feature's room. */
+/** Simulated phones, each with its own answer to every statement. */
 export function Simulator({ uuid }: { uuid: string }) {
-  return <SimulatorPane sims={useValenceSims(uuid, valenceStatements)} />;
+  const sims = useOpinionSims(uuid);
+  return <SimulatorPane sims={sims} start={sims.start} />;
 }
 
 /**

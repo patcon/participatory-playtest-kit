@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
+    "./simulation": "./src/simulation/index.ts",
     "./screens": "./src/screens.tsx",
     "./tools": "./src/tools.tsx",
     "./styles.css": "./src/styles.css"
@@ -17,6 +18,7 @@
   "dependencies": {
     "@workspace/datasets": "workspace:*",
     "@workspace/room": "workspace:*",
+    "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/valence": "workspace:*",
     "agents": "catalog:",
