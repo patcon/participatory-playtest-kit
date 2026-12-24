@@ -22,9 +22,9 @@ const DELAY_OPTIONS: ReadonlyArray<CycleOption<Delay>> = DELAYS.map((value) => (
 }));
 
 const PLACE_OPTIONS: ReadonlyArray<CycleOption<Place>> = [
-  { value: "front", label: "Add to front", title: "New statements go on the front now." },
+  { value: "front", label: "Add now", title: "New statements go on the front now." },
   { value: "next", label: "Add next", title: "New statements go right after the current one." },
-  { value: "end", label: "Add to end", title: "New statements go to the end." },
+  { value: "end", label: "Add last", title: "New statements go to the end." },
 ];
 
 /**
