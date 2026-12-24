@@ -7,12 +7,12 @@ vp run @workspace/valence-statements#test       # build the test Worker, then un
 vp run @workspace/valence-statements#typecheck
 ```
 
-| Import                                     | File              | What                                                                                                                                                |
-| ------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@workspace/valence-statements/feature`    | `src/feature.ts`  | The feature: valence's state and the playlist's, each with its own reducer, and each role's view.                                                   |
-| `@workspace/valence-statements/screens`    | `src/screens.tsx` | `Front`, `Participate` and `Emcee`: valence's own screens (`@workspace/valence/parts`) in this feature's room, with the statement and the playlist. |
-| `@workspace/valence-statements/tools`      | `src/tools.tsx`   | `Simulator`, sims that each answer every statement for themselves; `Data`, an export of the responses over valence's data inputs.                   |
-| `@workspace/valence-statements/styles.css` | `src/styles.css`  | Import it in an app's CSS: it points Tailwind at these screens and valence's, and has the front's animations.                                       |
+| Import                                     | File              | What                                                                                                                                                        |
+| ------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@workspace/valence-statements/feature`    | `src/feature.ts`  | The feature: valence's state and the playlist's, each with its own reducer, and each role's view.                                                           |
+| `@workspace/valence-statements/screens`    | `src/screens.tsx` | `Front`, `Participate` and `Emcee`: valence's own screens (`@workspace/valence/parts`) in this feature's room, with the statement and the playlist.         |
+| `@workspace/valence-statements/tools`      | `src/tools.tsx`   | `Simulator`, sims that each answer every statement for themselves; `Data`, the stock statements and an export of the responses, over valence's data inputs. |
+| `@workspace/valence-statements/styles.css` | `src/styles.css`  | Import it in an app's CSS: it points Tailwind at these screens and valence's, and has the front's animations.                                               |
 
 - `src/playlist.ts` — an item is `{ id, text, saved }`, its id made by the client that adds it. The current item is the first not saved; nothing sets it. `editPlaylist` adds, edits, removes and moves items, only those not saved, and never ahead of a saved one, so the saved ones are always the first.
 - `src/feature.ts` — a `capture` with no delay saves the current item in `reduce`, from the room's `latest` samples; with one it sets `captureAt`, which `timerAt` returns, and the room's `timer` event saves. `reduce` compares the current item before and after each event, in one place: if it's another, or its text changed, the countdown is off. With no phone that has a valence, nothing is saved. If the room was down and `timer` comes more than 2 s late, it's off too. The rows saved are valence's `phoneRows`: every phone that has sent anything, null for one on its start screen or with no reading.
