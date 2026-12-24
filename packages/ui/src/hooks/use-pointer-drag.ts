@@ -6,6 +6,8 @@ interface PointerDrag<T> {
   start: () => T;
   /** Where the drag has got to: what it started from, and how far the pointer has moved since, in pixels. */
   drag: (from: T, dx: number, dy: number) => void;
+  /** The drag is over: let go, or cut short, such as by the browser taking the touch. */
+  end?: (released: boolean) => void;
 }
 
 /**
@@ -15,14 +17,17 @@ interface PointerDrag<T> {
  * touch drags rather than scrolls. A drag whose release never arrives (let go outside the window, say)
  * ends at the next move with no button down, rather than going on following the pointer.
  */
-export function usePointerDrag<T>({ start, drag }: PointerDrag<T>) {
+export function usePointerDrag<T>({ start, drag, end }: PointerDrag<T>) {
   const origin = useRef<{ x: number; y: number; from: T } | null>(null);
-  const end = () => {
-    origin.current = null;
+  const finish = (released: boolean) => {
+    if (origin.current) {
+      origin.current = null;
+      end?.(released);
+    }
   };
   return {
-    onLostPointerCapture: end,
-    onPointerCancel: end,
+    onLostPointerCapture: () => finish(false),
+    onPointerCancel: () => finish(false),
     onPointerDown: (event: PointerEvent<Element>) => {
       if (event.button !== 0) {
         return;
@@ -35,11 +40,11 @@ export function usePointerDrag<T>({ start, drag }: PointerDrag<T>) {
         return;
       }
       if (event.buttons === 0) {
-        end();
+        finish(false);
         return;
       }
       drag(origin.current.from, event.clientX - origin.current.x, event.clientY - origin.current.y);
     },
-    onPointerUp: end,
+    onPointerUp: () => finish(true),
   };
 }

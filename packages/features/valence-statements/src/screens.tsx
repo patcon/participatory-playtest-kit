@@ -1,0 +1,114 @@
+import { useParticipantId, useRoom } from "@workspace/room/react";
+import { EmceeScreen, FrontScreen, PhoneScreen, Roster } from "@workspace/valence/parts";
+import type { ValenceSettings } from "@workspace/valence/feature";
+import { CaptureBar } from "./emcee/CaptureBar.tsx";
+import { ExportResponses } from "./emcee/ExportResponses.tsx";
+import { Playlist } from "./emcee/Playlist.tsx";
+import { valenceStatements } from "./feature.ts";
+import { Flash } from "./front/Flash.tsx";
+import { Statement } from "./front/Statement.tsx";
+import { withResponses } from "./responses.ts";
+
+/**
+ * /front: valence's front, with the current statement drifting over whichever display the emcee
+ * picks, the countdown to its capture, and a flash as it's taken. The emcee's preview passes
+ * `silent` and `unlock`, as valence's does.
+ */
+export function Front({
+  uuid,
+  silent,
+  unlock,
+}: {
+  uuid: string;
+  silent?: boolean;
+  unlock?: () => void;
+}) {
+  const { status, streams, view, act } = useRoom(valenceStatements, uuid, "front");
+  return (
+    <FrontScreen
+      act={act}
+      qrKey={`valence-statements.front-qr.${uuid}`}
+      silent={silent}
+      status={status}
+      streams={streams}
+      unlock={unlock}
+      view={view?.valence}
+    >
+      <Statement captureMs={view?.captureMs ?? null} text={view?.text ?? null} />
+      <Flash captures={status === "open" && view ? view.captures : null} />
+    </FrontScreen>
+  );
+}
+
+/** /participate: this phone as a valence remote, as in valence. `pid` says who it is; this tab's own id by default. */
+export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
+  const { status, sample, view } = useRoom(
+    valenceStatements,
+    uuid,
+    "participant",
+    useParticipantId("participate", pid),
+  );
+  return (
+    <PhoneScreen
+      onActivity={(activity) => sample("activity", activity)}
+      onValence={(v) => sample("valence", v)}
+      settings={view}
+      status={status}
+    />
+  );
+}
+
+/** The remote, only looking on: not counted, so it joins as the front does. */
+function Observer({ uuid, settings }: { uuid: string; settings: ValenceSettings | undefined }) {
+  const { status } = useRoom(valenceStatements, uuid, "front");
+  return <PhoneScreen onValence={() => {}} readOnly settings={settings} status={status} />;
+}
+
+/**
+ * The emcee's phone: the playlist of statements over a bar to add and capture them, with valence's
+ * preview and tools, its roster as a tool beside them, and one exporting the responses.
+ */
+export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
+  const { status, streams, view, act } = useRoom(valenceStatements, uuid, "emcee");
+  const pid = useParticipantId("emcee", previewPid);
+  const items = view?.items ?? [];
+  const settings = view?.valence.settings;
+  const add = (texts: Array<string>) => {
+    for (const text of texts) {
+      void act({ type: "add", id: crypto.randomUUID(), text });
+    }
+  };
+  return (
+    <EmceeScreen
+      act={act}
+      preview={(unlock) => ({
+        front: <Front silent unlock={unlock} uuid={uuid} />,
+        observe: <Observer settings={settings} uuid={uuid} />,
+        participate: <Participate pid={pid} uuid={uuid} />,
+      })}
+      status={status}
+      streams={streams}
+      tools={[
+        {
+          id: "roster",
+          label: "Roster",
+          content: <Roster axisLabels={settings?.axisLabels ?? null} streams={streams} />,
+        },
+        { id: "responses", label: "Responses", content: <ExportResponses items={items} /> },
+      ]}
+      view={view && { ...view.valence, inputs: withResponses(view.valence.inputs, view.items) }}
+    >
+      <main className="flex min-h-0 flex-1 flex-col">
+        <Playlist items={items} onEdit={act} streams={streams} />
+        <CaptureBar
+          act={act}
+          canCapture={items.some((item) => item.saved === null)}
+          captureMs={view?.captureMs ?? null}
+          captures={items.filter((item) => item.saved !== null).length}
+          connected={status === "open"}
+          onAdd={add}
+        />
+      </main>
+    </EmceeScreen>
+  );
+}
