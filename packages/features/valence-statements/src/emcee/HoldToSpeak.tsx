@@ -19,6 +19,9 @@ const LABELS: Record<DictationState, { label: string; title: string }> = {
   },
 };
 
+/** A record button's red. */
+const RED = "bg-red-600 text-white hover:bg-red-700";
+
 /**
  * Speaks an item: held, by pointer or by Space or Enter, it listens, and let go it hands over
  * what it heard. The first press asks for the mic. It says so, and typing still works, when the
@@ -43,7 +46,7 @@ export function HoldToSpeak({
   return (
     <Button
       aria-pressed={holds ? state === "recording" : undefined}
-      className="h-11 w-full touch-none rounded-full px-3"
+      className={`h-11 w-full touch-none rounded-full px-3 ${state === "unsupported" ? "" : RED} ${state === "recording" ? "bg-red-700 ring-4 ring-red-600/40 dark:bg-red-700" : ""}`}
       disabled={disabled || state === "unsupported" || state === "requesting"}
       onBlur={stop}
       onClick={holds ? undefined : () => void enable()}
@@ -59,7 +62,7 @@ export function HoldToSpeak({
       onPointerLeave={stop}
       onPointerUp={stop}
       title={title}
-      variant={state === "recording" ? "destructive" : "outline"}
+      variant={state === "unsupported" ? "outline" : "default"}
     >
       {state === "unsupported" || state === "refused" ? <MicOffIcon /> : <MicIcon />}
       <span className="truncate">{label}</span>

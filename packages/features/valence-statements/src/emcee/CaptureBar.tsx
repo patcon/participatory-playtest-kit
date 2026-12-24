@@ -64,8 +64,8 @@ function Shutter({
 }
 
 /**
- * The emcee's bottom bar, in thumb's reach: a field to add items, then hold to speak, the
- * shutter and its timer. The timer's pick lasts the tab's session.
+ * The emcee's bottom bar, in thumb's reach: a field to add items, then the timer, its
+ * shutter and hold to speak. The timer's pick lasts the tab's session.
  */
 export function CaptureBar({
   captureMs,
@@ -104,13 +104,6 @@ export function CaptureBar({
     <div className="flex shrink-0 flex-col gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <AddItems disabled={!connected} onAdd={onAdd} />
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <HoldToSpeak disabled={!connected} onText={(text) => onAdd([text])} />
-        <Shutter
-          disabled={!connected || !canCapture || sending || resting}
-          onPress={press}
-          seconds={seconds}
-          streams={streams}
-        />
         <CycleButton
           aria-label="Timer"
           className="h-11 rounded-full"
@@ -118,6 +111,13 @@ export function CaptureBar({
           options={DELAY_OPTIONS}
           value={delay}
         />
+        <Shutter
+          disabled={!connected || !canCapture || sending || resting}
+          onPress={press}
+          seconds={seconds}
+          streams={streams}
+        />
+        <HoldToSpeak disabled={!connected} onText={(text) => onAdd([text])} />
       </div>
     </div>
   );
