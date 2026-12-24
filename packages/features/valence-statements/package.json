@@ -1,0 +1,40 @@
+{
+  "name": "@workspace/valence-statements",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The valence-statements feature: valence with a playlist of statements, each saved with everyone's valence for it.",
+  "type": "module",
+  "exports": {
+    "./feature": "./src/feature.ts",
+    "./screens": "./src/screens.tsx",
+    "./tools": "./src/tools.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
+  },
+  "dependencies": {
+    "@workspace/datasets": "workspace:*",
+    "@workspace/room": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "@workspace/valence": "workspace:*",
+    "agents": "catalog:",
+    "lucide-react": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/test-server": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "cf": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

@@ -1,0 +1,82 @@
+import type { ParticipantId } from "@workspace/room";
+import type { Valence } from "@workspace/valence/feature";
+import { z } from "zod";
+
+/** Everyone's valence for one item: an entry per phone that was here, null for one that had none. */
+export type Responses = Record<ParticipantId, Valence>;
+
+/** One statement of the playlist, locked once it has everyone's responses. */
+export interface Item {
+  /** Made by the client that adds it. */
+  id: string;
+  text: string;
+  /** Everyone's responses, and when the room took them (its clock); null until then. */
+  saved: { at: number; responses: Responses } | null;
+}
+
+export type PlaylistEdit =
+  /** At the end. Ignored for an id the playlist has. */
+  | { type: "add"; id: string; text: string }
+  | { type: "edit"; id: string; text: string }
+  | { type: "remove"; id: string }
+  /** To just before another item, or to the end for null. */
+  | { type: "move"; id: string; before: string | null };
+
+const id = z.string().min(1);
+const text = z.string().trim().min(1);
+
+export const PlaylistEditSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("add"), id, text }),
+  z.object({ type: z.literal("edit"), id, text }),
+  z.object({ type: z.literal("remove"), id }),
+  z.object({ type: z.literal("move"), id, before: id.nullable() }),
+]) satisfies z.ZodType<PlaylistEdit>;
+
+/** The item on the front, which the next capture saves: the first not saved yet. */
+export function currentOf(items: ReadonlyArray<Item>): Item | undefined {
+  return items.find((item) => item.saved === null);
+}
+
+/** The items not saved yet: the current one, then those to come. */
+export function queueOf(items: ReadonlyArray<Item>): Array<Item> {
+  return items.filter((item) => item.saved === null);
+}
+
+/** `queue` with item `id` just before `before`, or at the end for null; as it was if either isn't in it. */
+export function moved(
+  queue: ReadonlyArray<Item>,
+  id: string,
+  before: string | null,
+): ReadonlyArray<Item> {
+  const item = queue.find((other) => other.id === id);
+  const rest = queue.filter((other) => other !== item);
+  const at = before === null ? rest.length : rest.findIndex((other) => other.id === before);
+  return item && at !== -1 ? rest.toSpliced(at, 0, item) : queue;
+}
+
+function editQueue(
+  queue: ReadonlyArray<Item>,
+  edit: Exclude<PlaylistEdit, { type: "add" }>,
+): ReadonlyArray<Item> {
+  switch (edit.type) {
+    case "edit":
+      return queue.map((item) => (item.id === edit.id ? { ...item, text: edit.text } : item));
+    case "remove":
+      return queue.filter((item) => item.id !== edit.id);
+    case "move":
+      return moved(queue, edit.id, edit.before);
+  }
+}
+
+/**
+ * The items after `edit`. Only those not saved yet change, and none goes ahead of a saved one, so
+ * the saved ones are always the first.
+ */
+export function editPlaylist(items: ReadonlyArray<Item>, edit: PlaylistEdit): Array<Item> {
+  if (edit.type === "add") {
+    return items.some((item) => item.id === edit.id)
+      ? [...items]
+      : [...items, { id: edit.id, text: edit.text, saved: null }];
+  }
+  return [...items.filter((item) => item.saved !== null), ...editQueue(queueOf(items), edit)];
+}
