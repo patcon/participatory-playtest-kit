@@ -2,13 +2,13 @@ import { useParticipantId, useRoom } from "@workspace/room/react";
 import { EmceeScreen, FrontScreen, PhoneScreen, Roster } from "@workspace/valence/parts";
 import type { ValenceSettings } from "@workspace/valence/feature";
 import { CaptureBar } from "./emcee/CaptureBar.tsx";
-import type { Place } from "./emcee/CaptureBar.tsx";
 import { ExportResponses } from "./emcee/ExportResponses.tsx";
 import { Playlist } from "./emcee/Playlist.tsx";
 import { valenceStatements } from "./feature.ts";
 import { Flash } from "./front/Flash.tsx";
 import { CurrentText } from "./front/CurrentText.tsx";
-import { currentOf } from "./playlist.ts";
+import { beforeAt } from "./playlist.ts";
+import type { Place } from "./playlist.ts";
 import { useEditing } from "./hooks/useEditing.ts";
 import { withResponses } from "./responses.ts";
 
@@ -79,7 +79,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   const { editing, pick, done } = useEditing(items, act);
   const add = (texts: Array<string>, place: Place) => {
     // Each before the same one, so a list keeps its order and its last line is never on the front.
-    const before = place === "front" ? (currentOf(items)?.id ?? null) : null;
+    const before = beforeAt(items, place);
     for (const text of texts) {
       void act({ type: "add", id: crypto.randomUUID(), text, before });
     }

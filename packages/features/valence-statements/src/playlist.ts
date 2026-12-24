@@ -57,6 +57,20 @@ export function moved(
   return item && at !== -1 ? rest.toSpliced(at, 0, item) : queue;
 }
 
+/** Where a new item goes: on the front now, right after the one there, or after them all. */
+export const PLACES = ["front", "next", "end"] as const;
+export type Place = (typeof PLACES)[number];
+
+/**
+ * The id a new item at `place` goes before; null for the end. Several added before the same one keep
+ * their order.
+ */
+export function beforeAt(items: ReadonlyArray<Item>, place: Place): string | null {
+  const queue = queueOf(items);
+  const at = { front: 0, next: 1, end: queue.length }[place];
+  return queue[at]?.id ?? null;
+}
+
 function added(
   queue: ReadonlyArray<Item>,
   { id, text, before }: Extract<PlaylistEdit, { type: "add" }>,

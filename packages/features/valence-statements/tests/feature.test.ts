@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS } from "@workspace/valence/feature";
 import type { Activity, Valence } from "@workspace/valence/feature";
 import { LATE_MS, valenceStatements } from "../src/feature.ts";
 import type { EmceeAction, ValenceStatementsTypes } from "../src/feature.ts";
+import { beforeAt } from "../src/playlist.ts";
 import { RESPONSES_INPUT } from "../src/responses.ts";
 
 type State = ValenceStatementsTypes["state"];
@@ -69,6 +70,15 @@ describe("the playlist", () => {
     expect(ids(add(add(state, "x", "b"), "y", "b"))).toEqual(["a", "x", "y", "b"]);
     // "a" is saved by now: first of the rest, not ahead of it.
     expect(ids(add(state, "x", "a"))).toEqual(["a", "x", "b"]);
+  });
+
+  it("places a new item on the front, next, or at the end, whatever's saved", () => {
+    const { items } = act(playlist("a", "b", "c"), captureNow);
+    expect(beforeAt(items, "front")).toBe("b");
+    expect(beforeAt(items, "next")).toBe("c");
+    expect(beforeAt(items, "end")).toBeNull();
+    expect(beforeAt(playlist("a").items, "next")).toBeNull();
+    expect(beforeAt([], "front")).toBeNull();
   });
 
   it("trims text, and refuses it empty", () => {

@@ -5,7 +5,8 @@ import { parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-sta
 import { usePhones } from "@workspace/valence/parts";
 import type { Streams } from "@workspace/valence/parts";
 import type { CaptureAction } from "../feature.ts";
-import type { Item } from "../playlist.ts";
+import { PLACES } from "../playlist.ts";
+import type { Item, Place } from "../playlist.ts";
 import { useCountdown } from "../hooks/effects/useCountdown.ts";
 import { useJustChanged } from "../hooks/effects/useJustChanged.ts";
 import { Composer } from "./Composer.tsx";
@@ -20,12 +21,9 @@ const DELAY_OPTIONS: ReadonlyArray<CycleOption<Delay>> = DELAYS.map((value) => (
   title: value === "0" ? "Timer off: captures at once." : `Captures after ${value} s.`,
 }));
 
-/** Where a new item goes: on the front now, ahead of the rest, or after them all. */
-const PLACES = ["front", "end"] as const;
-export type Place = (typeof PLACES)[number];
-
 const PLACE_OPTIONS: ReadonlyArray<CycleOption<Place>> = [
   { value: "front", label: "Add to front", title: "New statements go on the front now." },
+  { value: "next", label: "Add next", title: "New statements go right after the current one." },
   { value: "end", label: "Add to end", title: "New statements go to the end." },
 ];
 

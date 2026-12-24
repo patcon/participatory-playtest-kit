@@ -4,7 +4,7 @@ Talked through on 2026-12-23. An emcee prepares statements ahead of an event, th
 
 ## Outcome
 
-- The emcee adds statements by typing, pasting a list or holding the mic to speak, on the front at once (the default) or to the end, and edits, removes and reorders those still to come.
+- The emcee adds statements by typing, pasting a list or holding the mic to speak, on the front at once (the default), next or at the end, and edits, removes and reorders those still to come.
 - Typed or spoken words stay in the emcee's box until approved: the front never shows a draft, for now. A capture mid-edit saves the wording the front shows. Decided 2026-12-23.
 - The front shows the current statement, large and still in the centre, over whichever display the emcee picks. Phones don't show it.
 - The emcee captures with a camera's shutter, at once or after 3, 5 or 10 seconds, which the front counts down. The front flashes, and the next statement comes up.
