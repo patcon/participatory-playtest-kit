@@ -19,7 +19,7 @@ function App() {
   }
   const View = rest.length === 0 && isPage(page) ? VIEWS[page] : undefined;
   return (
-    <main className="grid min-h-svh place-items-center">
+    <main className="grid min-h-dvh place-items-center">
       {View ? <View uuid={uuid} /> : <p className="text-sm text-muted-foreground">Not found</p>}
     </main>
   );
