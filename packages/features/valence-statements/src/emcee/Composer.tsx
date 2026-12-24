@@ -11,10 +11,10 @@ import { MicButton } from "./MicButton.tsx";
 
 /** What the empty box says, by what the mic beside it is doing. */
 const PLACEHOLDERS: Record<DictationState, string> = {
-  unsupported: "Type a statement, or paste a list",
-  idle: "Type, paste a list, or use the mic",
+  unsupported: "Type or paste a list",
+  idle: "Type or use the mic",
   requesting: "Allow the mic to speak…",
-  ready: "Type, or hold the mic to speak",
+  ready: "Type or hold the mic",
   recording: "Listening…",
   finishing: "Writing it down…",
   refused: "Mic blocked. Type a statement",
