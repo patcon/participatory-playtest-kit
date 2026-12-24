@@ -119,7 +119,7 @@ export function CaptureBar({
     void act(action).finally(() => setSending(false));
   };
   return (
-    <div className="flex shrink-0 flex-col gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="flex shrink-0 flex-col gap-3 border-t px-4 pt-5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <Composer
         connected={connected}
         editing={editing}

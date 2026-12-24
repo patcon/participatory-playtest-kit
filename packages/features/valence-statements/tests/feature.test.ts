@@ -43,6 +43,11 @@ function playlist(...ids: Array<string>): State {
 }
 
 const parse = (action: unknown) => valenceStatements.actions.emcee.safeParse(action);
+/** Whether a new item, and an edit, may have `text`. */
+const takes = (text: string) =>
+  [{ type: "add", before: null }, { type: "edit" }].map(
+    (edit) => parse({ ...edit, id: "a", text }).success,
+  );
 const ids = (state: State) => state.items.map((item) => item.id);
 const front = (state: State, now = 0) => valenceStatements.views.front(state, room(now));
 const emcee = (state: State, now = 0) => valenceStatements.views.emcee(state, room(now));
@@ -88,6 +93,11 @@ describe("the playlist", () => {
     expect(parse({ type: "add", id: "a", text: "  ", before: null }).success).toBe(false);
     expect(parse({ type: "edit", id: "a", text: "" }).success).toBe(false);
     expect(parse({ type: "capture", delayS: -1 }).success).toBe(false);
+  });
+
+  it("takes text up to 140 characters, not counting the space around it", () => {
+    expect(takes(` ${"x".repeat(140)} `)).toEqual([true, true]);
+    expect(takes("x".repeat(141))).toEqual([false, false]);
   });
 
   it("moves an item before another, or to the end", () => {

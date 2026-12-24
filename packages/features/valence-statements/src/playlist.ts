@@ -26,7 +26,9 @@ export type PlaylistEdit =
   | { type: "move"; id: string; before: string | null };
 
 const id = z.string().min(1);
-const text = z.string().trim().min(1);
+/** The longest an item's text can be, in characters: short enough to read from across a room. */
+export const MAX_TEXT = 140;
+const text = z.string().trim().min(1).max(MAX_TEXT);
 
 export const PlaylistEditSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("add"), id, text, before: id.nullable() }),
