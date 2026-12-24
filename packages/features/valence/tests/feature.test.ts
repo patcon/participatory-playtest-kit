@@ -200,6 +200,20 @@ describe("valence's audio", () => {
     expect(valence.actions.front?.safeParse({ type: "audio", audio: ambient }).success).toBe(false);
   });
 
+  it("changes sound from the front, keeping whether it plays, the screen and the volume", () => {
+    const audio: AudioSettings = { ...DEFAULT_AUDIO, playing: true, on: "front", volume: 0.4 };
+    const choice = defaultChoice("ambient");
+    const state = applyEvent(
+      valence,
+      acted({}, { type: "audio", audio }),
+      { type: "acted", role: "front", from: "f", action: { type: "choice", choice } },
+      context,
+    ).state;
+    expect(valence.views.emcee(state, context).audio).toEqual({ ...audio, choice });
+    const junk = { kind: "ambient", options: { preset: "sad-happy" } };
+    expect(valence.actions.front?.safeParse({ type: "choice", choice: junk }).success).toBe(false);
+  });
+
   it("takes only a known screen, a volume from 0 to 1, and options of the sound's own kind", () => {
     expect(AudioSettingsSchema.safeParse(DEFAULT_AUDIO).success).toBe(true);
     for (const junk of [

@@ -3,14 +3,7 @@ import { useEmceeFrame } from "@workspace/ui/components/emcee-layout";
 import { SelectField } from "@workspace/ui/components/select-field";
 import { SliderField } from "@workspace/ui/components/slider-field";
 import { Button } from "@workspace/ui/components/shadcn/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@workspace/ui/components/shadcn/dialog";
+import { DialogTrigger } from "@workspace/ui/components/shadcn/dialog";
 import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/shadcn/field";
 import {
   Select,
@@ -19,65 +12,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/shadcn/select";
-import { useSessionState } from "@workspace/ui/hooks/use-session-state";
-import { AudioChoiceSchema, ChoiceOptions, defaultChoice, KINDS } from "@workspace/valence-audio";
-import type { AudioChoice, AudioKind, ValenceAudio } from "@workspace/valence-audio";
+import type { AudioKind, ValenceAudio } from "@workspace/valence-audio";
 import { PlayIcon, SettingsIcon, SquareIcon, Volume2Icon } from "lucide-react";
-import { z } from "zod";
 import type { AudioScreen, AudioSettings } from "../audio.ts";
+import { SOUNDS, useSoundChoice } from "../hooks/useSoundChoice.ts";
+import { SoundOptions } from "../SoundOptions.tsx";
 
 const SCREENS: ReadonlyArray<{ label: string; value: AudioScreen }> = [
   { label: "The front", value: "front" },
   { label: "This phone", value: "emcee" },
 ];
 
-const SOUNDS: ReadonlyArray<{ label: string; value: AudioKind }> = [
-  { label: KINDS["mood-tones"].label, value: "mood-tones" },
-  { label: KINDS.ambient.label, value: "ambient" },
-  { label: KINDS["blade-runner"].label, value: "blade-runner" },
-];
-
 const percent = (volume: number) => `${Math.round(volume * 100)}%`;
-
-const ChoicesSchema = z.array(AudioChoiceSchema);
-
-/** Stored choices, one a kind at most, and nothing else. */
-function parseChoices(value: unknown): Array<AudioChoice> | null {
-  const parsed = ChoicesSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
-}
-
-/** A gear before the sound's select, opening its options in a dialog. */
-function SoundOptions({
-  choice,
-  onChange,
-}: {
-  choice: AudioChoice;
-  onChange: (choice: AudioChoice) => void;
-}) {
-  const frame = useEmceeFrame();
-  const { label } = KINDS[choice.kind];
-  return (
-    <Dialog container={frame ?? undefined} modal="trap-focus">
-      <DialogTrigger
-        render={
-          <Button aria-label="Sound options" size="icon" title="Sound options" variant="outline" />
-        }
-      >
-        <SettingsIcon />
-      </DialogTrigger>
-      <DialogContent className="grid-rows-[auto_1fr]" contained={frame !== null}>
-        <DialogHeader>
-          <DialogTitle>{label}</DialogTitle>
-          <DialogDescription>How the room&rsquo;s mood sounds.</DialogDescription>
-        </DialogHeader>
-        <div className="flex min-h-0 flex-col gap-3 overflow-auto text-sm">
-          <ChoiceOptions choice={choice} onChange={onChange} />
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 /** Where the sound plays now, or why it doesn't yet. */
 function Status({ audio, sound }: { audio: AudioSettings; sound: ValenceAudio }) {
@@ -117,11 +63,8 @@ export function AudioTool({
   /** This phone's audio, to start it from a tap. */
   sound: ValenceAudio;
 }) {
-  const [last, setLast] = useSessionState("valence:audio:choices", parseChoices, []);
-  const choose = (choice: AudioChoice) => {
-    setLast([...last.filter((c) => c.kind !== choice.kind), choice]);
-    onChange({ ...audio, choice });
-  };
+  const { choose, pick } = useSoundChoice(audio.choice, (choice) => onChange({ ...audio, choice }));
+  const frame = useEmceeFrame();
   const set = (next: AudioSettings) => {
     // A tap, so this phone's audio can start, if it's the one that plays.
     if (next.playing && next.on === "emcee") {
@@ -156,14 +99,23 @@ export function AudioTool({
       <Field>
         <FieldLabel htmlFor={id}>Sound</FieldLabel>
         <div className="flex items-center gap-2">
-          <SoundOptions choice={audio.choice} onChange={choose} />
+          <SoundOptions choice={audio.choice} frame={frame} onChange={choose}>
+            <DialogTrigger
+              render={
+                <Button
+                  aria-label="Sound options"
+                  size="icon"
+                  title="Sound options"
+                  variant="outline"
+                />
+              }
+            >
+              <SettingsIcon />
+            </DialogTrigger>
+          </SoundOptions>
           <Select<AudioKind>
             items={[...SOUNDS]}
-            onValueChange={(kind) =>
-              kind !== null &&
-              kind !== audio.choice.kind &&
-              choose(last.find((c) => c.kind === kind) ?? defaultChoice(kind))
-            }
+            onValueChange={(kind) => kind !== null && pick(kind)}
             value={audio.choice.kind}
           >
             <SelectTrigger className="w-full" data-testid="audio-sound" id={id}>

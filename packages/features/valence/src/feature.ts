@@ -2,6 +2,8 @@ import { z } from "zod";
 import { DataInputsSchema } from "@workspace/datasets";
 import type { DataInput } from "@workspace/datasets";
 import type { Feature, ParticipantId, StreamHistory } from "@workspace/room";
+import { AudioChoiceSchema } from "@workspace/valence-audio/settings";
+import type { AudioChoice } from "@workspace/valence-audio/settings";
 import { AudioSettingsSchema, DEFAULT_AUDIO } from "./audio.ts";
 import type { AudioSettings } from "./audio.ts";
 import { DEFAULT_DISPLAY, FrontDisplaySchema, inputsFor } from "./display.ts";
@@ -93,13 +95,16 @@ export type EmceeAction =
   | { type: "inputs"; inputs: Array<DataInput> }
   | { type: "audio"; audio: AudioSettings };
 
-/** The front's one say: starting or stopping the emcee's sound, wherever it plays. */
-export type FrontAction = { type: "playing"; playing: boolean };
+/** The front's say: starting or stopping the emcee's sound, wherever it plays, and which sound it is. */
+export type FrontAction =
+  | { type: "playing"; playing: boolean }
+  | { type: "choice"; choice: AudioChoice };
 
 /**
  * The emcee's settings, front display, data inputs and audio in state, each phone's valence and
  * activity streams beside it, and each phone's live group derived from its valence. Phones can't
- * act; the emcee replaces each of the four whole, and the front can only start or stop the sound.
+ * act; the emcee replaces each of the four whole, and the front can only start or stop the
+ * sound and pick which it is.
  */
 export interface ValenceTypes {
   /**
@@ -172,15 +177,18 @@ export const valence: Feature<ValenceTypes> = {
       z.object({ type: z.literal("inputs"), inputs: DataInputsSchema }),
       z.object({ type: z.literal("audio"), audio: AudioSettingsSchema }),
     ]),
-    front: z.object({ type: z.literal("playing"), playing: z.boolean() }),
+    front: z.discriminatedUnion("type", [
+      z.object({ type: z.literal("playing"), playing: z.boolean() }),
+      z.object({ type: z.literal("choice"), choice: AudioChoiceSchema }),
+    ]),
   },
   reduce(state, event) {
     if (event.type !== "acted" || event.role === "participant") {
       return { state };
     }
     if (event.role === "front") {
-      const audio = state.audio ?? DEFAULT_AUDIO;
-      return { state: { ...state, audio: { ...audio, playing: event.action.playing } } };
+      const { type: _, ...change } = event.action;
+      return { state: { ...state, audio: { ...(state.audio ?? DEFAULT_AUDIO), ...change } } };
     }
     const { action } = event;
     switch (action.type) {

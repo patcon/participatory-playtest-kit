@@ -1,9 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import type { RoomStatus } from "@workspace/room/client";
 import { FROSTED_OUTLINE } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { Button } from "@workspace/ui/components/shadcn/button";
+import { DIALOG_BOX } from "@workspace/ui/components/shadcn/dialog";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { Volume2Icon } from "lucide-react";
 import type { FrontAction, FrontView } from "../feature.ts";
@@ -132,8 +133,8 @@ function TurnSoundOn({ here, running, unlock }: ReturnType<typeof useRoomAudio>)
 
 /**
  * The room's shared screen: every phone's bar or trace and the mean, under a header whose QR button
- * lets people join, and the emcee's sound while it plays on the front. A sound toggle in the bottom
- * right starts and stops the emcee's sound wherever it plays. It keeps every phone's recent valence
+ * lets people join, and the emcee's sound while it plays on the front. A sound button in the bottom
+ * right starts and stops the emcee's sound wherever it plays, and held, picks the sound and its options. It keeps every phone's recent valence
  * from when it opens, so traces reach back as soon as the emcee shows them. `silent`, as in the
  * emcee's preview, never plays; there `unlock` starts the emcee's own audio from the toggle's tap.
  * Its caller connects it to a room. `children` go over whichever display the emcee picks.
@@ -162,8 +163,13 @@ export function FrontScreen({
 }) {
   const ring = useTraceFeed(streams);
   const sound = useRoomAudio(streams, silent ? undefined : view?.audio, "front");
+  // What the sound's options stay inside, such as the emcee's preview.
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
   const toggle = view && (
     <SoundToggle
+      audio={view.audio}
+      frame={frame}
+      onChoice={(choice) => void act({ type: "choice", choice })}
       onToggle={() => {
         const playing = !view.audio.playing;
         // A tap, so this screen's audio can start, if it's the one that plays.
@@ -175,11 +181,10 @@ export function FrontScreen({
         }
         void act({ type: "playing", playing });
       }}
-      playing={view.audio.playing}
     />
   );
   return (
-    <div className="grid min-h-64 place-self-stretch">
+    <div className={`grid min-h-64 place-self-stretch ${DIALOG_BOX}`} ref={setFrame}>
       <FrontLayout status={status} storageKey={qrKey}>
         <Phones controls={toggle} ring={ring} streams={streams} view={view} />
         {children}
