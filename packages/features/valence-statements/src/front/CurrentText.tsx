@@ -32,7 +32,8 @@ function Countdown({ seconds }: { seconds: number }) {
 }
 
 /**
- * The current item's text, still in the centre of the front's display and letting every press through, and the countdown to its capture. Nothing once every
+ * The current item's text, still near the top of the front's display, above where the
+ * neighbourhoods' dots gather (between the corners' labels on a wide screen, else under them), and letting every press through, and the countdown to its capture. Nothing once every
  * item is saved.
  */
 export function CurrentText({
@@ -46,9 +47,9 @@ export function CurrentText({
   return (
     <div className="[container-type:size] pointer-events-none absolute inset-0 overflow-hidden">
       {text !== null && (
-        <div className="absolute inset-0 grid place-items-center">
+        <div className="absolute inset-x-0 top-[max(13cqh,7rem)] grid justify-items-center @6xl:top-[4cqh]">
           <p
-            className={`max-w-[84cqw] animate-in text-center leading-tight font-semibold text-balance break-words duration-1000 fade-in ${HALO}`}
+            className={`max-w-[84cqw] animate-in @6xl:max-w-[70cqw] text-center leading-tight font-semibold text-balance break-words duration-1000 fade-in ${HALO}`}
             data-testid="current-text"
             key={text}
             style={{ fontSize: fontSize(text) }}
