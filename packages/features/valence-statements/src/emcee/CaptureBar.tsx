@@ -5,9 +5,11 @@ import { parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-sta
 import { usePhones } from "@workspace/valence/parts";
 import type { Streams } from "@workspace/valence/parts";
 import type { CaptureAction } from "../feature.ts";
+import type { Item } from "../playlist.ts";
 import { useCountdown } from "../hooks/effects/useCountdown.ts";
 import { useJustChanged } from "../hooks/effects/useJustChanged.ts";
 import { AddItems } from "./AddItems.tsx";
+import { EditItem } from "./EditItem.tsx";
 import { HoldToSpeak } from "./HoldToSpeak.tsx";
 
 /** The shutter's delays, in seconds, as a phone's camera has them. */
@@ -64,7 +66,8 @@ function Shutter({
 }
 
 /**
- * The emcee's bottom bar, in thumb's reach: a field to add items, then the timer, its
+ * The emcee's bottom bar, in thumb's reach: a field to add items, or to edit the one
+ * picked, then the timer, its
  * shutter and hold to speak. The timer's pick lasts the tab's session.
  */
 export function CaptureBar({
@@ -74,6 +77,8 @@ export function CaptureBar({
   connected,
   act,
   onAdd,
+  editing,
+  onEdited,
   streams,
 }: {
   captureMs: number | null;
@@ -84,6 +89,10 @@ export function CaptureBar({
   connected: boolean;
   act: (action: CaptureAction) => Promise<void>;
   onAdd: (texts: Array<string>) => void;
+  /** The item being edited, if any. */
+  editing: Item | undefined;
+  /** Its new text, or null for no change. */
+  onEdited: (text: string | null) => void;
   streams: Streams;
 }) {
   const [delay, setDelay] = useSessionState<Delay>(
@@ -102,7 +111,11 @@ export function CaptureBar({
   };
   return (
     <div className="flex shrink-0 flex-col gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <AddItems disabled={!connected} onAdd={onAdd} />
+      {editing && <EditItem key={editing.id} onDone={onEdited} text={editing.text} />}
+      {/* Hidden rather than gone, so an item half typed is still there after an edit. */}
+      <div className={editing && "hidden"}>
+        <AddItems disabled={!connected} onAdd={onAdd} />
+      </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <CycleButton
           aria-label="Timer"

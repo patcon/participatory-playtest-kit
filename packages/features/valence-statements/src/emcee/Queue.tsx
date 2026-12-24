@@ -5,7 +5,6 @@ import { usePointerDrag } from "@workspace/ui/hooks/use-pointer-drag";
 import { GripVerticalIcon, XIcon } from "lucide-react";
 import { moved } from "../playlist.ts";
 import type { Item, PlaylistEdit } from "../playlist.ts";
-import { EditableText } from "./EditableText.tsx";
 import { asideOf, clampDrag, placeOf } from "./reorder.ts";
 import type { Box } from "./reorder.ts";
 
@@ -65,17 +64,47 @@ function Handle({
   );
 }
 
+/** An item's text, which a press opens in the bar's field to edit. */
+function EditButton({
+  text,
+  current,
+  editing,
+  onPress,
+}: {
+  text: string;
+  current: boolean;
+  editing: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <button
+      aria-label={`Edit “${text}”`}
+      aria-pressed={editing}
+      className={`w-full rounded-md px-1 py-0.5 text-left break-words outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-muted ${current ? "text-lg leading-snug font-semibold" : "text-sm"}`}
+      onClick={onPress}
+      type="button"
+    >
+      {text}
+    </button>
+  );
+}
+
 /**
  * The items still to capture, the first on the front now, larger and with `now` under it. Each
- * is edited in place, removed, or moved by its handle; one moved to the top goes on the front.
+ * is picked to edit in the bar below, removed, or moved by its handle; one moved to the top goes on the front.
  */
 export function Queue({
   items,
   now,
+  editing,
+  onPick,
   onEdit,
 }: {
   items: ReadonlyArray<Item>;
   now: ReactNode;
+  /** The one being edited, if any. */
+  editing: Item | undefined;
+  onPick: (id: string) => void;
   onEdit: (edit: PlaylistEdit) => Promise<void>;
 }) {
   const list = useRef<HTMLOListElement>(null);
@@ -147,9 +176,10 @@ export function Queue({
                 text={item.text}
               />
               <div className="min-w-0 flex-1 self-center">
-                <EditableText
-                  className={current ? "text-lg leading-snug font-semibold" : "text-sm"}
-                  onChange={(text) => void onEdit({ type: "edit", id: item.id, text })}
+                <EditButton
+                  current={current}
+                  editing={item.id === editing?.id}
+                  onPress={() => onPick(item.id)}
                   text={item.text}
                 />
                 {current && now}

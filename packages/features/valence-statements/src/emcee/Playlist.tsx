@@ -64,10 +64,15 @@ function Saved({ items }: { items: ReadonlyArray<Item> }) {
 export function Playlist({
   items,
   streams,
+  editing,
+  onPick,
   onEdit,
 }: {
   items: ReadonlyArray<Item>;
   streams: Streams;
+  /** The item being edited in the bar, if any. */
+  editing: Item | undefined;
+  onPick: (id: string) => void;
   onEdit: (edit: PlaylistEdit) => Promise<void>;
 }) {
   const queue = queueOf(items);
@@ -83,7 +88,13 @@ export function Playlist({
           </div>
         </div>
       ) : (
-        <Queue items={queue} now={<LiveSummary streams={streams} />} onEdit={onEdit} />
+        <Queue
+          editing={editing}
+          items={queue}
+          now={<LiveSummary streams={streams} />}
+          onEdit={onEdit}
+          onPick={onPick}
+        />
       )}
       <Saved items={items} />
     </div>

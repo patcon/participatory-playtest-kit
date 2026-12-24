@@ -7,6 +7,7 @@ import { Playlist } from "./emcee/Playlist.tsx";
 import { valenceStatements } from "./feature.ts";
 import { Flash } from "./front/Flash.tsx";
 import { CurrentText } from "./front/CurrentText.tsx";
+import { useEditing } from "./hooks/useEditing.ts";
 import { withResponses } from "./responses.ts";
 
 /**
@@ -73,6 +74,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   const pid = useParticipantId("emcee", previewPid);
   const items = view?.items ?? [];
   const settings = view?.valence.settings;
+  const { editing, pick, done } = useEditing(items, act);
   const add = (texts: Array<string>) => {
     for (const text of texts) {
       void act({ type: "add", id: crypto.randomUUID(), text });
@@ -99,14 +101,16 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
       view={view && { ...view.valence, inputs: withResponses(view.valence.inputs, view.items) }}
     >
       <main className="flex min-h-0 flex-1 flex-col">
-        <Playlist items={items} onEdit={act} streams={streams} />
+        <Playlist editing={editing} items={items} onEdit={act} onPick={pick} streams={streams} />
         <CaptureBar
           act={act}
           canCapture={items.some((item) => item.saved === null)}
           captureMs={view?.captureMs ?? null}
           captures={items.filter((item) => item.saved !== null).length}
           connected={status === "open"}
+          editing={editing}
           onAdd={add}
+          onEdited={done}
           streams={streams}
         />
       </main>
