@@ -15,8 +15,11 @@ export interface Item {
 }
 
 export type PlaylistEdit =
-  /** At the end. Ignored for an id the playlist has. */
-  | { type: "add"; id: string; text: string }
+  /**
+   * To just before another item, or to the end for null; first of those not saved when the other was
+   * just saved or removed. Ignored for an id the playlist has.
+   */
+  | { type: "add"; id: string; text: string; before: string | null }
   | { type: "edit"; id: string; text: string }
   | { type: "remove"; id: string }
   /** To just before another item, or to the end for null. */
@@ -26,7 +29,7 @@ const id = z.string().min(1);
 const text = z.string().trim().min(1);
 
 export const PlaylistEditSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("add"), id, text }),
+  z.object({ type: z.literal("add"), id, text, before: id.nullable() }),
   z.object({ type: z.literal("edit"), id, text }),
   z.object({ type: z.literal("remove"), id }),
   z.object({ type: z.literal("move"), id, before: id.nullable() }),
@@ -54,11 +57,18 @@ export function moved(
   return item && at !== -1 ? rest.toSpliced(at, 0, item) : queue;
 }
 
-function editQueue(
+function added(
   queue: ReadonlyArray<Item>,
-  edit: Exclude<PlaylistEdit, { type: "add" }>,
+  { id, text, before }: Extract<PlaylistEdit, { type: "add" }>,
 ): ReadonlyArray<Item> {
+  const at = before === null ? queue.length : queue.findIndex((item) => item.id === before);
+  return queue.toSpliced(Math.max(0, at), 0, { id, text, saved: null });
+}
+
+function editQueue(queue: ReadonlyArray<Item>, edit: PlaylistEdit): ReadonlyArray<Item> {
   switch (edit.type) {
+    case "add":
+      return added(queue, edit);
     case "edit":
       return queue.map((item) => (item.id === edit.id ? { ...item, text: edit.text } : item));
     case "remove":
@@ -73,10 +83,8 @@ function editQueue(
  * the saved ones are always the first.
  */
 export function editPlaylist(items: ReadonlyArray<Item>, edit: PlaylistEdit): Array<Item> {
-  if (edit.type === "add") {
-    return items.some((item) => item.id === edit.id)
-      ? [...items]
-      : [...items, { id: edit.id, text: edit.text, saved: null }];
+  if (edit.type === "add" && items.some((item) => item.id === edit.id)) {
+    return [...items];
   }
   return [...items.filter((item) => item.saved !== null), ...editQueue(queueOf(items), edit)];
 }

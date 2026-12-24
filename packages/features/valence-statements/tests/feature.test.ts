@@ -36,7 +36,7 @@ const act = (state: State, action: EmceeAction, at = room()) =>
 /** A room whose playlist holds an item per id, each with its id in capitals for text. */
 function playlist(...ids: Array<string>): State {
   return ids.reduce(
-    (state, id) => act(state, { type: "add", id, text: id.toUpperCase() }),
+    (state, id) => act(state, { type: "add", id, text: id.toUpperCase(), before: null }),
     valenceStatements.initial,
   );
 }
@@ -58,13 +58,24 @@ describe("the playlist", () => {
   });
 
   it("ignores an id it has", () => {
-    const state = act(playlist("a"), { type: "add", id: "a", text: "again" });
+    const state = act(playlist("a"), { type: "add", id: "a", text: "again", before: null });
     expect(state.items.map((item) => item.text)).toEqual(["A"]);
   });
 
+  it("adds before another item, so a list added before the current one keeps its order", () => {
+    const add = (state: State, id: string, before: string) =>
+      act(state, { type: "add", id, text: id, before });
+    const state = act(playlist("a", "b"), captureNow);
+    expect(ids(add(add(state, "x", "b"), "y", "b"))).toEqual(["a", "x", "y", "b"]);
+    // "a" is saved by now: first of the rest, not ahead of it.
+    expect(ids(add(state, "x", "a"))).toEqual(["a", "x", "b"]);
+  });
+
   it("trims text, and refuses it empty", () => {
-    expect(parse({ type: "add", id: "a", text: "  Hi \n" }).data).toMatchObject({ text: "Hi" });
-    expect(parse({ type: "add", id: "a", text: "  " }).success).toBe(false);
+    expect(parse({ type: "add", id: "a", text: "  Hi \n", before: null }).data).toMatchObject({
+      text: "Hi",
+    });
+    expect(parse({ type: "add", id: "a", text: "  ", before: null }).success).toBe(false);
     expect(parse({ type: "edit", id: "a", text: "" }).success).toBe(false);
     expect(parse({ type: "capture", delayS: -1 }).success).toBe(false);
   });
@@ -160,7 +171,8 @@ describe("a capture", () => {
     expect(counting({ type: "edit", id: "b", text: "other" })).toBe(true);
     expect(counting({ type: "remove", id: "b" })).toBe(true);
     expect(counting({ type: "move", id: "c", before: "b" })).toBe(true);
-    expect(counting({ type: "add", id: "d", text: "D" })).toBe(true);
+    expect(counting({ type: "add", id: "d", text: "D", before: null })).toBe(true);
+    expect(counting({ type: "add", id: "d", text: "D", before: "a" })).toBe(false);
     expect(counting({ type: "show", front: { kind: "bars" } })).toBe(true);
   });
 });

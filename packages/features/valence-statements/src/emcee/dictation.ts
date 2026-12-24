@@ -1,6 +1,6 @@
 /**
  * Where dictation is: this browser has none; the mic not asked for yet; asking; ready to hold;
- * listening; or the mic refused (or missing), to ask again.
+ * listening; let go, with its words still to come; or the mic refused (or missing), to ask again.
  */
 export type DictationState =
   | "unsupported"
@@ -8,6 +8,7 @@ export type DictationState =
   | "requesting"
   | "ready"
   | "recording"
+  | "finishing"
   | "refused";
 
 /** The part of the browser's `SpeechRecognition` dictation uses, which TypeScript's DOM types leave out. */
@@ -89,7 +90,7 @@ export function createDictation({ recogniser, granted, request }: Mic) {
     recogniser.onend = () => {
       const text = heard.trim();
       heard = "";
-      if (state === "recording") {
+      if (state === "recording" || state === "finishing") {
         set("ready");
       }
       if (text !== "") {
@@ -141,6 +142,7 @@ export function createDictation({ recogniser, granted, request }: Mic) {
     },
     stop: () => {
       if (state === "recording") {
+        set("finishing");
         recogniser?.stop();
       }
     },

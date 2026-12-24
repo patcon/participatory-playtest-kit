@@ -90,6 +90,24 @@ describe("dictation", () => {
     expect(dictation.getSnapshot()).toBe("ready");
   });
 
+  it("is finishing from when it's let go until its words come", async () => {
+    const recogniser = new FakeRecogniser();
+    const dictation = createDictation({ recogniser, granted: no, request: allow });
+    const heard: Array<string> = [];
+    dictation.open((text) => heard.push(text));
+    await dictation.enable();
+    dictation.start();
+    recogniser.stop = () => {};
+    dictation.stop();
+    expect(dictation.getSnapshot()).toBe("finishing");
+    dictation.start();
+    expect(dictation.getSnapshot()).toBe("finishing");
+    recogniser.onresult?.({ results: [[{ transcript: "One" }]] });
+    recogniser.onend?.();
+    expect(dictation.getSnapshot()).toBe("ready");
+    expect(heard).toEqual(["One"]);
+  });
+
   it("is unsupported without a recogniser", () => {
     const dictation = createDictation({ recogniser: null, granted: yes, request: allow });
     dictation.start();

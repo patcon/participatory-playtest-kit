@@ -8,9 +8,7 @@ import type { CaptureAction } from "../feature.ts";
 import type { Item } from "../playlist.ts";
 import { useCountdown } from "../hooks/effects/useCountdown.ts";
 import { useJustChanged } from "../hooks/effects/useJustChanged.ts";
-import { AddItems } from "./AddItems.tsx";
-import { EditItem } from "./EditItem.tsx";
-import { HoldToSpeak } from "./HoldToSpeak.tsx";
+import { Composer } from "./Composer.tsx";
 
 /** The shutter's delays, in seconds, as a phone's camera has them. */
 const DELAYS = ["0", "3", "5", "10"] as const;
@@ -21,6 +19,15 @@ const DELAY_OPTIONS: ReadonlyArray<CycleOption<Delay>> = DELAYS.map((value) => (
   label: value === "0" ? "Timer off" : `${value} s`,
   title: value === "0" ? "Timer off: captures at once." : `Captures after ${value} s.`,
 }));
+
+/** Where a new item goes: on the front now, ahead of the rest, or after them all. */
+const PLACES = ["front", "end"] as const;
+export type Place = (typeof PLACES)[number];
+
+const PLACE_OPTIONS: ReadonlyArray<CycleOption<Place>> = [
+  { value: "front", label: "Add to front", title: "New statements go on the front now." },
+  { value: "end", label: "Add to end", title: "New statements go to the end." },
+];
 
 /**
  * How long the shutter rests after a capture. A second tap, or one meant to cancel a countdown that
@@ -66,9 +73,8 @@ function Shutter({
 }
 
 /**
- * The emcee's bottom bar, in thumb's reach: a field to add items, or to edit the one
- * picked, then the timer, its
- * shutter and hold to speak. The timer's pick lasts the tab's session.
+ * The emcee's bottom bar, in thumb's reach: the box to add or edit items in, then the timer,
+ * the shutter, and where new items go. Both picks last the tab's session.
  */
 export function CaptureBar({
   captureMs,
@@ -88,7 +94,7 @@ export function CaptureBar({
   canCapture: boolean;
   connected: boolean;
   act: (action: CaptureAction) => Promise<void>;
-  onAdd: (texts: Array<string>) => void;
+  onAdd: (texts: Array<string>, place: Place) => void;
   /** The item being edited, if any. */
   editing: Item | undefined;
   /** Its new text, or null for no change. */
@@ -99,6 +105,11 @@ export function CaptureBar({
     "valence-statements:timer",
     parseOneOf(DELAYS),
     "0",
+  );
+  const [place, setPlace] = useSessionState<Place>(
+    "valence-statements:place",
+    parseOneOf(PLACES),
+    "front",
   );
   const [sending, setSending] = useState(false);
   const seconds = useCountdown(captureMs);
@@ -111,11 +122,12 @@ export function CaptureBar({
   };
   return (
     <div className="flex shrink-0 flex-col gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      {editing && <EditItem key={editing.id} onDone={onEdited} text={editing.text} />}
-      {/* Hidden rather than gone, so an item half typed is still there after an edit. */}
-      <div className={editing && "hidden"}>
-        <AddItems disabled={!connected} onAdd={onAdd} />
-      </div>
+      <Composer
+        connected={connected}
+        editing={editing}
+        onAdd={(texts) => onAdd(texts, place)}
+        onEdited={onEdited}
+      />
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <CycleButton
           aria-label="Timer"
@@ -130,7 +142,13 @@ export function CaptureBar({
           seconds={seconds}
           streams={streams}
         />
-        <HoldToSpeak disabled={!connected} onText={(text) => onAdd([text])} />
+        <CycleButton
+          aria-label="Where new statements go"
+          className="h-11 rounded-full"
+          onValueChange={setPlace}
+          options={PLACE_OPTIONS}
+          value={place}
+        />
       </div>
     </div>
   );

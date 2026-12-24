@@ -55,8 +55,8 @@ async function room() {
   const [emcee, front] = [await screen(uuid, "emcee"), await screen(uuid, "front")];
   const a = await screen(uuid, "participant", "a");
   const b = await screen(uuid, "participant", "b");
-  await emcee.act({ type: "add", id: "1", text: " One " });
-  await emcee.act({ type: "add", id: "2", text: "Two" });
+  await emcee.act({ type: "add", id: "1", text: " One ", before: null });
+  await emcee.act({ type: "add", id: "2", text: "Two", before: null });
   a.sample("valence", 0.5);
   b.sample("valence", -0.5);
   const valences = () => emcee.streams.getSnapshot().get("valence");
