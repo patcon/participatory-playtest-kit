@@ -5,14 +5,15 @@ import type { FrontDisplay } from "../display.ts";
 import { useCanvasFrames } from "../hooks/effects/useCanvasFrames.ts";
 import { usePhones } from "../hooks/usePhones.ts";
 import type { Streams } from "../hooks/usePhones.ts";
-import { valenceRgb } from "../remote/lib/valenceColor.ts";
+import { fade } from "./fade.ts";
 import { dotRadius, motion, step } from "./neighbourhoods.ts";
 import type { World } from "./neighbourhoods.ts";
 
 /**
  * Every phone as a dot, tied by invisible edges to every other: pulled towards those whose valence
  * is nearest now and pushed from the furthest, so like valences gather into neighbourhoods. Dots
- * wear their valence's colour (the idle yellow while idle, grey with none) and glow while their
+ * wear their valence's colour (the idle yellow while idle, grey with none), fading to each new one
+ * however coarse the resolution, and glow while their
  * valence moves. Each screen lays out its own dots each frame, in
  * the emcee's tuning, over the page's background. `controls` sit in the bottom right.
  */
@@ -39,12 +40,12 @@ export function Neighbourhoods({
       if (!body) {
         continue;
       }
-      const [r, g, b] = valenceRgb(v, {
+      body.shown = fade(body.shown, v, dt, {
         idle: activity === "idle",
         zero: dark ? "grey" : "white",
         easing: display.easing,
       });
-      const colour = `rgb(${r} ${g} ${b})`;
+      const colour = `rgb(${body.shown.rgb.join(" ")})`;
       const m = v === null ? 0 : Math.abs(motion(body, tuning));
       if (m > 0.12) {
         ctx.globalAlpha = 0.28 * m;

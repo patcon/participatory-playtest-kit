@@ -4,6 +4,7 @@
  */
 
 import type { Tuning } from "../tuning.ts";
+import type { Shown } from "./fade.ts";
 
 /** One phone's dot: where it is, how it's moving, and its valence with how fast that's changing. */
 export interface Body {
@@ -14,6 +15,8 @@ export interface Body {
   v: number;
   /** dv/dt, smoothed over `TAU`. */
   dv: number;
+  /** The colour it's drawn in, once it has been: it fades to its phone's. */
+  shown?: Shown;
 }
 
 /** Every phone's dot, by pid. */
