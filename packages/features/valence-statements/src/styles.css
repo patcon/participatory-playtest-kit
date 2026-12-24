@@ -3,29 +3,10 @@
 @source "./";
 
 @theme {
-  /* The current text's drift over the front, a slow loop that doesn't repeat: across and up at different paces. */
-  --animate-drift-x: drift-x 37s ease-in-out infinite alternate;
-  --animate-drift-y: drift-y 23s ease-in-out infinite alternate;
   /* A capture's flash. The soft one is for reduced motion. */
   --animate-flash: flash 700ms ease-out forwards;
   --animate-flash-soft: flash-soft 1.2s ease-in-out forwards;
 
-  @keyframes drift-x {
-    from {
-      transform: translateX(-5cqw);
-    }
-    to {
-      transform: translateX(5cqw);
-    }
-  }
-  @keyframes drift-y {
-    from {
-      transform: translateY(-5cqh);
-    }
-    to {
-      transform: translateY(5cqh);
-    }
-  }
   @keyframes flash {
     from {
       opacity: 1;

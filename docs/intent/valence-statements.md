@@ -5,7 +5,7 @@ Talked through on 2026-12-23. An emcee prepares statements ahead of an event, th
 ## Outcome
 
 - The emcee adds statements by typing, pasting a list or holding a button to speak, and edits, removes and reorders those still to come.
-- The front shows the current statement, large, drifting slowly over whichever display the emcee picks. Phones don't show it.
+- The front shows the current statement, large and still in the centre, over whichever display the emcee picks. Phones don't show it.
 - The emcee captures with a camera's shutter, at once or after 3, 5 or 10 seconds, which the front counts down. The front flashes, and the next statement comes up.
 - A captured statement is locked. All the responses are one dataset, to export or to colour and order the front's traces by.
 

@@ -10,7 +10,7 @@ import { CurrentText } from "./front/CurrentText.tsx";
 import { withResponses } from "./responses.ts";
 
 /**
- * /front: valence's front, with the current item's text drifting over whichever display the emcee
+ * /front: valence's front, with the current item's text in the centre, over whichever display the emcee
  * picks, the countdown to its capture, and a flash as it's taken. The emcee's preview passes
  * `silent` and `unlock`, as valence's does.
  */

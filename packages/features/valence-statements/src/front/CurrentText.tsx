@@ -32,8 +32,7 @@ function Countdown({ seconds }: { seconds: number }) {
 }
 
 /**
- * The current item's text, drifting slowly over the front's display (still with reduced
- * motion) and letting every press through, and the countdown to its capture. Nothing once every
+ * The current item's text, still in the centre of the front's display and letting every press through, and the countdown to its capture. Nothing once every
  * item is saved.
  */
 export function CurrentText({
@@ -47,17 +46,15 @@ export function CurrentText({
   return (
     <div className="[container-type:size] pointer-events-none absolute inset-0 overflow-hidden">
       {text !== null && (
-        <div className="absolute inset-0 grid place-items-center motion-safe:animate-drift-x">
-          <div className="motion-safe:animate-drift-y">
-            <p
-              className={`max-w-[84cqw] animate-in text-center leading-tight font-semibold text-balance break-words duration-1000 fade-in ${HALO}`}
-              data-testid="current-text"
-              key={text}
-              style={{ fontSize: fontSize(text) }}
-            >
-              {text}
-            </p>
-          </div>
+        <div className="absolute inset-0 grid place-items-center">
+          <p
+            className={`max-w-[84cqw] animate-in text-center leading-tight font-semibold text-balance break-words duration-1000 fade-in ${HALO}`}
+            data-testid="current-text"
+            key={text}
+            style={{ fontSize: fontSize(text) }}
+          >
+            {text}
+          </p>
         </div>
       )}
       {seconds !== null && <Countdown seconds={seconds} />}
