@@ -79,7 +79,9 @@ A proof:
 
 Nothing here is mocked. Report what you couldn't drive (below, and each feature's Gotchas) as not verified.
 
-**Not reachable from here:** real phone tilt, vibration, sound as heard, wake locks, and scanning a QR code with a camera. `up` serves only this machine. For a real phone, ask the user to run `vp run kitchen-sink-demo#dev`.
+`$C tilt <device> <beta> <gamma>` holds a device at an angle through the browser's own sensor override ([valence](features/valence.md) has the poses). Report what it shows as simulated tilt.
+
+**Not reachable from here:** a real phone's motion sensor and its permission prompt, vibration, sound as heard, wake locks, and scanning a QR code with a camera. `up` serves only this machine. For a real phone, ask the user to run `vp run kitchen-sink-demo#dev`.
 
 ## Cleanup
 

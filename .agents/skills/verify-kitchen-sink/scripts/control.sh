@@ -164,6 +164,39 @@ cmd_proof() {
   echo "$EVIDENCE/$name.{aria.txt,png,errors.txt}"
 }
 
+# Flip reads the way up from beta, invert and spin from beta and gamma; see features/valence.md for poses.
+cmd_tilt() {
+  load
+  local device=${1:?device} beta=${2:?beta} gamma=${3:?gamma} dir old new browser page i
+  dir=$EVIDENCE/.tilt
+  mkdir -p "$dir"
+  old=$(cat "$dir/$device.pid" 2>/dev/null || true)
+  browser=$(cmd_ab "$device" get cdp-url)
+  page=$(cmd_ab "$device" get url)
+  # The browser takes one override at a time, so the last pose is let go first. Its pid is checked, as it may since be another process.
+  if [ -n "$old" ] && ps -o command= -p "$old" 2>/dev/null | grep -q 'tilt\.mjs'; then
+    kill "$old"
+    while kill -0 "$old" 2>/dev/null; do sleep 0.05; done
+  fi
+  # Emptied first, so a "held" in it is this tilt's.
+  : >"$dir/$device.log"
+  node "$(dirname "${BASH_SOURCE[0]}")/tilt.mjs" "$browser" "$page" "$beta" "$gamma" \
+    >>"$dir/$device.log" 2>&1 </dev/null &
+  new=$!
+  for i in $(seq 1 60); do
+    if grep -q '^held' "$dir/$device.log"; then
+      echo "$new" >"$dir/$device.pid"
+      echo "holding $device at beta $beta, gamma $gamma (simulated)"
+      return
+    fi
+    kill -0 "$new" 2>/dev/null || break
+    sleep 0.2
+  done
+  kill "$new" 2>/dev/null || true
+  cat "$dir/$device.log" >&2
+  die "couldn't tilt $device"
+}
+
 cmd_download() {
   load
   local device=${1:?device} button=${2:?button name} file=${3:?file name} ref
@@ -204,6 +237,7 @@ usage: control.sh <command>
   demo <feature> [device]     open a fresh session of a feature's demo, both screens connected; prints its URL
   ab <device> <args...>       agent-browser in that device's own browser (any name, such as desktop or ann)
   proof <device> <name>       save the page's aria snapshot, screenshot and page errors as evidence
+  tilt <device> <beta> <gamma>  hold that device at an angle, as a simulated motion sensor, until the next tilt
   download <device> <button> <file>  press a button that downloads, and save the file as evidence
   down                        close our browsers, stop our server, keep the evidence
 features: $FEATURES
@@ -211,6 +245,6 @@ USAGE
 }
 
 case "${1:-}" in
-  up | doctor | rebuild | demo | ab | proof | download | down) cmd=$1; shift; "cmd_$cmd" "$@" ;;
+  up | doctor | rebuild | demo | ab | proof | tilt | download | down) cmd=$1; shift; "cmd_$cmd" "$@" ;;
   *) usage; exit 2 ;;
 esac
