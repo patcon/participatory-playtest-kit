@@ -66,4 +66,4 @@ CSS files run Zed's built-in Tailwind language server in place of the default CS
 
 Every push to `main` deploys `apps/kitchen-sink-demo` to <https://kitchen-sink-demo.patcon.workers.dev> (`.github/workflows/deploy.yml`). It needs the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The job builds arrivals' jungle sounds from Wikimedia Commons and caches the recordings between runs. If Commons rate-limits a run, rerun it: each run keeps what it fetched.
 
-A push that only changes docs (Markdown files, `docs/`, `.zed/`, `.claude/`) doesn't deploy. To skip the deploy for any other push, put `[skip ci]` in the commit message.
+A push that only changes docs (Markdown files, `docs/`, `.zed/`, `.claude/`, `.agents/`) doesn't deploy. To skip the deploy for any other push, put `[skip ci]` in the commit message.
