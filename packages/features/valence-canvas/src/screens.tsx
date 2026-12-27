@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { RefObject } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import { PhoneScreen, usePacedTouch } from "@workspace/touch-canvas/react";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
@@ -58,19 +59,19 @@ export function Front({
 function PhoneCanvas({
   streams,
   view,
-  me,
+  mine,
   onTouch,
 }: {
   streams: Streams;
   view: ParticipantView | undefined;
-  me?: string;
+  mine?: { pid: string; valence: RefObject<number | null> };
   onTouch?: (touch: Touch) => void;
 }) {
   return (
     view && (
       <CornerCanvas
         labels={view.axisLabels}
-        me={me}
+        mine={mine}
         onTouch={onTouch}
         settings={view.canvas}
         streams={view.canvas.cursorsOnPhones ? streams : undefined}
@@ -88,15 +89,19 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   const { status, samples, streams, view } = useRoom(valenceCanvas, uuid, "participant", pid);
   const [report] = useState(createReporter);
+  const valence = useRef<number | null>(null);
   const onTouch = usePacedTouch((touch) => {
     const changes = report(touch, view?.levels ?? DEFAULT_SETTINGS.levels);
+    if (changes.valence !== undefined) {
+      valence.current = changes.valence;
+    }
     if (Object.keys(changes).length > 0) {
       samples(changes);
     }
   });
   return (
     <PhoneScreen status={status}>
-      <PhoneCanvas me={pid} onTouch={onTouch} streams={streams} view={view} />
+      <PhoneCanvas mine={{ pid, valence }} onTouch={onTouch} streams={streams} view={view} />
     </PhoneScreen>
   );
 }

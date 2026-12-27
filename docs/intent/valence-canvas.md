@@ -17,6 +17,7 @@ Talked through on 2026-12-27. A room of people each hold a finger on one shared 
 - **The phone works out its valence.** It sends its finger's place and the valence of that place together. The room's groups read what phones send, so a valence worked out anywhere later wouldn't reach them.
 - **Whether phones show cursors is one setting in the room's state**, and the room acts on it: with it off, cursors aren't sent to phones at all. This is what `participantStreams` was added to the room for.
 - **Showing one of valence's displays takes the canvas off the front.** Picking a display is asking to see it, so there's no second switch to find.
+- **A cursor's colour is the valence its phone sends, not its place's.** So the emcee's resolution shows: at {−1, 0, +1} there are three colours, the same on the front and every phone. Phones are sent everyone's valences with their cursors, as only the finger's own phone knows which level it's holding near an edge. A change of level fades as valence's remote does, through the colours between.
 - **There's no image under it.** Over a picture, the picture says what a place means, not the axis, so a valence for it says nothing. That's a different demo, not a setting of this one, and the room refuses an image.
 - **Places are shares of the canvas**, so a finger near a word is near it on every screen, whatever its size.
 - **Cursors move outside React.** Each screen reads the latest places every frame and glides cursors towards them, on the reaction canvas's own spring, in fixed steps so that it's the same at any frame rate.

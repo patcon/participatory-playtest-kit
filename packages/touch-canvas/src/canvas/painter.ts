@@ -3,14 +3,14 @@ import type { Point, Touch } from "../point.ts";
 import { createAvatarSprites } from "./avatarSprites.ts";
 import { createSprings } from "./springs.ts";
 
-/** A cursor where a place has no colour of its own. */
+/** A cursor without a colour of its own. */
 const GREY = "#d4d4d4";
 /** A cursor's radius, as a share of the canvas's smaller side, and the least it is, in px: a dot, or an avatar. */
 const DOT = { share: 0.01, least: 5 };
 const AVATAR = { share: 0.03, least: 13 };
 /** How much larger this phone's own cursor is than everyone else's. */
 const MINE = 1.4;
-/** How strongly the colour of a phone's own place colours its canvas. */
+/** How strongly the colour of a phone's own cursor colours its canvas. */
 const TINT = 0.25;
 
 export interface Scene {
@@ -21,8 +21,8 @@ export interface Scene {
   /** This phone's own finger, drawn where it is now rather than as the room sends it back. */
   mine?: { pid: string; touch: Touch };
   avatars: AvatarStyle | null;
-  /** A place's colour, for the cursor there, and for the canvas under a phone's own finger; without it cursors are grey. */
-  colorAt?: (point: Point) => string;
+  /** Cursors' colours now, by pid, a new map whenever one changes. A phone's own also tints its canvas; a cursor without one is grey. */
+  colors?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -38,7 +38,7 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
     ctx: CanvasRenderingContext2D,
     pid: string,
     { x, y }: Point,
-    { width, height, avatars, colorAt }: Scene,
+    { width, height, avatars, colors }: Scene,
     scale: number,
   ) => {
     const size = avatars ? AVATAR : DOT;
@@ -47,7 +47,7 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
     const [cx, cy] = [x * width, y * height];
     ctx.beginPath();
     ctx.arc(cx, cy, sprite ? radius + 2 : radius, 0, 2 * Math.PI);
-    ctx.fillStyle = colorAt?.({ x, y }) ?? GREY;
+    ctx.fillStyle = colors?.get(pid) ?? GREY;
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "black";
@@ -58,11 +58,12 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
   };
 
   const draw = (ctx: CanvasRenderingContext2D, scene: Scene) => {
-    const { width, height, mine, colorAt } = scene;
+    const { width, height, mine, colors } = scene;
+    const tint = mine?.touch && colors?.get(mine.pid);
     ctx.clearRect(0, 0, width, height);
-    if (mine?.touch && colorAt) {
+    if (tint) {
       ctx.globalAlpha = TINT;
-      ctx.fillStyle = colorAt(mine.touch);
+      ctx.fillStyle = tint;
       ctx.fillRect(0, 0, width, height);
       ctx.globalAlpha = 1;
     }
@@ -77,10 +78,10 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
   };
 
   return (ctx, dt, scene) => {
-    const { width, height, touches, mine, avatars, colorAt } = scene;
+    const { width, height, touches, mine, avatars, colors } = scene;
     const aimed = springs.aim(touches);
     const moved = springs.step(dt);
-    const now = [width, height, mine?.touch, avatars, colorAt, sprites.ready()];
+    const now = [width, height, mine?.touch, avatars, colors, sprites.ready()];
     if (aimed || moved || now.some((value, i) => value !== drawn[i])) {
       drawn = now;
       draw(ctx, scene);

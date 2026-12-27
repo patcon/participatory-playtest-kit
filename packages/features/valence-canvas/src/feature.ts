@@ -124,5 +124,6 @@ export const valenceCanvas: Feature<ValenceCanvasTypes> = {
     touch: TouchSchema,
   },
   derive: valence.derive,
-  participantStreams: ({ canvas }) => (canvas.cursorsOnPhones ? ["touch"] : []),
+  // The valence for its colour: only its own phone knows which level it's snapped to.
+  participantStreams: ({ canvas }) => (canvas.cursorsOnPhones ? ["touch", "valence"] : []),
 };

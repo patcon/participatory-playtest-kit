@@ -5,7 +5,7 @@ import type { StreamStore } from "@workspace/room/client";
 import { useCanvasFrames } from "@workspace/ui/hooks/effects/use-canvas-frames";
 import type { CursorSettings } from "../cursors.ts";
 import { share } from "../point.ts";
-import type { Point, Touch } from "../point.ts";
+import type { Touch } from "../point.ts";
 import { createPainter } from "./painter.ts";
 
 const NO_TOUCHES: ReadonlyMap<string, Touch> = new Map<string, Touch>();
@@ -16,8 +16,12 @@ interface CursorsProps<S extends { touch: Touch }> {
   cursors: CursorSettings;
   /** Whose finger this phone's own is. */
   me?: string;
-  /** A place's colour, for the cursor there and a tint under a phone's own finger. Without it cursors are grey, and nothing's tinted. */
-  colorAt?: (point: Point) => string;
+  /**
+   * Every cursor's colour, by pid, asked for each frame with the seconds since the last, so colours
+   * can fade; the same map while none changes. A phone's own also tints its canvas. Without it
+   * cursors are grey, and nothing's tinted.
+   */
+  colorsAfter?: (dt: number) => ReadonlyMap<string, string>;
 }
 
 /** Everyone's cursors, read from the stream every frame rather than through React. */
@@ -26,7 +30,7 @@ function Cursors<S extends { touch: Touch }>({
   cursors: { avatars },
   me,
   mine,
-  colorAt,
+  colorsAfter,
 }: CursorsProps<S> & { mine: RefObject<Touch> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [paint] = useState(createPainter);
@@ -37,7 +41,7 @@ function Cursors<S extends { touch: Touch }>({
       touches: streams ? readStream(streams, "touch") : NO_TOUCHES,
       mine: me === undefined ? undefined : { pid: me, touch: mine.current },
       avatars,
-      colorAt,
+      colors: colorsAfter?.(dt),
     });
   });
   return <canvas className="absolute inset-0 size-full" data-testid="cursors" ref={canvas} />;

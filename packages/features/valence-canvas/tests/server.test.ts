@@ -98,8 +98,8 @@ test("a finger's place reaches the front and the other phones, as does lifting i
     await until(() => read(other, "touch").a !== undefined, "a's cursor");
     expect(read(other, "touch").a).toEqual({ x: 0.25, y: 0.75 });
   }
-  // Phones get cursors, and nothing else of anyone's.
-  expect(read(b, "valence")).toEqual({});
+  // Phones get cursors and their valences, and nothing else of anyone's.
+  expect(read(b, "activity")).toEqual({});
 
   a.touch(null);
   for (const other of [front, b]) {
@@ -125,10 +125,28 @@ test("the emcee takes everyone's cursors off phones, not off the front, and puts
   const onFront = () => JSON.stringify(read(front, "touch").a) === JSON.stringify(moved);
   await until(onFront, "a's move on the front");
   expect(read(b, "touch")).toEqual({});
+  expect(read(b, "valence")).toEqual({});
 
   await emcee.act({ type: "canvas", canvas: DEFAULT_CANVAS });
   await until(() => "a" in read(b, "touch"), "a's cursor back on b");
   expect(read(b, "touch").a).toEqual(moved);
+  close();
+});
+
+test("at a coarse resolution, the front and other phones get a cursor's snapped valence, for its colour", async () => {
+  const { emcee, front, a, b, close } = await room();
+  await emcee.act({ type: "configure", settings: { ...DEFAULT_SETTINGS, levels: 3 } });
+  await until(() => a.getSnapshot().view?.levels === 3, "three levels");
+  for (const [valence, level] of [
+    [0.8, 1],
+    [0.1, 0],
+    [-0.9, -1],
+  ]) {
+    a.touch(pointFor(valence, 0.5));
+    for (const other of [front, b]) {
+      await until(() => read(other, "valence").a === level, `a at ${level}`);
+    }
+  }
   close();
 });
 

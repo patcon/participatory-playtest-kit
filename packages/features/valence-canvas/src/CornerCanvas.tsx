@@ -1,13 +1,15 @@
 import { useState } from "react";
+import type { RefObject } from "react";
+import { readStream } from "@workspace/room/client";
 import { TouchCanvas } from "@workspace/touch-canvas/react";
 import type { AxisLabels } from "@workspace/valence/feature";
-import { valenceColor } from "@workspace/valence/parts";
-import type { CanvasSettings, Point, Touch } from "./feature.ts";
-import { cornerAt, valenceAt } from "./geometry.ts";
+import { createCursorColors } from "./cursorColors.ts";
+import type { CanvasSettings, Touch } from "./feature.ts";
+import { cornerAt } from "./geometry.ts";
 import type { Corner } from "./geometry.ts";
 import type { Streams } from "./streams.ts";
 
-const colorAt = (point: Point) => valenceColor(valenceAt(point));
+const NO_VALENCES: ReadonlyMap<string, number | null> = new Map<string, number | null>();
 
 /** Where each corner's word sits: as `CORNERS` has them, its outer edge at the corner. */
 const PLACES: Record<Corner, string> = {
@@ -30,29 +32,37 @@ function Words({ labels, at }: { labels: AxisLabels; at: Corner | null }) {
 }
 
 /**
- * The touch canvas with the axis's words in its corners, coloured by the valence of each place. The
- * word nearest a phone's own finger stands out, so moving it re-renders only at another corner.
+ * The touch canvas with the axis's words in its corners, each cursor in the colour
+ * of the valence its phone sends, so at a coarse resolution it's one of a few. The word nearest a phone's own finger stands out, so moving it re-renders only at another corner.
  */
 export function CornerCanvas({
   streams,
   settings,
   labels,
-  me,
+  mine,
   onTouch,
 }: {
   /** Whose cursors to show; none without. */
   streams: Streams | undefined;
   settings: CanvasSettings;
   labels: AxisLabels | null;
-  me?: string;
+  /** This phone, and the valence it last sent. */
+  mine?: { pid: string; valence: RefObject<number | null> };
   onTouch?: (touch: Touch) => void;
 }) {
   const [corner, setCorner] = useState<Corner | null>(null);
+  const [colors] = useState(createCursorColors);
   return (
     <TouchCanvas
-      colorAt={colorAt}
+      colorsAfter={(dt) => {
+        const valences = streams ? readStream(streams, "valence") : NO_VALENCES;
+        return colors(
+          mine ? new Map([...valences, [mine.pid, mine.valence.current]]) : valences,
+          dt,
+        );
+      }}
       cursors={settings}
-      me={me}
+      me={mine?.pid}
       onTouch={
         onTouch &&
         ((at) => {
