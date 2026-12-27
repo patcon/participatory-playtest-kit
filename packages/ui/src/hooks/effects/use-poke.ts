@@ -3,8 +3,7 @@ import { bindHold } from "@ui-sdk/core";
 import { pokes } from "../../lib/poke.ts";
 
 /**
- * Whether `el` is being poked: from a press, a finger's, a mouse's or a key's, until it's let go, and
- * for a moment at least. Calls `onPoke` as that changes, and ends the poke if `el` goes.
+ * Whether `el` is being poked: from a press, a finger's, a mouse's or a key's, until it's let go. Calls `onPoke` as that changes, and ends the poke if `el` goes.
  */
 export function usePoke(el: HTMLElement | null, onPoke: (poking: boolean) => void): boolean {
   const [poking, setPoking] = useState(false);

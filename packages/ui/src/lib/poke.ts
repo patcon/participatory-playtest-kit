@@ -1,32 +1,46 @@
-/** How long a poke shows at least: a tap has to be spotted from across the room. */
-export const POKE_MS = 1500;
+/**
+ * The least time between two changes, a little over the room's 50 ms stream batch, which keeps only the
+ * latest: any closer, and a quick tap, or the gap between two, would never reach the other screens.
+ */
+export const POKE_GAP_MS = 60;
 
-/** Says when a poke starts and ends: it lasts as long as the press, but never less than `POKE_MS`. */
+/**
+ * Says when a poke starts and ends, as it's pressed and let go, so a pattern of taps can be recognised.
+ * Changes closer than `POKE_GAP_MS` are spread that far apart, in order.
+ */
 export function pokes(onPoke: (poking: boolean) => void) {
-  let startedAt = 0;
   let poking = false;
-  let ending: ReturnType<typeof setTimeout> | undefined;
-  const stop = () => {
-    clearTimeout(ending);
-    if (poking) {
-      poking = false;
-      onPoke(false);
+  let nextAt = 0;
+  const waiting = new Set<ReturnType<typeof setTimeout>>();
+  const say = (next: boolean) => {
+    if (next !== poking) {
+      poking = next;
+      onPoke(next);
     }
   };
+  const queue = (next: boolean) => {
+    const at = Math.max(Date.now(), nextAt);
+    nextAt = at + POKE_GAP_MS;
+    if (at === Date.now()) {
+      say(next);
+      return;
+    }
+    const timer = setTimeout(() => {
+      waiting.delete(timer);
+      say(next);
+    }, at - Date.now());
+    waiting.add(timer);
+  };
   return {
-    press: () => {
-      clearTimeout(ending);
-      startedAt = Date.now();
-      if (!poking) {
-        poking = true;
-        onPoke(true);
-      }
-    },
-    release: () => {
-      clearTimeout(ending);
-      ending = setTimeout(stop, Math.max(0, startedAt + POKE_MS - Date.now()));
-    },
+    press: () => queue(true),
+    release: () => queue(false),
     /** Ends it now, such as when its button goes. */
-    stop,
+    stop: () => {
+      for (const timer of waiting) {
+        clearTimeout(timer);
+      }
+      waiting.clear();
+      say(false);
+    },
   };
 }
