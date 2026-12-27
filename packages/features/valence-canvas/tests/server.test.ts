@@ -188,16 +188,12 @@ test("the front starts on the canvas; showing one of valence's displays takes it
   close();
 });
 
-test("the emcee's image and avatars reach every screen; a bad image address is refused", async () => {
+test("the emcee's avatars reach every screen; an image is refused, as is a phone setting the canvas", async () => {
   const { uuid, emcee, front, a, close } = await room();
-  const canvas = {
-    ...DEFAULT_CANVAS,
-    avatars: "thumbs",
-    image: "https://example.com/map.png",
-  } as const;
+  const canvas = { ...DEFAULT_CANVAS, avatars: "thumbs" } as const;
   await emcee.act({ type: "canvas", canvas });
   for (const other of [front, a]) {
-    await until(() => other.getSnapshot().view?.canvas.image !== null, "the image");
+    await until(() => other.getSnapshot().view?.canvas.avatars === "thumbs", "the avatars");
     expect(other.getSnapshot().view?.canvas).toEqual(canvas);
   }
 
@@ -205,11 +201,10 @@ test("the emcee's image and avatars reach every screen; a bad image address is r
   const stray = (query: Record<string, string>) =>
     new AgentClient({ agent: valenceCanvas.name, name: uuid, host, protocol: "ws", query });
   const [stage, guest] = [stray({ role: "emcee" }), stray({ role: "participant", pid: "c" })];
-  for (const image of ["http://example.com/map.png", "map.png", "javascript:alert(1)", ""]) {
-    await expect(
-      stage.call("act", [{ type: "canvas", canvas: { ...canvas, image } }]),
-    ).rejects.toThrow(/emcee action/);
-  }
+  const image = "https://example.com/map.png";
+  await expect(
+    stage.call("act", [{ type: "canvas", canvas: { ...DEFAULT_CANVAS, image } }]),
+  ).rejects.toThrow(/emcee action/);
   await expect(guest.call("act", [{ type: "canvas", canvas }])).rejects.toThrow(
     /participant action/,
   );

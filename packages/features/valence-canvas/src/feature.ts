@@ -26,25 +26,18 @@ export interface CanvasSettings {
   cursorsOnPhones: boolean;
   /** An avatar on each cursor, or null for a plain dot. */
   avatars: AvatarStyle | null;
-  /** An image to touch, by its https URL, whose shape the canvas takes; or null. */
-  image: string | null;
 }
 
-export const CanvasSettingsSchema = z.object({
+export const CanvasSettingsSchema = z.strictObject({
   onFront: z.boolean(),
   cursorsOnPhones: z.boolean(),
   avatars: z.enum(AVATAR_STYLES).nullable(),
-  image: z
-    .url({ protocol: /^https$/ })
-    .max(2000)
-    .nullable(),
 }) satisfies z.ZodType<CanvasSettings>;
 
 export const DEFAULT_CANVAS: CanvasSettings = {
   onFront: true,
   cursorsOnPhones: true,
   avatars: null,
-  image: null,
 };
 
 /** What the emcee can do: set the canvas, and all valence's emcee can. */

@@ -37,7 +37,6 @@ function Cursors({
       touches: streams ? readStream(streams, "touch") : NO_TOUCHES,
       mine: me === undefined ? undefined : { pid: me, touch: mine.current },
       avatars: settings.avatars,
-      coloured: settings.image === null,
     });
   });
   return <canvas className="absolute inset-0 size-full" data-testid="cursors" ref={canvas} />;
@@ -64,9 +63,8 @@ function Words({ labels, at }: { labels: AxisLabels; at: Corner | null }) {
 }
 
 /**
- * The shared canvas: everyone's cursors over the axis's words in the corners and the emcee's image,
- * whose shape it takes, as large as fits; without one it fills its box. Places on it are shares of
- * its size, so they mean the same on every screen. With `onTouch` it's a phone's: a finger anywhere
+ * The shared canvas: everyone's cursors over the axis's words in the corners, filling its box.
+ * Places on it are shares of its size, so they mean the same on every screen. With `onTouch` it's a phone's: a finger anywhere
  * in the box moves `me`'s cursor, held to the canvas's edge, and lifting it says null. Moving a
  * finger re-renders nothing until it's in another corner.
  */
@@ -88,9 +86,6 @@ export function TouchCanvas({
   /** The finger down first; any other is ignored until it lifts. */
   const finger = useRef<number>(null);
   const [corner, setCorner] = useState<Corner | null>(null);
-  /** The image's width over its height, once it's loaded, and which image that was. */
-  const [loaded, setLoaded] = useState<{ url: string; ratio: number } | null>(null);
-  const ratio = loaded !== null && loaded.url === settings.image ? loaded.ratio : null;
 
   const touch = (at: Touch) => {
     mine.current = at;
@@ -133,30 +128,7 @@ export function TouchCanvas({
         onPointerUp: lift,
       })}
     >
-      <div
-        className={`relative text-[clamp(1rem,4cqmin,3rem)] ${ratio === null ? "size-full" : ""}`}
-        ref={stage}
-        style={
-          ratio === null
-            ? undefined
-            : { aspectRatio: ratio, width: `min(100cqw, ${100 * ratio}cqh)` }
-        }
-      >
-        {settings.image !== null && (
-          <img
-            alt=""
-            className="absolute inset-0 size-full object-contain"
-            draggable={false}
-            key={settings.image}
-            onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
-              if (settings.image !== null && naturalWidth > 0 && naturalHeight > 0) {
-                setLoaded({ url: settings.image, ratio: naturalWidth / naturalHeight });
-              }
-            }}
-            referrerPolicy="no-referrer"
-            src={settings.image}
-          />
-        )}
+      <div className="relative size-full text-[clamp(1rem,4cqmin,3rem)]" ref={stage}>
         {labels && <Words at={corner} labels={labels} />}
         <Cursors me={me} mine={mine} settings={settings} streams={streams} />
       </div>
