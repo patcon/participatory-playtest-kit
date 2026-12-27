@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useSync } from "@tldraw/sync";
 import type { RemoteTLStoreWithStatus } from "@tldraw/sync";
-import { Tldraw, react, unsafe__withoutCapture } from "tldraw";
+import { Tldraw, useValue } from "tldraw";
 import type { Editor, TLAssetStore, TLUiOverrides, TldrawOptions } from "tldraw";
 import type { Role } from "@workspace/room";
+import { Button } from "@workspace/ui/components/shadcn/button";
 import { useTheme } from "@workspace/ui/components/emcee-layout";
 import type { RoomStatus } from "@workspace/ui/components/emcee-layout";
 import { canDraw, tldraw } from "./feature.ts";
@@ -11,6 +12,8 @@ import { createIdentity } from "./identity.ts";
 import type { Identity } from "./identity.ts";
 import { createOwnPointer } from "./pointer.ts";
 import type { OwnPointer } from "./pointer.ts";
+import { createWholeView } from "./view.ts";
+import type { WholeView } from "./view.ts";
 
 /** No uploads: images and videos would need somewhere to keep their files. */
 const NO_ASSETS: TLAssetStore = {
@@ -61,22 +64,7 @@ export function useCanvas(uuid: string, role: Role, pid: string): CanvasConnecti
   return { store, status: statusOf(store), identity, pointer, role };
 }
 
-/** Keeps the whole drawing in view as it grows. Returns how to stop. */
-function followDrawing(editor: Editor): () => void {
-  return react("follow the drawing", () => {
-    const bounds = editor.getCurrentPageBounds();
-    // Read so a resize fits it again.
-    editor.getViewportScreenBounds();
-    if (bounds) {
-      // Moving the camera reads it, which would run this again.
-      unsafe__withoutCapture(() =>
-        editor.zoomToBounds(bounds, { targetZoom: 1, animation: { duration: 200 } }),
-      );
-    }
-  });
-}
-
-/** The canvas, filling what holds it: with tldraw's tools to draw on, or bare and fitted to the drawing to watch. */
+/** The canvas, filling what holds it: with tldraw's tools to draw on, or bare and fitted to the drawing to watch, with a button to fit it again once it's zoomed or moved. */
 export function Canvas({
   connection: { store, identity, pointer, role },
   onEditor,
@@ -85,29 +73,49 @@ export function Canvas({
   onEditor?: (editor: Editor) => void;
 }) {
   const drawing = canDraw(role);
+  const [view] = useState(createWholeView);
   return (
-    <div className="tldraw-true-scale absolute inset-0">
-      <Tldraw
-        acceptedImageMimeTypes={NO_FILES}
-        acceptedVideoMimeTypes={NO_FILES}
-        autoFocus={drawing}
-        colorScheme={useTheme()?.theme ?? "light"}
-        hideUi={!drawing}
-        initialState={drawing ? "draw" : "select"}
-        onMount={(editor) => {
-          onEditor?.(editor);
-          if (!drawing) {
-            return followDrawing(editor);
-          }
-          // Everyone starts in the same place.
-          editor.centerOnPoint({ x: 0, y: 0 });
-          return pointer.watch(editor);
-        }}
-        options={drawing ? DRAWING : WATCHING}
-        overrides={NO_MEDIA_TOOL}
-        store={store}
-        user={identity.user}
-      />
-    </div>
+    <>
+      <div className="tldraw-true-scale absolute inset-0">
+        <Tldraw
+          acceptedImageMimeTypes={NO_FILES}
+          acceptedVideoMimeTypes={NO_FILES}
+          autoFocus={drawing}
+          colorScheme={useTheme()?.theme ?? "light"}
+          hideUi={!drawing}
+          initialState={drawing ? "draw" : "hand"}
+          onMount={(editor) => {
+            onEditor?.(editor);
+            if (!drawing) {
+              // tldraw only scrolls and zooms while focused. The keyboard stays where it is.
+              editor.focus({ focusContainer: false });
+              return view.watch(editor);
+            }
+            // Everyone starts in the same place.
+            editor.centerOnPoint({ x: 0, y: 0 });
+            return pointer.watch(editor);
+          }}
+          options={drawing ? DRAWING : WATCHING}
+          overrides={NO_MEDIA_TOOL}
+          store={store}
+          user={identity.user}
+        />
+      </div>
+      {!drawing && <ShowAll view={view} />}
+    </>
+  );
+}
+
+function ShowAll({ view }: { view: WholeView }) {
+  const following = useValue(view.following);
+  return (
+    !following && (
+      <Button
+        className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 shadow-md"
+        onClick={() => view.following.set(true)}
+      >
+        Show whole drawing
+      </Button>
+    )
   );
 }
