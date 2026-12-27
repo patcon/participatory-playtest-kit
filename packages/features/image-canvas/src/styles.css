@@ -1,0 +1,3 @@
+/* An app that shows these screens, the touch canvas among them, imports this file: Tailwind scans only the app's own folder. */
+@import "@workspace/touch-canvas/styles.css";
+@source "./";
