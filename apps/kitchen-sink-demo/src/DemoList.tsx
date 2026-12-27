@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { DemoManifest } from "@workspace/demo-shell/react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/shadcn/card";
 
@@ -24,6 +24,21 @@ const CONTEXT = [
     text: "A playtest is a smaller event, where a group tries one or more activities to help develop the screens and the event format.",
   },
 ];
+
+const PROFILES = [
+  { label: "GitHub", href: "https://github.com/patcon" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/patcon-/" },
+  { label: "Website", href: "https://nodescription.net" },
+  { label: "Twitter", href: "https://twitter.com/patcon_" },
+];
+
+function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a className="underline underline-offset-4 hover:text-foreground" href={href}>
+      {children}
+    </a>
+  );
+}
 
 /** The landing page: what the demos are, and a card for each demo, linking to `/<name>`. */
 export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }) {
@@ -71,12 +86,25 @@ export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }
           </li>
         ))}
       </ul>
-      <a
-        className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-        href="https://github.com/patcon/participatory-playtest-kit"
-      >
-        Source on GitHub
-      </a>
+      <footer className="flex max-w-2xl flex-col gap-3 border-t pt-8 text-sm text-muted-foreground">
+        <h2 className="font-medium text-foreground">Who’s behind this</h2>
+        <p>
+          I’m patcon, a community member and co-organizer (previously co-founder) of{" "}
+          <TextLink href="https://civictech.ca">Civic Tech Toronto</TextLink>.
+        </p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
+          {PROFILES.map(({ label, href }) => (
+            <li key={label}>
+              <TextLink href={href}>{label}</TextLink>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <TextLink href="https://github.com/patcon/participatory-playtest-kit">
+            Source for this project
+          </TextLink>
+        </p>
+      </footer>
     </main>
   );
 }

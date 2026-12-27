@@ -19,7 +19,7 @@ The frame around every feature's demo: it starts a session, pairs a phone with a
 
 Preconditions: the baseline, and `BASE` set to the URL `$C up` printed.
 
-- **List.** `$C ab desktop open "$BASE/"; $C ab desktop snapshot -i`. Nine demo links, each named by its demo and then its description, and the GitHub link.
+- **List.** `$C ab desktop open "$BASE/"; $C ab desktop snapshot -i`. Nine demo links, each named by its demo and then its description, and the footer's links.
 - **Invite.** `$C ab desktop set viewport 1440 1000; $C ab desktop open "$BASE/counter"; $C ab desktop wait --text "[Scan with your phone]"; invite=$($C ab desktop get text 'main p')`. A link with `inv=` and `by=desktop`.
 - **Pair.** `$C ab phone set viewport 390 844; $C ab phone open "$invite&ff=phone"; $C ab phone wait '[data-testid=role-participate] [aria-label=Connected]'`. The desktop leaves the QR screen by itself for the front, with the emcee in its frame.
 - **Tap.** `$C ab phone find role button click --name "+1"; $C ab desktop wait --text "1 taps"`.
