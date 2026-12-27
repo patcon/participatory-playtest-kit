@@ -10,6 +10,7 @@
     "./matchmaking": "./src/matchmaking.tsx",
     "./seat-map": "./src/seat-map.tsx",
     "./styles.css": "./src/styles.css",
+    "./tldraw": "./src/tldraw.tsx",
     "./valence": "./src/valence.tsx",
     "./valence-statements": "./src/valence-statements.tsx"
   },
@@ -22,6 +23,7 @@
     "@workspace/demo-shell": "workspace:*",
     "@workspace/matchmaking": "workspace:*",
     "@workspace/seat-map": "workspace:*",
+    "@workspace/tldraw": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/valence": "workspace:*",
     "@workspace/valence-statements": "workspace:*"

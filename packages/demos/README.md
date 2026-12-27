@@ -10,10 +10,11 @@ Each feature's demo manifest for the [demo shell](../demo-shell/README.md): whic
 | `@workspace/demos/matchmaking`        | `src/matchmaking.tsx`        | `demo`: matchmaking, with its Simulator, Participants and Reset demo panes.                                                     |
 | `@workspace/demos/valence`            | `src/valence.tsx`            | `demo`: valence, with its Simulator and Data panes.                                                                             |
 | `@workspace/demos/valence-statements` | `src/valence-statements.tsx` | `demo`: valence statements, with its Simulator and Data panes.                                                                  |
+| `@workspace/demos/tldraw`             | `src/tldraw.tsx`             | `demo`: the shared tldraw canvas, with its Simulator pane.                                                                      |
 | `@workspace/demos/styles.css`         | `src/styles.css`             | Import it in an app's CSS: it points Tailwind at these files, which sit outside the app.                                        |
 
 - `src/neighbourToasts.tsx` — seat-map's overlay: a toast for each sim seated in front of, behind, left and right of the person, with its code, so the user can enter it on the phone. Each direction has a fixed id, so a toast updates in place, and they all go when the sims stop. It reads the sims through `@workspace/seat-map/sims`.
-- Apps that show these: `apps/<feature>-demo`, each showing one demo at `/`, and [`apps/kitchen-sink-demo`](../../apps/kitchen-sink-demo/README.md), showing all of them, each under `/<feature>`.
+- Apps that show these: `apps/<feature>-demo`, each showing one demo at `/`, and [`apps/kitchen-sink-demo`](../../apps/kitchen-sink-demo/README.md), showing all of them but tldraw, which needs a licence key to be public, each under `/<feature>`.
 
 ```sh
 vp run @workspace/demos#typecheck
