@@ -1,6 +1,6 @@
 # kitchen-sink-demo
 
-Every feature's demo on one site. `/` says what the kit is and shows a card for each demo, with a drawing and a line on what people do in it. `/<feature>` runs that feature's demo exactly as its own `-demo` app runs it at `/`, under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas` and `tldraw`, named by each feature's `name`.
+Every feature's demo on one site. `/` says how a demo is laid out and where its activity fits in events and playtests, and shows a card for each demo, with a drawing and a line on what people do in it. `/<feature>` runs that feature's demo exactly as its own `-demo` app runs it at `/`, under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas` and `tldraw`, named by each feature's `name`.
 
 ```sh
 vp run kitchen-sink-demo#dev     # local dev: vp dev, plus a watch build of each workspace package it uses
@@ -15,7 +15,7 @@ Dev serves https on every interface, as the other `-demo` apps do, so a phone on
 This app holds only its landing page, routes, Worker and config. The manifests come from [`@workspace/demos`](../../packages/demos/README.md), and everything they show from the features; fix them there.
 
 - `src/main.tsx` — `DEMOS`, each feature's manifest, description and drawing, keyed by its name. The path's first segment picks one and renders `<DemoApp base="/<name>">`; `/` renders `DemoList`; anything else is not found.
-- `src/DemoList.tsx` — the landing page: the intro and a grid of cards, in the order of `DEMOS`. Each card is a plain link, so each demo loads fresh.
+- `src/DemoList.tsx` — the landing page: the header (`CONTEXT` holds its three parts) and a grid of cards, in the order of `DEMOS`. Each card is a plain link, so each demo loads fresh.
 - `src/drawings.tsx` — the cards' placeholder drawings, one static SVG for each feature, in the theme's greys.
 - `src/index.css` — the styles: `@workspace/ui`'s, each feature's `styles.css`, and `@workspace/demos/styles.css`.
 - `index.html` — reads the theme demo-shell last saw for `/:feature/:uuid/demo` before first paint.

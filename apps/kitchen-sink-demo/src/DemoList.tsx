@@ -9,17 +9,42 @@ export interface Demo {
   Drawing: ComponentType;
 }
 
-/** The landing page: a card for each demo, linking to `/<name>`. */
+/** How a demo is laid out, and where its activity fits in events and playtests. */
+const CONTEXT = [
+  {
+    title: "Demo layout",
+    text: "Every activity has three kinds of screen: participants' phones, the emcee's phone, and a front screen for the room. On a computer, a demo shows the front screen beside a phone, with tools that simulate a crowd.",
+  },
+  {
+    title: "In an event",
+    text: "An activity is one part of a longer event. The plan is for an emcee to run several in a row, from a playlist.",
+  },
+  {
+    title: "In a playtest",
+    text: "A playtest is a smaller event, where a group tries one or more activities to help develop the screens and the event format.",
+  },
+];
+
+/** The landing page: what the demos are, and a card for each demo, linking to `/<name>`. */
 export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }) {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
-      <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="text-2xl font-medium">Participatory Playtest Kit</h1>
-        <p className="text-muted-foreground">
-          Activities for a room of people. Everyone joins from their phone, an emcee runs the
-          session from theirs, and a front screen shows the room. Each demo starts a new session,
-          and you can try it alone on a computer with simulated participants.
-        </p>
+      <header className="flex flex-col gap-6">
+        <div className="flex max-w-2xl flex-col gap-3">
+          <h1 className="text-2xl font-medium">Participatory Playtest Kit</h1>
+          <p className="text-muted-foreground">
+            Activities that a room of people take part in from their phones. Apart from Counter,
+            each demo below is one activity on its own.
+          </p>
+        </div>
+        <div className="grid gap-4 text-sm lg:grid-cols-3">
+          {CONTEXT.map(({ title, text }) => (
+            <section className="flex max-w-2xl flex-col gap-1" key={title}>
+              <h2 className="font-medium">{title}</h2>
+              <p className="text-muted-foreground">{text}</p>
+            </section>
+          ))}
+        </div>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {demos.map(([name, { manifest, description, Drawing }]) => (
