@@ -38,3 +38,4 @@ An H1 and one paragraph, then exactly four H2s: `Sub-features`, `How to get to i
 - [Matchmaking](./matchmaking.md): rounds that split people into groups to find each other.
 - [Valence](./valence.md): every phone sends a value from −1 to +1, live.
 - [Valence statements](./valence-statements.md): valence answered statement by statement, captured and exported.
+- [Touch canvas](./touch-canvas.md): everyone's finger on one canvas, live on the front and on phones.

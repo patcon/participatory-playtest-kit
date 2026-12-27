@@ -1,6 +1,6 @@
 ---
 name: verify-kitchen-sink
-description: Launch and drive this repo's real app (apps/kitchen-sink-demo, the web demos of counter, arrivals, seat-map, matchmaking, valence and valence-statements) in a browser, as several people on several devices, and capture evidence. Use to prove a change to a feature, the room, the demo shell or shared UI works for a user, to reproduce a UI bug, or whenever asked to run, check or screenshot the app.
+description: Launch and drive this repo's real app (apps/kitchen-sink-demo, the web demos of counter, arrivals, seat-map, matchmaking, valence, valence-statements and touch-canvas) in a browser, as several people on several devices, and capture evidence. Use to prove a change to a feature, the room, the demo shell or shared UI works for a user, to reproduce a UI bug, or whenever asked to run, check or screenshot the app.
 ---
 
 # Verify the kitchen sink
