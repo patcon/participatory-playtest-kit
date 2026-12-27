@@ -1,4 +1,4 @@
-import { defineConfig, exports } from "cf/config";
+import { bindings, defineConfig, exports } from "cf/config";
 import * as entrypoint from "./worker/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
@@ -12,6 +12,7 @@ export default defineConfig({
       notFoundHandling: "single-page-application",
       runWorkerFirst: ["/agents/*"],
     },
+    env: { PICTURES: bindings.r2() },
     exports: {
       Counter: exports.durableObject({ storage: "sqlite" }),
       Arrivals: exports.durableObject({ storage: "sqlite" }),
@@ -20,6 +21,7 @@ export default defineConfig({
       Valence: exports.durableObject({ storage: "sqlite" }),
       ValenceStatements: exports.durableObject({ storage: "sqlite" }),
       ValenceCanvas: exports.durableObject({ storage: "sqlite" }),
+      ImageCanvas: exports.durableObject({ storage: "sqlite" }),
       TldrawRoom: exports.durableObject({ storage: "sqlite" }),
       DemoRoom: exports.durableObject({ storage: "sqlite" }),
     },

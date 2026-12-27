@@ -1,6 +1,6 @@
 # kitchen-sink-demo
 
-Every feature's demo on one site. `/` lists them. `/<feature>` runs that feature's demo exactly as its own `-demo` app runs it at `/`, under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas` and `tldraw`, named by each feature's `name`.
+Every feature's demo on one site. `/` lists them. `/<feature>` runs that feature's demo exactly as its own `-demo` app runs it at `/`, under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas` and `tldraw`, named by each feature's `name`.
 
 ```sh
 vp run kitchen-sink-demo#dev     # local dev: vp dev, plus a watch build of each workspace package it uses
@@ -19,6 +19,10 @@ This app holds only its routes, Worker and config. The manifests come from [`@wo
 - `index.html` — reads the theme demo-shell last saw for `/:feature/:uuid/demo` before first paint.
 - `vite.config.ts` — adds `arrivalsAssets()`, which serves arrivals' `public/` (the jungle's sounds) and builds the sounds before every production build.
 - `src/assets/favicon.svg` — the app's own icon. It's bundled from `index.html` because the public folder is arrivals'.
-- `worker/index.ts` — one room class per feature, `Counter`, `Arrivals`, `SeatMap`, `Matchmaking`, `Valence`, `ValenceStatements` and `ValenceCanvas`, each `featureRoom(<feature>)`, tldraw's own `TldrawRoom`, and `DemoRoom`, the session room. `fetch` tries each feature's `routeRoom`, then `routeDemoRoom`.
-- `tests/server.test.ts` — checks this Worker serves each feature's room and the demo room.
-- `cloudflare.config.ts` — Worker config (`cf/config`), with the nine Durable Objects.
+- `worker/index.ts` — one room class per feature, `Counter`, `Arrivals`, `SeatMap`, `Matchmaking`, `Valence`, `ValenceStatements`, `ValenceCanvas` and `ImageCanvas`, each `featureRoom(<feature>)`, tldraw's own `TldrawRoom`, and `DemoRoom`, the session room. `fetch` tries each feature's `routeRoom`, image canvas's pictures (`routePictures`) before its room, then `routeDemoRoom`.
+- `tests/server.test.ts` — checks this Worker serves each feature's room, image canvas's pictures and the demo room.
+- `cloudflare.config.ts` — Worker config (`cf/config`), with the ten Durable Objects, and `PICTURES`, the R2 bucket that keeps image canvas's pictures. In dev it's a local one, in `.cloudflare/`.
+
+## Deploying needs R2
+
+`cf deploy` makes the `PICTURES` bucket the first time. For that, R2 must be enabled on the Cloudflare account, and the API token that deploys (`CLOUDFLARE_API_TOKEN` in the repo's secrets) needs R2 edit as well as Workers edit. Without either, the whole deploy fails, not only image canvas.

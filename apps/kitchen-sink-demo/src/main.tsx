@@ -6,12 +6,14 @@ import { DemoApp } from "@workspace/demo-shell/react";
 import type { DemoManifest } from "@workspace/demo-shell/react";
 import { demo as arrivalsDemo } from "@workspace/demos/arrivals";
 import { demo as counterDemo } from "@workspace/demos/counter";
+import { demo as imageCanvasDemo } from "@workspace/demos/image-canvas";
 import { demo as matchmakingDemo } from "@workspace/demos/matchmaking";
 import { demo as seatMapDemo } from "@workspace/demos/seat-map";
 import { demo as tldrawDemo } from "@workspace/demos/tldraw";
 import { demo as valenceCanvasDemo } from "@workspace/demos/valence-canvas";
 import { demo as valenceDemo } from "@workspace/demos/valence";
 import { demo as valenceStatementsDemo } from "@workspace/demos/valence-statements";
+import { imageCanvas } from "@workspace/image-canvas/feature";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 import { tldraw } from "@workspace/tldraw/feature";
@@ -31,6 +33,7 @@ const DEMOS = new Map<string, DemoManifest>([
   [valence.name, valenceDemo],
   [valenceStatements.name, valenceStatementsDemo],
   [valenceCanvas.name, valenceCanvasDemo],
+  [imageCanvas.name, imageCanvasDemo],
   [tldraw.name, tldrawDemo],
 ]);
 

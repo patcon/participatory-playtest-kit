@@ -1,6 +1,7 @@
 # Deploys apps/kitchen-sink-demo to Cloudflare on every push to main, except one that only
 # touches docs. GitHub itself skips a push whose commit message holds [skip ci].
-# Needs the repo secrets CLOUDFLARE_API_TOKEN (Workers edit) and CLOUDFLARE_ACCOUNT_ID.
+# Needs the repo secrets CLOUDFLARE_API_TOKEN (Workers edit and R2 edit) and CLOUDFLARE_ACCOUNT_ID,
+# and R2 enabled on that account: image canvas keeps its pictures in a bucket, which the deploy makes.
 name: Deploy
 
 on:

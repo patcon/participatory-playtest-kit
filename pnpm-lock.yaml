@@ -767,6 +767,9 @@ importers:
       '@workspace/demos':
         specifier: workspace:*
         version: link:../../packages/demos
+      '@workspace/image-canvas':
+        specifier: workspace:*
+        version: link:../../packages/features/image-canvas
       '@workspace/matchmaking':
         specifier: workspace:*
         version: link:../../packages/features/matchmaking
