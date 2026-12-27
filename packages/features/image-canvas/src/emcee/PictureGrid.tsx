@@ -24,13 +24,13 @@ function Tile({
       onClick={onPick}
       type="button"
     >
-      <span className="grid aspect-4/3 w-full place-items-center bg-muted">
+      <span className="relative grid aspect-4/3 w-full place-items-center bg-muted">
         {failed ? (
           <span className="p-2 text-xs text-muted-foreground">Couldn’t be loaded</span>
         ) : (
           <img
             alt=""
-            className="size-full object-contain"
+            className="absolute inset-0 size-full object-contain"
             loading="lazy"
             onError={() => setFailed(true)}
             src={src}
