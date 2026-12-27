@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { DeleteIcon, XIcon } from "lucide-react";
-import { useParticipantId, useRoom } from "@workspace/room/react";
+import { DeleteIcon, LocateFixedIcon, XIcon } from "lucide-react";
+import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
 import type { RoomStatus } from "@workspace/room/client";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
+import { PokeButton } from "@workspace/ui/components/poke-button";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
@@ -25,10 +26,11 @@ function counts(people: number, links: ReadonlyArray<Link>): string {
 
 /**
  * The room's map forming as people enter their neighbours' codes, with how many and how linked, and
- * buttons to spread it out and turn it to match the room.
+ * buttons to spread it out and turn it to match the room. Whoever is poking is lit up.
  */
 export function Front({ uuid }: { uuid: string }) {
-  const { view, status, act } = useRoom(seatMap, uuid, "front");
+  const { view, status, act, streams } = useRoom(seatMap, uuid, "front");
+  const pokes = useStream(streams, "poke");
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout
@@ -40,7 +42,14 @@ export function Front({ uuid }: { uuid: string }) {
       >
         <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so links already made don't flash as new. */}
-          {view && <ForceGraph corners={view.corners} links={view.links} nodes={view.nodes} />}
+          {view && (
+            <ForceGraph
+              corners={view.corners}
+              links={view.links}
+              nodes={view.nodes}
+              pokes={pokes}
+            />
+          )}
           <p
             className="absolute bottom-3 left-1/2 -translate-x-1/2 text-sm text-muted-foreground tabular-nums"
             data-testid="map-counts"
@@ -96,11 +105,14 @@ function ParticipantScreen({
   view,
   status,
   onEnter,
+  onPoke,
 }: {
   view: ParticipantView | undefined;
   status: RoomStatus;
   /** Sends a neighbour's code. Without it, the screen only looks on: no code, and a keypad that does nothing. */
   onEnter?: (code: string) => void;
+  /** Lights up their point on the front while true. Without it, that button does nothing either. */
+  onPoke?: (poking: boolean) => void;
 }) {
   const [digits, setDigits] = useState("");
   const feedback = useFeedback(view?.last);
@@ -145,6 +157,10 @@ function ParticipantScreen({
           {feedback && SAYS[feedback.outcome](feedback.code)}
         </p>
         <Keypad disabled={!onEnter || status !== "open"} onKey={press} />
+        <PokeButton className="h-14 w-full max-w-64 text-base" onPoke={onPoke}>
+          <LocateFixedIcon className="size-5" />
+          Show me on the map
+        </PokeButton>
         <p className="text-sm text-muted-foreground tabular-nums" data-testid="my-links">
           {plural(view?.links ?? 0, "link", "links")}
         </p>
@@ -155,10 +171,11 @@ function ParticipantScreen({
 
 /** A participant's screen, as the room sees `pid`, whichever device holds it. */
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
-  const { view, status, act } = useRoom(seatMap, uuid, "participant", pid);
+  const { view, status, act, sample } = useRoom(seatMap, uuid, "participant", pid);
   return (
     <ParticipantScreen
       onEnter={(code) => void act({ type: "enter", code })}
+      onPoke={(poking) => sample("poke", poking)}
       status={status}
       view={view}
     />

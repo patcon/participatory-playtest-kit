@@ -27,9 +27,15 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
  * The room's map as it forms: a node per person, spread over the stage while unlinked and drawn
  * together as links form, greyed once they've left, and flying off, as they looked, once they're
  * gone from the view; and a line for each link, which flashes as it's made. Once there are corners,
- * their group is spread out between them, and glides as they change. It fills what holds it.
+ * their group is spread out between them, and glides as they change. Anyone poking has a ring round
+ * them, on top of everyone. It fills what holds it.
  */
-export function ForceGraph({ nodes, links, corners }: FrontView) {
+export function ForceGraph({
+  nodes,
+  links,
+  corners,
+  pokes,
+}: FrontView & { pokes: ReadonlyMap<string, boolean> }) {
   const [ref, size] = useElementSize();
   // Held by React Compiler until the view changes: a new map on every tick would keep the layout warm for ever.
   const places = corners && placesOf(links, corners);
@@ -82,6 +88,23 @@ export function ForceGraph({ nodes, links, corners }: FrontView) {
             );
           })}
         </g>
+        {[...positions].map(
+          ([id, { x, y, leaving }]) =>
+            pokes.get(id) === true &&
+            !leaving && (
+              <g className="fill-amber-400 stroke-amber-400" data-testid="poke" key={id}>
+                <circle
+                  className="origin-center animate-ping fill-none [transform-box:fill-box] motion-reduce:hidden"
+                  cx={x}
+                  cy={y}
+                  r={radius * 2.5}
+                  strokeWidth={3}
+                />
+                <circle cx={x} cy={y} fillOpacity={0.25} r={radius * 2.5} strokeWidth={4} />
+                <circle cx={x} cy={y} r={radius * 1.25} />
+              </g>
+            ),
+        )}
       </svg>
     </div>
   );

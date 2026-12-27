@@ -9,6 +9,7 @@ Everyone's phone shows a four-digit code. Entering a neighbour's code links the 
 - `seat-refuse`: your own code, an unknown one, or one already linked says so and adds nothing.
 - `seat-sims`: a grid of sims seated around the person enters codes over time, with toasts naming the codes nearby.
 - `seat-spread`: the front or the emcee spreads the largest group out to the screen's corners, then flips or turns it to match the room.
+- `seat-poke`: a phone's `Show me on the map` rings its point on the front, for as long as it's held.
 - `seat-reset`: the emcee clears the links.
 
 ## How to get to it (user POV)
@@ -26,6 +27,7 @@ Preconditions: the baseline.
 - **Enter it again.** Repeat the last loop. Bo's screen says `Already linked with <code>`, and the count stays at 1 link.
 - **Spread out.** Needs four people linked together, so before the reset join two more and link all four in a row: `for p in di ed; do $C ab $p open "${url%demo}participate"; $C ab $p wait '[aria-label=Connected]'; done`, then have Di enter Cy's code and Ed enter Di's, as Bo did. Until the third link, `Spread out` is disabled. Then open the front alone, `$C ab front open "${url%demo}front"`, and `$C ab front find role button click --name "Spread out"`. The four glide out to its corners.
 - **Flip and turn.** `for b in "Flip horizontally" "Flip vertically" "Turn a quarter"; do $C ab front find role button click --name "$b"; sleep 1; $C proof front "seat-map/${b// /-}"; done`. Each screenshot shows the last one's map mirrored left to right, mirrored top to bottom, then turned clockwise. The emcee's page has the same four buttons above `Reset`, and they move the front's map too. For a map with rows and columns to check, run the sims (`seat-sims`) first.
+- **Poke.** `$C ab bo focus 'button:has-text("Show me on the map")'; $C ab bo keydown " "; $C ab front wait '[data-testid=poke]'`. The ring stays until `$C ab bo keyup " "`, then goes. A tap (`find role button click --name "Show me on the map"`) shows it for 1.5 s.
 - **Reset.** `$C ab desktop find role button click --name Reset; $C ab desktop wait --text "4 people · 0 links"` (2 people, if you skipped spreading out).
 - **Proof.** Before the reset: `$C proof desktop seat-map/desktop; $C proof bo seat-map/bo`. Look at the front's screenshot for the drawn link.
 

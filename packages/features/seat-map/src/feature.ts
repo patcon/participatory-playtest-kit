@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { Feature, ParticipantId, RoomContext } from "@workspace/room";
+import { pokeStream } from "@workspace/room";
+import type { Feature, ParticipantId, PokeStream, RoomContext } from "@workspace/room";
 import { findCorners, flipped, turned } from "./spread.ts";
 import type { Corners } from "./spread.ts";
 
@@ -73,6 +74,7 @@ export interface SeatMapTypes {
   state: SeatMapState;
   actions: { participant: ParticipantAction; emcee: EmceeAction; front: ArrangeAction };
   views: { participant: ParticipantView; emcee: EmceeView; front: FrontView };
+  streams: PokeStream;
 }
 
 const CODES = 10_000;
@@ -160,6 +162,7 @@ export const seatMap: Feature<SeatMapTypes> = {
     emcee: EmceeActionSchema,
     front: ArrangeActionSchema,
   },
+  streams: pokeStream,
   reduce(state, event, { present }) {
     switch (event.type) {
       case "joined":

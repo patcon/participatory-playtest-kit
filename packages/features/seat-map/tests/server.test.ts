@@ -57,6 +57,7 @@ function phone(uuid: string, pid: string) {
     seen: () => room.getSnapshot().view,
     code: () => room.getSnapshot().view?.code,
     enter: (code: string) => room.act({ type: "enter", code }),
+    poke: (poking: boolean) => room.sample("poke", poking),
     status: () => room.getSnapshot().status,
     close: room.close,
   };
@@ -112,6 +113,25 @@ test("the front spreads the map out, and the emcee sees it and turns it for the 
   for (const each of [...phones, front, emcee]) {
     each.close();
   }
+});
+
+test("a poke shows on the front until it's let go, or its phone leaves", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const [a, b] = ["a", "b"].map((pid) => phone(uuid, pid));
+  await until(() => [a, b].every((p) => p.code() !== undefined), "both phones' codes");
+  const poking = (pid: string) => front.streams.getSnapshot().get("poke")?.get(pid) === true;
+
+  a.poke(true);
+  b.poke(true);
+  await until(() => poking("a") && poking("b"), "both lit on the front");
+  a.poke(false);
+  await until(() => !poking("a"), "a let go");
+  expect(poking("b")).toBe(true);
+  b.close();
+  await until(() => !poking("b"), "b gone");
+  a.close();
+  front.close();
 });
 
 test("a phone that reconnects keeps its code, greyed on the front while away", async () => {
