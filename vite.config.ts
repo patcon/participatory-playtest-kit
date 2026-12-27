@@ -140,8 +140,11 @@ export default defineConfig({
         rules: onlySimImports(),
       },
       {
-        // Its participants are valence's phones, so its sims are built from valence's.
-        files: ["packages/features/valence-statements/src/simulation/**"],
+        // Their participants are valence's phones, so their sims are built from valence's.
+        files: [
+          "packages/features/touch-canvas/src/simulation/**",
+          "packages/features/valence-statements/src/simulation/**",
+        ],
         rules: onlySimImports(["!@workspace/valence/simulation"]),
       },
       {
