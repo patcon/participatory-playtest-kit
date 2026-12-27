@@ -18,6 +18,8 @@ const OVER_ANY_COLOUR =
 export interface FrontLayoutProps {
   /** The screen's name, if it shows one in its header. */
   title?: string;
+  /** Before the dot: the screen's own controls, as `PhoneHeader` has. */
+  controls?: ReactNode;
   /** This device's connection to the room, for the dot at the end. */
   status: RoomStatus;
   /** What the QR code opens, if not the participant's page beside this one. */
@@ -44,6 +46,7 @@ export interface FrontLayoutProps {
  */
 export function FrontLayout({
   title,
+  controls,
   status,
   shareUrl,
   storageKey,
@@ -78,6 +81,7 @@ export function FrontLayout({
         <div className="min-w-0 flex-1">
           {title && <h1 className="truncate text-base font-semibold">{title}</h1>}
         </div>
+        {controls}
         <span className="flex size-8 shrink-0 items-center justify-center">
           <RoomStatusDot status={status} />
         </span>

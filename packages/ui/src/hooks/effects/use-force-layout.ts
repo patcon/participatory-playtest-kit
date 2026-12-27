@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Size } from "@workspace/ui/hooks/use-element-size";
 import { forceLayout } from "../../lib/force-layout.ts";
-import type { Arrival, ForceLayout, Link } from "../../lib/force-layout.ts";
+import type { Arrival, ForceLayout, Link, Places } from "../../lib/force-layout.ts";
 
 /** A node on the stage, with the node as it was last given, so one that's leaving keeps its look. */
 export interface Placed<T> {
@@ -20,6 +20,26 @@ export const fadesOut =
   "motion-reduce:opacity-0 motion-reduce:transition-opacity motion-reduce:duration-500";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const NO_PLACES: Places = new Map();
+
+/** Whether both hold the same nodes at the same places: each view from the room makes new ones. */
+const samePlaces = (a: Places, b: Places) =>
+  a.size === b.size &&
+  [...a].every(([id, { x, y }]) => {
+    const other = b.get(id);
+    return other?.x === x && other.y === y;
+  });
+
+/** Runs the layout from here, or if its places have `moved` with reduced motion, draws only how it ends up. */
+function show(layout: ForceLayout, moved: boolean, draw: () => void) {
+  if (moved && reducedMotion()) {
+    layout.settle();
+    draw();
+  } else {
+    layout.simulation.restart();
+  }
+}
 
 /**
  * Every node on the stage, the layout's or fading out of it, in the order each was first given, so
@@ -51,15 +71,20 @@ function placed<T>(
  * it once before the stage is painted, so no one is drawn past the new edges. Nodes in the first
  * view appear at their homes; later ones fly in from an edge, and those that go fly off by the
  * nearest, unless motion is reduced, when they appear at their homes and fade out where they were.
+ * Nodes in `places` are held there, and glide when it changes; with reduced motion, everyone is drawn
+ * where they end up. Every new `places`, `nodes` or `links` warms the layout, so pass the same ones
+ * until they change.
  */
 export function useForceLayout<T extends { id: string }>(
   nodes: ReadonlyArray<T>,
   links: ReadonlyArray<Link>,
   { width, height }: Size,
+  places: Places = NO_PLACES,
 ): ReadonlyMap<string, Placed<T>> {
   const [positions, setPositions] = useState<ReadonlyMap<string, Placed<T>>>(new Map());
   const layout = useRef<ForceLayout | undefined>(undefined);
   const laidOut = useRef(false);
+  const lastPlaces = useRef(NO_PLACES);
   const given = useRef(new Map<string, T>());
   const fading = useRef(new Map<string, Placed<T>>());
   const sized = width > 0 && height > 0;
@@ -118,9 +143,11 @@ export function useForceLayout<T extends { id: string }>(
     for (const node of nodes) {
       given.current.set(node.id, node);
     }
-    current.update(nodes, links, motion, Math.random);
-    current.simulation.restart();
-  }, [sized, nodes, links]);
+    current.update(nodes, links, motion, Math.random, places);
+    const moved = !samePlaces(places, lastPlaces.current);
+    lastPlaces.current = places;
+    show(current, moved, () => setPositions(placed(current, given.current, fading.current)));
+  }, [sized, nodes, links, places]);
 
   return positions;
 }

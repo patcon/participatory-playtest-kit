@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { DeleteIcon, XIcon } from "lucide-react";
-import { useParticipantId, useRoom } from "@workspace/room/react";
+import { DeleteIcon, LocateFixedIcon, XIcon } from "lucide-react";
+import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
 import type { RoomStatus } from "@workspace/room/client";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
+import { PokeButton } from "@workspace/ui/components/poke-button";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { ArrangeControls } from "./ArrangeControls.tsx";
+import { ConfirmButton } from "./ConfirmButton.tsx";
 import { seatMap } from "./feature.ts";
 import type { Link, Outcome, ParticipantView } from "./feature.ts";
 import { ForceGraph } from "./front/ForceGraph.tsx";
@@ -22,15 +25,31 @@ function counts(people: number, links: ReadonlyArray<Link>): string {
   return `${plural(people, "person", "people")} · ${plural(links.length, "link", "links")}`;
 }
 
-/** The room's map forming as people enter their neighbours' codes, with how many and how linked. */
+/**
+ * The room's map forming as people enter their neighbours' codes, with how many and how linked, and
+ * buttons to spread it out and turn it to match the room. Whoever is poking is lit up.
+ */
 export function Front({ uuid }: { uuid: string }) {
-  const { view, status } = useRoom(seatMap, uuid, "front");
+  const { view, status, act, streams } = useRoom(seatMap, uuid, "front");
+  const pokes = useStream(streams, "poke");
   return (
     <div className="grid min-h-64 place-self-stretch">
-      <FrontLayout status={status} storageKey={`seat-map.front-qr.${uuid}`}>
+      <FrontLayout
+        controls={
+          <ArrangeControls onArrange={(action) => void act(action)} status={status} view={view} />
+        }
+        status={status}
+        storageKey={`seat-map.front-qr.${uuid}`}
+      >
         <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so links already made don't flash as new. */}
-          {view && <ForceGraph links={view.links} nodes={view.nodes} />}
+          {view && (
+            <ForceGraph
+              {...view}
+              onFace={(corners) => void act({ type: "face", corners })}
+              pokes={pokes}
+            />
+          )}
           <p
             className="absolute bottom-3 left-1/2 -translate-x-1/2 text-sm text-muted-foreground tabular-nums"
             data-testid="map-counts"
@@ -86,11 +105,14 @@ function ParticipantScreen({
   view,
   status,
   onEnter,
+  onPoke,
 }: {
   view: ParticipantView | undefined;
   status: RoomStatus;
   /** Sends a neighbour's code. Without it, the screen only looks on: no code, and a keypad that does nothing. */
   onEnter?: (code: string) => void;
+  /** Lights up their point on the front while true. Without it, that button does nothing either. */
+  onPoke?: (poking: boolean) => void;
 }) {
   const [digits, setDigits] = useState("");
   const feedback = useFeedback(view?.last);
@@ -135,6 +157,10 @@ function ParticipantScreen({
           {feedback && SAYS[feedback.outcome](feedback.code)}
         </p>
         <Keypad disabled={!onEnter || status !== "open"} onKey={press} />
+        <PokeButton className="h-14 w-full max-w-64 text-base" onPoke={onPoke}>
+          <LocateFixedIcon className="size-5" />
+          Show me on the map
+        </PokeButton>
         <p className="text-sm text-muted-foreground tabular-nums" data-testid="my-links">
           {plural(view?.links ?? 0, "link", "links")}
         </p>
@@ -145,10 +171,11 @@ function ParticipantScreen({
 
 /** A participant's screen, as the room sees `pid`, whichever device holds it. */
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
-  const { view, status, act } = useRoom(seatMap, uuid, "participant", pid);
+  const { view, status, act, sample } = useRoom(seatMap, uuid, "participant", pid);
   return (
     <ParticipantScreen
       onEnter={(code) => void act({ type: "enter", code })}
+      onPoke={(poking) => sample("poke", poking)}
       status={status}
       view={view}
     />
@@ -180,7 +207,7 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** How many are here and linked, and a reset that clears the map. */
+/** How many are here and linked, buttons to arrange the front's map and to take off it those who've left, and a reset that clears it. */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(seatMap, uuid, "emcee");
   const pid = useParticipantId("emcee", previewPid);
@@ -197,14 +224,26 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
               Ask everyone to enter the code of the person in front of them, then of the person
               beside them.
             </p>
-            <Button
-              className="self-start"
-              disabled={status !== "open"}
-              onClick={() => void act({ type: "reset" })}
-              variant="destructive"
-            >
-              Reset
-            </Button>
+            <ArrangeControls
+              large
+              onArrange={(action) => void act(action)}
+              status={status}
+              view={view}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <ConfirmButton
+                description="This clears everyone's links and forgets anyone who's left, to start the map again. People keep their codes."
+                disabled={status !== "open"}
+                label="Reset connections"
+                onConfirm={() => void act({ type: "reset" })}
+              />
+              <ConfirmButton
+                description={`${plural(view.inactive, "person has", "people have")} left. This removes them from the front, and keeps their connections in case they rejoin.`}
+                disabled={status !== "open" || view.inactive === 0}
+                label="Reset participants"
+                onConfirm={() => void act({ type: "clear" })}
+              />
+            </div>
           </>
         ) : (
           <Spinner className="self-center" />

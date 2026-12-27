@@ -57,6 +57,7 @@ function phone(uuid: string, pid: string) {
     seen: () => room.getSnapshot().view,
     code: () => room.getSnapshot().view?.code,
     enter: (code: string) => room.act({ type: "enter", code }),
+    poke: (poking: boolean) => room.sample("poke", poking),
     status: () => room.getSnapshot().status,
     close: room.close,
   };
@@ -88,6 +89,54 @@ test("entering a neighbour's code links the two on the front", async () => {
   front.close();
 });
 
+test("the emcee spreads the map out, a front says which way round, and the emcee sees it and turns it", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const emcee = screen(uuid, "emcee");
+  const phones = ["a", "b", "c", "d"].map((pid) => phone(uuid, pid));
+  await until(() => phones.every((p) => p.code() !== undefined), "every phone's code");
+  for (const [i, each] of phones.entries()) {
+    await each.enter(phones[(i + 1) % phones.length].code()!);
+  }
+  const seen = (room: typeof front | typeof emcee) => room.getSnapshot().view?.corners;
+  await until(() => front.getSnapshot().view?.links.length === 4, "four links on the front");
+  expect(seen(front)).toBeUndefined();
+
+  await emcee.act({ type: "spread" });
+  const found = () => front.getSnapshot().view?.found;
+  await until(() => found() !== undefined, "corners for the front to place");
+  await front.act({ type: "face", corners: found()! });
+  await until(() => seen(emcee) !== undefined, "corners on the emcee's page");
+  const [topLeft, topRight, bottomRight, bottomLeft] = seen(emcee)!;
+  expect(new Set(seen(emcee))).toEqual(new Set(["a", "b", "c", "d"]));
+
+  await emcee.act({ type: "turn" });
+  await until(() => seen(front)?.[0] === bottomLeft, "the map turned on the front");
+  expect(seen(front)).toEqual([bottomLeft, topLeft, topRight, bottomRight]);
+  for (const each of [...phones, front, emcee]) {
+    each.close();
+  }
+});
+
+test("a poke shows on the front until it's let go, or its phone leaves", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const [a, b] = ["a", "b"].map((pid) => phone(uuid, pid));
+  await until(() => [a, b].every((p) => p.code() !== undefined), "both phones' codes");
+  const poking = (pid: string) => front.streams.getSnapshot().get("poke")?.get(pid) === true;
+
+  a.poke(true);
+  b.poke(true);
+  await until(() => poking("a") && poking("b"), "both lit on the front");
+  a.poke(false);
+  await until(() => !poking("a"), "a let go");
+  expect(poking("b")).toBe(true);
+  b.close();
+  await until(() => !poking("b"), "b gone");
+  a.close();
+  front.close();
+});
+
 test("a phone that reconnects keeps its code, greyed on the front while away", async () => {
   const uuid = crypto.randomUUID();
   const front = screen(uuid, "front");
@@ -113,6 +162,7 @@ test("reset clears the map and drops the absent, keeping those here and their co
   const emcee = screen(uuid, "emcee");
   const [a, b, gone] = ["a", "b", "gone"].map((pid) => phone(uuid, pid));
   await until(() => emcee.getSnapshot().view?.nodes.length === 3, "three people");
+  await until(() => b.code() !== undefined, "b's code");
   await a.enter(b.code()!);
   const kept = a.code();
   gone.close();
@@ -135,7 +185,7 @@ test("reset clears the map and drops the absent, keeping those here and their co
   emcee.close();
 }, 10_000);
 
-test("a participant can't reset, a code must be 4 digits, and the front can't act", async () => {
+test("a participant can't reset, a code must be 4 digits, and the front can only arrange the map", async () => {
   const uuid = crypto.randomUUID();
   const stray = (role: Role, pid?: string) =>
     new AgentClient({
@@ -146,14 +196,16 @@ test("a participant can't reset, a code must be 4 digits, and the front can't ac
       query: pid === undefined ? { role } : { role, pid },
     });
   const person = stray("participant", "person");
-  await expect(person.call("act", [{ type: "reset" }])).rejects.toThrow(/participant action/);
+  for (const type of ["reset", "spread", "turn"]) {
+    await expect(person.call("act", [{ type }])).rejects.toThrow(/participant action/);
+  }
   await expect(person.call("act", [{ type: "enter", code: "12a4" }])).rejects.toThrow(
     /participant action/,
   );
   const frontAsClient = stray("front");
-  await expect(frontAsClient.call("act", [{ type: "enter", code: "1234" }])).rejects.toThrow(
-    /can't act/,
-  );
+  for (const action of [{ type: "enter", code: "1234" }, { type: "reset" }]) {
+    await expect(frontAsClient.call("act", [action])).rejects.toThrow(/front action/);
+  }
   person.close();
   frontAsClient.close();
 });

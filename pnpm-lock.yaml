@@ -2105,6 +2105,9 @@ importers:
 
   packages/features/seat-map:
     dependencies:
+      '@workspace/datasets':
+        specifier: workspace:*
+        version: link:../../datasets
       '@workspace/room':
         specifier: workspace:*
         version: link:../../room
@@ -2136,9 +2139,6 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
-      '@workspace/datasets':
-        specifier: workspace:*
-        version: link:../../datasets
       cf:
         specifier: 'catalog:'
         version: 1.0.0(@types/node@26.6.11)

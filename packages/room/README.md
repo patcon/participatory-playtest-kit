@@ -55,6 +55,10 @@ export const valence: Feature<ValenceTypes> = {
 - **To participants.** They get none either, unless the feature shares channels with them: `participantStreams(state)` names which, such as each other's cursors. They then get the same frames with only those channels. When a change of state shares more or fewer, every participant gets a `whole` frame at once. With N participants moving, a shared channel sends each of them N values a batch, so share only what phones show.
 - **Read.** `useRoom` gives `streams`, a store apart from the view, so a batch re-renders only what reads it: `useStream(streams, "valence")` is a `ReadonlyMap` from pid to its latest sample, and `useStream(streams, "group")` the same for a derived channel. On the server, a feature reads a participant's recent samples through derived channels, and everyone's latest in `reduce` only, as `room.latest`, such as to save them. A sample alone never runs `reduce`.
 
+### Pokes
+
+`pokeStream` is a ready-made channel for "this is me": `poke` is true while a participant holds their poke button, so screens showing everyone can light up their point. It's a stream, not an action or a one-off signal, because it's held: a poke ends if its phone leaves, and survives a reconnect. A feature opts in with `streams: PokeStream` in its types and `streams: pokeStream` in its value, or spread in with its other channels. Its phone shows `@workspace/ui`'s `PokeButton`, with `onPoke={(poking) => sample("poke", poking)}`, and its front reads `useStream(streams, "poke")`. The seat map is the working example.
+
 ## Derived channels
 
 A value the room computes per participant from the recent history of the streams, such as a group from the last 30 s of valence. A feature declares each one's value in `FeatureTypes["derived"]` and how to compute it in `feature.derive`:

@@ -17,6 +17,7 @@
     "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
   },
   "dependencies": {
+    "@workspace/datasets": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
@@ -29,7 +30,6 @@
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@workspace/datasets": "workspace:*",
     "cf": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",

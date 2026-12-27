@@ -1,7 +1,7 @@
 import { seededRng } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
 import { homeOf, nodeRadius, forceLayout } from "../src/lib/force-layout.ts";
-import type { LayoutNode, Link } from "../src/lib/force-layout.ts";
+import type { LayoutNode, Link, Place } from "../src/lib/force-layout.ts";
 import type { Bounds } from "@workspace/ui/lib/edges";
 
 const STAGE = { width: 1200, height: 800 };
@@ -67,6 +67,26 @@ const departure = (layout: ReturnType<typeof forceLayout>, id: string, stage: Bo
     toward: Math.abs(across ? last.x - start.x : last.y - start.y),
     sideways: Math.abs(across ? last.y - start.y : last.x - start.x),
   };
+};
+
+/** Checks each node is near a corner of the stage, clockwise from its top left. */
+const expectCorners = (
+  layout: ReturnType<typeof forceLayout>,
+  stage: Bounds,
+  corners: ReadonlyArray<string>,
+) => {
+  const [low, high] = [0.08, 0.92];
+  const spots = [
+    [low, low],
+    [high, low],
+    [high, high],
+    [low, high],
+  ];
+  for (const [i, id] of corners.entries()) {
+    const node = at(layout.simulation.nodes(), id);
+    expect(Math.abs(node.x / stage.width - spots[i][0]), id).toBeLessThan(0.04);
+    expect(Math.abs(node.y / stage.height - spots[i][1]), id).toBeLessThan(0.04);
+  }
 };
 
 describe("forceLayout", () => {
@@ -282,5 +302,81 @@ describe("forceLayout", () => {
       }
     }
     expect(arrivedAt).toBeDefined();
+  });
+
+  describe("with places", () => {
+    const [ROWS, COLS] = [5, 6];
+    const seats = Array.from({ length: ROWS * COLS }, (_, i) => ({
+      id: `p${i}`,
+      row: Math.floor(i / COLS),
+      col: i % COLS,
+    }));
+    const links: Array<Link> = seats.flatMap(({ id, row, col }, i) => [
+      ...(col < COLS - 1 ? [[id, `p${i + 1}`] as const] : []),
+      ...(row < ROWS - 1 ? [[id, `p${i + COLS}`] as const] : []),
+    ]);
+    const places = new Map<string, Place>(
+      seats.map(({ id, row, col }) => [id, { x: col / (COLS - 1), y: row / (ROWS - 1) }]),
+    );
+    const mirrored = new Map([...places].map(([id, { x, y }]) => [id, { x: 1 - x, y }]));
+    const [topLeft, topRight, bottomRight, bottomLeft] = ["p0", "p5", "p29", "p24"];
+
+    const spread = (stage: Bounds) => {
+      const layout = forceLayout(stage);
+      layout.update(seats, links, "place", seededRng(11));
+      layout.tick(300);
+      layout.update(seats, links, "place", seededRng(11), places);
+      return layout;
+    };
+    for (const stage of [STAGE, NARROW]) {
+      it(`holds the corners near the corners of a ${stage.width}×${stage.height} stage`, () => {
+        const layout = spread(stage);
+        layout.settle();
+        expectCorners(layout, stage, [topLeft, topRight, bottomRight, bottomLeft]);
+      });
+    }
+
+    it("glides everyone across when the places are mirrored, within a second", () => {
+      const layout = spread(STAGE);
+      layout.settle();
+      const start = at(layout.simulation.nodes(), topLeft);
+      layout.update(seats, links, "fly", seededRng(11), mirrored);
+      expect(at(layout.simulation.nodes(), topLeft)).toEqual(start);
+      layout.tick(5);
+      const partway = at(layout.simulation.nodes(), topLeft).x / STAGE.width;
+      expect(partway).toBeGreaterThan(0.1);
+      expect(partway).toBeLessThan(0.8);
+      layout.tick(55);
+      expectCorners(layout, STAGE, [topRight, topLeft, bottomLeft, bottomRight]);
+    });
+
+    it("keeps places as shares of the stage when it's resized", () => {
+      const layout = spread(STAGE);
+      layout.settle();
+      layout.resize(NARROW);
+      layout.simulation.alpha(0.3);
+      layout.settle();
+      expectCorners(layout, NARROW, [topLeft, topRight, bottomRight, bottomLeft]);
+    });
+
+    it("lets everyone go back to how they'd be without places once they're taken away", () => {
+      const layout = spread(STAGE);
+      layout.settle();
+      layout.update(seats, links, "fly", seededRng(11));
+      layout.simulation.alpha(1);
+      layout.settle();
+      const nodes = layout.simulation.nodes();
+      expect(distance(at(nodes, topLeft), at(nodes, bottomRight))).toBeLessThan(
+        distance({ x: 0, y: 0 }, { x: STAGE.width, y: STAGE.height }) / 2,
+      );
+    });
+
+    it("leaves a node with no place at its home", () => {
+      const layout = forceLayout(STAGE);
+      const held = new Map([["a", { x: 0, y: 0 }]]);
+      layout.update([{ id: "a" }, { id: "b" }], [], "place", seededRng(12), held);
+      layout.settle();
+      expect(distance(at(layout.simulation.nodes(), "b"), homeIn("b"))).toBeLessThan(30);
+    });
   });
 });

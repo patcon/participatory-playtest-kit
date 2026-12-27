@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
-import type { FrontView, Link } from "../feature.ts";
+import type { Corners, FrontView, Link } from "../feature.ts";
+import { useFacing } from "../hooks/effects/useFacing.ts";
+import { placesOf } from "../spread.ts";
 import { fadesOut, useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
 import { nodeRadius } from "@workspace/ui/lib/force-layout";
 
@@ -25,11 +27,27 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
 /**
  * The room's map as it forms: a node per person, spread over the stage while unlinked and drawn
  * together as links form, greyed once they've left, and flying off, as they looked, once they're
- * gone from the view; and a line for each link, which flashes as it's made. It fills what holds it.
+ * gone from the view; and a line for each link, which flashes as it's made. Once there are corners,
+ * their group is spread out between them, and glides as they change. Anyone poking turns amber, with
+ * a faint halo, on top of everyone. It fills what holds it.
  */
-export function ForceGraph({ nodes, links }: FrontView) {
+export function ForceGraph({
+  nodes,
+  links,
+  corners,
+  found,
+  pokes,
+  onFace,
+}: FrontView & {
+  pokes: ReadonlyMap<string, boolean>;
+  /** Says which way round `found` goes, from where they're drawn. */
+  onFace: (corners: Corners) => void;
+}) {
   const [ref, size] = useElementSize();
-  const positions = useForceLayout(nodes, links, size);
+  // Held by React Compiler until the view changes: a new map on every tick would keep the layout warm for ever.
+  const places = corners && placesOf(links, corners);
+  const positions = useForceLayout(nodes, links, size, places);
+  useFacing(found, positions, size, onFace);
   const radius = nodeRadius(size);
   const [atFirstView] = useState(() => new Set(links.map(linkKey)));
   return (
@@ -78,6 +96,16 @@ export function ForceGraph({ nodes, links }: FrontView) {
             );
           })}
         </g>
+        {[...positions].map(
+          ([id, { x, y, leaving }]) =>
+            pokes.get(id) === true &&
+            !leaving && (
+              <g className="fill-amber-400" data-testid="poke" key={id}>
+                <circle cx={x} cy={y} fillOpacity={0.25} r={radius * 2} />
+                <circle cx={x} cy={y} r={radius} />
+              </g>
+            ),
+        )}
       </svg>
     </div>
   );
