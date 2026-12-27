@@ -7,6 +7,17 @@ import type { Bounds } from "@workspace/ui/lib/edges";
 /** Two ids drawn together. */
 export type Link = readonly [string, string];
 
+/** A spot on the stage a node is held at, as fractions of its padded width and height: 0 is the left or the top. */
+export interface Place {
+  x: number;
+  y: number;
+}
+
+/** The nodes held at a place, by id. */
+export type Places = ReadonlyMap<string, Place>;
+
+const NO_PLACES: Places = new Map();
+
 /**
  * How a node comes and goes: in from just off an edge and out by the nearest one, or placed at its
  * home and dropped where it is.
@@ -19,10 +30,10 @@ export interface LayoutNode extends SimulationNodeDatum {
   /** Where it rests while unlinked, as a fraction of the width and height. */
   homeX: number;
   homeY: number;
-  /** Where it's pulled: its home, or once linked, the centre of its group's homes. */
+  /** Where it's pulled: its place, if it has one; else its home, or once linked, the centre of its group's homes. */
   targetX: number;
   targetY: number;
-  /** How hard: firm while unlinked, weaker the more links it has. */
+  /** How hard: firmest to a place, firm while unlinked, weaker the more links it has. */
   pull: number;
   /** On the stage: from then on, the edges keep it there. A node flying in hasn't arrived yet. */
   arrived: boolean;
@@ -35,10 +46,15 @@ export interface LayoutNode extends SimulationNodeDatum {
 
 type LayoutLink = SimulationLinkDatum<LayoutNode>;
 
-/** The share of each side kept clear of homes. */
+/** The share of each side kept clear of homes and places. */
 const PADDING = 0.08;
 const HOME_PULL = 0.1;
 const LINKED_PULL = 0.03;
+/**
+ * Firm enough to hold a corner against everyone's push, and gentle enough to glide to a new place in
+ * the best part of a second. Any gentler, and people in a room of 200 jam as they pass each other.
+ */
+const PLACED_PULL = 0.3;
 /** How close to an edge, at full size, a node starts being pushed back, and how hard. */
 const EDGE_ZONE = 40;
 const EDGE_PUSH = 0.1;
@@ -72,10 +88,13 @@ function hash(id: string): number {
 export function homeOf(id: string): Pick<LayoutNode, "homeX" | "homeY"> {
   const random = seededRng(hash(id));
   return {
-    homeX: PADDING + random() * (1 - 2 * PADDING),
-    homeY: PADDING + random() * (1 - 2 * PADDING),
+    homeX: padded(random()),
+    homeY: padded(random()),
   };
 }
+
+/** A fraction of a side, inside its padding. */
+const padded = (fraction: number) => PADDING + fraction * (1 - 2 * PADDING);
 
 /** Each id's group: everyone it reaches through links. */
 function groups(ids: ReadonlyArray<string>, links: ReadonlyArray<Link>): Map<string, string> {
@@ -101,13 +120,14 @@ function linkCounts(links: ReadonlyArray<Link>): Map<string, number> {
 }
 
 /**
- * Points each node at its target: an unlinked one at its home, a linked one at the centre of its
- * group's homes, pulled more gently the more links it has.
+ * Points each node at its target: one with a place at that, an unlinked one at its home, and a linked
+ * one at the centre of its group's homes, pulled more gently the more links it has.
  */
 function aim(
   nodes: ReadonlyArray<LayoutNode>,
   groupOf: ReadonlyMap<string, string>,
   linksOf: ReadonlyMap<string, number>,
+  places: Places,
 ): void {
   const centres = new Map<string, { x: number; y: number; n: number }>();
   for (const node of nodes) {
@@ -116,6 +136,13 @@ function aim(
     centres.set(group, { x: sum.x + node.homeX, y: sum.y + node.homeY, n: sum.n + 1 });
   }
   for (const node of nodes) {
+    const place = places.get(node.id);
+    if (place) {
+      node.targetX = padded(place.x);
+      node.targetY = padded(place.y);
+      node.pull = PLACED_PULL;
+      continue;
+    }
     const count = linksOf.get(node.id) ?? 0;
     const centre = centres.get(groupOf.get(node.id)!)!;
     node.targetX = count === 0 ? node.homeX : centre.x / centre.n;
@@ -132,7 +159,8 @@ const pastStage = ({ x = 0, y = 0 }: LayoutNode, { width, height }: Bounds) =>
  * The front's force layout, in the stage's pixels. Each node is pulled toward a home scattered
  * over the stage, firmly while it has no links, so the room starts spread out. Each link weakens
  * that pull and moves its target to the middle of its group's homes, so link and charge forces
- * draw linked people together where their group sits. Settings from the reaction canvas's graph,
+ * draw linked people together where their group sits. A node given a place is pulled firmly there
+ * instead, and links between two such don't pull, so new places make everyone glide. Settings from the reaction canvas's graph,
  * sized to the stage so a full room fits a phone. Once a node is on the stage, it's pushed back
  * from any edge it nears and never let past the margin. A node that leaves the room speeds off by
  * its nearest edge, and is forgotten once past it.
@@ -232,6 +260,13 @@ export function forceLayout(bounds: Bounds) {
         prune();
       }
     },
+    /** Steps the simulation until it has cooled, for a layout shown only as it ends up. */
+    settle: () => {
+      while (simulation.alpha() >= simulation.alphaMin()) {
+        simulation.tick();
+        prune();
+      }
+    },
     resize: (next: Bounds) => {
       stage = next;
       size();
@@ -239,13 +274,14 @@ export function forceLayout(bounds: Bounds) {
     /**
      * Takes the room's nodes and links, keeping every known node where it is. A new one comes in, and
      * one no longer here goes, as `motion` says, a new one from a random edge by `random`. One that
-     * comes back while it's leaving turns round and stays.
+     * comes back while it's leaving turns round and stays. A node in `places` is held there.
      */
     update: (
       nodes: ReadonlyArray<{ id: string }>,
       links: ReadonlyArray<Link>,
       motion: Arrival,
       random: () => number,
+      places: Places = NO_PLACES,
     ) => {
       const known = new Map(simulation.nodes().map((node) => [node.id, node]));
       const ids = nodes.map(({ id }) => id);
@@ -261,10 +297,14 @@ export function forceLayout(bounds: Bounds) {
           return old;
         }
         const rest = homeOf(id);
+        const place = places.get(id);
+        const start = place
+          ? { x: padded(place.x), y: padded(place.y) }
+          : { x: rest.homeX, y: rest.homeY };
         const at =
           motion === "fly"
             ? offEdge(stage, random)
-            : { x: rest.homeX * stage.width, y: rest.homeY * stage.height };
+            : { x: start.x * stage.width, y: start.y * stage.height };
         return {
           id,
           arrival: motion,
@@ -281,9 +321,13 @@ export function forceLayout(bounds: Bounds) {
       for (const node of gone) {
         node.leaving = true;
       }
-      aim(next, groupOf, linkCounts(linked));
+      aim(next, groupOf, linkCounts(linked), places);
       seat([...next, ...gone]);
-      link.links(linked.map(([source, target]) => ({ source, target })));
+      link.links(
+        linked.flatMap(([source, target]) =>
+          places.has(source) && places.has(target) ? [] : [{ source, target }],
+        ),
+      );
       simulation.alpha(Math.max(simulation.alpha(), 0.3));
     },
   };
