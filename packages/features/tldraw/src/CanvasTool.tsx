@@ -38,7 +38,7 @@ function SwitchField({
 
 /** The emcee's settings for the canvas everyone draws on. `connected` is whether changes reach them. */
 export function CanvasTool({ editor, connected }: { editor: Editor; connected: boolean }) {
-  const unlimited = useValue("zoom", () => isOn(editor.store, "zoomUnlimited"), [editor]);
+  const limited = useValue("zoom", () => isOn(editor.store, "zoomLimited"), [editor]);
   const minimal = useValue("tools", () => isOn(editor.store, "minimalTools"), [editor]);
   return (
     <div className="flex flex-col items-start gap-4">
@@ -49,10 +49,10 @@ export function CanvasTool({ editor, connected }: { editor: Editor; connected: b
         onChange={(on) => turn(editor, "minimalTools", on)}
       />
       <SwitchField
-        checked={!unlimited}
+        checked={limited}
         disabled={!connected}
         label="Limit zoom while drawing (50% to 400%)"
-        onChange={(limited) => turn(editor, "zoomUnlimited", !limited)}
+        onChange={(on) => turn(editor, "zoomLimited", on)}
       />
       <Button disabled={!connected} onClick={() => clear(editor)} size="sm" variant="destructive">
         Clear canvas

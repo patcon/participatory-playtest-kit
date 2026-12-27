@@ -75,7 +75,7 @@ export function Canvas({
   const [view] = useState(createWholeView);
   const minimal = useValue(
     "minimal tools",
-    () => role === "participant" && store.store !== undefined && isOn(store.store, "minimalTools"),
+    () => role === "participant" && isOn(store.store, "minimalTools"),
     [role, store],
   );
   return (
