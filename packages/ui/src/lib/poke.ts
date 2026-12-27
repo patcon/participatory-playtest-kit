@@ -1,8 +1,8 @@
 /**
- * The least time between two changes, a little over the room's 50 ms stream batch, which keeps only the
- * latest: any closer, and a quick tap, or the gap between two, would never reach the other screens.
+ * The least time between two changes. The room's 50 ms stream batches keep only the latest, and can run
+ * late: at 60, 18 of 120 quick taps never reached the front, and at 80 all did.
  */
-export const POKE_GAP_MS = 60;
+export const POKE_GAP_MS = 80;
 
 /**
  * Says when a poke starts and ends, as it's pressed and let go, so a pattern of taps can be recognised.

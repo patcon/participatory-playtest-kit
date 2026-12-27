@@ -30,10 +30,14 @@ export function usePoke(el: HTMLElement | null, onPoke: (poking: boolean) => voi
         poke.release();
       }
     };
+    /** Else a phone takes a hold for a long press of its own, and buzzes. The press still comes, as a pointer's. */
+    const onTouchStart = (event: TouchEvent) => event.preventDefault();
     el.addEventListener("click", onClick);
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
     return () => {
       unbind();
       el.removeEventListener("click", onClick);
+      el.removeEventListener("touchstart", onTouchStart);
       poke.stop();
     };
   }, [el]);
