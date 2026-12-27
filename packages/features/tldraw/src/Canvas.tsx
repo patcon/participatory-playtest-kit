@@ -79,7 +79,8 @@ export function Canvas({
     [role, store],
   );
   return (
-    <div className="group/canvas absolute inset-0">
+    // Isolated, so tldraw's own z-indexes, in the hundreds, stay under dialogs such as the QR code's.
+    <div className="group/canvas absolute inset-0 isolate">
       <div className="tldraw-true-scale absolute inset-0">
         <Tldraw
           acceptedImageMimeTypes={NO_FILES}
