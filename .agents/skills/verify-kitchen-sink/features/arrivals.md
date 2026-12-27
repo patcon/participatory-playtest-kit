@@ -24,6 +24,7 @@ Preconditions: the baseline.
 - **Lower the threshold.** `$C ab desktop find label Threshold fill 5; $C ab desktop press Enter`. The emcee reads `1 of 5`.
 - **Fill the room.** `$C ab desktop fill 'input[aria-label=People]' 5; $C ab desktop press Tab; $C ab desktop find label "Over (seconds)" fill 2; $C ab desktop find role button click --name Start`. Within a few seconds the count reaches 5 and `$C ab desktop wait 'button[aria-label="Back to Arriving"]:enabled'` passes: the room is on Activity.
 - **Reset.** `$C ab desktop find role button click --name "Reset demo"`, then `$C ab desktop wait 'button[aria-label="Next: Activity"]:enabled'`. The sims are gone and the step is Arriving; Ann still counts, and the threshold stays 5.
+- **Fill it again.** Press `Start` with the same settings. The front holds the full count for about 3.5 s before the Activity card, as the first time, rather than jumping to it.
 - **Proof.** `$C proof desktop arrivals/desktop; $C proof ann arrivals/ann`. Look at Ann's screenshot for the brightness.
 
 ## Gotchas

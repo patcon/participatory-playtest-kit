@@ -10,7 +10,11 @@ import type { ArrivalView } from "../../feature.ts";
  */
 const TICK_MS = 16;
 
-type PendingClimb = Omit<Climb, "startedAtMs">;
+/**
+ * `finale` says which finale it's for. A new climb object starts the effect below, and React Compiler
+ * reuses the last object when its values are the same, as two climbs from 19 to 20 would be.
+ */
+type PendingClimb = Omit<Climb, "startedAtMs"> & { finale: number };
 
 interface Clock {
   climb: PendingClimb;
@@ -31,7 +35,7 @@ export function usePlayback(view: ArrivalView): Playback {
   const lastArriving = view.phase === "arriving" ? view.count : 0;
   if (view.finales !== seen.finales || lastArriving !== seen.lastArriving) {
     if (seen.finales !== null && view.finales !== seen.finales) {
-      setClimb({ from: seen.lastArriving, to: view.threshold });
+      setClimb({ finale: view.finales, from: seen.lastArriving, to: view.threshold });
     }
     setSeen({ finales: view.finales, lastArriving });
   }
