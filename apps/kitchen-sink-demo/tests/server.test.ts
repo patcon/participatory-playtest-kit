@@ -13,8 +13,8 @@ import type { SeatMapTypes } from "@workspace/seat-map/feature";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import type { MatchmakingTypes } from "@workspace/matchmaking/feature";
 import { joinCanvas } from "@workspace/tldraw/headless";
-import { touchCanvas } from "@workspace/touch-canvas/feature";
-import type { TouchCanvasTypes } from "@workspace/touch-canvas/feature";
+import { valenceCanvas } from "@workspace/valence-canvas/feature";
+import type { ValenceCanvasTypes } from "@workspace/valence-canvas/feature";
 import { valence } from "@workspace/valence/feature";
 import type { ValenceTypes } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
@@ -140,10 +140,10 @@ test("the Worker serves the valence-statements room", async () => {
   person.close();
 });
 
-test("the Worker serves the touch canvas's room", async () => {
-  const at = target(touchCanvas);
-  const front = connectRoom<TouchCanvasTypes, "front">({ ...at, role: "front" });
-  const person = connectRoom<TouchCanvasTypes, "participant">({
+test("the Worker serves the valence canvas's room", async () => {
+  const at = target(valenceCanvas);
+  const front = connectRoom<ValenceCanvasTypes, "front">({ ...at, role: "front" });
+  const person = connectRoom<ValenceCanvasTypes, "participant">({
     ...at,
     role: "participant",
     pid: "person",

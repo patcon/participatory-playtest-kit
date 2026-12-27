@@ -8,7 +8,7 @@ APP=$ROOT/apps/kitchen-sink-demo
 AUDIT=$ROOT/.audit/verify-kitchen-sink
 # What this checkout's running instance is; removed by `down`.
 STATE=$AUDIT/current
-FEATURES="counter arrivals seat-map matchmaking valence valence-statements touch-canvas"
+FEATURES="counter arrivals seat-map matchmaking valence valence-statements valence-canvas"
 NO_PHONE="[I can't use a phone right now]"
 
 die() { echo "control: $*" >&2; exit 1; }

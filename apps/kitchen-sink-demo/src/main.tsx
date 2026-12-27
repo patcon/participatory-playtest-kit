@@ -9,13 +9,13 @@ import { demo as counterDemo } from "@workspace/demos/counter";
 import { demo as matchmakingDemo } from "@workspace/demos/matchmaking";
 import { demo as seatMapDemo } from "@workspace/demos/seat-map";
 import { demo as tldrawDemo } from "@workspace/demos/tldraw";
-import { demo as touchCanvasDemo } from "@workspace/demos/touch-canvas";
+import { demo as valenceCanvasDemo } from "@workspace/demos/valence-canvas";
 import { demo as valenceDemo } from "@workspace/demos/valence";
 import { demo as valenceStatementsDemo } from "@workspace/demos/valence-statements";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 import { tldraw } from "@workspace/tldraw/feature";
-import { touchCanvas } from "@workspace/touch-canvas/feature";
+import { valenceCanvas } from "@workspace/valence-canvas/feature";
 import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import { RequireSecureContext } from "@workspace/ui/components/require-secure-context";
@@ -30,7 +30,7 @@ const DEMOS = new Map<string, DemoManifest>([
   [matchmaking.name, matchmakingDemo],
   [valence.name, valenceDemo],
   [valenceStatements.name, valenceStatementsDemo],
-  [touchCanvas.name, touchCanvasDemo],
+  [valenceCanvas.name, valenceCanvasDemo],
   [tldraw.name, tldrawDemo],
 ]);
 

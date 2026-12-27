@@ -10,7 +10,7 @@ Each feature's demo manifest for the [demo shell](../demo-shell/README.md): whic
 | `@workspace/demos/matchmaking`        | `src/matchmaking.tsx`        | `demo`: matchmaking, with its Simulator, Participants and Reset demo panes.                                                     |
 | `@workspace/demos/valence`            | `src/valence.tsx`            | `demo`: valence, with its Simulator and Data panes.                                                                             |
 | `@workspace/demos/valence-statements` | `src/valence-statements.tsx` | `demo`: valence statements, with its Simulator and Data panes.                                                                  |
-| `@workspace/demos/touch-canvas`       | `src/touch-canvas.tsx`       | `demo`: the touch canvas, with its Simulator and Data panes.                                                                    |
+| `@workspace/demos/valence-canvas`     | `src/valence-canvas.tsx`     | `demo`: the valence canvas, with its Simulator and Data panes.                                                                  |
 | `@workspace/demos/tldraw`             | `src/tldraw.tsx`             | `demo`: the shared tldraw canvas, with its Simulator pane.                                                                      |
 | `@workspace/demos/styles.css`         | `src/styles.css`             | Import it in an app's CSS: it points Tailwind at these files, which sit outside the app.                                        |
 
