@@ -253,9 +253,10 @@ function panesProps(panes: PanesLayout, page: Page): ToolPanesProps | null {
  */
 const PHONE_ZOOM = (17 * 16 - 20) / 390;
 
-/** The zoomed screen. Zoom shrinks lengths in it, the screen's radius too, so it's scaled back up. */
+/** The zoomed screen. Zoom shrinks lengths in it, the screen's radius too, so it's scaled back up. `--screen-zoom` tells a view that must undo it, such as tldraw's canvas. */
 const ZOOMED_SCREEN = {
   zoom: PHONE_ZOOM,
+  "--screen-zoom": PHONE_ZOOM,
   "--screen-radius": `calc((1.5rem - 10px) / ${PHONE_ZOOM})`,
 } as CSSProperties;
 

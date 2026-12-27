@@ -2,3 +2,15 @@
 
 /* An app that shows these screens imports this file: Tailwind scans only the app's own folder. */
 @source "./";
+
+/*
+ * tldraw reads the pointer and measures text in the window's pixels, so inside a zoomed box, such as
+ * the demo shell's phone frame, marks land away from the pointer. The canvas undoes the zoom, and only
+ * tldraw's controls stay zoomed. The box says its zoom in --screen-zoom.
+ */
+.tldraw-true-scale {
+  zoom: calc(1 / var(--screen-zoom, 1));
+}
+.tldraw-true-scale .tlui-layout {
+  zoom: var(--screen-zoom, 1);
+}
