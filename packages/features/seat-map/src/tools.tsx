@@ -116,21 +116,21 @@ export function Simulator({ uuid }: { uuid: string }) {
         <NumberField label="Rows" onChange={setRows} value={rows} {...LIMITS.side} />
         <NumberField label="Columns" onChange={setCols} value={cols} {...LIMITS.side} />
         <NumberField
-          label="Neighbours each"
+          label="PINs submitted"
           onChange={setNeighbours}
           step={0.1}
           value={neighbours}
           {...LIMITS.neighbours}
         />
         <NumberField
-          label="Over (seconds)"
+          label="Duration (s)"
           onChange={setSeconds}
           value={seconds}
           {...LIMITS.seconds}
         />
       </div>
       <Field>
-        <FieldLabel htmlFor={strategyId}>Who they enter</FieldLabel>
+        <FieldLabel htmlFor={strategyId}>Auto-submit PINs from…</FieldLabel>
         <Select<Strategy>
           items={STRATEGY_ITEMS}
           onValueChange={(next) => next !== null && setStrategy(next)}
@@ -166,7 +166,7 @@ export function Simulator({ uuid }: { uuid: string }) {
           ? `${sims.open}/${sims.ids.length} seated · ${sims.actions} codes entered`
           : valid
             ? `${sims.actions} codes entered last run`
-            : `${LIMITS.side.min} to ${LIMITS.side.max} rows and columns, ${LIMITS.neighbours.min} to ${LIMITS.neighbours.max} neighbours, over ${LIMITS.seconds.min} to ${LIMITS.seconds.max} s`}
+            : `${LIMITS.side.min} to ${LIMITS.side.max} rows and columns, ${LIMITS.neighbours.min} to ${LIMITS.neighbours.max} PINs submitted, over ${LIMITS.seconds.min} to ${LIMITS.seconds.max} s`}
       </p>
     </div>
   );
