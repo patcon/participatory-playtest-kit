@@ -8,6 +8,7 @@ import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { ArrangeControls } from "./ArrangeControls.tsx";
 import { seatMap } from "./feature.ts";
 import type { Link, Outcome, ParticipantView } from "./feature.ts";
 import { ForceGraph } from "./front/ForceGraph.tsx";
@@ -22,12 +23,21 @@ function counts(people: number, links: ReadonlyArray<Link>): string {
   return `${plural(people, "person", "people")} · ${plural(links.length, "link", "links")}`;
 }
 
-/** The room's map forming as people enter their neighbours' codes, with how many and how linked. */
+/**
+ * The room's map forming as people enter their neighbours' codes, with how many and how linked, and
+ * buttons to spread it out and turn it to match the room.
+ */
 export function Front({ uuid }: { uuid: string }) {
-  const { view, status } = useRoom(seatMap, uuid, "front");
+  const { view, status, act } = useRoom(seatMap, uuid, "front");
   return (
     <div className="grid min-h-64 place-self-stretch">
-      <FrontLayout status={status} storageKey={`seat-map.front-qr.${uuid}`}>
+      <FrontLayout
+        controls={
+          <ArrangeControls onArrange={(action) => void act(action)} status={status} view={view} />
+        }
+        status={status}
+        storageKey={`seat-map.front-qr.${uuid}`}
+      >
         <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so links already made don't flash as new. */}
           {view && <ForceGraph corners={view.corners} links={view.links} nodes={view.nodes} />}
@@ -180,7 +190,7 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** How many are here and linked, and a reset that clears the map. */
+/** How many are here and linked, buttons to arrange the front's map, and a reset that clears it. */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(seatMap, uuid, "emcee");
   const pid = useParticipantId("emcee", previewPid);
@@ -197,6 +207,12 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
               Ask everyone to enter the code of the person in front of them, then of the person
               beside them.
             </p>
+            <ArrangeControls
+              labelled
+              onArrange={(action) => void act(action)}
+              status={status}
+              view={view}
+            />
             <Button
               className="self-start"
               disabled={status !== "open"}
