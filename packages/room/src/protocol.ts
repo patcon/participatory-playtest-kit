@@ -10,12 +10,14 @@ export const RoleSchema = z.enum(["participant", "emcee", "front"]) satisfies z.
 
 /**
  * The socket's query. `pid` defaults to the connection id. `views: "none"` is for a screen that
- * shows nothing, such as a simulated participant: the room sends it no views, only pings.
+ * shows nothing, such as a simulated participant: the room sends it no views, only pings. `streams:
+ * "none"` is for a participant that reads no one's samples, even where its feature shares them.
  */
 export const ConnectQuery = z.object({
   role: RoleSchema,
   pid: z.string().min(1).optional(),
   views: z.literal("none").optional(),
+  streams: z.literal("none").optional(),
 });
 export type ConnectQuery = z.infer<typeof ConnectQuery>;
 
@@ -27,8 +29,9 @@ const SamplesByPid = z.record(z.string(), z.unknown());
  * with, so the screen takes it as its feature's type without parsing it again; so are samples,
  * which the room parsed against their channel's schema.
  *
- * `room.stream` goes to the emcee and the front: the whole current set right after they connect,
- * then only what changed. Apply `left` first, forgetting each of those participants' values on
+ * `room.stream` goes to the emcee and the front, and to participants for the channels their feature
+ * shares with them (`participantStreams`): the current set right after they connect, then only what
+ * changed. One marked `whole` replaces everything the screen had. Otherwise apply `left` first, forgetting each of those participants' values on
  * every channel, then `cleared`, forgetting a participant's value on one channel, then `samples`,
  * the latest by channel and pid. `samples` holds the feature's derived channels' values too, by
  * their own channels; `cleared` is only for those, when a participant still here has a value no
@@ -41,6 +44,7 @@ export const ServerMessage = z.discriminatedUnion("type", [
     type: z.literal("room.stream"),
     samples: z.record(z.string(), SamplesByPid),
     left: z.array(z.string()),
+    whole: z.boolean().optional(),
     cleared: z.record(z.string(), z.array(z.string())).optional(),
   }),
 ]);
@@ -48,22 +52,23 @@ export type ServerMessage = z.infer<typeof ServerMessage>;
 export type StreamMessage = Extract<ServerMessage, { type: "room.stream" }>;
 
 /**
- * A participant's latest value on one stream channel: a plain socket frame, not an action. The
- * room keeps only the latest per channel and answers nothing, so a screen sends one when its value
- * changes and again when its socket reopens.
+ * A participant's latest value on one or more stream channels: a plain socket frame, not an action.
+ * The room keeps only the latest per channel and answers nothing, so a screen sends one when a value
+ * changes and again when its socket reopens. Values that change together go in one frame, so a phone
+ * sending two channels costs the room no more messages than one.
  */
 const SampleMessage = z.object({
   type: z.literal("room.sample"),
-  channel: z.string(),
-  value: z.unknown(),
+  samples: z.record(z.string(), z.unknown()),
 });
 export type SampleMessage = z.infer<typeof SampleMessage>;
 
-export function sampleFrame(channel: string, value: unknown): string {
-  return JSON.stringify({ type: "room.sample", channel, value } satisfies SampleMessage);
+/** The frame for `samples`, the latest value by channel. */
+export function sampleFrame(samples: SampleMessage["samples"]): string {
+  return JSON.stringify({ type: "room.sample", samples } satisfies SampleMessage);
 }
 
-/** A sample frame, or undefined for any other. Its value is still to be checked against its channel. */
+/** A sample frame, or undefined for any other. Its values are still to be checked against their channels. */
 export function parseSample(data: unknown): SampleMessage | undefined {
   if (typeof data !== "string") {
     return undefined;

@@ -2,7 +2,7 @@ import { Agent, callable, getCurrentAgent } from "agents";
 import type { Connection, ConnectionContext, WSMessage } from "agents";
 import { z } from "zod";
 import { DerivedChannels } from "./derive.ts";
-import type { AnyDerivation, DerivedChanges } from "./derive.ts";
+import type { AnyDerivation } from "./derive.ts";
 import { applyEvent } from "./feature.ts";
 import type {
   ActedEvent,
@@ -37,6 +37,8 @@ const Screen = z.object({
   dropped: z.boolean(),
   /** Asked for no views. Optional, so connections from before it still parse. */
   views: z.literal("none").optional(),
+  /** Asked for no streams. */
+  streams: z.literal("none").optional(),
   /**
    * A participant's latest sample on each stream channel, and when it arrived. Kept here, not in
    * memory, so a room that sleeps still knows a phone held still: phones send only on change.
@@ -54,6 +56,11 @@ interface PendingStream {
 
 function screenOf(connection: Connection): Screen | undefined {
   return Screen.safeParse(connection.state).data;
+}
+
+/** Whether a screen gets stream frames; a participant still only for the channels its feature shares. */
+function readsStreams({ views, streams }: Screen): boolean {
+  return views !== "none" && streams !== "none";
 }
 
 /** What `featureRoom` returns: an Agent class to export, or to extend, as the feature's Durable Object. */
@@ -76,11 +83,17 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const derive = feature.derive as Record<string, AnyDerivation> | undefined;
 
-  /** A participant's frame as a sample on one of the feature's stream channels, its value parsed; undefined if it isn't one. */
-  function streamSample(message: WSMessage): { channel: string; value: unknown } | undefined {
-    const sample = parseSample(message);
-    const parsed = sample && streams[sample.channel]?.safeParse(sample.value);
-    return sample && parsed?.success ? { channel: sample.channel, value: parsed.data } : undefined;
+  /** A participant's frame as samples on the feature's stream channels, each value parsed; those that don't parse are left out. */
+  function streamSamples(message: WSMessage): Array<{ channel: string; value: unknown }> {
+    return Object.entries(parseSample(message)?.samples ?? {}).flatMap(([channel, value]) => {
+      const parsed = streams[channel]?.safeParse(value);
+      return parsed?.success ? [{ channel, value: parsed.data }] : [];
+    });
+  }
+
+  /** The channels participants read, by `state`. */
+  function sharedChannels(state: T["state"]): ReadonlyArray<string> {
+    return feature.participantStreams?.(state) ?? [];
   }
 
   const schemas: { [R in Role]?: z.ZodType<ActionOf<T, R>> } = feature.actions;
@@ -131,19 +144,16 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         console.error(`${feature.name}: untracked connection, bad query`, ctx.request.url);
         return;
       }
-      const { role, views } = query.data;
+      const { role, views, streams: reads } = query.data;
       const pid = query.data.pid ?? connection.id;
-      connection.setState({ role, pid, pinged: false, dropped: false, views });
+      connection.setState({ role, pid, pinged: false, dropped: false, views, streams: reads });
       // A reconnect can briefly hold two sockets for one participant: it joins only once.
       if (role === "participant" && this.#screensOf(pid) === 1) {
         this.#apply({ type: "joined", id: pid });
       } else {
         this.#sendViews([connection]);
       }
-      if (streaming && role !== "participant" && views !== "none") {
-        const samples = { ...this.#newest(), ...this.#derivedChannels()?.current() };
-        connection.send(streamFrame({ samples, left: [] }));
-      }
+      this.#sendWhole([connection]);
     }
 
     override onClose(connection: Connection): void {
@@ -169,17 +179,25 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         connection.setState({ ...screen, pinged: false });
         return;
       }
-      const sample = screen.role === "participant" ? streamSample(message) : undefined;
-      if (!sample) {
+      const samples = screen.role === "participant" ? streamSamples(message) : [];
+      if (samples.length === 0) {
         this.#logIgnored(connection, screen, message);
         return;
       }
-      const timed = { value: sample.value, at: Date.now() };
-      // Before it's on the connection, which a first use of the derived channels starts from.
-      this.#derivedChannels()?.record(sample.channel, screen.pid, timed);
-      connection.setState({ ...screen, samples: { ...screen.samples, [sample.channel]: timed } });
+      const at = Date.now();
+      const timed = Object.fromEntries(
+        samples.map(({ channel, value }) => [channel, { value, at }]),
+      );
+      // Before they're on the connection, which a first use of the derived channels starts from.
+      const derived = this.#derivedChannels();
+      for (const [channel, sample] of Object.entries(timed)) {
+        derived?.record(channel, screen.pid, sample);
+      }
+      connection.setState({ ...screen, samples: { ...screen.samples, ...timed } });
       this.#queue((pending) => {
-        (pending.samples[sample.channel] ??= {})[screen.pid] = sample.value;
+        for (const { channel, value } of samples) {
+          (pending.samples[channel] ??= {})[screen.pid] = value;
+        }
       });
     }
 
@@ -221,6 +239,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     }
 
     #apply(event: RoomEvent<T>): void {
+      const before = sharedChannels(this.state).join();
       const next = applyEvent(feature, this.state, event, this.#eventContext());
       this.setState(next.state);
       this.#setTimer();
@@ -228,6 +247,9 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         this.#ping();
       }
       this.#sendViews([...this.#live()].map(({ connection }) => connection));
+      if (sharedChannels(this.state).join() !== before) {
+        this.#sendWhole(this.#readers("participant"));
+      }
     }
 
     /**
@@ -322,14 +344,45 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       this.#pending = noChanges();
       const derived = this.#derivedChannels()?.run(Date.now(), this.#context().present, left);
       this.#rerunIn(derived?.dueIn);
-      const batch = streamBatch(samples, left, derived);
+      const batch = streamOf({ ...samples, ...derived?.values }, [...left], derived?.cleared ?? {});
       if (batch === undefined) {
         return;
       }
-      const frame = streamFrame(batch);
-      for (const { connection, screen } of this.#live()) {
-        if (screen.role !== "participant" && screen.views !== "none") {
-          connection.send(frame);
+      sendAll(this.#readers("host"), batch);
+      const shared = sharedChannels(this.state);
+      if (shared.length > 0) {
+        sendAll(this.#readers("participant"), onlyChannels(batch, shared));
+      }
+    }
+
+    /** The open screens that read streams: the participants, or the emcee and the front (`host`). */
+    #readers(who: "participant" | "host"): Array<Connection> {
+      return [...this.#live()].flatMap(({ connection, screen }) =>
+        (screen.role === "participant") === (who === "participant") && readsStreams(screen)
+          ? [connection]
+          : [],
+      );
+    }
+
+    /**
+     * Everything each of `connections` reads now, to replace what it had: after it connects, and
+     * for participants when what their feature shares with them changes.
+     */
+    #sendWhole(connections: Iterable<Connection>): void {
+      if (!streaming) {
+        return;
+      }
+      const everything = { ...this.#newest(), ...this.#derivedChannels()?.current() };
+      const shared = sharedChannels(this.state);
+      for (const connection of connections) {
+        const screen = screenOf(connection);
+        if (!screen || !readsStreams(screen)) {
+          continue;
+        }
+        if (screen.role !== "participant") {
+          sendAll([connection], { samples: everything, left: [], whole: true });
+        } else if (feature.participantStreams) {
+          sendAll([connection], { samples: only(everything, shared), left: [], whole: true });
         }
       }
     }
@@ -447,26 +500,45 @@ function frame(view: unknown): string {
   return JSON.stringify({ type: "room.view", view } satisfies ServerMessage);
 }
 
-function streamFrame(stream: Omit<StreamMessage, "type">): string {
-  return JSON.stringify({ type: "room.stream", ...stream } satisfies ServerMessage);
+type Stream = Omit<StreamMessage, "type">;
+
+/** Sends `stream` to each of `connections`, made into a frame once; nothing if it holds nothing new. */
+function sendAll(connections: ReadonlyArray<Connection>, stream: Stream | undefined): void {
+  if (stream === undefined || connections.length === 0) {
+    return;
+  }
+  const message = JSON.stringify({ type: "room.stream", ...stream } satisfies ServerMessage);
+  for (const connection of connections) {
+    connection.send(message);
+  }
 }
 
-/** A stream batch of `samples`, `left` and the derived channels' run; undefined when it holds nothing. */
-function streamBatch(
+/** `stream`'s part on `channels`; undefined when that holds nothing. */
+function onlyChannels(
+  { samples, left, cleared = {} }: Stream,
+  channels: ReadonlyArray<string>,
+): Stream | undefined {
+  return streamOf(only(samples, channels), left, only(cleared, channels));
+}
+
+/** Of `byChannel`, only `channels`. */
+function only<V>(byChannel: Record<string, V>, channels: ReadonlyArray<string>): Record<string, V> {
+  return Object.fromEntries(
+    Object.entries(byChannel).filter(([channel]) => channels.includes(channel)),
+  );
+}
+
+/** A stream batch of `samples`, `left` and `cleared`, that left out when empty; undefined when it holds nothing. */
+function streamOf(
   samples: Samples,
-  left: ReadonlySet<ParticipantId>,
-  derived: DerivedChanges | undefined,
-): Omit<StreamMessage, "type"> | undefined {
-  const cleared = derived?.cleared ?? {};
-  const batch = {
-    samples: { ...samples, ...derived?.values },
-    left: [...left],
-    ...(Object.keys(cleared).length > 0 && { cleared }),
-  };
-  if (Object.keys(batch.samples).length === 0 && left.size === 0 && !batch.cleared) {
+  left: ReadonlyArray<ParticipantId>,
+  cleared: NonNullable<Stream["cleared"]>,
+): Stream | undefined {
+  const clears = Object.keys(cleared).length > 0;
+  if (Object.keys(samples).length === 0 && left.length === 0 && !clears) {
     return undefined;
   }
-  return batch;
+  return { samples, left: [...left], ...(clears && { cleared }) };
 }
 
 function noChanges(): PendingStream {

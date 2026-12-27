@@ -11,9 +11,11 @@
     "src/sims.ts",
     "src/feature.ts",
     "src/protocol.ts",
+    "tests/share.test.ts",
     "tests/sims.test.ts",
     "tests/derive.test.ts",
     "tests/timer.test.ts",
+    "tests/worker/cursors.ts",
     "tests/worker/levels.ts",
     "tests/worker/snaps.ts"
   ],

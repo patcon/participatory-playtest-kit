@@ -10,7 +10,7 @@ export type SimTarget = Pick<RoomAddress, "host" | "protocol">;
 /**
  * Sims connect to `feature`'s room for `session` as /participate does: each its own participant,
  * by its sim id, asking for no views unless `views` is set, when each gets its participant view
- * as /participate does.
+ * as /participate does. They never ask for streams: a tab of sims would get every batch once each.
  */
 export function connectSims(
   feature: { name: string },
@@ -20,7 +20,7 @@ export function connectSims(
   return (id, { onOpen, onClose, onMessage }) => {
     const socket = roomSocket(
       { feature, session, id, ...target },
-      views ? { role: "participant" } : { role: "participant", views: "none" },
+      { role: "participant", streams: "none", ...(!views && { views: "none" }) },
     );
     let open = false;
     socket.addEventListener("message", (event: MessageEvent) =>
@@ -59,17 +59,32 @@ export function roomCrowd<A>(options: Omit<PolicyCrowdOptions<A>, "send" | "onMe
 }
 
 /**
- * A crowd of sims in a room whose policy says samples rather than actions: each goes up as a
- * `room.sample` frame, as a participant's `sample` sends it, and its pings are answered. Every
- * frame also goes to `onMessage`, such as the views of sims that asked for them.
+ * A crowd of sims in a room whose policy says samples rather than actions: all a sim's samples in
+ * one tick go up as one `room.sample` frame, as a participant's `samples` sends them, the last on
+ * each channel, and its pings are answered. Every frame also goes to `onMessage`, such as the views
+ * of sims that asked for them.
  */
 export function streamCrowd<S extends { channel: string; value: unknown }>({
   onMessage,
+  policy,
   ...options
 }: Omit<PolicyCrowdOptions<S>, "send">): SimCrowd {
-  return policyCrowd({
+  return policyCrowd<ReadonlyArray<S>>({
     ...options,
-    send: async (socket, { channel, value }) => socket.send(sampleFrame(channel, value)),
+    policy: (random, id) => {
+      const sim = policy(random, id);
+      return {
+        ...sim,
+        act: (tMs, crowdMs) => {
+          const samples = sim.act(tMs, crowdMs);
+          return samples.length > 0 ? [samples] : [];
+        },
+      };
+    },
+    send: async (socket, samples) =>
+      socket.send(
+        sampleFrame(Object.fromEntries(samples.map(({ channel, value }) => [channel, value]))),
+      ),
     onMessage: (data, reply) => {
       answerPing(data, reply);
       onMessage?.(data, reply);

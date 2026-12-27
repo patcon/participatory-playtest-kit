@@ -1,6 +1,6 @@
 import type { ConnectSim } from "@workspace/simulator";
 import { describe, expect, test } from "vite-plus/test";
-import { PONG } from "../src/protocol.ts";
+import { PONG, parseSample } from "../src/protocol.ts";
 import { streamCrowd } from "../src/sims.ts";
 
 /** A sim's socket that never opens, so the room's frames can be played to it by hand. */
@@ -18,6 +18,8 @@ function fakeConnect() {
   };
   return { connect, deliver };
 }
+
+function noop() {}
 
 const VIEW = { type: "room.view", view: { levels: 3 } };
 
@@ -42,6 +44,45 @@ describe("streamCrowd", () => {
     const crowd = streamCrowd({ connect, policy: () => ({ act: () => [] }) });
     crowd.start(1);
     expect(deliver({ type: "room.ping" })).toEqual([PONG]);
+    crowd.stop();
+  });
+
+  test("sends all a sim's samples in one tick as one frame", () => {
+    const sent: Array<string> = [];
+    let tick: () => void = noop;
+    let now = 0;
+    const crowd = streamCrowd({
+      connect: () => ({
+        open: true,
+        call: async () => {},
+        send: (message) => sent.push(message),
+        close: () => {},
+      }),
+      policy: () => ({
+        act: (tMs) =>
+          tMs === 0
+            ? []
+            : [
+                { channel: "touch", value: tMs },
+                { channel: "valence", value: 0.5 },
+              ],
+      }),
+      clock: {
+        now: () => now,
+        every: (_ms, fn) => {
+          tick = fn;
+          return () => {};
+        },
+      },
+    });
+    crowd.start(1);
+    tick();
+    expect(sent).toEqual([]);
+    now = 100;
+    tick();
+    expect(sent.map((frame) => parseSample(frame)?.samples)).toEqual([
+      { touch: 100, valence: 0.5 },
+    ]);
     crowd.stop();
   });
 });

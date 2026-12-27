@@ -23,6 +23,7 @@
     "src/client.ts",
     "src/react.ts",
     "src/sims.ts",
+    "tests/share.test.ts",
     "tests/sims.test.ts",
     "tests/derive.test.ts",
     "tests/timer.test.ts",

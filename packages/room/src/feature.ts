@@ -173,8 +173,8 @@ export interface Feature<T extends FeatureTypes> {
   };
   /**
    * A schema for each stream channel's sample. Only participants send samples; the room keeps each
-   * one's latest per channel and passes changes on to the emcee and the front, never through
-   * `reduce` or the views, and never saved.
+   * one's latest per channel and passes changes on to the emcee and the front, and to participants
+   * on the channels `participantStreams` shares, never through `reduce` or the views, and never saved.
    */
   streams?: { [C in keyof StreamsOf<T>]: z.ZodType<StreamsOf<T>[C]> };
   /**
@@ -182,6 +182,12 @@ export interface Feature<T extends FeatureTypes> {
    * to the emcee and the front alongside the samples. Never saved and never through `reduce`.
    */
   derive?: Derivations<T>;
+  /**
+   * The channels every participant reads too, such as each other's cursors, by the state now; none
+   * when left out. Each one shared costs a frame per batch to every participant, so share only what
+   * phones show. A change of state that shares more or fewer reaches them at once.
+   */
+  participantStreams?(state: T["state"]): ReadonlyArray<keyof ChannelsOf<T> & string>;
 }
 
 const PRUNED = { type: "pruned" } as const;

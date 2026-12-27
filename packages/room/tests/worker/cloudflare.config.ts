@@ -8,6 +8,7 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
     exports: {
+      Cursors: exports.durableObject({ storage: "sqlite" }),
       Levels: exports.durableObject({ storage: "sqlite" }),
       Snaps: exports.durableObject({ storage: "sqlite" }),
     },

@@ -143,13 +143,13 @@ test("a sample its channel's schema refuses is dropped, as is any from the front
     () => phone.readyState === WebSocket.OPEN && front.readyState === WebSocket.OPEN,
     "both open",
   );
-  phone.send(sampleFrame("valence", 2));
-  phone.send(sampleFrame("valence", "high"));
-  phone.send(sampleFrame("arousal", 0.5));
+  phone.send(sampleFrame({ valence: 2 }));
+  phone.send(sampleFrame({ valence: "high" }));
+  phone.send(sampleFrame({ arousal: 0.5 }));
   phone.send("not a frame");
-  front.send(sampleFrame("valence", 0.75));
-  phone.send(sampleFrame("activity", "asleep"));
-  phone.send(sampleFrame("valence", 0.1));
+  front.send(sampleFrame({ valence: 0.75 }));
+  phone.send(sampleFrame({ activity: "asleep" }));
+  phone.send(sampleFrame({ valence: 0.1 }));
   await until(() => watcher.frames.some((f) => f.samples.valence?.a === 0.1), "the valid one");
   // Only the valid valence went through; the room's groups (derived from it) may follow.
   const seen = watcher.frames.flatMap((f) =>

@@ -68,13 +68,11 @@ describe("ConnectQuery", () => {
 });
 
 describe("samples", () => {
-  test("a sample frame reads back as its channel and value, null included", () => {
-    expect(parseSample(sampleFrame("valence", 0.25))).toEqual({
+  test("a sample frame reads back as its values by channel, null included", () => {
+    expect(parseSample(sampleFrame({ valence: 0.25, touch: null }))).toEqual({
       type: "room.sample",
-      channel: "valence",
-      value: 0.25,
+      samples: { valence: 0.25, touch: null },
     });
-    expect(parseSample(sampleFrame("valence", null))?.value).toBeNull();
   });
 
   test("anything else isn't a sample, rather than throwing", () => {
