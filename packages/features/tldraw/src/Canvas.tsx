@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSync } from "@tldraw/sync";
 import type { RemoteTLStoreWithStatus } from "@tldraw/sync";
-import { Tldraw, useValue } from "tldraw";
+import { Tldraw, tlenv, useValue } from "tldraw";
 import type { Editor, TLAssetStore, TLUiOverrides, TldrawOptions } from "tldraw";
 import type { Role } from "@workspace/room";
 import { Button } from "@workspace/ui/components/shadcn/button";
@@ -14,6 +14,7 @@ import { createOwnPointer } from "./pointer.ts";
 import type { OwnPointer } from "./pointer.ts";
 import { createWholeView } from "./view.ts";
 import type { WholeView } from "./view.ts";
+import { keepZoomLimit } from "./zoom.ts";
 
 /** No uploads: images and videos would need somewhere to keep their files. */
 const NO_ASSETS: TLAssetStore = {
@@ -26,11 +27,7 @@ const NO_MEDIA_TOOL: TLUiOverrides = {
 };
 
 /** One page, so no one can draw on another where the rest don't see it. */
-const WATCHING: Partial<TldrawOptions> = { maxPages: 1 };
-
-/** How far people drawing can zoom out and in. A stroke is at most a screen long, so the least zoom limits its size. */
-const ZOOM_STEPS = [0.5, 1, 2, 4];
-const DRAWING: Partial<TldrawOptions> = { ...WATCHING, camera: { zoomSteps: ZOOM_STEPS } };
+const OPTIONS: Partial<TldrawOptions> = { maxPages: 1 };
 
 const unseen = () => null;
 
@@ -75,7 +72,7 @@ export function Canvas({
   const drawing = canDraw(role);
   const [view] = useState(createWholeView);
   return (
-    <>
+    <div className="group/canvas absolute inset-0">
       <div className="tldraw-true-scale absolute inset-0">
         <Tldraw
           acceptedImageMimeTypes={NO_FILES}
@@ -93,29 +90,40 @@ export function Canvas({
             }
             // Everyone starts in the same place.
             editor.centerOnPoint({ x: 0, y: 0 });
-            return pointer.watch(editor);
+            const stops = [pointer.watch(editor), keepZoomLimit(editor)];
+            return () => {
+              for (const stop of stops) {
+                stop();
+              }
+            };
           }}
-          options={drawing ? DRAWING : WATCHING}
+          options={OPTIONS}
           overrides={NO_MEDIA_TOOL}
           store={store}
           user={identity.user}
         />
       </div>
-      {!drawing && <ShowAll view={view} />}
-    </>
+      {!drawing && <ViewControls view={view} />}
+    </div>
   );
 }
 
-function ShowAll({ view }: { view: WholeView }) {
+/** Over a watched canvas: how to zoom, while a mouse is on it, and the way back to the whole drawing. */
+function ViewControls({ view }: { view: WholeView }) {
   const following = useValue(view.following);
   return (
-    !following && (
-      <Button
-        className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 shadow-md"
-        onClick={() => view.following.set(true)}
-      >
-        Show whole drawing
-      </Button>
-    )
+    <>
+      <p className="pointer-events-none absolute inset-x-0 bottom-4 z-20 text-center text-sm text-muted-foreground opacity-0 transition-opacity group-hover/canvas:opacity-100">
+        {tlenv.isDarwin ? "⌘" : "Ctrl"} + drag to zoom
+      </p>
+      {!following && (
+        <Button
+          className="absolute bottom-12 left-1/2 z-20 -translate-x-1/2 shadow-md"
+          onClick={() => view.following.set(true)}
+        >
+          Show whole drawing
+        </Button>
+      )}
+    </>
   );
 }

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { Editor } from "tldraw";
 import { useParticipantId } from "@workspace/room/react";
-import { Button } from "@workspace/ui/components/shadcn/button";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
+import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { Canvas, useCanvas } from "./Canvas.tsx";
+import { CanvasTool } from "./CanvasTool.tsx";
 
 /** The whole drawing, kept in view as it grows. It only shows: no one can draw here. */
 export function Front({ uuid }: { uuid: string }) {
@@ -61,36 +62,27 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** Wipes the canvas for everyone. The emcee's own undo brings it back. */
-function clear(editor: Editor): void {
-  editor.markHistoryStoppingPoint("clear");
-  editor.run(() => editor.deleteShapes([...editor.getCurrentPageShapeIds()]), {
-    ignoreShapeLock: true,
-  });
-}
-
-/** The emcee draws like anyone else, and can clear the canvas. */
+/** The emcee draws like anyone else, and has a tool to clear the canvas and limit everyone's zoom. */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const pid = useParticipantId("emcee", previewPid);
   const connection = useCanvas(uuid, "emcee", `${pid}-host`);
   const [editor, setEditor] = useState<Editor>();
   return (
     <EmceeLayout
-      actions={
-        <>
-          <Preview pid={pid} uuid={uuid} />
-          <Button
-            disabled={!editor || connection.status !== "open"}
-            onClick={() => editor && clear(editor)}
-            size="sm"
-            variant="destructive"
-          >
-            Clear
-          </Button>
-        </>
-      }
+      actions={<Preview pid={pid} uuid={uuid} />}
       status={connection.status}
       title="Emcee"
+      tools={[
+        {
+          id: "canvas",
+          label: "Canvas",
+          content: editor ? (
+            <CanvasTool connected={connection.status === "open"} editor={editor} />
+          ) : (
+            <Spinner />
+          ),
+        },
+      ]}
     >
       <main className="relative min-h-64 flex-1">
         <Canvas connection={connection} onEditor={setEditor} />
