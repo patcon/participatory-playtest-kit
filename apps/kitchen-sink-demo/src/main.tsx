@@ -14,6 +14,7 @@ import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
+import { RequireSecureContext } from "@workspace/ui/components/require-secure-context";
 
 import "./index.css";
 
@@ -76,6 +77,8 @@ function NotFound() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <RequireSecureContext>
+      <App />
+    </RequireSecureContext>
   </StrictMode>,
 );

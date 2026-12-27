@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import "./index.css";
 import { Emcee, Front, Participate } from "@workspace/tldraw/screens";
+import { RequireSecureContext } from "@workspace/ui/components/require-secure-context";
 
 const VIEWS = { front: Front, participate: Participate, emcee: Emcee };
 
@@ -27,6 +28,8 @@ function App() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <RequireSecureContext>
+      <App />
+    </RequireSecureContext>
   </StrictMode>,
 );
