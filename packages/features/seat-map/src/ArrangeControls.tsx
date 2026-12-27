@@ -1,18 +1,24 @@
-import { ExpandIcon, FlipHorizontal2Icon, FlipVertical2Icon, RotateCwIcon } from "lucide-react";
+import {
+  ExpandIcon,
+  CaretsToAxisDashedVerticalIcon,
+  CaretsToAxisDashedHorizontalIcon,
+  RotateCwIcon,
+} from "lucide-react";
 import type { RoomStatus } from "@workspace/room/client";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import type { ArrangeAction, Corners, Link } from "./feature.ts";
 import { canSpread } from "./spread.ts";
 
+/** Each flip's icon shows the line it mirrors across: left and right swap across a vertical one. */
 const WAYS_ROUND = [
   {
     label: "Flip horizontally",
-    Icon: FlipHorizontal2Icon,
+    Icon: CaretsToAxisDashedVerticalIcon,
     action: { type: "flip", axis: "horizontal" },
   },
   {
     label: "Flip vertically",
-    Icon: FlipVertical2Icon,
+    Icon: CaretsToAxisDashedHorizontalIcon,
     action: { type: "flip", axis: "vertical" },
   },
   { label: "Turn a quarter", Icon: RotateCwIcon, action: { type: "turn" } },
@@ -23,43 +29,40 @@ export interface ArrangeControlsProps {
   view: { links: ReadonlyArray<Link>; corners: Corners | undefined } | undefined;
   status: RoomStatus;
   onArrange: (action: ArrangeAction) => void;
-  /** Whether "Spread out" is written on its button, as on the emcee's page, or only an icon in a header. */
-  labelled?: boolean;
+  /** Big buttons filling the page's width, "Spread out" written on its own row, as on the emcee's page; else icons for a header. */
+  large?: boolean;
 }
 
 /**
  * Spreads the map out to its corners, then flips and turns it to match the real room. Spreading
  * needs four people linked together, and the rest a map that's been spread.
  */
-export function ArrangeControls({
-  view,
-  status,
-  onArrange,
-  labelled = false,
-}: ArrangeControlsProps) {
+export function ArrangeControls({ view, status, onArrange, large = false }: ArrangeControlsProps) {
   const open = status === "open" && view !== undefined;
-  const variant = labelled ? "outline" : "ghost";
-  const size = labelled ? "icon" : "icon-sm";
+  const variant = large ? "outline" : "ghost";
+  const size = large ? "default" : "icon-sm";
   return (
     <div
       aria-label="Arrange the map"
-      className={labelled ? "flex flex-wrap items-center gap-2" : "flex shrink-0 items-center"}
+      className={large ? "grid grid-cols-3 gap-2" : "flex shrink-0 items-center"}
       role="group"
     >
       <Button
         aria-label="Spread out"
+        className={large ? "col-span-3 h-14 text-lg" : undefined}
         disabled={!open || !canSpread(view.links)}
         onClick={() => onArrange({ type: "spread" })}
-        size={labelled ? "default" : size}
+        size={size}
         title="Spread out"
         variant={variant}
       >
-        <ExpandIcon data-icon={labelled ? "inline-start" : undefined} />
-        {labelled && "Spread out"}
+        <ExpandIcon className={large ? "size-5" : undefined} />
+        {large && "Spread out"}
       </Button>
       {WAYS_ROUND.map(({ label, Icon, action }) => (
         <Button
           aria-label={label}
+          className={large ? "h-14" : undefined}
           disabled={!open || !view.corners}
           key={label}
           onClick={() => onArrange(action)}
@@ -67,7 +70,7 @@ export function ArrangeControls({
           title={label}
           variant={variant}
         >
-          <Icon />
+          <Icon className={large ? "size-6" : undefined} />
         </Button>
       ))}
     </div>

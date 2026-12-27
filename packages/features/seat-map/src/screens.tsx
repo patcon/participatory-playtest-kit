@@ -208,7 +208,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
               beside them.
             </p>
             <ArrangeControls
-              labelled
+              large
               onArrange={(action) => void act(action)}
               status={status}
               view={view}
