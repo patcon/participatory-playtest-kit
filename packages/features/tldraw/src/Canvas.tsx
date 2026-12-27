@@ -117,6 +117,23 @@ export function Canvas({
         />
       </div>
       {!drawing && <ViewControls view={view} />}
+      <NoLicence />
+    </div>
+  );
+}
+
+/**
+ * Why the canvas is gone, once tldraw takes it away: on a public site with no licence key, that's
+ * after 5 seconds, leaving only a hidden element, whose test id this looks for.
+ */
+function NoLicence() {
+  return (
+    <div className="absolute inset-0 z-30 hidden flex-col items-center justify-center gap-2 bg-background p-6 text-center group-has-[[data-testid=tl-license-expired]]/canvas:flex">
+      <p className="font-medium">The canvas is unavailable for now</p>
+      <p className="max-w-sm text-sm text-balance text-muted-foreground">
+        It&rsquo;s drawn with tldraw, which needs a licence key on public sites. We&rsquo;ve
+        requested one, and the request is in process.
+      </p>
     </div>
   );
 }

@@ -18,7 +18,7 @@ vp run @workspace/tldraw#typecheck
 
 ## Licence
 
-tldraw isn't open source. It runs without a key in development (`vp dev`, or any page on localhost or plain http). On a public https site it needs a [licence key](https://tldraw.dev/community/license), and without one the canvas goes blank after 5 seconds. Put the key in `VITE_TLDRAW_LICENSE_KEY` when building, and tldraw finds it itself. Keys are tied to a domain and are safe to publish. The kitchen sink deploys publicly on every push to `main`, with the key from the repository variable `VITE_TLDRAW_LICENSE_KEY`.
+tldraw isn't open source. It runs without a key in development (`vp dev`, or any page on localhost or plain http). On a public https site it needs a [licence key](https://tldraw.dev/community/license), and without one tldraw takes the canvas away after 5 seconds. A message then says why, and that a key has been requested (`NoLicence` in `src/Canvas.tsx`). Put the key in `VITE_TLDRAW_LICENSE_KEY` when building, and tldraw finds it itself. Keys are tied to a domain and are safe to publish. The kitchen sink deploys publicly on every push to `main`, with the key from the repository variable `VITE_TLDRAW_LICENSE_KEY`.
 
 With a hobby or trial key, and with none, tldraw reports each public page's full URL to its makers, session id included.
 
