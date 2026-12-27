@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useDarkMode } from "@workspace/ui/hooks/use-dark-mode";
 import type { FrontDisplay } from "../display.ts";
-import { useCanvasFrames } from "../hooks/effects/useCanvasFrames.ts";
+import { useCanvasFrames } from "@workspace/ui/hooks/effects/use-canvas-frames";
 import { usePhones } from "../hooks/usePhones.ts";
 import type { Streams } from "../hooks/usePhones.ts";
 import { fade } from "./fade.ts";

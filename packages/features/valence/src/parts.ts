@@ -4,5 +4,5 @@ export { Roster } from "./emcee/Roster.tsx";
 export { FrontScreen } from "./front/FrontScreen.tsx";
 export { usePhones } from "./hooks/usePhones.ts";
 export type { Streams } from "./hooks/usePhones.ts";
-export { formatValence } from "./remote/lib/valenceColor.ts";
+export { formatValence, valenceColor } from "./remote/lib/valenceColor.ts";
 export { PhoneScreen } from "./remote/PhoneScreen.tsx";

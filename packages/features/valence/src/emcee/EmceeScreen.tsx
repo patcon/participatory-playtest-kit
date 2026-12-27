@@ -6,7 +6,7 @@ import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import type { EmceeTool } from "@workspace/ui/components/tool-drawer";
-import type { EmceeAction, EmceeView } from "../feature.ts";
+import type { EmceeAction, EmceeView, ValenceSettings } from "../feature.ts";
 import type { Streams } from "../hooks/usePhones.ts";
 import { useRoomAudio } from "../hooks/useRoomAudio.ts";
 import { AudioTool } from "./AudioTool.tsx";
@@ -39,6 +39,7 @@ export function EmceeScreen({
   view,
   act,
   preview,
+  phoneSettings,
   tools = [],
   children,
 }: {
@@ -49,6 +50,8 @@ export function EmceeScreen({
   act: (action: EmceeAction) => Promise<void>;
   /** What the preview shows in each mode. `unlock` starts the emcee's own audio, from a tap on the front's sound toggle. */
   preview: (unlock: () => void) => Record<PreviewMode, ReactNode>;
+  /** Which settings the Phones tool offers, for a caller whose phones don't use them all; every one by default. */
+  phoneSettings?: ReadonlyArray<keyof ValenceSettings>;
   tools?: ReadonlyArray<EmceeTool>;
   children: ReactNode;
 }) {
@@ -64,6 +67,7 @@ export function EmceeScreen({
           label: "Phones",
           content: view ? (
             <PhoneSettings
+              offered={phoneSettings}
               onChange={(settings) => void act({ type: "configure", settings })}
               settings={view.settings}
             />

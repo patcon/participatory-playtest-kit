@@ -110,49 +110,60 @@ function SettingSwitch({
 /**
  * The emcee's settings for every phone: the detection they all use, or each phone's own pick; how
  * finely they send their valence; the words on the axis, from the presets; and whether an idle phone turns its screen yellow.
+ * Only those `offered`, every one by default.
  */
 export function PhoneSettings({
   settings,
+  offered = ["detection", "levels", "axisLabels", "tintWhenIdle"],
   onChange,
 }: {
   settings: ValenceSettings;
+  offered?: ReadonlyArray<keyof ValenceSettings>;
   onChange: (settings: ValenceSettings) => void;
 }) {
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <SettingSelect
-        items={DETECTION_ITEMS}
-        label="Detection"
-        onChange={(item) => onChange({ ...settings, detection: isDetection(item) ? item : null })}
-        value={settings.detection ?? EACH}
-      />
-      <SettingSelect
-        items={LEVEL_ITEMS}
-        label="Resolution"
-        onChange={(param) => {
-          const levels = levelsFromParam(param);
-          if (levels !== undefined) {
-            onChange({ ...settings, levels });
+      {offered.includes("detection") && (
+        <SettingSelect
+          items={DETECTION_ITEMS}
+          label="Detection"
+          onChange={(item) => onChange({ ...settings, detection: isDetection(item) ? item : null })}
+          value={settings.detection ?? EACH}
+        />
+      )}
+      {offered.includes("levels") && (
+        <SettingSelect
+          items={LEVEL_ITEMS}
+          label="Resolution"
+          onChange={(param) => {
+            const levels = levelsFromParam(param);
+            if (levels !== undefined) {
+              onChange({ ...settings, levels });
+            }
+          }}
+          value={levelsToParam(settings.levels)}
+        />
+      )}
+      {offered.includes("axisLabels") && (
+        <SettingSelect
+          items={AXIS_ITEMS}
+          label="Axis labels"
+          onChange={(item) =>
+            onChange({
+              ...settings,
+              axisLabels: isAxisLabelsPreset(item) ? AXIS_LABEL_PRESETS[item] : null,
+            })
           }
-        }}
-        value={levelsToParam(settings.levels)}
-      />
-      <SettingSelect
-        items={AXIS_ITEMS}
-        label="Axis labels"
-        onChange={(item) =>
-          onChange({
-            ...settings,
-            axisLabels: isAxisLabelsPreset(item) ? AXIS_LABEL_PRESETS[item] : null,
-          })
-        }
-        value={axisLabelsPresetOf(settings.axisLabels) ?? NONE}
-      />
-      <SettingSwitch
-        checked={settings.tintWhenIdle}
-        label="Tint idle phones"
-        onChange={(tintWhenIdle) => onChange({ ...settings, tintWhenIdle })}
-      />
+          value={axisLabelsPresetOf(settings.axisLabels) ?? NONE}
+        />
+      )}
+      {offered.includes("tintWhenIdle") && (
+        <SettingSwitch
+          checked={settings.tintWhenIdle}
+          label="Tint idle phones"
+          onChange={(tintWhenIdle) => onChange({ ...settings, tintWhenIdle })}
+        />
+      )}
     </div>
   );
 }

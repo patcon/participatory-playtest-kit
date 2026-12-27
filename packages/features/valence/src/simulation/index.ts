@@ -16,8 +16,9 @@ export {
   phoneSim,
   sharedExperience,
   sharedPerson,
+  sharedScene,
 } from "./sharedExperience.ts";
-export type { Moment, SceneOptions, ValenceSample } from "./sharedExperience.ts";
+export type { Moment, Scene, SceneOptions, ValenceSample } from "./sharedExperience.ts";
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 

@@ -144,7 +144,8 @@ function TurnSoundOn({ here, running, unlock }: ReturnType<typeof useRoomAudio>)
  * right starts and stops the emcee's sound wherever it plays, and held, picks the sound and its options. It keeps every phone's recent valence
  * from when it opens, so traces reach back as soon as the emcee shows them. `silent`, as in the
  * emcee's preview, never plays; there `unlock` starts the emcee's own audio from the toggle's tap.
- * Its caller connects it to a room. `children` go over whichever display the emcee picks;
+ * Its caller connects it to a room. `stage` draws a display of the caller's own instead of the
+ * emcee's pick, placing the sound button it's given. `children` go over whichever display shows;
  * `clearTop` is how many px at the top they cover, which neighbourhoods' dots keep out of.
  */
 export function FrontScreen({
@@ -156,6 +157,7 @@ export function FrontScreen({
   silent = false,
   unlock,
   clearTop,
+  stage,
   children,
 }: {
   status: RoomStatus;
@@ -169,6 +171,7 @@ export function FrontScreen({
   /** Called from the sound toggle's tap, so audio playing elsewhere on this page can start. */
   unlock?: () => void;
   clearTop?: number;
+  stage?: (controls: ReactNode) => ReactNode;
   children?: ReactNode;
 }) {
   const ring = useTraceFeed(streams);
@@ -196,7 +199,11 @@ export function FrontScreen({
   return (
     <div className={`grid min-h-64 place-self-stretch ${DIALOG_BOX}`} ref={setFrame}>
       <FrontLayout status={status} storageKey={qrKey}>
-        <Phones clearTop={clearTop} controls={toggle} ring={ring} streams={streams} view={view} />
+        {stage ? (
+          stage(toggle)
+        ) : (
+          <Phones clearTop={clearTop} controls={toggle} ring={ring} streams={streams} view={view} />
+        )}
         {children}
         <TurnSoundOn {...sound} />
       </FrontLayout>

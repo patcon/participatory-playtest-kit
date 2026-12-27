@@ -17,7 +17,7 @@ import type { Levels } from "./remote/lib/levels.ts";
 
 /** How a phone snaps its valence to the emcee's levels, for sims to snap theirs the same way. */
 export { createQuantizer } from "./remote/lib/levels.ts";
-export type { Levels };
+export type { AxisLabels, Levels };
 import { DETECTIONS } from "./remote/lib/valence.ts";
 import type { Detection } from "./remote/lib/valence.ts";
 
