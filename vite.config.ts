@@ -145,6 +145,11 @@ export default defineConfig({
         rules: onlySimImports(["!@workspace/valence/simulation"]),
       },
       {
+        // Its canvas isn't a `room` feature, so its sims join through their own client.
+        files: ["packages/features/tldraw/src/simulation/**"],
+        rules: onlySimImports(["!../headless.ts"]),
+      },
+      {
         // Grouping is pure computation the room runs: it may import clustering and its own files, nothing else.
         files: ["packages/features/valence/src/groups/**"],
         rules: {

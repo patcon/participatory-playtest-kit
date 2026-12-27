@@ -1,0 +1,4 @@
+@import "tldraw/tldraw.css";
+
+/* An app that shows these screens imports this file: Tailwind scans only the app's own folder. */
+@source "./";
