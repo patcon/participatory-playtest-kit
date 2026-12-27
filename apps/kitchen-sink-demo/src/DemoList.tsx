@@ -13,11 +13,11 @@ export interface Demo {
 const CONTEXT = [
   {
     title: "Demo layout",
-    text: "Every activity has three kinds of screen: participants' phones, the emcee's phone, and a front screen for the room. On a computer, a demo shows the front screen beside a phone, with tools that simulate a crowd.",
+    text: "Every activity has three kinds of screen: participants' phones, the emcee's phone, and a front screen for the room. On a computer, each demo shows the front screen beside a phone, with tools that simulate a crowd.",
   },
   {
     title: "In an event",
-    text: "An activity is one part of a longer event. The plan is for an emcee to run several in a row, from a playlist.",
+    text: 'An activity is intended to be just one part of a larger in-person event, where an emcee runs several in a row from an "event playlist" of sorts.',
   },
   {
     title: "In a playtest",
@@ -34,7 +34,12 @@ export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }
           <h1 className="text-2xl font-medium">Participatory Playtest Kit</h1>
           <p className="text-muted-foreground">
             Activities that a room of people take part in from their phones. Each demo below is one
-            activity on its own.
+            proposed activity on its own.
+          </p>
+          <p className="text-muted-foreground">
+            The intent is to start running regular weekly open playtests in Toronto, to grow the
+            capacity of new contributors to the project, and to work up to running larger events for
+            new forms of discussion and participation.
           </p>
         </div>
         <div className="grid gap-4 text-sm lg:grid-cols-3">
