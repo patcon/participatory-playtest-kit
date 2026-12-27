@@ -13,7 +13,7 @@ export interface Demo {
 const CONTEXT = [
   {
     title: "Demo layout",
-    text: "Every activity has three kinds of screen: participants' phones, the emcee's phone, and a front screen for the room. On a computer, each demo shows the front screen beside a phone, with tools that simulate a crowd.",
+    text: "Every activity has three kinds of screen: participants' phones, the emcee's phone, and a front screen for the room. On a desktop display, each demo shows the front screen beside a phone, with tools that simulate a crowd.",
   },
   {
     title: "In an event",
