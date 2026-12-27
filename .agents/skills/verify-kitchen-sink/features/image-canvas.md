@@ -29,7 +29,7 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, and the network, f
 - **Add by link.** `$C ab desktop fill "$F form input:not([type=file])" https://placehold.co/1200x600.png; $C ab desktop click "$F form button[type=submit]"; $C ab desktop wait --text "Added 1"`. The front hasn't changed. Tap `Added 1`, and it has.
 - **Add a file.** `$C ab desktop upload "$F form input[type=file]" <path to a PNG>; $C ab desktop wait --text "Added 2"`.
 - **Refuse.** Fill the field with an `http://` address and submit: `$C ab desktop wait "$F form [role=alert]"`. The grid is unchanged. Do the same with a text file renamed to `.png`.
-- **Reload.** `$C ab desktop reload`. The added pictures are still in the grid, and the one picked still shows.
+- **Reload.** `$C ab desktop reload`, then press `[I can't use a phone right now]`, as the demo opens on its QR screen again. The added pictures are still in the grid, and the one picked still shows.
 - **Cursors off phones.** With Ann still pressing, `$C ab desktop click "$F button[aria-label=Tools]"; sleep 1; $C ab desktop find role switch click --name "Everyone’s cursors on phones"`. Her dot goes from Bob's phone and stays on the front. Press the switch again and it's back.
 - **Avatars.** `$C ab desktop find role combobox click --name Cursors; $C ab desktop find role option click --name Thumbs`. Her dot is a round face on every screen.
 - **Let go.** `$C ab ann mouse up`. Her cursor goes from every screen.
@@ -38,10 +38,9 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, and the network, f
 
 ## Gotchas
 
-- This recipe hasn't been driven yet. Correct it as you go.
 - The tools drawer slides in: a control clicked before it settles is refused as covered.
 - Cursors are drawn on a canvas: a snapshot can't see them, so look at the screenshots.
 - The canvas is only as large as the picture fits, so aim at the picture, not the page.
 - A default is fetched from its own site only the first time. After that it's in the dev server's local bucket, which every session and run shares, so a pass doesn't prove the site still answers.
-- Pasting an image from the clipboard may not be reachable from here. If not, report it as not verified: choosing a file takes the same path after that.
+- Pasting an image: with `eval`, dispatch a `ClipboardEvent` on the field whose `clipboardData` holds a `File`. Report it as simulated. A real paste would need the user's own clipboard.
 - A real finger, several at once, a phone's file picker, and how it feels on a phone aren't reachable from here.
