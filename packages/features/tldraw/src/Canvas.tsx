@@ -22,14 +22,12 @@ const NO_MEDIA_TOOL: TLUiOverrides = {
   actions: (_editor, { "insert-media": _media, ...actions }) => actions,
 };
 
-/** How far anyone can zoom out and in, the front too. A mark is at most a screen long, so the least zoom limits its size. */
-const ZOOM_STEPS = [0.5, 1, 2, 4];
+/** One page, so no one can draw on another where the rest don't see it. */
+const WATCHING: Partial<TldrawOptions> = { maxPages: 1 };
 
-const OPTIONS: Partial<TldrawOptions> = {
-  // So no one can draw on another where the rest don't see it.
-  maxPages: 1,
-  camera: { zoomSteps: ZOOM_STEPS },
-};
+/** How far people drawing can zoom out and in. A stroke is at most a screen long, so the least zoom limits its size. */
+const ZOOM_STEPS = [0.5, 1, 2, 4];
+const DRAWING: Partial<TldrawOptions> = { ...WATCHING, camera: { zoomSteps: ZOOM_STEPS } };
 
 const unseen = () => null;
 
@@ -63,7 +61,7 @@ export function useCanvas(uuid: string, role: Role, pid: string): CanvasConnecti
   return { store, status: statusOf(store), identity, pointer, role };
 }
 
-/** Keeps the whole drawing in view as it grows, as far as the zoom goes; past that, its middle. Returns how to stop. */
+/** Keeps the whole drawing in view as it grows. Returns how to stop. */
 function followDrawing(editor: Editor): () => void {
   return react("follow the drawing", () => {
     const bounds = editor.getCurrentPageBounds();
@@ -105,7 +103,7 @@ export function Canvas({
           editor.centerOnPoint({ x: 0, y: 0 });
           return pointer.watch(editor);
         }}
-        options={OPTIONS}
+        options={drawing ? DRAWING : WATCHING}
         overrides={NO_MEDIA_TOOL}
         store={store}
         user={identity.user}
