@@ -10,8 +10,10 @@ import type { RoomStatus } from "@workspace/ui/components/emcee-layout";
 import { canDraw, tldraw } from "./feature.ts";
 import { createIdentity } from "./identity.ts";
 import type { Identity } from "./identity.ts";
+import { MINIMAL, MINIMAL_TOOLS, keepToMinimalTools } from "./minimal.tsx";
 import { createOwnPointer } from "./pointer.ts";
 import type { OwnPointer } from "./pointer.ts";
+import { isOn } from "./settings.ts";
 import { createWholeView } from "./view.ts";
 import type { WholeView } from "./view.ts";
 import { keepZoomLimit } from "./zoom.ts";
@@ -71,6 +73,11 @@ export function Canvas({
 }) {
   const drawing = canDraw(role);
   const [view] = useState(createWholeView);
+  const minimal = useValue(
+    "minimal tools",
+    () => role === "participant" && store.store !== undefined && isOn(store.store, "minimalTools"),
+    [role, store],
+  );
   return (
     <div className="group/canvas absolute inset-0">
       <div className="tldraw-true-scale absolute inset-0">
@@ -78,6 +85,7 @@ export function Canvas({
           acceptedImageMimeTypes={NO_FILES}
           acceptedVideoMimeTypes={NO_FILES}
           autoFocus={drawing}
+          components={minimal ? MINIMAL : undefined}
           colorScheme={useTheme()?.theme ?? "light"}
           hideUi={!drawing}
           initialState={drawing ? "draw" : "hand"}
@@ -90,7 +98,11 @@ export function Canvas({
             }
             // Everyone starts in the same place.
             editor.centerOnPoint({ x: 0, y: 0 });
-            const stops = [pointer.watch(editor), keepZoomLimit(editor)];
+            const stops = [
+              pointer.watch(editor),
+              keepZoomLimit(editor),
+              ...(role === "participant" ? [keepToMinimalTools(editor)] : []),
+            ];
             return () => {
               for (const stop of stops) {
                 stop();
@@ -98,7 +110,7 @@ export function Canvas({
             };
           }}
           options={OPTIONS}
-          overrides={NO_MEDIA_TOOL}
+          overrides={minimal ? MINIMAL_TOOLS : NO_MEDIA_TOOL}
           store={store}
           user={identity.user}
         />

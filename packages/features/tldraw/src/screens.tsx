@@ -62,7 +62,7 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** The emcee draws like anyone else, and has a tool to clear the canvas and limit everyone's zoom. */
+/** The emcee draws like anyone else, and has a tool to clear the canvas, and limit participants' tools and everyone's zoom. */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const pid = useParticipantId("emcee", previewPid);
   const connection = useCanvas(uuid, "emcee", `${pid}-host`);
