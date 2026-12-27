@@ -24,8 +24,12 @@ export function useCanvasFrames(
       const dpr = Math.min(devicePixelRatio || 1, 2);
       width = element.clientWidth;
       height = element.clientHeight;
-      element.width = Math.round(width * dpr);
-      element.height = Math.round(height * dpr);
+      const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
+      // Setting either clears the canvas, even to what it was, which a caller that skips frames would leave blank.
+      if (element.width !== w || element.height !== h) {
+        element.width = w;
+        element.height = h;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     });
     resize.observe(element);
