@@ -26,16 +26,18 @@ Preconditions: the baseline, and `F='[data-testid=phone-frame]'`.
 - **Two people.** `for p in ann bob; do $C ab $p open "${url%demo}participate"; $C ab $p wait '[aria-label=Connected]'; done`.
 - **Touch.** `$C ab ann mouse move 1100 120; $C ab ann mouse down; $C ab ann mouse move 1150 110; $C ab ann wait '[data-active=true]'`. Ann's canvas turns green and `agree` stands out. The front, and Bob's phone, show a green dot near the top right: look at both screenshots. The emcee's list has a positive value for her.
 - **Move.** `$C ab ann mouse move 100 650`. `disagree` stands out, and her dot glides to the bottom left on both.
-- **Cursors off phones.** With Ann still pressing, `$C ab desktop click "$F button[aria-label=Tools]"; $C ab desktop find role tab click --name Canvas; $C ab desktop find role switch click --name "Everyone’s cursors on phones"`. Her dot goes from Bob's phone and stays on the front. Press the switch again and it's back.
+- **Cursors off phones.** With Ann still pressing, `$C ab desktop click "$F button[aria-label=Tools]"; sleep 1; $C ab desktop find role tab click --name Canvas; $C ab desktop find role switch click --name "Everyone’s cursors on phones"`. Her dot goes from Bob's phone and stays on the front. Press the switch again and it's back.
 - **Let go.** `$C ab ann mouse up`. Her dot goes from every screen.
 - **Another display.** In `Tools`, `Front` tab, pick another display. The front leaves the canvas for it. The Canvas tab's `Canvas on the front` switch is now off, and turning it on brings the canvas back.
-- **Avatars.** In the Canvas tab, set `Cursors` to `Thumbs`, with Ann pressing. Her dot is a round face on every screen.
-- **Image.** In the Canvas tab, fill `Background image` with an https image's address and press `Use`. It shows on the front and phones, whole, with cursors in grey. An `http://` address gives a message and changes nothing.
+- **Avatars.** In the Canvas tab, with Ann pressing: `$C ab desktop find role combobox click --name Cursors; $C ab desktop find role option click --name Thumbs`. Her dot is a round face on every screen.
+- **Image.** In the Canvas tab, `$C ab desktop fill "$F form input" https://placehold.co/1200x600.png; $C ab desktop click "$F form button[type=submit]"`. It shows on the front and phones, whole, with cursors in grey. An `http://` address gives a message and changes nothing.
 - **Sims.** `$C ab desktop find role button click --name Start; $C ab desktop wait --text "20/20 connected"`. Twenty dots wander the front's canvas.
 - **Proof.** `$C proof desktop touch-canvas/touching` and `$C proof bob touch-canvas/others` while Ann presses.
 
 ## Gotchas
 
+- The tools drawer slides in: a tab clicked before it settles is refused as covered.
+- `find role button click --name Use` presses another button whose name has "use" in it. Click the form's submit button.
 - Cursors are drawn on a canvas: a snapshot can't see them, so look at the screenshots. `[data-active=true]` is the one sign of a touch in the page.
 - A phone shows its own finger only while it's down, larger than the others.
 - With an image, the canvas is only as large as the image fits, so aim at the image, not the page.
