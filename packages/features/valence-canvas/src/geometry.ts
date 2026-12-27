@@ -1,5 +1,6 @@
-import type { Point } from "@workspace/touch-canvas";
-import type { AxisLabels } from "@workspace/valence/feature";
+import type { Point, Touch } from "@workspace/touch-canvas";
+import { createQuantizer } from "@workspace/valence/feature";
+import type { AxisLabels, Levels } from "@workspace/valence/feature";
 
 /** A corner of the canvas with a word: the axis's two ends, and its middle. */
 export type Corner = keyof AxisLabels;
@@ -35,11 +36,57 @@ export function valenceAt(point: Point): number {
 
 /** The corner `point` is most in. */
 export function cornerAt(point: Point): Corner {
-  const { positive, negative, neutral } = weights(point);
-  if (positive >= negative && positive >= neutral) {
-    return "positive";
+  return nearest(weights(point), ALL_CORNERS);
+}
+
+const ALL_CORNERS: ReadonlyArray<Corner> = ["positive", "negative", "neutral"];
+
+function nearest(shares: Record<Corner, number>, among: ReadonlyArray<Corner>): Corner {
+  return among.reduce((best, corner) => (shares[corner] > shares[best] ? corner : best));
+}
+
+/** The valence each corner is. */
+const LEVELS: Record<Corner, number> = { positive: 1, negative: -1, neutral: 0 };
+
+/** How much more of another corner a finger must be in to change to it, so one held between two doesn't flicker. */
+const HOLD = 0.05;
+
+/**
+ * Reads one finger's touches as the valences it sends, at the emcee's `levels`. With a level a word,
+ * or only the two ends, it's the word the finger is nearest: snapping `valenceAt` instead would leave
+ * the ends only the tips of their corners, and 0 everything between. Finer levels snap `valenceAt`.
+ */
+export function createValenceReader(levels: Levels): (touch: Touch) => number | null {
+  if (levels === null || levels > ALL_CORNERS.length) {
+    const quantize = createQuantizer(levels);
+    return (touch) => quantize(touch && valenceAt(touch));
   }
-  return negative >= neutral ? "negative" : "neutral";
+  const corners = levels === 2 ? (["positive", "negative"] as const) : ALL_CORNERS;
+  let held: Corner | null = null;
+  return (touch) => {
+    if (touch === null) {
+      held = null;
+      return null;
+    }
+    const shares = weights(touch);
+    const now = nearest(shares, corners);
+    if (held === null || shares[now] - shares[held] > HOLD) {
+      held = now;
+    }
+    return LEVELS[held];
+  };
+}
+
+/** The word that stands out for a finger at `touch` sending `valence`: at a level a word or fewer, the one it counts as. */
+export function wordFor(touch: Touch, valence: number | null, levels: Levels): Corner | null {
+  if (touch === null) {
+    return null;
+  }
+  const counted =
+    levels !== null && levels <= ALL_CORNERS.length
+      ? ALL_CORNERS.find((corner) => LEVELS[corner] === valence)
+      : undefined;
+  return counted ?? cornerAt(touch);
 }
 
 /**

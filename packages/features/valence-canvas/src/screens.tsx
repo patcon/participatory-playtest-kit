@@ -1,14 +1,16 @@
 import { useRef, useState } from "react";
-import type { RefObject } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
 import { PhoneScreen, usePacedTouch } from "@workspace/touch-canvas/react";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { DEFAULT_SETTINGS } from "@workspace/valence/feature";
 import { EmceeScreen, FrontScreen, Roster } from "@workspace/valence/parts";
 import { CornerCanvas } from "./CornerCanvas.tsx";
+import type { Mine } from "./CornerCanvas.tsx";
 import { CanvasTool } from "./emcee/CanvasTool.tsx";
 import { createReporter, valenceCanvas } from "./feature.ts";
 import type { ParticipantView, Touch } from "./feature.ts";
+import { wordFor } from "./geometry.ts";
+import type { Corner } from "./geometry.ts";
 import { valenceStreams } from "./streams.ts";
 import type { Streams } from "./streams.ts";
 
@@ -64,7 +66,7 @@ function PhoneCanvas({
 }: {
   streams: Streams;
   view: ParticipantView | undefined;
-  mine?: { pid: string; valence: RefObject<number | null> };
+  mine?: Mine;
   onTouch?: (touch: Touch) => void;
 }) {
   return (
@@ -90,18 +92,21 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   const { status, samples, streams, view } = useRoom(valenceCanvas, uuid, "participant", pid);
   const [report] = useState(createReporter);
   const valence = useRef<number | null>(null);
+  const [word, setWord] = useState<Corner | null>(null);
   const onTouch = usePacedTouch((touch) => {
-    const changes = report(touch, view?.levels ?? DEFAULT_SETTINGS.levels);
+    const levels = view?.levels ?? DEFAULT_SETTINGS.levels;
+    const changes = report(touch, levels);
     if (changes.valence !== undefined) {
       valence.current = changes.valence;
     }
+    setWord(wordFor(touch, valence.current, levels));
     if (Object.keys(changes).length > 0) {
       samples(changes);
     }
   });
   return (
     <PhoneScreen status={status}>
-      <PhoneCanvas mine={{ pid, valence }} onTouch={onTouch} streams={streams} view={view} />
+      <PhoneCanvas mine={{ pid, valence, word }} onTouch={onTouch} streams={streams} view={view} />
     </PhoneScreen>
   );
 }
