@@ -70,7 +70,7 @@ const DEMOS = new Map<string, Demo>([
     {
       manifest: matchmakingDemo,
       description:
-        "Splits the room into small groups, who find each other by a shared colour, avatar, birdsong or vibration.",
+        "Splits the room into small groups, who find each other by a shared colour, avatar, birdsong or haptic vibration pattern.",
       Drawing: MatchmakingDrawing,
     },
   ],
@@ -79,7 +79,7 @@ const DEMOS = new Map<string, Demo>([
     {
       manifest: valenceDemo,
       description:
-        "People tilt or touch their phone to answer from negative to positive, and the front screen charts everyone live.",
+        "People tilt or touch their phone to express a positive or negative reaction, and the front screen charts everyone live.",
       Drawing: ValenceDrawing,
     },
   ],
