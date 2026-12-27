@@ -1,17 +1,11 @@
+import { samePlace, snapPoint } from "@workspace/touch-canvas";
+import type { Touch } from "@workspace/touch-canvas";
 import { createQuantizer } from "@workspace/valence/feature";
 import type { Levels, ValenceTypes } from "@workspace/valence/feature";
-import { snapPoint, valenceAt } from "./geometry.ts";
-import type { Point } from "./geometry.ts";
-
-/** Where a phone's finger is, or null while it's lifted. */
-export type Touch = Point | null;
+import { valenceAt } from "./geometry.ts";
 
 /** What a phone sends: where its finger is, and as valence's phones do, its valence and what its holder is doing. */
 export type TouchStreams = ValenceTypes["streams"] & { touch: Touch };
-
-function samePlace(a: Touch, b: Touch): boolean {
-  return a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y);
-}
 
 /**
  * What one phone has to say about each touch: the channels that changed since it last spoke, its

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { CORNERS, cornerAt, pointFor, snapPoint, valenceAt } from "./geometry.ts";
+import { snapPoint } from "@workspace/touch-canvas";
+import { CORNERS, cornerAt, pointFor, valenceAt } from "./geometry.ts";
 
 describe("valenceAt", () => {
   it("is +1, −1 and 0 at the corners, and stays there past them", () => {
@@ -34,12 +35,5 @@ describe("pointFor", () => {
         expect(snapPoint(point).y).toBeCloseTo(point.y, 2);
       }
     }
-  });
-});
-
-describe("snapPoint", () => {
-  it("keeps a point on the canvas, at three decimals", () => {
-    expect(snapPoint({ x: -0.2, y: 1.7 })).toEqual({ x: 0, y: 1 });
-    expect(snapPoint({ x: 0.12345, y: 0.5 })).toEqual({ x: 0.123, y: 0.5 });
   });
 });

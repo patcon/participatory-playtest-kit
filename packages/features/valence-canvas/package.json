@@ -2,7 +2,7 @@
   "name": "@workspace/valence-canvas",
   "version": "0.0.0",
   "private": true,
-  "description": "The valence canvas feature: everyone's finger on one shared canvas, live, each position also a valence.",
+  "description": "The valence canvas feature: everyone's finger on one shared canvas, live, each place also a valence.",
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
@@ -16,10 +16,9 @@
     "test": "cd tests/worker && cf build -q && cd ../.. && vp test --run"
   },
   "dependencies": {
-    "@dicebear/collection": "catalog:",
-    "@dicebear/core": "catalog:",
     "@workspace/room": "workspace:*",
     "@workspace/simulator": "workspace:*",
+    "@workspace/touch-canvas": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/valence": "workspace:*",
     "agents": "catalog:",

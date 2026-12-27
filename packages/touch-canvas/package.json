@@ -1,0 +1,32 @@
+{
+  "name": "@workspace/touch-canvas",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A canvas everyone's finger is on, for features to build on: places on it, cursors, avatars and the phone's screen.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vp test --run"
+  },
+  "dependencies": {
+    "@dicebear/collection": "catalog:",
+    "@dicebear/core": "catalog:",
+    "@workspace/room": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

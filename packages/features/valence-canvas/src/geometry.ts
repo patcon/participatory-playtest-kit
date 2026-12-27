@@ -1,10 +1,5 @@
+import type { Point } from "@workspace/touch-canvas";
 import type { AxisLabels } from "@workspace/valence/feature";
-
-/** A place on the canvas, as shares of its width and height from the top left: 0 to 1. */
-export interface Point {
-  x: number;
-  y: number;
-}
 
 /** A corner of the canvas with a word: the axis's two ends, and its middle. */
 export type Corner = keyof AxisLabels;
@@ -59,11 +54,4 @@ export function pointFor(valence: number, along: number): Point {
   const share = (valence + 1) / 2;
   const far = { x: INSET + share * SPAN, y: 1 - INSET - share * SPAN };
   return { x: near.x + (far.x - near.x) * along, y: near.y + (far.y - near.y) * along };
-}
-
-const snap = (v: number) => Math.round(clamp(v, 0, 1) * 1000) / 1000;
-
-/** `point` as it's sent: kept on the canvas, to a thousandth of its size. */
-export function snapPoint({ x, y }: Point): Point {
-  return { x: snap(x), y: snap(y) };
 }

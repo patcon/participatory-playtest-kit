@@ -1,5 +1,4 @@
-import type { Point } from "../geometry.ts";
-import type { Touch } from "../report.ts";
+import type { Point, Touch } from "../point.ts";
 
 /** The spring each cursor follows its finger on, a step at a time: the reaction canvas's own tuning. */
 const STIFFNESS = 0.12;

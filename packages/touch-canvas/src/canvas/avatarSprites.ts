@@ -1,4 +1,4 @@
-import type { AvatarStyle } from "./avatarStyles.ts";
+import type { AvatarStyle } from "../cursors.ts";
 
 /** An avatar's bitmap, across: enough for the largest cursor on a 1080p front at twice the pixels. */
 const SPRITE_PX = 128;

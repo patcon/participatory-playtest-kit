@@ -1,6 +1,6 @@
 import { lorelei, pixelArt, shapes, thumbs } from "@dicebear/collection";
 import { createAvatar } from "@dicebear/core";
-import type { AvatarStyle } from "./avatarStyles.ts";
+import type { AvatarStyle } from "../cursors.ts";
 
 /** `seed`'s round avatar as an SVG data URI, `size` px across, drawn here: no request leaves the device. */
 export function avatarImage(style: AvatarStyle, seed: string, size: number): string {

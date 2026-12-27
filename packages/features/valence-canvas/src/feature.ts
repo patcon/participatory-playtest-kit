@@ -1,4 +1,6 @@
 import type { ActedEvent, EventContext, Feature, Next, RoomEvent } from "@workspace/room";
+import { CursorSettingsSchema, DEFAULT_CURSORS, TouchSchema } from "@workspace/touch-canvas";
+import type { CursorSettings } from "@workspace/touch-canvas";
 import { valence, ValenceSettingsSchema } from "@workspace/valence/feature";
 import type {
   EmceeAction as ValenceEmceeAction,
@@ -8,37 +10,25 @@ import type {
   ValenceTypes,
 } from "@workspace/valence/feature";
 import { z } from "zod";
-import { AVATAR_STYLES } from "./canvas/avatarStyles.ts";
-import type { AvatarStyle } from "./canvas/avatarStyles.ts";
 import type { TouchStreams } from "./report.ts";
 
 /** What sims need to touch the canvas as a phone does. */
 export { pointFor } from "./geometry.ts";
 export { createReporter } from "./report.ts";
-export type { Point } from "./geometry.ts";
-export type { Touch, TouchStreams } from "./report.ts";
+export type { TouchStreams } from "./report.ts";
+export type { Point, Touch } from "@workspace/touch-canvas";
 
 /** The canvas, as the emcee sets it for every screen. */
-export interface CanvasSettings {
+export interface CanvasSettings extends CursorSettings {
   /** Whether the front shows the canvas, or else valence's display, as the Front tool picks. */
   onFront: boolean;
-  /** Whether phones see everyone else's cursors, and not only their own. */
-  cursorsOnPhones: boolean;
-  /** An avatar on each cursor, or null for a plain dot. */
-  avatars: AvatarStyle | null;
 }
 
-export const CanvasSettingsSchema = z.strictObject({
+export const CanvasSettingsSchema = CursorSettingsSchema.extend({
   onFront: z.boolean(),
-  cursorsOnPhones: z.boolean(),
-  avatars: z.enum(AVATAR_STYLES).nullable(),
 }) satisfies z.ZodType<CanvasSettings>;
 
-export const DEFAULT_CANVAS: CanvasSettings = {
-  onFront: true,
-  cursorsOnPhones: true,
-  avatars: null,
-};
+export const DEFAULT_CANVAS: CanvasSettings = { ...DEFAULT_CURSORS, onFront: true };
 
 /** What the emcee can do: set the canvas, and all valence's emcee can. */
 export type EmceeAction = { type: "canvas"; canvas: CanvasSettings } | ValenceEmceeAction;
@@ -131,7 +121,7 @@ export const valenceCanvas: Feature<ValenceCanvasTypes> = {
   streams: {
     valence: valence.streams!.valence,
     activity: valence.streams!.activity,
-    touch: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).nullable(),
+    touch: TouchSchema,
   },
   derive: valence.derive,
   participantStreams: ({ canvas }) => (canvas.cursorsOnPhones ? ["touch"] : []),

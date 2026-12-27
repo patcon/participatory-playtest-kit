@@ -1,14 +1,15 @@
+import { useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
+import { PhoneScreen, usePacedTouch } from "@workspace/touch-canvas/react";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { DEFAULT_SETTINGS } from "@workspace/valence/feature";
 import { EmceeScreen, FrontScreen, Roster } from "@workspace/valence/parts";
-import { TouchCanvas } from "./canvas/TouchCanvas.tsx";
+import { CornerCanvas } from "./CornerCanvas.tsx";
 import { CanvasTool } from "./emcee/CanvasTool.tsx";
-import { valenceCanvas } from "./feature.ts";
-import type { ParticipantView } from "./feature.ts";
-import { useTouchReports } from "./hooks/effects/useTouchReports.ts";
-import { PhoneScreen } from "./phone/PhoneScreen.tsx";
+import { createReporter, valenceCanvas } from "./feature.ts";
+import type { ParticipantView, Touch } from "./feature.ts";
 import { valenceStreams } from "./streams.ts";
+import type { Streams } from "./streams.ts";
 
 /**
  * /front: the canvas with everyone's cursors, or, as the emcee picks, one of valence's displays.
@@ -26,7 +27,7 @@ export function Front({
   const { status, streams, view, act } = useRoom(valenceCanvas, uuid, "front");
   // Made here, not in `stage`, which runs again as the room's mean moves.
   const canvas = view && (
-    <TouchCanvas labels={view.valence.axisLabels} settings={view.canvas} streams={streams} />
+    <CornerCanvas labels={view.valence.axisLabels} settings={view.canvas} streams={streams} />
   );
   return (
     <FrontScreen
@@ -53,6 +54,31 @@ export function Front({
   );
 }
 
+/** A phone's canvas, once the room's first view is here, with everyone's cursors if the emcee says so. */
+function PhoneCanvas({
+  streams,
+  view,
+  me,
+  onTouch,
+}: {
+  streams: Streams;
+  view: ParticipantView | undefined;
+  me?: string;
+  onTouch?: (touch: Touch) => void;
+}) {
+  return (
+    view && (
+      <CornerCanvas
+        labels={view.axisLabels}
+        me={me}
+        onTouch={onTouch}
+        settings={view.canvas}
+        streams={view.canvas.cursorsOnPhones ? streams : undefined}
+      />
+    )
+  );
+}
+
 /** /participate: this phone's finger on the canvas. `pid` says who it is; this tab's own id by default. */
 export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
   const me = useParticipantId("participate", pid);
@@ -61,14 +87,28 @@ export function Participate({ uuid, pid }: { uuid: string; pid?: string }) {
 
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
   const { status, samples, streams, view } = useRoom(valenceCanvas, uuid, "participant", pid);
-  const onTouch = useTouchReports(samples, view?.levels ?? DEFAULT_SETTINGS.levels);
-  return <PhoneScreen me={pid} onTouch={onTouch} status={status} streams={streams} view={view} />;
+  const [report] = useState(createReporter);
+  const onTouch = usePacedTouch((touch) => {
+    const changes = report(touch, view?.levels ?? DEFAULT_SETTINGS.levels);
+    if (Object.keys(changes).length > 0) {
+      samples(changes);
+    }
+  });
+  return (
+    <PhoneScreen status={status}>
+      <PhoneCanvas me={pid} onTouch={onTouch} streams={streams} view={view} />
+    </PhoneScreen>
+  );
 }
 
 /** A phone's canvas, only looking on: not counted, so it joins as the front does. */
 function Observer({ uuid, view }: { uuid: string; view: ParticipantView | undefined }) {
   const { status, streams } = useRoom(valenceCanvas, uuid, "front");
-  return <PhoneScreen status={status} streams={streams} view={view} />;
+  return (
+    <PhoneScreen readOnly status={status}>
+      <PhoneCanvas streams={streams} view={view} />
+    </PhoneScreen>
+  );
 }
 
 /**

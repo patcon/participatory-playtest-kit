@@ -2084,18 +2084,15 @@ importers:
 
   packages/features/valence-canvas:
     dependencies:
-      '@dicebear/collection':
-        specifier: 'catalog:'
-        version: 9.4.3(@dicebear/core@9.4.3)
-      '@dicebear/core':
-        specifier: 'catalog:'
-        version: 9.4.3
       '@workspace/room':
         specifier: workspace:*
         version: link:../../room
       '@workspace/simulator':
         specifier: workspace:*
         version: link:../../simulator
+      '@workspace/touch-canvas':
+        specifier: workspace:*
+        version: link:../../touch-canvas
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../ui
@@ -2304,6 +2301,37 @@ importers:
       oxc-transform-react:
         specifier: 'catalog:'
         version: 0.163.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/touch-canvas:
+    dependencies:
+      '@dicebear/collection':
+        specifier: 'catalog:'
+        version: 9.4.3(@dicebear/core@9.4.3)
+      '@dicebear/core':
+        specifier: 'catalog:'
+        version: 9.4.3
+      '@workspace/room':
+        specifier: workspace:*
+        version: link:../room
+      '@workspace/ui':
+        specifier: workspace:*
+        version: link:../ui
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
       react:
         specifier: 'catalog:'
         version: 19.3.1

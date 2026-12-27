@@ -1,0 +1,2 @@
+/* A feature that shows this canvas imports this file in its own styles: Tailwind scans only the app's own folder. */
+@source "./";
