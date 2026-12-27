@@ -111,7 +111,7 @@ export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }
           I’m patcon, a community member and co-organizer (previously co-founder) of{" "}
           <TextLink href="https://civictech.ca">Civic Tech Toronto</TextLink>, a{" "}
           <TextLink href="https://newspeak.house/">Newspeak House</TextLink> fellow, and a{" "}
-          <TextLink href="https://metagov.org">Metagov</TextLink> community member.
+          <TextLink href="https://metagov.org">Metagov</TextLink> project lead.
         </p>
         <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {PROFILES.map(({ label, href }) => (
