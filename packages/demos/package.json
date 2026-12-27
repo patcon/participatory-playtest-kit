@@ -11,6 +11,7 @@
     "./seat-map": "./src/seat-map.tsx",
     "./styles.css": "./src/styles.css",
     "./tldraw": "./src/tldraw.tsx",
+    "./touch-canvas": "./src/touch-canvas.tsx",
     "./valence": "./src/valence.tsx",
     "./valence-statements": "./src/valence-statements.tsx"
   },
@@ -24,6 +25,7 @@
     "@workspace/matchmaking": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/tldraw": "workspace:*",
+    "@workspace/touch-canvas": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/valence": "workspace:*",
     "@workspace/valence-statements": "workspace:*"
