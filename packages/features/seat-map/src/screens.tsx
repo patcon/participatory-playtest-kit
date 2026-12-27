@@ -238,7 +238,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
                 onConfirm={() => void act({ type: "reset" })}
               />
               <ConfirmButton
-                description={`This takes ${plural(view.inactive, "person", "people")} who left off the front. Their connections are kept in case they rejoin.`}
+                description={`${plural(view.inactive, "person has", "people have")} left. This removes them from the front, and keeps their connections in case they rejoin.`}
                 disabled={status !== "open" || view.inactive === 0}
                 label="Reset participants"
                 onConfirm={() => void act({ type: "clear" })}
