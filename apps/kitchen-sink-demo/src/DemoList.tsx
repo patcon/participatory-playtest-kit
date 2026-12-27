@@ -33,8 +33,8 @@ export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }
         <div className="flex max-w-2xl flex-col gap-3">
           <h1 className="text-2xl font-medium">Participatory Playtest Kit</h1>
           <p className="text-muted-foreground">
-            Activities that a room of people take part in from their phones. Apart from Counter,
-            each demo below is one activity on its own.
+            Activities that a room of people take part in from their phones. Each demo below is one
+            activity on its own.
           </p>
         </div>
         <div className="grid gap-4 text-sm lg:grid-cols-3">

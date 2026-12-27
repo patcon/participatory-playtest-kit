@@ -44,7 +44,7 @@ const DEMOS = new Map<string, Demo>([
     {
       manifest: counterDemo,
       description:
-        "A simple demo of the demo layout, not an example of a real event activity. Taps on phones add to a total on the front screen.",
+        "An example activity that shows the demo layout, not one meant for a real event. Taps on phones add to a total on the front screen.",
       Drawing: CounterDrawing,
     },
   ],
