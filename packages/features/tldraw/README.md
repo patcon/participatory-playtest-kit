@@ -31,6 +31,9 @@ A [`room`](../../room/README.md) feature sends each screen a whole view on every
 - **Sessions are told apart by `storeId`.** tldraw's template uses `sessionId`, which is one per browser tab. The demo shows the front and a phone in one tab, and with one id between them the second screen takes over the first's session.
 - **Each `pid` is its own tldraw user** (`src/identity.ts`). tldraw's default user is one per browser, and it hides the cursors of anyone who is the same user.
 - **The front is read-only on the server**, not only in its screen. It and the emcee's observing preview have no cursor.
+- **The canvas is a 1920 × 1080 board** (`BOARD` in `src/feature.ts`). Pointers stop at its edge, shapes moved or pasted over it go back in, and the front never zooms out past it (`src/board.ts`). The screens do this, not the server, so a changed client could still save a mark outside it. The front wouldn't zoom out for it.
+- **A cursor only shows for the canvas the pointer is on** (`src/pointer.ts`). tldraw follows the pointer over the whole page, and the demo has up to three canvases on one.
+- **In a zoomed box, the canvas undoes the zoom** (`src/styles.css`), as tldraw would put marks away from the pointer. The box gives its zoom in `--screen-zoom`, as the demo shell's phone frame does.
 - **Left out:** more than one page, and image and video uploads, which would need somewhere to keep files.
 - **Names and colours** changed in tldraw's people menu last until the page reloads.
 - **Sims pause in a hidden tab**, as tldraw's client sends on animation frames.

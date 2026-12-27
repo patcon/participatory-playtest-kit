@@ -1,9 +1,7 @@
 import { TICK_MS, randomDelay } from "@workspace/simulator";
 import type { SimPolicy } from "@workspace/simulator";
+import { BOARD } from "../feature.ts";
 import type { Stroke } from "../headless.ts";
-
-/** Where sims start their strokes, in page units: about a laptop's screen. */
-export const AREA = { width: 1200, height: 800 };
 
 /** The shortest and longest a sim rests between strokes. */
 export const REST_MS = { min: 800, max: 4000 };
@@ -14,6 +12,11 @@ const POINTS_PER_TICK = 4;
 const STEP = 8;
 
 const COLORS = ["black", "blue", "green", "orange", "red", "violet"] as const;
+
+/** `offset` from `start`, stopped at 0 or `size`. */
+function within(offset: number, start: number, size: number): number {
+  return Math.min(Math.max(start + offset, 0), size) - start;
+}
 
 /** A sim rests a while, then draws a wandering line a little each tick, always in its own colour. */
 export const scribbler: SimPolicy<Stroke> = (random, id) => {
@@ -31,8 +34,8 @@ export const scribbler: SimPolicy<Stroke> = (random, id) => {
     ticksLeft = randomDelay(STROKE_TICKS.min, STROKE_TICKS.max, random);
     return {
       id: `${id}-${strokes}`,
-      x: random() * AREA.width,
-      y: random() * AREA.height,
+      x: random() * BOARD.width,
+      y: random() * BOARD.height,
       points: [{ x: 0, y: 0 }],
       color,
       done: false,
@@ -44,7 +47,10 @@ export const scribbler: SimPolicy<Stroke> = (random, id) => {
     for (let i = 0; i < POINTS_PER_TICK; i += 1) {
       const { x, y } = points.at(-1)!;
       heading += (random() - 0.5) * 0.9;
-      points.push({ x: x + Math.cos(heading) * STEP, y: y + Math.sin(heading) * STEP });
+      points.push({
+        x: within(x + Math.cos(heading) * STEP, from.x, BOARD.width),
+        y: within(y + Math.sin(heading) * STEP, from.y, BOARD.height),
+      });
     }
     ticksLeft -= 1;
     return { ...from, points, done: ticksLeft <= 0 };
