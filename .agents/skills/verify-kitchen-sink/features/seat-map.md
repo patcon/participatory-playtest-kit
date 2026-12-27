@@ -10,6 +10,7 @@ Everyone's phone shows a four-digit code. Entering a neighbour's code links the 
 - `seat-sims`: a grid of sims seated around the person enters codes over time, with toasts naming the codes nearby.
 - `seat-spread`: the front or the emcee spreads the largest group out to the screen's corners, then flips or turns it to match the room.
 - `seat-poke`: a phone's `Show me on the map` turns its point on the front amber, only while it's pressed.
+- `seat-clear`: the emcee takes those who've left off the front; one who rejoins is back with their links.
 - `seat-reset`: the emcee clears the links.
 
 ## How to get to it (user POV)
@@ -26,15 +27,17 @@ Preconditions: the baseline.
 - **Bo enters it.** `for d in $(echo "$code" | fold -w1); do $C ab bo find role button click --name "$d"; done; $C ab bo wait --text "Linked with $code"`. Cy's screen reads `1 link`, and the front and emcee read `2 people · 1 link`.
 - **Enter it again.** Repeat the last loop. Bo's screen says `Already linked with <code>`, and the count stays at 1 link.
 - **Spread out.** Needs four people linked together, so before the reset join two more and link all four in a row: `for p in di ed; do $C ab $p open "${url%demo}participate"; $C ab $p wait '[aria-label=Connected]'; done`, then have Di enter Cy's code and Ed enter Di's, as Bo did. Until the third link, `Spread out` is disabled. Then open the front alone, `$C ab front open "${url%demo}front"`, and `$C ab front find role button click --name "Spread out"`. The four glide out to its corners.
-- **Flip and turn.** `for b in "Flip horizontally" "Flip vertically" "Turn a quarter"; do $C ab front find role button click --name "$b"; sleep 1; $C proof front "seat-map/${b// /-}"; done`. Each screenshot shows the last one's map mirrored left to right, mirrored top to bottom, then turned clockwise. The emcee's page has the same four buttons above `Reset`, and they move the front's map too. For a map with rows and columns to check, run the sims (`seat-sims`) first.
+- **Flip and turn.** `for b in "Flip horizontally" "Flip vertically" "Turn a quarter"; do $C ab front find role button click --name "$b"; sleep 1; $C proof front "seat-map/${b// /-}"; done`. Each screenshot shows the last one's map mirrored left to right, mirrored top to bottom, then turned clockwise. The emcee's page has the same four buttons above `Reset connections`, and they move the front's map too. For a map with rows and columns to check, run the sims (`seat-sims`) first.
 - **Poke.** `$C ab bo focus 'button:has-text("Show me on the map")'; $C ab bo keydown " "; $C ab front wait '[data-testid=poke]'`. The point stays amber until `$C ab bo keyup " "`, then goes back at once.
-- **Reset.** `$C ab desktop find role button click --name Reset; $C ab desktop wait --text "4 people · 0 links"` (2 people, if you skipped spreading out).
+- **Clear the inactive.** Close a linked phone (`$C ab bo close`): its point greys. `$C ab emcee find role button click --name "Reset participants"` (on `/emcee` alone) and it flies off the front, the link count unchanged. Rejoining as the same participant needs the same tab, so use the phone frame: `[Swap roles]` away and back.
+- **Reset.** `$C ab desktop find role button click --name "Reset connections"; $C ab desktop find role button click --name Reset --exact; $C ab desktop wait --text "4 people · 0 links"` (2 people, if you skipped spreading out).
 - **Proof.** Before the reset: `$C proof desktop seat-map/desktop; $C proof bo seat-map/bo`. Look at the front's screenshot for the drawn link.
 
 ## Gotchas
 
+- The emcee's two resets ask first: press `Reset` in the dialog that opens.
 - `/demo` shows the front and the emcee together, so it has two of each map button. Open `/front` or `/emcee` alone to click one by name.
 - The flip and turn buttons are disabled until the map has been spread out, and again after a reset.
 - The code is sent on the fourth digit; there's no enter key. The digits then clear.
 - The `Linked with` message fades. Wait for it straight after the last digit.
-- `Reset` (emcee) and `Reset demo` (Demo Tools, which also stops the sims) are different buttons.
+- `Reset connections` (emcee) and `Reset demo` (Demo Tools, which also stops the sims) are different buttons.

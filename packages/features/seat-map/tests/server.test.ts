@@ -89,7 +89,7 @@ test("entering a neighbour's code links the two on the front", async () => {
   front.close();
 });
 
-test("the front spreads the map out, and the emcee sees it and turns it for the front", async () => {
+test("the emcee spreads the map out, a front says which way round, and the emcee sees it and turns it", async () => {
   const uuid = crypto.randomUUID();
   const front = screen(uuid, "front");
   const emcee = screen(uuid, "emcee");
@@ -102,7 +102,10 @@ test("the front spreads the map out, and the emcee sees it and turns it for the 
   await until(() => front.getSnapshot().view?.links.length === 4, "four links on the front");
   expect(seen(front)).toBeUndefined();
 
-  await front.act({ type: "spread" });
+  await emcee.act({ type: "spread" });
+  const found = () => front.getSnapshot().view?.found;
+  await until(() => found() !== undefined, "corners for the front to place");
+  await front.act({ type: "face", corners: found()! });
   await until(() => seen(emcee) !== undefined, "corners on the emcee's page");
   const [topLeft, topRight, bottomRight, bottomLeft] = seen(emcee)!;
   expect(new Set(seen(emcee))).toEqual(new Set(["a", "b", "c", "d"]));
@@ -159,6 +162,7 @@ test("reset clears the map and drops the absent, keeping those here and their co
   const emcee = screen(uuid, "emcee");
   const [a, b, gone] = ["a", "b", "gone"].map((pid) => phone(uuid, pid));
   await until(() => emcee.getSnapshot().view?.nodes.length === 3, "three people");
+  await until(() => b.code() !== undefined, "b's code");
   await a.enter(b.code()!);
   const kept = a.code();
   gone.close();

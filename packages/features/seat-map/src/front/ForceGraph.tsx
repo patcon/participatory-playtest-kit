@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
-import type { FrontView, Link } from "../feature.ts";
+import type { Corners, FrontView, Link } from "../feature.ts";
+import { useFacing } from "../hooks/effects/useFacing.ts";
 import { placesOf } from "../spread.ts";
 import { fadesOut, useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
 import { nodeRadius } from "@workspace/ui/lib/force-layout";
@@ -34,12 +35,19 @@ export function ForceGraph({
   nodes,
   links,
   corners,
+  found,
   pokes,
-}: FrontView & { pokes: ReadonlyMap<string, boolean> }) {
+  onFace,
+}: FrontView & {
+  pokes: ReadonlyMap<string, boolean>;
+  /** Says which way round `found` goes, from where they're drawn. */
+  onFace: (corners: Corners) => void;
+}) {
   const [ref, size] = useElementSize();
   // Held by React Compiler until the view changes: a new map on every tick would keep the layout warm for ever.
   const places = corners && placesOf(links, corners);
   const positions = useForceLayout(nodes, links, size, places);
+  useFacing(found, positions, size, onFace);
   const radius = nodeRadius(size);
   const [atFirstView] = useState(() => new Set(links.map(linkKey)));
   return (

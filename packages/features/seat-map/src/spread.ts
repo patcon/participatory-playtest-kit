@@ -12,7 +12,7 @@ export type Corners = readonly [
 
 export type FlipAxis = "horizontal" | "vertical";
 
-/** A spot on the map, as a fraction of its width and height: 0 is the left or the top. */
+/** A spot: on the map, as a fraction of its width and height, 0 being the left or the top; or on a screen, in pixels. */
 export interface Place {
   x: number;
   y: number;
@@ -205,7 +205,7 @@ function widest(map: ReadonlyArray<Place>): Array<number> {
 }
 
 /** The eight ways round a map can be. */
-function orientations(corners: Corners): Array<Corners> {
+export function waysRound(corners: Corners): Array<Corners> {
   const turns = [corners];
   for (let i = 1; i < CORNERS; i++) {
     turns.push(turned(turns[i - 1]));
@@ -213,29 +213,45 @@ function orientations(corners: Corners): Array<Corners> {
   return [...turns, ...turns.map((each) => flipped(each, "horizontal"))];
 }
 
+/** Whether these are the same corners, whichever way round. */
+export const sameCorners = (a: Corners, b: Corners) =>
+  waysRound(a).some((way) => way.every((id, i) => id === b[i]));
+
 /**
- * The four people most likely in the corners of the largest group, or undefined if it has fewer than
- * four. Links can't say which way round the room is, so at first the longer sides run across the
- * screen. Given the `previous` corners, and all of them still in the group, the map stays the way
- * round it was: whichever of its eight ways puts each corner nearest where it was before.
+ * The way round that moves the four least from where they're drawn, `at`, to the corners of a screen this
+ * size: each goes to the corner nearest them, as far as all four can while in order round the map.
  */
-export function findCorners(links: ReadonlyArray<Link>, previous?: Corners): Corners | undefined {
+export function nearestWayRound(
+  corners: Corners,
+  at: (id: ParticipantId) => Place,
+  { width, height }: { width: number; height: number },
+): Corners {
+  /** The least squares of the distances is the most of this: how far each is toward their own corner. */
+  const toward = ([a, b, c, d]: Corners) =>
+    width * (at(b).x + at(c).x - at(a).x - at(d).x) +
+    height * (at(c).y + at(d).y - at(a).y - at(b).y);
+  return waysRound(corners).reduce((best, next) => (toward(next) > toward(best) ? next : best));
+}
+
+/**
+ * The four people most likely in the corners of the largest group, in order round it, or undefined if it
+ * has fewer than four. Links can't say which way round the room is: `nearestWayRound` does, from the
+ * screen.
+ */
+export function findCorners(links: ReadonlyArray<Link>): Corners | undefined {
   const ids = largestGroup(links);
   if (ids.length < CORNERS) {
     return undefined;
   }
   const neighbours = neighboursOf(links);
-  const steps = new Map(ids.map((id) => [id, stepsFrom(id, neighbours)]));
-  const apart = (a: ParticipantId, b: ParticipantId) => steps.get(a)!.get(b)!;
-  const map = flatMap(ids.map((a) => ids.map((b) => apart(a, b))));
+  const map = flatMap(
+    ids.map((from) => {
+      const steps = stepsFrom(from, neighbours);
+      return ids.map((to) => steps.get(to)!);
+    }),
+  );
   const [a, b, c, d] = widest(map).map((i) => ids[i]);
-  const found: Corners = [a, b, c, d];
-  if (!previous?.every((id) => steps.has(id))) {
-    return apart(a, b) + apart(c, d) >= apart(b, c) + apart(d, a) ? found : turned(found);
-  }
-  const moved = (corners: Corners) =>
-    corners.reduce((sum, id, i) => sum + apart(id, previous[i]), 0);
-  return orientations(found).reduce((best, next) => (moved(next) < moved(best) ? next : best));
+  return [a, b, c, d];
 }
 
 const SMOOTHING_STEPS = 60;

@@ -10,6 +10,7 @@ import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { ArrangeControls } from "./ArrangeControls.tsx";
+import { ConfirmButton } from "./ConfirmButton.tsx";
 import { seatMap } from "./feature.ts";
 import type { Link, Outcome, ParticipantView } from "./feature.ts";
 import { ForceGraph } from "./front/ForceGraph.tsx";
@@ -44,9 +45,8 @@ export function Front({ uuid }: { uuid: string }) {
           {/* Absent until the first view, so links already made don't flash as new. */}
           {view && (
             <ForceGraph
-              corners={view.corners}
-              links={view.links}
-              nodes={view.nodes}
+              {...view}
+              onFace={(corners) => void act({ type: "face", corners })}
               pokes={pokes}
             />
           )}
@@ -207,7 +207,7 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** How many are here and linked, buttons to arrange the front's map, and a reset that clears it. */
+/** How many are here and linked, buttons to arrange the front's map and to take off it those who've left, and a reset that clears it. */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(seatMap, uuid, "emcee");
   const pid = useParticipantId("emcee", previewPid);
@@ -230,14 +230,20 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
               status={status}
               view={view}
             />
-            <Button
-              className="self-start"
-              disabled={status !== "open"}
-              onClick={() => void act({ type: "reset" })}
-              variant="destructive"
-            >
-              Reset
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <ConfirmButton
+                description="This clears everyone's links and forgets anyone who's left, to start the map again. People keep their codes."
+                disabled={status !== "open"}
+                label="Reset connections"
+                onConfirm={() => void act({ type: "reset" })}
+              />
+              <ConfirmButton
+                description={`This takes ${plural(view.inactive, "person", "people")} who left off the front. Their connections are kept in case they rejoin.`}
+                disabled={status !== "open" || view.inactive === 0}
+                label="Reset participants"
+                onConfirm={() => void act({ type: "clear" })}
+              />
+            </div>
           </>
         ) : (
           <Spinner className="self-center" />

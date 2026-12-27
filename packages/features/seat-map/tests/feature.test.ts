@@ -2,7 +2,8 @@ import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { nthCode, seatMap } from "../src/feature.ts";
-import type { ArrangeAction, SeatMapState, SeatMapTypes } from "../src/feature.ts";
+import type { ArrangeAction, Corners, SeatMapState, SeatMapTypes } from "../src/feature.ts";
+import { flipped } from "../src/spread.ts";
 
 type Event = RoomEvent<SeatMapTypes>;
 
@@ -52,6 +53,12 @@ const arrange = (action: ArrangeAction, role: "front" | "emcee" = "emcee"): Even
 const spread = arrange({ type: "spread" });
 const flip = (axis: "horizontal" | "vertical") => arrange({ type: "flip", axis });
 const turn = arrange({ type: "turn" });
+const face = (corners: Corners): Event => ({
+  type: "acted",
+  role: "front",
+  from: "front",
+  action: { type: "face", corners },
+});
 
 const codeOf = (room: Room, id: string) => seatMap.views.participant(room.state, id, room).code!;
 const phone = (room: Room, id: string) => seatMap.views.participant(room.state, id, room);
@@ -62,6 +69,13 @@ const cornersOf = (room: Room) => {
   expect(seatMap.views.emcee(room.state, room).corners).toEqual(corners);
   return corners;
 };
+
+/** The corners a press has found, for a front to say which way round. */
+const foundIn = (room: Room) => seatMap.views.front(room.state, room).found;
+
+const shown = (room: Room) => seatMap.views.front(room.state, room).nodes.map(({ id }) => id);
+
+const inactive = (room: Room) => seatMap.views.emcee(room.state, room).inactive;
 
 describe("codes", () => {
   it("gives everyone who joins a different 4-digit code", () => {
@@ -174,18 +188,34 @@ describe("spreading out", () => {
     ].map(([from, to]) => enter(from, codeOf(four, to))),
     four,
   );
-  const spreadRing = run([spread], ring);
+  const asked = run([spread], ring);
+  const spreadRing = run([face(foundIn(asked)!)], asked);
   const [topLeft, topRight, bottomRight, bottomLeft] = cornersOf(spreadRing)!;
 
   it("puts four people in the corners, whether the emcee or the front asks", () => {
     expect(cornersOf(ring)).toBeUndefined();
-    expect(new Set(cornersOf(spreadRing))).toEqual(new Set(["a", "b", "c", "d"]));
+    expect(new Set(foundIn(asked))).toEqual(new Set(["a", "b", "c", "d"]));
     const byFront = run([arrange({ type: "spread" }, "front")], ring);
-    expect(cornersOf(byFront)).toEqual(cornersOf(spreadRing));
+    expect(foundIn(byFront)).toEqual(foundIn(asked));
+  });
+
+  it("spreads once a front says which way round, and only takes the first front's word", () => {
+    expect(cornersOf(asked)).toBeUndefined();
+    const way = flipped(foundIn(asked)!, "vertical");
+    const faced = run([face(way)], asked);
+    expect(cornersOf(faced)).toEqual(way);
+    expect(foundIn(faced)).toBeUndefined();
+    expect(cornersOf(run([face(flipped(way, "horizontal"))], faced))).toEqual(way);
+  });
+
+  it("refuses a front's corners that aren't those found, in order round the map", () => {
+    const [a, b, c, d] = foundIn(asked)!;
+    expect(cornersOf(run([face([a, c, b, d])], asked))).toBeUndefined();
+    expect(cornersOf(run([face([a, b, c, "e"])], asked))).toBeUndefined();
   });
 
   it("does nothing with fewer than four linked, nor flips or turns before it's spread", () => {
-    expect(cornersOf(run([spread], four))).toBeUndefined();
+    expect(foundIn(run([spread], four))).toBeUndefined();
     expect(cornersOf(run([flip("horizontal"), flip("vertical"), turn], ring))).toBeUndefined();
   });
 
@@ -204,13 +234,15 @@ describe("spreading out", () => {
     expect(cornersOf(run([turn, turn, turn], once))).toEqual(cornersOf(spreadRing));
   });
 
-  it("keeps the flips when it's spread again", () => {
+  it("stays as it is when it's spread again, until a front answers", () => {
     const over = run([flip("vertical"), turn], spreadRing);
     expect(cornersOf(run([spread], over))).toEqual(cornersOf(over));
   });
 
   it("goes back to no corners on a reset, or once someone in one is forgotten", () => {
     expect(cornersOf(run([reset], spreadRing))).toBeUndefined();
+    expect(foundIn(run([reset], asked))).toBeUndefined();
+    expect(foundIn(run([left("a"), pruned], asked))).toBeUndefined();
     expect(cornersOf(run([left("a")], spreadRing))).toEqual(cornersOf(spreadRing));
     expect(cornersOf(run([left("a"), pruned], spreadRing))).toBeUndefined();
     expect(cornersOf(run([joined("e"), left("e"), pruned], spreadRing))).toEqual(
@@ -219,7 +251,35 @@ describe("spreading out", () => {
   });
 
   it("works in a room stored before the map could be spread", () => {
-    const { corners: _, ...stored } = ring.state;
-    expect(cornersOf(run([spread], { ...ring, state: stored }))).toBeDefined();
+    const { corners: _, found: __, ...stored } = ring.state;
+    expect(foundIn(run([spread], { ...ring, state: stored }))).toBeDefined();
+  });
+});
+
+describe("clearing inactive users", () => {
+  const clear: Event = { type: "acted", role: "emcee", from: "emcee", action: { type: "clear" } };
+  const abc = run([joined("a"), joined("b"), joined("c")]);
+  const linked = run([enter("b", codeOf(abc, "a")), enter("c", codeOf(abc, "b")), left("b")], abc);
+  const cleared = run([clear], linked);
+
+  it("takes those away off the front, and keeps their links", () => {
+    expect([shown(linked), inactive(linked)]).toEqual([["a", "b", "c"], 1]);
+    expect([shown(cleared), inactive(cleared)]).toEqual([["a", "c"], 0]);
+    expect(seatMap.views.front(cleared.state, cleared).links).toEqual(
+      seatMap.views.front(linked.state, linked).links,
+    );
+  });
+
+  it("shows them again when they're back, with their code and links, and greyed if they leave again", () => {
+    const back = run([joined("b")], cleared);
+    expect(shown(back)).toEqual(["a", "b", "c"]);
+    expect(phone(back, "b")).toMatchObject({ code: codeOf(abc, "b"), links: 2 });
+    const away = run([left("b")], back);
+    expect([shown(away), inactive(away)]).toEqual([["a", "b", "c"], 1]);
+  });
+
+  it("still greys those who leave after", () => {
+    const later = run([left("c")], cleared);
+    expect([shown(later), inactive(later)]).toEqual([["a", "c"], 1]);
   });
 });

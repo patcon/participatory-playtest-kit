@@ -3,7 +3,14 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Link } from "../src/feature.ts";
 import { seating } from "../src/simulation/seating.ts";
 import type { Seat } from "../src/simulation/seating.ts";
-import { canSpread, findCorners, flipped, largestGroup, placesOf, turned } from "../src/spread.ts";
+import {
+  canSpread,
+  findCorners,
+  largestGroup,
+  nearestWayRound,
+  placesOf,
+  waysRound,
+} from "../src/spread.ts";
 import type { Corners, Place } from "../src/spread.ts";
 
 const linkOf = (a: string, b: string): Link => (a < b ? [a, b] : [b, a]);
@@ -26,12 +33,6 @@ function room(rows: number, cols: number, seed = 1) {
   const corners: Corners = [at(0, 0), at(0, cols - 1), at(rows - 1, cols - 1), at(rows - 1, 0)];
   return { everyone, seats, corners, links: shuffle(links, seededRng(seed)) };
 }
-
-const waysRound = (corners: Corners) => {
-  const turns = [corners, turned(corners), turned(turned(corners))];
-  turns.push(turned(turns[2]));
-  return [...turns, ...turns.map((each) => flipped(each, "horizontal"))];
-};
 
 const finite = (places: ReadonlyMap<string, Place>) =>
   [...places.values()].every(({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1);
@@ -61,17 +62,10 @@ describe("spreading a room with every link made", () => {
     [3, 8],
     [8, 8],
   ]) {
-    it(`finds the corners of ${rows} rows of ${cols}, the longer sides across the screen`, () => {
+    it(`finds the corners of ${rows} rows of ${cols}`, () => {
       for (let seed = 1; seed <= 5; seed++) {
         const { corners, links } = room(rows, cols, seed);
-        const found = findCorners(links)!;
-        expect(waysRound(corners)).toContainEqual(found);
-        if (rows !== cols) {
-          const across = new Set([found[0], found[1]]);
-          const [a, b, , d] = corners;
-          const long = cols > rows ? [a, b] : [a, d];
-          expect([0, 2]).toContain(long.filter((id) => across.has(id)).length);
-        }
+        expect(waysRound(corners)).toContainEqual(findCorners(links));
       }
     });
 
@@ -122,7 +116,8 @@ describe("spreading what links there are", () => {
     const ids = Array.from({ length: 9 }, (_, i) => `p${i}`);
     const links = pathOf(...ids);
     const places = placesOf(links, findCorners(links)!);
-    expect(Math.abs(places.get("p0")!.x - places.get("p8")!.x)).toBe(1);
+    const [first, last] = [places.get("p0")!, places.get("p8")!];
+    expect(Math.max(Math.abs(first.x - last.x), Math.abs(first.y - last.y))).toBe(1);
   });
 
   it("spreads the largest group, or of equals the one linked first, and leaves the rest be", () => {
@@ -152,29 +147,32 @@ describe("spreading what links there are", () => {
   });
 });
 
-describe("spreading again", () => {
-  it("keeps the map the way round it was, whichever way that is", () => {
-    const { links, corners } = room(5, 6);
+/** The four drawn in the middle of a wide screen, as a small shape a little askew. */
+const drawn = (way: ReadonlyArray<string>) => (id: string) =>
+  [
+    { x: 610, y: 260 },
+    { x: 690, y: 270 },
+    { x: 680, y: 340 },
+    { x: 600, y: 330 },
+  ][way.indexOf(id)];
+
+describe("which way round", () => {
+  const corners: Corners = ["a", "b", "c", "d"];
+  const screen = { width: 1280, height: 600 };
+  it("pulls each to the screen's corner nearest where they're drawn, whichever way that is", () => {
     for (const way of waysRound(corners)) {
-      expect(findCorners(links, way)).toEqual(way);
+      expect(nearestWayRound(corners, drawn(way), screen)).toEqual(way);
     }
   });
 
-  it("keeps it as the missing links are made and the corners move", () => {
-    const { links, corners } = room(5, 6);
-    const [, b, , d] = corners;
-    // Two people a step in from their corners, so finding the true ones moves them.
-    const beside = (id: string) => links.find((link) => link.includes(id))!.find((p) => p !== id)!;
-    for (const way of waysRound([corners[0], beside(b), corners[2], beside(d)])) {
-      const again = findCorners(links, way)!;
-      expect(again.indexOf(corners[0])).toBe(way.indexOf(corners[0]));
-      expect(again.indexOf(corners[2])).toBe(way.indexOf(corners[2]));
-      expect(again.indexOf(b)).toBe(way.indexOf(beside(b)));
-    }
-  });
-
-  it("starts afresh when a corner is no longer in the largest group", () => {
-    const { links } = room(5, 6);
-    expect(findCorners(links, ["gone", "sim-1", "sim-2", "sim-3"])).toEqual(findCorners(links));
+  it("keeps the four in order round the map when two are nearest the same corner", () => {
+    const at = new Map([
+      ["a", { x: 0, y: 0 }],
+      ["b", { x: 10, y: 5 }],
+      ["c", { x: 900, y: 600 }],
+      ["d", { x: 0, y: 500 }],
+    ]);
+    const way = nearestWayRound(corners, (id) => at.get(id)!, screen);
+    expect(way).toEqual(["a", "b", "c", "d"]);
   });
 });
