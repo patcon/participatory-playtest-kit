@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { arrivals } from "@workspace/arrivals/feature";
 import { counter } from "@workspace/counter/feature";
 import { DemoApp } from "@workspace/demo-shell/react";
-import type { DemoManifest } from "@workspace/demo-shell/react";
 import { demo as arrivalsDemo } from "@workspace/demos/arrivals";
 import { demo as counterDemo } from "@workspace/demos/counter";
 import { demo as imageCanvasDemo } from "@workspace/demos/image-canvas";
@@ -22,55 +21,112 @@ import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import { RequireSecureContext } from "@workspace/ui/components/require-secure-context";
 
+import { DemoList } from "./DemoList";
+import type { Demo } from "./DemoList";
+import {
+  ArrivalsDrawing,
+  CounterDrawing,
+  ImageCanvasDrawing,
+  MatchmakingDrawing,
+  SeatMapDrawing,
+  TldrawDrawing,
+  ValenceCanvasDrawing,
+  ValenceDrawing,
+  ValenceStatementsDrawing,
+} from "./drawings";
+
 import "./index.css";
 
-/** Each feature's demo, mounted at `/<feature name>`, where it starts its own sessions. */
-const DEMOS = new Map<string, DemoManifest>([
-  [counter.name, counterDemo],
-  [arrivals.name, arrivalsDemo],
-  [seatMap.name, seatMapDemo],
-  [matchmaking.name, matchmakingDemo],
-  [valence.name, valenceDemo],
-  [valenceStatements.name, valenceStatementsDemo],
-  [valenceCanvas.name, valenceCanvasDemo],
-  [imageCanvas.name, imageCanvasDemo],
-  [tldraw.name, tldrawDemo],
+/** Each feature's demo, mounted at `/<feature name>`, where it starts its own sessions, and its card on `/`. */
+const DEMOS = new Map<string, Demo>([
+  [
+    counter.name,
+    {
+      manifest: counterDemo,
+      description: "Everyone taps +1 on their phone, and the front screen shows the shared total.",
+      Drawing: CounterDrawing,
+    },
+  ],
+  [
+    arrivals.name,
+    {
+      manifest: arrivalsDemo,
+      description: "Counts people as they join, and starts the activity once enough are ready.",
+      Drawing: ArrivalsDrawing,
+    },
+  ],
+  [
+    seatMap.name,
+    {
+      manifest: seatMapDemo,
+      description:
+        "People enter the codes of those sitting next to them, which builds a map of the room.",
+      Drawing: SeatMapDrawing,
+    },
+  ],
+  [
+    matchmaking.name,
+    {
+      manifest: matchmakingDemo,
+      description:
+        "Splits the room into small groups, who find each other by a shared colour, avatar, birdsong or vibration.",
+      Drawing: MatchmakingDrawing,
+    },
+  ],
+  [
+    valence.name,
+    {
+      manifest: valenceDemo,
+      description:
+        "People tilt or touch their phone to answer from negative to positive, and the front screen charts everyone live.",
+      Drawing: ValenceDrawing,
+    },
+  ],
+  [
+    valenceStatements.name,
+    {
+      manifest: valenceStatementsDemo,
+      description:
+        "People respond to a list of statements, one at a time, and the emcee saves everyone's answers to each.",
+      Drawing: ValenceStatementsDrawing,
+    },
+  ],
+  [
+    valenceCanvas.name,
+    {
+      manifest: valenceCanvasDemo,
+      description:
+        "Everyone moves a finger on a shared canvas with positive, negative and neutral in its corners.",
+      Drawing: ValenceCanvasDrawing,
+    },
+  ],
+  [
+    imageCanvas.name,
+    {
+      manifest: imageCanvasDemo,
+      description:
+        "Everyone points at the same picture, and the front screen shows where each finger is.",
+      Drawing: ImageCanvasDrawing,
+    },
+  ],
+  [
+    tldraw.name,
+    {
+      manifest: tldrawDemo,
+      description: "A shared whiteboard, built with tldraw, that people draw on from their phones.",
+      Drawing: TldrawDrawing,
+    },
+  ],
 ]);
 
 /** `/` lists the demos; `/<feature>/...` is that feature's demo app; anything else is not found. */
 function App() {
   const [name] = location.pathname.split("/").filter(Boolean);
   if (name === undefined) {
-    return <DemoList />;
+    return <DemoList demos={[...DEMOS]} />;
   }
   const demo = DEMOS.get(name);
-  return demo ? <DemoApp base={`/${name}`} manifest={demo} /> : <NotFound />;
-}
-
-function DemoList() {
-  return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-lg font-medium">Demos</h1>
-      <ul className="flex flex-col gap-2">
-        {[...DEMOS].map(([name, demo]) => (
-          <li key={name}>
-            <a
-              className="flex h-10 items-center rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              href={`/${name}`}
-            >
-              {demo.name}
-            </a>
-          </li>
-        ))}
-      </ul>
-      <a
-        className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-        href="https://github.com/patcon/participatory-playtest-kit"
-      >
-        Source on GitHub
-      </a>
-    </main>
-  );
+  return demo ? <DemoApp base={`/${name}`} manifest={demo.manifest} /> : <NotFound />;
 }
 
 function NotFound() {

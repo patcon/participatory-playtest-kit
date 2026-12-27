@@ -4,7 +4,7 @@ The frame around every feature's demo: it starts a session, pairs a phone with a
 
 ## Sub-features
 
-- `shell-list`: `/` lists the six demos.
+- `shell-list`: `/` shows a card for each of the nine demos: a drawing, its name and a description.
 - `shell-solo`: a desktop alone gets the front, a phone frame and Demo Tools.
 - `shell-pair`: a phone that opens the invite becomes the participant, and the desktop's frame the emcee.
 - `shell-swap`: `[Swap roles]` trades the two, on every device.
@@ -19,7 +19,7 @@ The frame around every feature's demo: it starts a session, pairs a phone with a
 
 Preconditions: the baseline, and `BASE` set to the URL `$C up` printed.
 
-- **List.** `$C ab desktop open "$BASE/"; $C ab desktop snapshot -i`. Six demo links.
+- **List.** `$C ab desktop open "$BASE/"; $C ab desktop snapshot -i`. Nine demo links, each named by its demo and then its description, and the GitHub link.
 - **Invite.** `$C ab desktop set viewport 1440 1000; $C ab desktop open "$BASE/counter"; $C ab desktop wait --text "[Scan with your phone]"; invite=$($C ab desktop get text 'main p')`. A link with `inv=` and `by=desktop`.
 - **Pair.** `$C ab phone set viewport 390 844; $C ab phone open "$invite&ff=phone"; $C ab phone wait '[data-testid=role-participate] [aria-label=Connected]'`. The desktop leaves the QR screen by itself for the front, with the emcee in its frame.
 - **Tap.** `$C ab phone find role button click --name "+1"; $C ab desktop wait --text "1 taps"`.
