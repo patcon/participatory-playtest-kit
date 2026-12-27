@@ -12,6 +12,7 @@ import { seatMap } from "@workspace/seat-map/feature";
 import type { SeatMapTypes } from "@workspace/seat-map/feature";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import type { MatchmakingTypes } from "@workspace/matchmaking/feature";
+import { joinCanvas } from "@workspace/tldraw/headless";
 import { valence } from "@workspace/valence/feature";
 import type { ValenceTypes } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
@@ -134,6 +135,17 @@ test("the Worker serves the valence-statements room", async () => {
   );
   expect(emcee.getSnapshot().view?.items).toEqual(stockedValenceStatements.initial.items);
   emcee.close();
+  person.close();
+});
+
+test("the Worker serves the tldraw room", async () => {
+  const at = { session: crypto.randomUUID(), host, protocol: "ws" } as const;
+  const front = joinCanvas("front", "front", { ...at, role: "front" });
+  const person = joinCanvas("person", "person", { ...at, role: "participant" });
+  await until(() => front.open && person.open, "both join");
+  person.draw({ id: "line", x: 0, y: 0, points: [{ x: 0, y: 0 }], color: "red", done: true });
+  await until(() => front.shapes().length === 1, "the front sees the line");
+  front.close();
   person.close();
 });
 

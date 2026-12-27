@@ -633,6 +633,9 @@ importers:
       '@workspace/seat-map':
         specifier: workspace:*
         version: link:../../packages/features/seat-map
+      '@workspace/tldraw':
+        specifier: workspace:*
+        version: link:../../packages/features/tldraw
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui

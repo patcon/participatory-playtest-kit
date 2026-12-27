@@ -23,7 +23,7 @@ _This README is a stub._
 | `packages/demos`                                          | Each feature's demo manifest for the demo shell.                                                                                                          |
 | `packages/simulator`<br>`packages/ui`<br>`packages/utils` | Simulated participants, shared components, helpers.                                                                                                       |
 | `apps/<feature>-app`<br>`apps/<feature>-demo`             | Each feature served plainly, and in the demo shell.                                                                                                       |
-| `apps/kitchen-sink-demo`                                  | Every feature's demo on one site, the one that's deployed. Without `tldraw`, which needs a licence key there.                                             |
+| `apps/kitchen-sink-demo`                                  | Every feature's demo on one site, the one that's deployed. Its `tldraw` needs a licence key there.                                                        |
 | `tools/cf-agent-app`                                      | Generates a new feature package and its apps.                                                                                                             |
 | `docs/intent`<br>`docs/research`                          | Why the design is the way it is.                                                                                                                          |
 

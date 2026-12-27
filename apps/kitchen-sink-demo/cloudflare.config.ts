@@ -19,6 +19,7 @@ export default defineConfig({
       Matchmaking: exports.durableObject({ storage: "sqlite" }),
       Valence: exports.durableObject({ storage: "sqlite" }),
       ValenceStatements: exports.durableObject({ storage: "sqlite" }),
+      TldrawRoom: exports.durableObject({ storage: "sqlite" }),
       DemoRoom: exports.durableObject({ storage: "sqlite" }),
     },
   },

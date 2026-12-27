@@ -82,6 +82,9 @@ jobs:
 
       - name: Build
         run: vp run -t kitchen-sink-demo#build
+        env:
+          # Tied to the site's domain and safe to publish. Without it, the tldraw demo goes blank after 5 seconds.
+          VITE_TLDRAW_LICENSE_KEY: ${{ vars.VITE_TLDRAW_LICENSE_KEY }}
 
       - name: Deploy
         working-directory: apps/kitchen-sink-demo

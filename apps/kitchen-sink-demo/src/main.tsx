@@ -8,10 +8,12 @@ import { demo as arrivalsDemo } from "@workspace/demos/arrivals";
 import { demo as counterDemo } from "@workspace/demos/counter";
 import { demo as matchmakingDemo } from "@workspace/demos/matchmaking";
 import { demo as seatMapDemo } from "@workspace/demos/seat-map";
+import { demo as tldrawDemo } from "@workspace/demos/tldraw";
 import { demo as valenceDemo } from "@workspace/demos/valence";
 import { demo as valenceStatementsDemo } from "@workspace/demos/valence-statements";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
+import { tldraw } from "@workspace/tldraw/feature";
 import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import { RequireSecureContext } from "@workspace/ui/components/require-secure-context";
@@ -26,6 +28,7 @@ const DEMOS = new Map<string, DemoManifest>([
   [matchmaking.name, matchmakingDemo],
   [valence.name, valenceDemo],
   [valenceStatements.name, valenceStatementsDemo],
+  [tldraw.name, tldrawDemo],
 ]);
 
 /** `/` lists the demos; `/<feature>/...` is that feature's demo app; anything else is not found. */
