@@ -30,7 +30,7 @@ export function Front({ uuid }: { uuid: string }) {
       <FrontLayout status={status} storageKey={`seat-map.front-qr.${uuid}`}>
         <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so links already made don't flash as new. */}
-          {view && <ForceGraph links={view.links} nodes={view.nodes} />}
+          {view && <ForceGraph corners={view.corners} links={view.links} nodes={view.nodes} />}
           <p
             className="absolute bottom-3 left-1/2 -translate-x-1/2 text-sm text-muted-foreground tabular-nums"
             data-testid="map-counts"

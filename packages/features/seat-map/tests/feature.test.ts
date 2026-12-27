@@ -2,7 +2,7 @@ import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { nthCode, seatMap } from "../src/feature.ts";
-import type { SeatMapState, SeatMapTypes } from "../src/feature.ts";
+import type { ArrangeAction, SeatMapState, SeatMapTypes } from "../src/feature.ts";
 
 type Event = RoomEvent<SeatMapTypes>;
 
@@ -43,8 +43,25 @@ const enter = (from: string, code: string): Event => ({
 });
 const reset: Event = { type: "acted", role: "emcee", from: "emcee", action: { type: "reset" } };
 
+const arrange = (action: ArrangeAction, role: "front" | "emcee" = "emcee"): Event => ({
+  type: "acted",
+  role,
+  from: role,
+  action,
+});
+const spread = arrange({ type: "spread" });
+const flip = (axis: "horizontal" | "vertical") => arrange({ type: "flip", axis });
+const turn = arrange({ type: "turn" });
+
 const codeOf = (room: Room, id: string) => seatMap.views.participant(room.state, id, room).code!;
 const phone = (room: Room, id: string) => seatMap.views.participant(room.state, id, room);
+
+/** Who's in the corners, as the front and the emcee both see it. */
+const cornersOf = (room: Room) => {
+  const { corners } = seatMap.views.front(room.state, room);
+  expect(seatMap.views.emcee(room.state, room).corners).toEqual(corners);
+  return corners;
+};
 
 describe("codes", () => {
   it("gives everyone who joins a different 4-digit code", () => {
@@ -142,5 +159,67 @@ describe("reset", () => {
       nodes: [{ id: "a", present: true }],
       links: [],
     });
+  });
+});
+
+describe("spreading out", () => {
+  const four = run(["a", "b", "c", "d"].map(joined));
+  /** Four people linked in a ring. */
+  const ring = run(
+    [
+      ["b", "a"],
+      ["c", "b"],
+      ["d", "c"],
+      ["a", "d"],
+    ].map(([from, to]) => enter(from, codeOf(four, to))),
+    four,
+  );
+  const spreadRing = run([spread], ring);
+  const [topLeft, topRight, bottomRight, bottomLeft] = cornersOf(spreadRing)!;
+
+  it("puts four people in the corners, whether the emcee or the front asks", () => {
+    expect(cornersOf(ring)).toBeUndefined();
+    expect(new Set(cornersOf(spreadRing))).toEqual(new Set(["a", "b", "c", "d"]));
+    const byFront = run([arrange({ type: "spread" }, "front")], ring);
+    expect(cornersOf(byFront)).toEqual(cornersOf(spreadRing));
+  });
+
+  it("does nothing with fewer than four linked, nor flips or turns before it's spread", () => {
+    expect(cornersOf(run([spread], four))).toBeUndefined();
+    expect(cornersOf(run([flip("horizontal"), flip("vertical"), turn], ring))).toBeUndefined();
+  });
+
+  it("flips left and right, or top and bottom, and back again", () => {
+    const across = run([flip("horizontal")], spreadRing);
+    expect(cornersOf(across)).toEqual([topRight, topLeft, bottomLeft, bottomRight]);
+    expect(cornersOf(run([flip("horizontal")], across))).toEqual(cornersOf(spreadRing));
+    const over = run([flip("vertical")], spreadRing);
+    expect(cornersOf(over)).toEqual([bottomLeft, bottomRight, topRight, topLeft]);
+    expect(cornersOf(run([flip("vertical")], over))).toEqual(cornersOf(spreadRing));
+  });
+
+  it("turns a quarter clockwise, and back to the start after four", () => {
+    const once = run([turn], spreadRing);
+    expect(cornersOf(once)).toEqual([bottomLeft, topLeft, topRight, bottomRight]);
+    expect(cornersOf(run([turn, turn, turn], once))).toEqual(cornersOf(spreadRing));
+  });
+
+  it("keeps the flips when it's spread again", () => {
+    const over = run([flip("vertical"), turn], spreadRing);
+    expect(cornersOf(run([spread], over))).toEqual(cornersOf(over));
+  });
+
+  it("goes back to no corners on a reset, or once someone in one is forgotten", () => {
+    expect(cornersOf(run([reset], spreadRing))).toBeUndefined();
+    expect(cornersOf(run([left("a")], spreadRing))).toEqual(cornersOf(spreadRing));
+    expect(cornersOf(run([left("a"), pruned], spreadRing))).toBeUndefined();
+    expect(cornersOf(run([joined("e"), left("e"), pruned], spreadRing))).toEqual(
+      cornersOf(spreadRing),
+    );
+  });
+
+  it("works in a room stored before the map could be spread", () => {
+    const { corners: _, ...stored } = ring.state;
+    expect(cornersOf(run([spread], { ...ring, state: stored }))).toBeDefined();
   });
 });

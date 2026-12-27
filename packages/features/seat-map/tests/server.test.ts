@@ -88,6 +88,32 @@ test("entering a neighbour's code links the two on the front", async () => {
   front.close();
 });
 
+test("the front spreads the map out, and the emcee sees it and turns it for the front", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const emcee = screen(uuid, "emcee");
+  const phones = ["a", "b", "c", "d"].map((pid) => phone(uuid, pid));
+  await until(() => phones.every((p) => p.code() !== undefined), "every phone's code");
+  for (const [i, each] of phones.entries()) {
+    await each.enter(phones[(i + 1) % phones.length].code()!);
+  }
+  const seen = (room: typeof front | typeof emcee) => room.getSnapshot().view?.corners;
+  await until(() => front.getSnapshot().view?.links.length === 4, "four links on the front");
+  expect(seen(front)).toBeUndefined();
+
+  await front.act({ type: "spread" });
+  await until(() => seen(emcee) !== undefined, "corners on the emcee's page");
+  const [topLeft, topRight, bottomRight, bottomLeft] = seen(emcee)!;
+  expect(new Set(seen(emcee))).toEqual(new Set(["a", "b", "c", "d"]));
+
+  await emcee.act({ type: "turn" });
+  await until(() => seen(front)?.[0] === bottomLeft, "the map turned on the front");
+  expect(seen(front)).toEqual([bottomLeft, topLeft, topRight, bottomRight]);
+  for (const each of [...phones, front, emcee]) {
+    each.close();
+  }
+});
+
 test("a phone that reconnects keeps its code, greyed on the front while away", async () => {
   const uuid = crypto.randomUUID();
   const front = screen(uuid, "front");
@@ -135,7 +161,7 @@ test("reset clears the map and drops the absent, keeping those here and their co
   emcee.close();
 }, 10_000);
 
-test("a participant can't reset, a code must be 4 digits, and the front can't act", async () => {
+test("a participant can't reset, a code must be 4 digits, and the front can only arrange the map", async () => {
   const uuid = crypto.randomUUID();
   const stray = (role: Role, pid?: string) =>
     new AgentClient({
@@ -146,14 +172,16 @@ test("a participant can't reset, a code must be 4 digits, and the front can't ac
       query: pid === undefined ? { role } : { role, pid },
     });
   const person = stray("participant", "person");
-  await expect(person.call("act", [{ type: "reset" }])).rejects.toThrow(/participant action/);
+  for (const type of ["reset", "spread", "turn"]) {
+    await expect(person.call("act", [{ type }])).rejects.toThrow(/participant action/);
+  }
   await expect(person.call("act", [{ type: "enter", code: "12a4" }])).rejects.toThrow(
     /participant action/,
   );
   const frontAsClient = stray("front");
-  await expect(frontAsClient.call("act", [{ type: "enter", code: "1234" }])).rejects.toThrow(
-    /can't act/,
-  );
+  for (const action of [{ type: "enter", code: "1234" }, { type: "reset" }]) {
+    await expect(frontAsClient.call("act", [action])).rejects.toThrow(/front action/);
+  }
   person.close();
   frontAsClient.close();
 });

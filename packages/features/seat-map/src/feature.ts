@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { Feature, ParticipantId, RoomContext } from "@workspace/room";
+import { findCorners, flipped, turned } from "./spread.ts";
+import type { Corners } from "./spread.ts";
+
+export type { Corners };
 
 /** A participant's 4-digit code, shown on their phone for a neighbour to enter. */
 export type Code = string;
@@ -25,13 +29,25 @@ export interface SeatMapState {
   /** Unique, in the order made. */
   links: Array<Link>;
   entries: Record<ParticipantId, Entry>;
+  /** Who's in the map's corners, and so which way round it is, once it's been spread out. */
+  corners?: Corners;
 }
 
 export const CodeSchema = z.string().regex(/^\d{4}$/);
 
 export const ParticipantActionSchema = z.object({ type: z.literal("enter"), code: CodeSchema });
-export const EmceeActionSchema = z.object({ type: z.literal("reset") });
+/** Spreading the map out, and turning it to match the real room: the emcee's say, and the front's. */
+export const ArrangeActionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("spread") }),
+  z.object({ type: z.literal("flip"), axis: z.enum(["horizontal", "vertical"]) }),
+  z.object({ type: z.literal("turn") }),
+]);
+export const EmceeActionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("reset") }),
+  ...ArrangeActionSchema.options,
+]);
 export type ParticipantAction = z.infer<typeof ParticipantActionSchema>;
+export type ArrangeAction = z.infer<typeof ArrangeActionSchema>;
 export type EmceeAction = z.infer<typeof EmceeActionSchema>;
 
 export interface ParticipantView {
@@ -43,16 +59,19 @@ export interface ParticipantView {
 export interface FrontView {
   nodes: Array<{ id: ParticipantId; present: boolean }>;
   links: Array<Link>;
+  /** Undefined until the map's been spread out. */
+  corners: Corners | undefined;
 }
 
 export interface EmceeView {
   nodes: Array<{ id: ParticipantId; code: Code; present: boolean; links: number }>;
   links: Array<Link>;
+  corners: Corners | undefined;
 }
 
 export interface SeatMapTypes {
   state: SeatMapState;
-  actions: { participant: ParticipantAction; emcee: EmceeAction };
+  actions: { participant: ParticipantAction; emcee: EmceeAction; front: ArrangeAction };
   views: { participant: ParticipantView; emcee: EmceeView; front: FrontView };
 }
 
@@ -100,7 +119,19 @@ function enter(state: SeatMapState, from: ParticipantId, code: Code): SeatMapSta
   };
 }
 
-/** Forgets the codes, links and last entries of anyone not here. */
+/** Spreads the map out, or flips or turns it once it has been. */
+function arrange(corners: Corners | undefined, links: ReadonlyArray<Link>, action: ArrangeAction) {
+  switch (action.type) {
+    case "spread":
+      return findCorners(links, corners) ?? corners;
+    case "flip":
+      return corners && flipped(corners, action.axis);
+    case "turn":
+      return corners && turned(corners);
+  }
+}
+
+/** Forgets the codes, links and last entries of anyone not here, and the corners if one was theirs. */
 function prune(state: SeatMapState, present: ReadonlySet<ParticipantId>): SeatMapState {
   const here = <V>(record: Record<ParticipantId, V>) =>
     Object.fromEntries(Object.entries(record).filter(([id]) => present.has(id)));
@@ -109,6 +140,7 @@ function prune(state: SeatMapState, present: ReadonlySet<ParticipantId>): SeatMa
     codes: here(state.codes),
     links: state.links.filter(([a, b]) => present.has(a) && present.has(b)),
     entries: here(state.entries),
+    corners: state.corners?.every((id) => present.has(id)) ? state.corners : undefined,
   };
 }
 
@@ -116,13 +148,18 @@ function frontView(state: SeatMapState, { present }: RoomContext): FrontView {
   return {
     nodes: Object.keys(state.codes).map((id) => ({ id, present: present.has(id) })),
     links: state.links,
+    corners: state.corners,
   };
 }
 
 export const seatMap: Feature<SeatMapTypes> = {
   name: "seat-map",
   initial: { codes: {}, issued: 0, links: [], entries: {} },
-  actions: { participant: ParticipantActionSchema, emcee: EmceeActionSchema },
+  actions: {
+    participant: ParticipantActionSchema,
+    emcee: EmceeActionSchema,
+    front: ArrangeActionSchema,
+  },
   reduce(state, event, { present }) {
     switch (event.type) {
       case "joined":
@@ -141,9 +178,15 @@ export const seatMap: Feature<SeatMapTypes> = {
       case "pruned":
         return { state: prune(state, present) };
       case "acted":
-        return event.role === "emcee"
-          ? { state: { ...state, links: [], entries: {} }, prune: true }
-          : { state: enter(state, event.from, event.action.code) };
+        if (event.role === "participant") {
+          return { state: enter(state, event.from, event.action.code) };
+        }
+        if (event.action.type === "reset") {
+          return { state: { ...state, links: [], entries: {}, corners: undefined }, prune: true };
+        }
+        return {
+          state: { ...state, corners: arrange(state.corners, state.links, event.action) },
+        };
     }
   },
   views: {
@@ -161,6 +204,7 @@ export const seatMap: Feature<SeatMapTypes> = {
         links: linksOf(state.links, id),
       })),
       links: state.links,
+      corners: state.corners,
     }),
   },
 };
