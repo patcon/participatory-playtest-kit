@@ -2,12 +2,11 @@ import { useState } from "react";
 import { useSync } from "@tldraw/sync";
 import type { RemoteTLStoreWithStatus } from "@tldraw/sync";
 import { Tldraw, react, unsafe__withoutCapture } from "tldraw";
-import type { Editor, TLAssetStore, TLComponents, TLUiOverrides, TldrawOptions } from "tldraw";
+import type { Editor, TLAssetStore, TLUiOverrides, TldrawOptions } from "tldraw";
 import type { Role } from "@workspace/room";
 import { useTheme } from "@workspace/ui/components/emcee-layout";
 import type { RoomStatus } from "@workspace/ui/components/emcee-layout";
-import { BOARD_CAMERA, keepOnBoard, onBoard } from "./board.ts";
-import { BOARD, canDraw, tldraw } from "./feature.ts";
+import { canDraw, tldraw } from "./feature.ts";
 import { createIdentity } from "./identity.ts";
 import type { Identity } from "./identity.ts";
 import { createOwnPointer } from "./pointer.ts";
@@ -23,15 +22,14 @@ const NO_MEDIA_TOOL: TLUiOverrides = {
   actions: (_editor, { "insert-media": _media, ...actions }) => actions,
 };
 
-/** One page, so no one can draw on another where the rest don't see it. */
-const WATCHING: Partial<TldrawOptions> = { maxPages: 1 };
-const DRAWING: Partial<TldrawOptions> = { ...WATCHING, camera: BOARD_CAMERA };
+/** How far anyone can zoom out and in, the front too. A mark is at most a screen long, so the least zoom limits its size. */
+const ZOOM_STEPS = [0.5, 1, 2, 4];
 
-/** The board's edge, under the drawing. */
-function BoardEdge() {
-  return <div className="absolute top-0 left-0 outline-2 outline-border" style={BOARD} />;
-}
-const COMPONENTS: TLComponents = { OnTheCanvas: BoardEdge };
+const OPTIONS: Partial<TldrawOptions> = {
+  // So no one can draw on another where the rest don't see it.
+  maxPages: 1,
+  camera: { zoomSteps: ZOOM_STEPS },
+};
 
 const unseen = () => null;
 
@@ -65,11 +63,10 @@ export function useCanvas(uuid: string, role: Role, pid: string): CanvasConnecti
   return { store, status: statusOf(store), identity, pointer, role };
 }
 
-/** Keeps the whole drawing in view as it grows, but never more than the board. Returns how to stop. */
+/** Keeps the whole drawing in view as it grows, as far as the zoom goes; past that, its middle. Returns how to stop. */
 function followDrawing(editor: Editor): () => void {
   return react("follow the drawing", () => {
-    const drawn = editor.getCurrentPageBounds();
-    const bounds = drawn && onBoard(drawn);
+    const bounds = editor.getCurrentPageBounds();
     // Read so a resize fits it again.
     editor.getViewportScreenBounds();
     if (bounds) {
@@ -96,7 +93,6 @@ export function Canvas({
         acceptedImageMimeTypes={NO_FILES}
         acceptedVideoMimeTypes={NO_FILES}
         autoFocus={drawing}
-        components={COMPONENTS}
         colorScheme={useTheme()?.theme ?? "light"}
         hideUi={!drawing}
         initialState={drawing ? "draw" : "select"}
@@ -105,12 +101,11 @@ export function Canvas({
           if (!drawing) {
             return followDrawing(editor);
           }
-          // The middle of the board, where BOARD_CAMERA has its origin.
-          editor.setCamera(editor.getCamera(), { reset: true });
-          const stops = [keepOnBoard(editor), pointer.watch(editor)];
-          return () => stops.forEach((stop) => stop());
+          // Everyone starts in the same place.
+          editor.centerOnPoint({ x: 0, y: 0 });
+          return pointer.watch(editor);
         }}
-        options={drawing ? DRAWING : WATCHING}
+        options={OPTIONS}
         overrides={NO_MEDIA_TOOL}
         store={store}
         user={identity.user}
