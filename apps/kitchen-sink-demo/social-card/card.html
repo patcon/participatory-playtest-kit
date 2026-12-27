@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- The social card, 1200 × 630: a front screen, and a room of phones facing it. render.sh makes the PNG. -->
+<meta charset="UTF-8" />
+<style>
+  @font-face {
+    font-family: Inter;
+    src: url("../../../packages/ui/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2");
+    font-weight: 100 900;
+  }
+  body {
+    margin: 0;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    position: relative;
+    background: radial-gradient(ellipse 900px 520px at 50% 28%, #2a1c55, #0d0a1a 75%);
+    font-family: Inter, sans-serif;
+    color: white;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+  }
+  .screen {
+    position: absolute;
+    left: 190px;
+    top: 44px;
+    width: 820px;
+    height: 292px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: center;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #863bff, #3d6bff 55%, #47bfff);
+    box-shadow: 0 0 110px #6d4bff99;
+  }
+  h1 {
+    margin: 0;
+    font-size: 78px;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 750;
+  }
+  p {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 500;
+  }
+</style>
+<svg id="room" viewBox="0 0 1200 630"></svg>
+<div class="screen">
+  <h1>Participatory<br />Playtest Kit</h1>
+  <p>Activities a room takes part in by phone</p>
+</div>
+<script>
+  // Seeded, so every render is the same picture.
+  let seed = 11;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const COLOURS = ["#47bfff", "#5c8dff", "#a06bff", "#ff6bb5", "#ff9a4d", "#ffd84d"];
+  const phones = [];
+  for (let row = 0; row < 5; row++) {
+    const scale = 0.72 + row * 0.16;
+    const rx = 540 + row * 105;
+    const ry = 235 + row * 68;
+    const seats = 23 - row;
+    for (let seat = 0; seat < seats; seat++) {
+      const angle = Math.PI * (0.04 + (0.92 * (seat + 0.5)) / seats);
+      const x = 600 - rx * Math.cos(angle) + (random() - 0.5) * 12;
+      const y = 165 + ry * Math.sin(angle) + (random() - 0.5) * 12;
+      const behindScreen = x > 150 && x < 1050 && y < 372;
+      if (behindScreen) continue;
+      const turn = (Math.atan2(165 - y, 600 - x) * 180) / Math.PI + 90 + (random() - 0.5) * 34;
+      const lit = random() > 0.14;
+      const mix = seat / seats + (random() - 0.5) * 0.35;
+      const colour = COLOURS[Math.max(0, Math.min(5, Math.floor(mix * 6)))];
+      phones.push(`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})">
+        ${lit ? `<rect x="-19" y="-32" width="38" height="64" rx="12" fill="${colour}" opacity=".4" filter="url(#glow)"/>` : ""}
+        <rect x="-14" y="-27" width="28" height="54" rx="6" fill="${lit ? colour : "#221b3d"}" stroke="#0d0a1a" stroke-width="3"/>
+        <rect x="-5" y="-22" width="10" height="3.5" rx="1.75" fill="#0d0a1a" opacity=".7"/>
+      </g>`);
+    }
+  }
+  document.getElementById("room").innerHTML =
+    `<filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>${phones.join("")}`;
+</script>

@@ -19,7 +19,8 @@ This app holds only its landing page, routes, Worker and config. The manifests c
 - `src/drawings.tsx` — the cards' placeholder drawings, one static SVG for each feature, in the theme's greys.
 - `src/index.css` — the styles: `@workspace/ui`'s, each feature's `styles.css`, and `@workspace/demos/styles.css`.
 - `index.html` — reads the theme demo-shell last saw for `/:feature/:uuid/demo` before first paint.
-- `vite.config.ts` — adds `arrivalsAssets()`, which serves arrivals' `public/` (the jungle's sounds) and builds the sounds before every production build.
+- `src/assets/social-card.png` — the picture shown when any page of the site is shared, named by the `og:` tags in `index.html`. `social-card/render.sh` makes it from `social-card/card.html`, with `agent-browser`.
+- `vite.config.ts` — gives the social card its full URL, as social sites need (`SITE`, the deployed address), and adds `arrivalsAssets()`, which serves arrivals' `public/` (the jungle's sounds) and builds the sounds before every production build.
 - `src/assets/favicon.svg` — the app's own icon. It's bundled from `index.html` because the public folder is arrivals'.
 - `worker/index.ts` — one room class per feature, `Counter`, `Arrivals`, `SeatMap`, `Matchmaking`, `Valence`, `ValenceStatements`, `ValenceCanvas` and `ImageCanvas`, each `featureRoom(<feature>)`, tldraw's own `TldrawRoom`, and `DemoRoom`, the session room. `fetch` tries each feature's `routeRoom`, image canvas's pictures (`routePictures`) before its room, then `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves each feature's room, image canvas's pictures and the demo room.
