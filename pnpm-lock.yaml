@@ -636,6 +636,9 @@ importers:
       '@workspace/tldraw':
         specifier: workspace:*
         version: link:../../packages/features/tldraw
+      '@workspace/touch-canvas':
+        specifier: workspace:*
+        version: link:../../packages/features/touch-canvas
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui

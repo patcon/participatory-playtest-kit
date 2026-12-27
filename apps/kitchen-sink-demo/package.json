@@ -21,6 +21,7 @@
     "@workspace/room": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/tldraw": "workspace:*",
+    "@workspace/touch-canvas": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/valence": "workspace:*",
     "@workspace/valence-statements": "workspace:*",

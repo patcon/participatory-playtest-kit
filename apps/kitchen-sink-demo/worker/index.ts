@@ -6,6 +6,7 @@ import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
 import { tldraw } from "@workspace/tldraw/feature";
 import { TldrawRoom } from "@workspace/tldraw/server";
+import { touchCanvas } from "@workspace/touch-canvas/feature";
 import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import { stockedValenceStatements } from "@workspace/valence-statements/stocked";
@@ -17,6 +18,7 @@ export class SeatMap extends featureRoom(seatMap) {}
 export class Matchmaking extends featureRoom(matchmaking) {}
 export class Valence extends featureRoom(valence) {}
 export class ValenceStatements extends featureRoom(stockedValenceStatements) {}
+export class TouchCanvas extends featureRoom(touchCanvas) {}
 
 export { DemoRoom, TldrawRoom };
 
@@ -29,6 +31,7 @@ export default {
       routeRoom(request, matchmaking, ctx.exports.Matchmaking) ??
       routeRoom(request, valence, ctx.exports.Valence) ??
       routeRoom(request, valenceStatements, ctx.exports.ValenceStatements) ??
+      routeRoom(request, touchCanvas, ctx.exports.TouchCanvas) ??
       routeRoom(request, tldraw, ctx.exports.TldrawRoom) ??
       routeDemoRoom(request, ctx.exports.DemoRoom) ??
       Promise.resolve(new Response("Not Found", { status: 404 }))

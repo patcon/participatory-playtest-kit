@@ -13,6 +13,8 @@ import type { SeatMapTypes } from "@workspace/seat-map/feature";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import type { MatchmakingTypes } from "@workspace/matchmaking/feature";
 import { joinCanvas } from "@workspace/tldraw/headless";
+import { touchCanvas } from "@workspace/touch-canvas/feature";
+import type { TouchCanvasTypes } from "@workspace/touch-canvas/feature";
 import { valence } from "@workspace/valence/feature";
 import type { ValenceTypes } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
@@ -135,6 +137,23 @@ test("the Worker serves the valence-statements room", async () => {
   );
   expect(emcee.getSnapshot().view?.items).toEqual(stockedValenceStatements.initial.items);
   emcee.close();
+  person.close();
+});
+
+test("the Worker serves the touch canvas's room", async () => {
+  const at = target(touchCanvas);
+  const front = connectRoom<TouchCanvasTypes, "front">({ ...at, role: "front" });
+  const person = connectRoom<TouchCanvasTypes, "participant">({
+    ...at,
+    role: "participant",
+    pid: "person",
+  });
+  person.samples({ touch: { x: 0.5, y: 0.5 }, valence: 0, activity: "active" });
+  await until(
+    () => front.streams.getSnapshot().get("touch")?.get("person") !== undefined,
+    "the front sees the person's finger",
+  );
+  front.close();
   person.close();
 });
 
