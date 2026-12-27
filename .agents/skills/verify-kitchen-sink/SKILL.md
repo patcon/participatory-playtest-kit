@@ -1,6 +1,6 @@
 ---
 name: verify-kitchen-sink
-description: Launch and drive this repo's real app (apps/kitchen-sink-demo, the web demos of counter, arrivals, seat-map, matchmaking, valence, valence-statements and valence-canvas) in a browser, as several people on several devices, and capture evidence. Use to prove a change to a feature, the room, the demo shell or shared UI works for a user, to reproduce a UI bug, or whenever asked to run, check or screenshot the app.
+description: Launch and drive this repo's real app (apps/kitchen-sink-demo, the web demos of counter, arrivals, seat-map, matchmaking, valence, valence-statements, valence-canvas and image-canvas) in a browser, as several people on several devices, and capture evidence. Use to prove a change to a feature, the room, the demo shell or shared UI works for a user, to reproduce a UI bug, or whenever asked to run, check or screenshot the app.
 ---
 
 # Verify the kitchen sink
@@ -77,7 +77,7 @@ A proof:
 - Has an empty `.errors.txt` and no new kind of message in `server.log` (as of December 2026, `tooltip… The trigger is a disabled button` warnings are normal).
 - Look at the `.png` for canvases (the front's particles, traces and colours): a snapshot can't see them.
 
-Nothing here is mocked. Report what you couldn't drive (below, and each feature's Gotchas) as not verified.
+Nothing here is mocked: image canvas fetches its default pictures from their own sites the first time, so it needs the network. Report what you couldn't drive (below, and each feature's Gotchas) as not verified.
 
 `$C tilt <device> <beta> <gamma>` holds a device at an angle through the browser's own sensor override ([valence](features/valence.md) has the poses). Report what it shows as simulated tilt.
 

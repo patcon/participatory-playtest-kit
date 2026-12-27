@@ -1,6 +1,6 @@
 # Intent: valence canvas
 
-Talked through on 2026-12-27. A room of people each hold a finger on one shared canvas, everyone sees everyone else's move, and where a finger is says how its holder feels. Implementation: `packages/features/valence-canvas`. Prior art: the reaction canvas (`polislike-partykit-reaction-canvas`), whose features this ports, not its architecture.
+Talked through on 2026-12-27. A room of people each hold a finger on one shared canvas, everyone sees everyone else's move, and where a finger is says how its holder feels. Implementation: `packages/features/valence-canvas`, on the canvas in `packages/touch-canvas`. It was the touch canvas until pointing at a picture became [image canvas](image-canvas.md), a demo of its own, the same day. Prior art: the reaction canvas (`polislike-partykit-reaction-canvas`), whose features this ports, not its architecture.
 
 ## Outcome
 
@@ -8,7 +8,7 @@ Talked through on 2026-12-27. A room of people each hold a finger on one shared 
 - Where a finger is is a valence too, so [valence](../../packages/features/valence/README.md)'s displays, groups and sound work with no one switching remotes.
 - The front starts on the canvas, with everyone's cursors. The emcee can switch it to any of valence's displays, and back.
 - The emcee can take everyone else's cursors off phones, for when people should answer for themselves.
-- Cursors can be avatars, and the canvas can be an image, such as a map or a chart, to point at.
+- Cursors can be avatars.
 
 ## Decisions
 
@@ -17,11 +17,10 @@ Talked through on 2026-12-27. A room of people each hold a finger on one shared 
 - **The phone works out its valence.** It sends its finger's place and the valence of that place together. The room's groups read what phones send, so a valence worked out anywhere later wouldn't reach them.
 - **Whether phones show cursors is one setting in the room's state**, and the room acts on it: with it off, cursors aren't sent to phones at all. This is what `participantStreams` was added to the room for.
 - **Showing one of valence's displays takes the canvas off the front.** Picking a display is asking to see it, so there's no second switch to find.
-- **Places are shares of the canvas, and the canvas takes its image's shape.** A finger on a spot of the image is on that spot on every screen, whatever its size.
-- **Over an image, colour means nothing.** Cursors turn grey and phones aren't tinted, as the image says what a place means there, not the axis. The valence is still sent.
+- **There's no image under it.** Over a picture, the picture says what a place means, not the axis, so a valence for it says nothing. That's a different demo, not a setting of this one, and the room refuses an image.
+- **Places are shares of the canvas**, so a finger near a word is near it on every screen, whatever its size.
 - **Cursors move outside React.** Each screen reads the latest places every frame and glides cursors towards them, on the reaction canvas's own spring, in fixed steps so that it's the same at any frame rate.
 - **Avatars are drawn on the device.** DiceBear's library makes them from the participant's id. Its web API would send every id to someone else, and need a connection. The styles are all CC0, so a canvas needs no credits.
-- **An image is an https address, not an upload.** The room stores only the address, and refuses any other kind.
 
 ## Not doing
 

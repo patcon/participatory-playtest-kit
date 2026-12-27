@@ -38,4 +38,5 @@ An H1 and one paragraph, then exactly four H2s: `Sub-features`, `How to get to i
 - [Matchmaking](./matchmaking.md): rounds that split people into groups to find each other.
 - [Valence](./valence.md): every phone sends a value from −1 to +1, live.
 - [Valence statements](./valence-statements.md): valence answered statement by statement, captured and exported.
-- [Valence canvas](./valence-canvas.md): everyone's finger on one canvas, live on the front and on phones.
+- [Valence canvas](./valence-canvas.md): everyone's finger on one canvas, live on the front and on phones, each place also a value from −1 to +1.
+- [Image canvas](./image-canvas.md): everyone's finger on a picture the emcee picks from a grid, or adds.
