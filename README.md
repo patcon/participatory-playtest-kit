@@ -5,7 +5,7 @@
 # Participatory Playtest Kit
 
 [![Deploy](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml/badge.svg)](https://github.com/patcon/participatory-playtest-kit/actions/workflows/deploy.yml)
-[![Room videos](https://github.com/patcon/participatory-playtest-kit/actions/workflows/room-videos.yml/badge.svg?branch=main)](https://github.com/patcon/participatory-playtest-kit/actions/workflows/room-videos.yml?query=branch%3Amain+is%3Asuccess)
+[![Demo videos](https://github.com/patcon/participatory-playtest-kit/actions/workflows/room-videos.yml/badge.svg?branch=main)](https://github.com/patcon/participatory-playtest-kit/actions/workflows/room-videos.yml?query=branch%3Amain+is%3Asuccess)
 
 Features for participatory events, where a room of people take part from their phones while an emcee runs the session and a front screen shows everyone. Each feature runs on a shared room, one Cloudflare Durable Object per session, and can be tried in a demo shell that pairs a phone with a desktop.
 

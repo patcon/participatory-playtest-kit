@@ -1,6 +1,6 @@
 # Renders the videos of Seat Mapping in a dark room (tools/room-videos) in headless Chrome, and keeps
 # them as an artifact on the run's page. Apart from deploy.yml, so it never holds up or fails a deploy.
-name: Room videos
+name: Demo videos
 
 on:
   push:
