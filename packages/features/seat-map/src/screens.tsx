@@ -18,6 +18,7 @@ import { seatMap } from "./feature.ts";
 import type {
   EmceeAction,
   EmceeView,
+  FrontView,
   Link,
   Outcome,
   ParticipantView,
@@ -34,6 +35,26 @@ const STEPS: Record<Step, string> = { mapping: "Mapping", scrubbing: "Scrubbing"
 
 function counts(people: number, links: ReadonlyArray<Link>): string {
   return `${plural(people, "person", "people")} · ${plural(links.length, "link", "links")}`;
+}
+
+/** Under the map: how many are here and how linked, and while scrubbing, the circle's colour. */
+function MapSummary({ view }: { view: FrontView | undefined }) {
+  return (
+    <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 text-sm text-muted-foreground tabular-nums">
+      {view?.scrub && (
+        <span
+          aria-label="Scrubbing colour"
+          className="size-5 rounded-full border-2 border-foreground"
+          data-testid="scrub-colour"
+          role="img"
+          style={{ backgroundColor: view.scrub.colour.hex }}
+        />
+      )}
+      <p data-testid="map-counts">
+        {counts(view?.nodes.filter((node) => node.present).length ?? 0, view?.links ?? [])}
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -75,20 +96,7 @@ export function Front({ uuid }: { uuid: string }) {
               pokes={pokes}
             />
           )}
-          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 text-sm text-muted-foreground tabular-nums">
-            {view?.scrub && (
-              <span
-                aria-label="Scrubbing colour"
-                className="size-5 rounded-full border-2 border-foreground"
-                data-testid="scrub-colour"
-                role="img"
-                style={{ backgroundColor: view.scrub.colour.hex }}
-              />
-            )}
-            <p data-testid="map-counts">
-              {counts(view?.nodes.filter((node) => node.present).length ?? 0, view?.links ?? [])}
-            </p>
-          </div>
+          <MapSummary view={view} />
         </div>
       </FrontLayout>
     </div>
