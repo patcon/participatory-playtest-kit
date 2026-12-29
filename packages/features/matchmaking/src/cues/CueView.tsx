@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { EarIcon, VibrateIcon } from "lucide-react";
 import { useHapticLoop } from "../hooks/effects/useHapticLoop.ts";
-import type { HapticMode } from "../hooks/effects/useHapticLoop.ts";
+import type { HapticMode } from "@workspace/ui/lib/haptics";
 import { useLoopingSound } from "../hooks/effects/useLoopingSound.ts";
 import type { AvatarCue } from "./avatar/avatarCue.ts";
 import { avatarImage } from "./avatar/avatarImage.ts";

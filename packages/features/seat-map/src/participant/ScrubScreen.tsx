@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Volume2Icon } from "lucide-react";
+import { VibrateIcon, Volume2Icon } from "lucide-react";
 import { useStream } from "@workspace/room/react";
 import type { RoomStatus, StreamStore } from "@workspace/room/client";
 import type { ChannelsOf } from "@workspace/room";
@@ -8,6 +8,7 @@ import { Button } from "@workspace/ui/components/shadcn/button";
 import { useWakeLock } from "@workspace/ui/hooks/effects/use-wake-lock";
 import { unlockAudio } from "@workspace/ui/lib/audio";
 import type { ParticipantView, SeatMapTypes } from "../feature.ts";
+import { useBuzz } from "../hooks/effects/useBuzz.ts";
 import { useSound } from "../hooks/effects/useSound.ts";
 import { levelAt } from "../scrub.ts";
 
@@ -43,9 +44,9 @@ function Lit({
   );
 }
 
-/** A phone while the map's scrubbed: black and silent, coming up in colour or in sound the nearer a circle's centre is to its place. */
+/** A phone while the map's scrubbed: black and silent, coming up in colour, sound or buzzing the nearer a circle's centre is to its place. */
 export function ScrubScreen({
-  scrubbing: { colour, sound, radius, fade, glideMs, place },
+  scrubbing: { colour, sound, haptics, radius, fade, glideMs, place },
   streams,
   status,
 }: {
@@ -56,6 +57,7 @@ export function ScrubScreen({
   const pointers = useStream(streams, "pointer");
   const level = place ? levelAt(place, pointers.values(), { radius, fade }) : 0;
   const audible = useSound(sound, level, glideMs);
+  useBuzz(haptics.on, level, sound.on);
   useWakeLock(true);
   return (
     <Lit
@@ -64,14 +66,15 @@ export function ScrubScreen({
       level={level}
       status={status}
     >
-      {sound.on && !audible && (
+      {/* A page can vibrate only once it's been tapped, too. */}
+      {(sound.on || haptics.on) && !audible && (
         <Button
           className={`h-14 px-6 text-base ${FROSTED_OUTLINE}`}
           onClick={unlockAudio}
           variant="outline"
         >
-          <Volume2Icon className="size-5" />
-          Tap for sound
+          {sound.on ? <Volume2Icon className="size-5" /> : <VibrateIcon className="size-5" />}
+          {sound.on ? "Tap for sound" : "Tap to feel it"}
         </Button>
       )}
       {!place && <p className="text-sm text-white/60">You&rsquo;re not on the map</p>}

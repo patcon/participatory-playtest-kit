@@ -15,6 +15,7 @@ Everyone's phone shows a four-digit code. Entering a neighbour's code links the 
 - `seat-step`: the emcee's page steps between `Mapping` and `Scrubbing`, which needs a spread map. The page shows the current step's controls, the tools drawer both steps'.
 - `seat-scrub`: while scrubbing, a mouse over the front, or a finger dragged on it, has a circle lying on the map. Phones go from black to the colour by how near its centre they are, and the front's nodes with them.
 - `seat-sound`: with `Sound` on, phones play the sound picked under `Phones play`, louder or busier the more they're lit, or offer `Tap for sound` first.
+- `seat-haptics`: with `Haptics` on, phones vibrate more strongly the more they're lit. One that can't (or opened with `?haptics=sound`) buzzes out loud, unless `Sound` is on. An untapped one offers `Tap to feel it`. A browser on a computer has no motor: record `navigator.vibrate`'s calls.
 
 ## How to get to it (user POV)
 

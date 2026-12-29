@@ -33,9 +33,9 @@ interface ScrubControlsProps {
   onChange: (scrub: Scrub) => void;
 }
 
-/** What phones under the circle do, at a press: their colour, and their sound. */
+/** What phones under the circle do, at a press: their colour, their sound, and buzzing. */
 export function ScrubControls({ scrub, onChange }: ScrubControlsProps) {
-  const { colour, sound } = scrub;
+  const { colour, sound, haptics } = scrub;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -86,6 +86,17 @@ export function ScrubControls({ scrub, onChange }: ScrubControlsProps) {
             ))}
           </div>
         )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <SwitchField
+          checked={haptics.on}
+          label="Haptics"
+          onChange={(on) => onChange({ ...scrub, haptics: { on } })}
+        />
+        <p className="text-sm text-muted-foreground">
+          Phones buzz under the circle. iPhones can’t vibrate for a web page, so they make a buzzing
+          sound, unless Sound is on.
+        </p>
       </div>
     </div>
   );

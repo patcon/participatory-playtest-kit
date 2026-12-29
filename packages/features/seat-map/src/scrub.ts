@@ -46,6 +46,7 @@ export const ScrubSchema = z.object({
     hz: within(LIMITS.hz),
     maxVolume: within(LIMITS.maxVolume),
   }),
+  haptics: z.object({ on: z.boolean() }),
   /** The circle's, as a share of the map's side. */
   radius: within(LIMITS.radius),
   /** How much of the way in from the rim a circle fades over: 0 is a hard edge, 1 fades from the centre. */
@@ -58,6 +59,7 @@ export type Scrub = z.infer<typeof ScrubSchema>;
 export const DEFAULT_SCRUB: Scrub = {
   colour: { on: true, hex: "#ff9500" },
   sound: { on: false, kind: "chimes", hz: 440, maxVolume: 0.8 },
+  haptics: { on: false },
   radius: 0.25,
   fade: 0.25,
   glideMs: 150,

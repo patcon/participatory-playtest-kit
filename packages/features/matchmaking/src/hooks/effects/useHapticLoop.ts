@@ -1,35 +1,11 @@
-import { useAudioRunning } from "@workspace/ui/hooks/effects/use-audio-running";
-import { unlockedAudio } from "@workspace/ui/lib/audio";
-import { useEffect, useState } from "react";
-import { WebHaptics } from "web-haptics";
+import { useHaptics } from "@workspace/ui/hooks/effects/use-haptics";
+import { playHaptic } from "@workspace/ui/lib/haptics";
+import type { HapticMode } from "@workspace/ui/lib/haptics";
+import { useEffect } from "react";
 import type { Vibration } from "web-haptics";
-import { playBuzz } from "../../cues/haptic/buzzSound.ts";
-import { CAN_VIBRATE } from "../../cues/haptic/canVibrate.ts";
 
 /** A timer that fires a moment early would otherwise schedule a second buzz straight after. */
 const MIN_WAIT_MS = 100;
-
-/**
- * How this phone plays a vibration pattern: `vibrate` if it can (see `CAN_VIBRATE`);
- * `sound`, the buzzing played out loud, without one (iPhones) but with sound on; or `unavailable`.
- */
-export type HapticMode = "vibrate" | "sound" | "unavailable";
-
-/** Plays `pattern` once, the way `mode` says, and returns how to stop it. */
-function playOnce(
-  mode: HapticMode,
-  haptics: WebHaptics,
-  pattern: ReadonlyArray<Vibration>,
-): () => void {
-  const context = unlockedAudio();
-  if (mode === "sound" && context) {
-    return playBuzz(context, pattern);
-  }
-  if (mode === "vibrate") {
-    void haptics.trigger([...pattern]);
-  }
-  return () => haptics.cancel();
-}
 
 /**
  * Plays `pattern` every `periodMs` while mounted, starting on whole multiples of `periodMs` by this
@@ -38,9 +14,7 @@ function playOnce(
  * an earlier tap on the page (the start screen's), as does sound.
  */
 export function useHapticLoop(pattern: ReadonlyArray<Vibration>, periodMs: number): HapticMode {
-  const [haptics] = useState(() => new WebHaptics());
-  const audioRunning = useAudioRunning();
-  const mode: HapticMode = CAN_VIBRATE ? "vibrate" : audioRunning ? "sound" : "unavailable";
+  const { mode, haptics } = useHaptics();
 
   useEffect(() => {
     if (mode === "unavailable") {
@@ -53,7 +27,7 @@ export function useHapticLoop(pattern: ReadonlyArray<Vibration>, periodMs: numbe
       const wait = periodMs - (Date.now() % periodMs);
       timer = setTimeout(
         () => {
-          stop = playOnce(mode, haptics, pattern);
+          stop = playHaptic(mode, haptics, pattern);
           next();
         },
         wait < MIN_WAIT_MS ? wait + periodMs : wait,
@@ -65,8 +39,6 @@ export function useHapticLoop(pattern: ReadonlyArray<Vibration>, periodMs: numbe
       stop();
     };
   }, [haptics, mode, pattern, periodMs]);
-
-  useEffect(() => () => haptics.destroy(), [haptics]);
 
   return mode;
 }

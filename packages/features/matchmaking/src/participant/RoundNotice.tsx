@@ -3,7 +3,7 @@ import { Alert, AlertAction, AlertDescription } from "@workspace/ui/components/s
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { useAudioRunning } from "@workspace/ui/hooks/effects/use-audio-running";
 import { unlockAudio } from "@workspace/ui/lib/audio";
-import { CAN_VIBRATE } from "../cues/haptic/canVibrate.ts";
+import { CAN_VIBRATE } from "@workspace/ui/lib/haptics";
 import type { CueSense } from "../cues/cueTypes.ts";
 
 /** What every screen before an audio round says, the start screen included. */

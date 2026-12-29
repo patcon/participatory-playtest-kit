@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { clickTimes } from "../src/cues/haptic/buzzSound.ts";
+import { clickTimes } from "../src/lib/buzz-sound.ts";
 
 describe("clickTimes", () => {
   it("clicks every 16 ms through a full-strength buzz", () => {
