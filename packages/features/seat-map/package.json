@@ -6,9 +6,13 @@
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
+    "./link-sound": "./src/sound/link.ts",
+    "./perspective": "./src/front/perspective.ts",
     "./screens": "./src/screens.tsx",
+    "./scrub": "./src/scrub.ts",
     "./simulation": "./src/simulation/index.ts",
     "./sims": "./src/sims.ts",
+    "./spread": "./src/spread.ts",
     "./tools": "./src/tools.tsx",
     "./styles.css": "./src/styles.css"
   },

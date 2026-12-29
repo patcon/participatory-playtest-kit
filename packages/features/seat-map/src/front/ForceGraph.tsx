@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
-import type { Corners, FrontView, Link } from "../feature.ts";
+import { linkKey } from "../feature.ts";
+import type { Corners, FrontView } from "../feature.ts";
 import { useFacing } from "../hooks/effects/useFacing.ts";
 import type { Pointer } from "../scrub.ts";
 import { placesOf } from "../spread.ts";
@@ -24,8 +25,6 @@ function flash(line: SVGLineElement | null) {
 function fadeIn(circle: SVGCircleElement | null) {
   circle?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS });
 }
-
-const linkKey = ([a, b]: Link) => `${a}|${b}`;
 
 /**
  * The room's map as it forms: a node per person, spread over the stage while unlinked and drawn

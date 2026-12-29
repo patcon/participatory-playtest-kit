@@ -10,6 +10,7 @@ import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import { Stepper } from "@workspace/ui/components/stepper";
+import { useAudioRunning } from "@workspace/ui/hooks/effects/use-audio-running";
 import { unlockAudio } from "@workspace/ui/lib/audio";
 import { ArrangeControls } from "./ArrangeControls.tsx";
 import { MappingControls } from "./emcee/MappingControls.tsx";
@@ -26,7 +27,9 @@ import type {
   Step,
 } from "./feature.ts";
 import { ForceGraph } from "./front/ForceGraph.tsx";
+import { SoundButton } from "./front/SoundButton.tsx";
 import { useFeedback } from "./hooks/effects/useFeedback.ts";
+import { useLinkSound } from "./hooks/effects/useLinkSound.ts";
 import { useScrubPointer } from "./hooks/effects/useScrubPointer.ts";
 import { ScrubScreen, UnlitScreen } from "./participant/ScrubScreen.tsx";
 import { plural } from "./plural.ts";
@@ -61,12 +64,17 @@ function MapSummary({ view }: { view: FrontView | undefined }) {
  * The room's map forming as people enter their neighbours' codes, with how many and how linked, and
  * buttons to spread it out and turn it to match the room. Whoever is poking is lit up. While scrubbing,
  * a mouse or a finger over it has a circle that lights up those under it, here and on their phones.
+ * Each new link has a soft sound, once a press has let the page play it. `quiet`, for a preview, has none.
  */
-export function Front({ uuid }: { uuid: string }) {
+export function Front({ uuid, quiet = false }: { uuid: string; quiet?: boolean }) {
   const { id, view, status, act, sample, streams } = useRoom(seatMap, uuid, "front");
   const pokes = useStream(streams, "poke");
   const shared = useStream(streams, "pointer");
   const scrubbing = view?.scrub !== undefined;
+  const running = useAudioRunning();
+  const [muted, setMuted] = useState(false);
+  const sounding = running && !muted && !quiet;
+  useLinkSound(view?.links, sounding);
   const { pointer, handlers } = useScrubPointer(scrubbing, (next) => sample("pointer", next));
   // This screen's own is drawn from here, at once, rather than as it comes back from the room.
   const others = new Map([...shared].filter(([from]) => from !== id));
@@ -75,7 +83,24 @@ export function Front({ uuid }: { uuid: string }) {
       <FrontLayout
         controls={
           !scrubbing && (
-            <ArrangeControls onArrange={(action) => void act(action)} status={status} view={view} />
+            <>
+              {!quiet && (
+                <SoundButton
+                  on={sounding}
+                  onChange={(on) => {
+                    if (on) {
+                      unlockAudio();
+                    }
+                    setMuted(!on);
+                  }}
+                />
+              )}
+              <ArrangeControls
+                onArrange={(action) => void act(action)}
+                status={status}
+                view={view}
+              />
+            </>
           )
         }
         status={status}
@@ -252,7 +277,7 @@ function Preview({ uuid, pid, scrubbing }: { uuid: string; pid: string; scrubbin
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
       {mode === "front" ? (
-        <Front uuid={uuid} />
+        <Front quiet uuid={uuid} />
       ) : mode === "participate" ? (
         <Participant pid={pid} uuid={uuid} />
       ) : (
