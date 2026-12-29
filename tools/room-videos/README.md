@@ -3,8 +3,13 @@
 Renders Seat Mapping being used by 30 people in a dark room, seen from the back row: they scan a code to join, link up, the map spreads out, and a circle sweeps light over their phones. No app or package imports this.
 
 ```sh
-vp run @workspace/room-videos#dev   # then open http://localhost:5199
+vp run @workspace/room-videos#render   # makes the videos, in out/, with no window
+vp run @workspace/room-videos#dev      # then open http://localhost:5199
 ```
+
+`render` opens `/?render`, below, in headless Chrome, which must be installed (`CHROME` says where, if it isn't found), as must `ffmpeg`. It runs beside a dev server. On `main`, [`room-videos.yml`](../../.github/workflows/room-videos.yml) runs it when what it draws from changes, and keeps the videos as an artifact, `room-videos`, on the run's page.
+
+With the dev server:
 
 - `/` plays it live. `Play with sound` starts it again with its sound, after a few seconds to work it out.
 - `/?at=12.5` shows one moment, in seconds.
@@ -17,6 +22,7 @@ vp run @workspace/room-videos#dev   # then open http://localhost:5199
 | `src/thumb.ts`        | The way the emcee's thumb sweeps over the front, and its pace.                                           |
 | `src/sound.ts`        | What the viewer hears: the app's own voice for each phone, rendered offline, and panned wider than life. |
 | `src/render.ts`       | What to make: frames, sounds and videos.                                                                 |
+| `src/status.ts`       | What the page tells `scripts/render.ts` as it goes.                                                      |
 | `src/audience.ts`     | Who sits where, their codes, and whose they enter.                                                       |
 | `src/room.ts`         | The room, in three.js: the phones, their glow, the front screen and the camera.                          |
 | `src/front.ts`        | The front screen, drawn to a canvas.                                                                     |

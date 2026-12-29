@@ -1,5 +1,6 @@
 import type { SoundKind } from "@workspace/seat-map/scrub";
 import { channelsOf, hear, looped, wavOf } from "./sound.ts";
+import { frameStatus } from "./status.ts";
 import { LINKED_AT, LOOP_FROM, PARTS, SECONDS, litAt } from "./story.ts";
 import { SWEEP_SECONDS } from "./thumb.ts";
 
@@ -54,7 +55,7 @@ export async function renderFrames(
       canvas.toBlob(resolve);
     });
     await post(`/render/frame/${frame}`, png!);
-    say(`Rendering ${frame + 1} of ${frames}`);
+    say(frameStatus(frame + 1, frames));
   }
 }
 
