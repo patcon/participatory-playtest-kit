@@ -4,8 +4,7 @@ name: Room videos
 
 on:
   push:
-    # The branch is only here to try this out, and goes before it's merged.
-    branches: [main, room-videos-joining]
+    branches: [main]
     # What the videos are drawn and heard from.
     paths:
       - "tools/room-videos/**"
