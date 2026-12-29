@@ -87,9 +87,8 @@ jobs:
           path: ${{ env.JUNGLE_WORK }}
           key: ${{ steps.jungle-key.outputs.key }}-partial-${{ github.run_id }}
 
-      # One task at a time: tests that wait on real sockets time out when packages compete for the runner.
       - name: Check
-        run: vp run --concurrency-limit 1 ready
+        run: vp run ready
 
       - name: Build
         if: github.ref == 'refs/heads/main'

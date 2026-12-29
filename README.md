@@ -30,7 +30,7 @@ _This README is a stub._
 
 ## Development
 
-- Check everything is ready:
+- Check everything is ready. It tests one package at a time, as tests that wait on real sockets can time out when packages compete:
 
 ```bash
 vp run ready
