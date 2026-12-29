@@ -406,12 +406,21 @@ describe("scrubbing", () => {
     expect([emcee(after).step, emcee(after).scrub]).toEqual(["mapping", scrub]);
   });
 
+  it("gives a room stored before a setting existed that setting's default", () => {
+    const { fade, ...older } = { ...DEFAULT_SCRUB, radius: 0.4 };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const scrub = older as typeof DEFAULT_SCRUB;
+    const stored = { ...scrubbing, state: { ...scrubbing.state, scrub } };
+    expect(front(stored).scrub).toEqual({ ...older, fade });
+  });
+
   it("takes only settings within bounds", () => {
     expect(accepts({})).toBe(true);
     for (const wrong of [
       { radius: 0 },
       { radius: 2 },
       { glideMs: -1 },
+      { fade: 1.1 },
       { colour: { on: true, hex: "red" } },
       { tone: { on: true, hz: 5, maxVolume: 0.5 } },
       { tone: { on: true, hz: 440, maxVolume: 1.5 } },

@@ -82,7 +82,7 @@ export function ScrubControls({ scrub, onChange }: ScrubControlsProps) {
 
 /** Every setting for scrubbing: `ScrubControls`, then the finer ones. */
 export function ScrubSettings({ scrub, onChange }: ScrubControlsProps) {
-  const { colour, tone, radius, glideMs } = scrub;
+  const { colour, tone, radius, fade, glideMs } = scrub;
   return (
     <div className="flex flex-col gap-6 text-sm">
       <ScrubControls onChange={onChange} scrub={scrub} />
@@ -113,6 +113,17 @@ export function ScrubSettings({ scrub, onChange }: ScrubControlsProps) {
         onChange={(next) => onChange({ ...scrub, radius: next })}
         value={radius}
       />
+      <div className="flex flex-col gap-2">
+        <SliderField
+          {...LIMITS.fade}
+          label="Edge fade"
+          onChange={(next) => onChange({ ...scrub, fade: next })}
+          value={fade}
+        />
+        <p className="text-muted-foreground">
+          0 is a hard edge, all lit inside. 1 fades from the centre out.
+        </p>
+      </div>
       <SliderField
         {...LIMITS.glideMs}
         format={(ms) => `${ms} ms`}

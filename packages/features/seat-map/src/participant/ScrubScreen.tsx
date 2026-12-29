@@ -45,7 +45,7 @@ function Lit({
 
 /** A phone while the map's scrubbed: black and silent, coming up in colour or in tone the nearer a circle's centre is to its place. */
 export function ScrubScreen({
-  scrubbing: { colour, tone, radius, glideMs, place },
+  scrubbing: { colour, tone, radius, fade, glideMs, place },
   streams,
   status,
 }: {
@@ -54,7 +54,7 @@ export function ScrubScreen({
   status: RoomStatus;
 }) {
   const pointers = useStream(streams, "pointer");
-  const level = place ? levelAt(place, pointers.values(), radius) : 0;
+  const level = place ? levelAt(place, pointers.values(), { radius, fade }) : 0;
   const audible = useTone(tone, level, glideMs);
   useWakeLock(true);
   return (

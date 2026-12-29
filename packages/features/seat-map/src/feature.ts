@@ -275,7 +275,8 @@ function mapOf(state: SeatMapState): ReadonlyMap<ParticipantId, Place> {
   return places;
 }
 
-const scrubOf = ({ scrub = DEFAULT_SCRUB }: SeatMapState) => scrub;
+/** With the default of any setting newer than the room. */
+const scrubOf = ({ scrub }: SeatMapState): Scrub => ({ ...DEFAULT_SCRUB, ...scrub });
 
 /** Whether they're away, and still shown on the front. */
 const inactive = (state: SeatMapState, { present }: RoomContext, id: ParticipantId) =>

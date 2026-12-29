@@ -10,6 +10,7 @@ export const LIMITS = {
   hz: { min: 110, max: 1760 },
   maxVolume: { min: 0, max: 1 },
   radius: { min: 0.05, max: 0.6 },
+  fade: { min: 0, max: 1 },
   glideMs: { min: 0, max: 1000 },
 } as const;
 
@@ -21,6 +22,8 @@ export const ScrubSchema = z.object({
   tone: z.object({ on: z.boolean(), hz: within(LIMITS.hz), maxVolume: within(LIMITS.maxVolume) }),
   /** The circle's, as a share of the map's side. */
   radius: within(LIMITS.radius),
+  /** How much of the way in from the rim a circle fades over: 0 is a hard edge, 1 fades from the centre. */
+  fade: within(LIMITS.fade),
   /** About how long a phone takes to follow. */
   glideMs: within(LIMITS.glideMs),
 });
@@ -30,6 +33,7 @@ export const DEFAULT_SCRUB: Scrub = {
   colour: { on: true, hex: "#ff9500" },
   tone: { on: false, hz: 440, maxVolume: 0.5 },
   radius: 0.25,
+  fade: 1,
   glideMs: 150,
 };
 
@@ -68,13 +72,22 @@ export type Pointer = z.infer<typeof PointerSchema>;
 /** `at` as a pointer: null once it's too far off the map. */
 export const pointerAt = (at: Place): Pointer => PointerSchema.safeParse(at).data ?? null;
 
-/** How lit a place is: 1 at a circle's centre, falling evenly to 0 at its rim; the most of any circle's. */
-export function levelAt(place: Place, pointers: Iterable<Pointer>, radius: number): number {
+/**
+ * How lit a place is: 1 at a circle's centre, falling evenly to 0 at its rim over the outer `fade` of
+ * its radius; the most of any circle's.
+ */
+export function levelAt(
+  place: Place,
+  pointers: Iterable<Pointer>,
+  { radius, fade }: Pick<Scrub, "radius" | "fade">,
+): number {
   let level = 0;
   for (const pointer of pointers) {
     if (pointer) {
-      const distance = Math.hypot(place.x - pointer.x, place.y - pointer.y);
-      level = Math.max(level, 1 - distance / radius);
+      const inside = 1 - Math.hypot(place.x - pointer.x, place.y - pointer.y) / radius;
+      if (inside > 0) {
+        level = Math.max(level, Math.min(1, inside / fade));
+      }
     }
   }
   return level;

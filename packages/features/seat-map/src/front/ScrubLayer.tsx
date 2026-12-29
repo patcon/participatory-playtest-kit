@@ -16,7 +16,7 @@ interface Dot {
  * each person on it, as much of the colour as their phone shows.
  */
 export function ScrubLayer({
-  scrub: { colour, radius, glideMs },
+  scrub: { colour, radius, fade, glideMs },
   pointers,
   places,
   dots,
@@ -61,7 +61,7 @@ export function ScrubLayer({
               key={id}
               r={dot.r}
               style={{
-                opacity: levelAt(place, pointers, radius),
+                opacity: levelAt(place, pointers, { radius, fade }),
                 transition: `opacity ${glideMs}ms linear`,
               }}
             />
