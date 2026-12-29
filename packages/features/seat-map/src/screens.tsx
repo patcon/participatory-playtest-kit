@@ -74,12 +74,20 @@ export function Front({ uuid }: { uuid: string }) {
               pokes={pokes}
             />
           )}
-          <p
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 text-sm text-muted-foreground tabular-nums"
-            data-testid="map-counts"
-          >
-            {counts(view?.nodes.filter((node) => node.present).length ?? 0, view?.links ?? [])}
-          </p>
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 text-sm text-muted-foreground tabular-nums">
+            {view?.scrub && (
+              <span
+                aria-label="Scrubbing colour"
+                className="size-5 rounded-full border-2 border-foreground"
+                data-testid="scrub-colour"
+                role="img"
+                style={{ backgroundColor: view.scrub.colour.hex }}
+              />
+            )}
+            <p data-testid="map-counts">
+              {counts(view?.nodes.filter((node) => node.present).length ?? 0, view?.links ?? [])}
+            </p>
+          </div>
         </div>
       </FrontLayout>
     </div>

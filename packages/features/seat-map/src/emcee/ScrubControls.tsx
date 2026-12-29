@@ -5,15 +5,15 @@ import { LIMITS } from "../scrub.ts";
 import type { Scrub } from "../scrub.ts";
 import { ColourField } from "./ColourField.tsx";
 
-/** Bright enough to read on a black phone across a room. */
+/** All bright, as phones showing them light up a dark room. */
 const COLOURS = [
-  { hex: "#f58231", name: "Orange" },
-  { hex: "#e6194b", name: "Red" },
-  { hex: "#ffe119", name: "Yellow" },
-  { hex: "#3cb44b", name: "Green" },
-  { hex: "#42d4f4", name: "Cyan" },
-  { hex: "#4363d8", name: "Blue" },
-  { hex: "#f032e6", name: "Magenta" },
+  { hex: "#ff9500", name: "Orange" },
+  { hex: "#ff4040", name: "Red" },
+  { hex: "#ffee00", name: "Yellow" },
+  { hex: "#2bff4f", name: "Green" },
+  { hex: "#00f0ff", name: "Cyan" },
+  { hex: "#4d8bff", name: "Blue" },
+  { hex: "#ff4dff", name: "Magenta" },
   { hex: "#ffffff", name: "White" },
 ] as const;
 

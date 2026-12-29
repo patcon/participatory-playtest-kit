@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { spaced } from "../src/front/spaced.ts";
-import { levelAt, pointerAt } from "../src/scrub.ts";
+import { brightened, levelAt, pointerAt } from "../src/scrub.ts";
 
 const at = (x: number, y = 0.5) => ({ x, y });
 
@@ -19,6 +19,27 @@ describe("how lit a place is", () => {
   it("can have its circle's centre a little off the map, but not far", () => {
     expect(pointerAt(at(-0.1))).toEqual(at(-0.1));
     expect(pointerAt(at(3))).toBeNull();
+  });
+});
+
+describe("brightening a colour", () => {
+  it("takes a dark one up to full brightness, keeping its hue", () => {
+    expect(brightened("#404000")).toBe("#ffff00");
+    expect(brightened("#004000")).toBe("#00ff00");
+  });
+
+  it("lifts pure blue and red, which give little light even at full", () => {
+    expect(brightened("#000080")).toBe(brightened("#0000ff"));
+    expect(brightened("#0000ff")).toMatch(/^#([\da-f]{2})\1ff$/);
+    expect(brightened("#0000ff")).not.toBe("#0000ff");
+    expect(brightened("#ff0000")).toMatch(/^#ff(?!00)([\da-f]{2})\1$/);
+  });
+
+  it("leaves a bright one alone, and turns black and grey white", () => {
+    expect(brightened("#ffee00")).toBe("#ffee00");
+    expect(brightened("#ffffff")).toBe("#ffffff");
+    expect(brightened("#000000")).toBe("#ffffff");
+    expect(brightened("#555555")).toBe("#ffffff");
   });
 });
 

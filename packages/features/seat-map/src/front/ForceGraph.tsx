@@ -32,8 +32,8 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
  * together as links form, greyed once they've left, and flying off, as they looked, once they're
  * gone from the view; and a line for each link, which flashes as it's made. Once there are corners,
  * their group is spread out between them, as a room seen from the back of the audience, and glides as
- * they change. While scrubbing, each circle in `pointers` lies on that floor, and those under it light
- * up. Anyone poking turns amber, with a faint halo, on top of everyone. It fills what holds it.
+ * they change. While scrubbing, everyone is grey, each circle in `pointers` lies on that floor, and those
+ * under it light up. Anyone poking turns amber, with a faint halo, on top of everyone. It fills what holds it.
  */
 export function ForceGraph({
   nodes,
@@ -91,7 +91,8 @@ export function ForceGraph({
         </g>
         <g className="stroke-background" strokeWidth={1.5}>
           {[...positions].map(([id, { x, y, scale, arrival, leaving, node }]) => {
-            const fill = node.present ? "fill-primary" : "fill-muted-foreground/30";
+            const here = scrub ? "fill-muted-foreground" : "fill-primary";
+            const fill = node.present ? here : "fill-muted-foreground/30";
             return (
               <circle
                 className={leaving ? `${fill} ${fadesOut}` : fill}

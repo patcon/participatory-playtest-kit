@@ -27,11 +27,34 @@ export const ScrubSchema = z.object({
 export type Scrub = z.infer<typeof ScrubSchema>;
 
 export const DEFAULT_SCRUB: Scrub = {
-  colour: { on: true, hex: "#f58231" },
+  colour: { on: true, hex: "#ff9500" },
   tone: { on: false, hz: 440, maxVolume: 0.5 },
   radius: 0.25,
   glideMs: 150,
 };
+
+/** The least light a colour gives, as a share of white's: enough for pure red and blue to be lifted a little. */
+const LEAST_LIGHT = 0.25;
+
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const fromLinear = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+
+/**
+ * `hex`, as bright as its hue goes, and mixed with white if that's still dim: a phone is there to light
+ * up a dark room. Black, which has no hue, comes out white.
+ */
+export function brightened(hex: string): string {
+  const rgb = [1, 3, 5].map((i) => toLinear(Number.parseInt(hex.slice(i, i + 2), 16) / 255));
+  const most = Math.max(...rgb);
+  const [r = 1, g = 1, b = 1] = most === 0 ? [] : rgb.map((c) => c / most);
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const white = light < LEAST_LIGHT ? (LEAST_LIGHT - light) / (1 - light) : 0;
+  const channel = (c: number) =>
+    Math.round(fromLinear(c + (1 - c) * white) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(r)}${channel(g)}${channel(b)}`;
+}
 
 /** How far past the map's sides the circle's centre can go, so its rim can still sweep the edge rows. */
 const PAST = 0.3;

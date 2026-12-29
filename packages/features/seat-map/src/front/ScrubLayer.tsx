@@ -11,7 +11,10 @@ interface Dot {
   r: number;
 }
 
-/** The circles lying on the map, and over each person on it, as much of the colour as their phone shows. */
+/**
+ * The circles lying on the map, in black or white to stand out from the theme's background, and over
+ * each person on it, as much of the colour as their phone shows.
+ */
 export function ScrubLayer({
   scrub: { colour, radius, glideMs },
   pointers,
@@ -28,19 +31,19 @@ export function ScrubLayer({
   size: Size;
 }) {
   return (
-    <g fill={colour.hex}>
+    <g>
       {pointers.map(
         (pointer, i) =>
           pointer && (
             <polygon
+              className="fill-foreground stroke-foreground"
               data-testid="scrub-circle"
-              fillOpacity={0.15}
+              fillOpacity={0.08}
               // Circles have nothing to tell them apart by but their order.
               key={i}
               points={circleOnStage(pointer, radius)
                 .map(({ x, y }) => `${x * size.width},${y * size.height}`)
                 .join(" ")}
-              stroke={colour.hex}
               strokeWidth={2}
             />
           ),
@@ -50,8 +53,11 @@ export function ScrubLayer({
         return (
           dot && (
             <circle
+              // Outlined, or white would be lost on a light background, and black on a dark one.
+              className="stroke-foreground"
               cx={dot.x}
               cy={dot.y}
+              fill={colour.hex}
               key={id}
               r={dot.r}
               style={{
