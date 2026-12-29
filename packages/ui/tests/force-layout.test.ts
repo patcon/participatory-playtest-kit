@@ -371,6 +371,22 @@ describe("forceLayout", () => {
       );
     });
 
+    it("eases a node to its place's size, and back once it has no place", () => {
+      const layout = forceLayout(STAGE);
+      const held = new Map([["a", { x: 0, y: 0, scale: 0.5 }]]);
+      const scale = () => layout.simulation.nodes()[0].scale;
+      layout.update([{ id: "a" }], [], "place", seededRng(13));
+      layout.update([{ id: "a" }], [], "place", seededRng(13), held);
+      layout.tick();
+      expect(scale()).toBeLessThan(1);
+      expect(scale()).toBeGreaterThan(0.5);
+      layout.settle();
+      expect(scale()).toBeCloseTo(0.5);
+      layout.update([{ id: "a" }], [], "place", seededRng(13));
+      layout.settle();
+      expect(scale()).toBeCloseTo(1);
+    });
+
     it("leaves a node with no place at its home", () => {
       const layout = forceLayout(STAGE);
       const held = new Map([["a", { x: 0, y: 0 }]]);

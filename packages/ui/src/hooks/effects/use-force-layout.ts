@@ -7,6 +7,8 @@ import type { Arrival, ForceLayout, Link, Places } from "../../lib/force-layout.
 export interface Placed<T> {
   x: number;
   y: number;
+  /** How big to draw it, next to 1 for a node with no place. */
+  scale: number;
   arrival: Arrival;
   /** Gone from the room: flying off the stage, or with reduced motion, fading out where it was. */
   leaving: boolean;
@@ -26,9 +28,9 @@ const NO_PLACES: Places = new Map();
 /** Whether both hold the same nodes at the same places: each view from the room makes new ones. */
 const samePlaces = (a: Places, b: Places) =>
   a.size === b.size &&
-  [...a].every(([id, { x, y }]) => {
+  [...a].every(([id, { x, y, scale }]) => {
     const other = b.get(id);
-    return other?.x === x && other.y === y;
+    return other?.x === x && other.y === y && other.scale === scale;
   });
 
 /** Runs the layout from here, or if its places have `moved` with reduced motion, draws only how it ends up. */
@@ -56,7 +58,14 @@ function placed<T>(
     const at = laidOut.get(id);
     const fade = fading.get(id);
     if (at) {
-      out.set(id, { x: at.x ?? 0, y: at.y ?? 0, arrival: at.arrival, leaving: at.leaving, node });
+      out.set(id, {
+        x: at.x ?? 0,
+        y: at.y ?? 0,
+        scale: at.scale,
+        arrival: at.arrival,
+        leaving: at.leaving,
+        node,
+      });
     } else if (fade) {
       out.set(id, fade);
     } else {

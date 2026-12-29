@@ -3,6 +3,7 @@ import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import type { Corners, FrontView, Link } from "../feature.ts";
 import { useFacing } from "../hooks/effects/useFacing.ts";
 import { placesOf } from "../spread.ts";
+import { inPerspective } from "./perspective.ts";
 import { fadesOut, useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
 import { nodeRadius } from "@workspace/ui/lib/force-layout";
 
@@ -28,7 +29,8 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
  * The room's map as it forms: a node per person, spread over the stage while unlinked and drawn
  * together as links form, greyed once they've left, and flying off, as they looked, once they're
  * gone from the view; and a line for each link, which flashes as it's made. Once there are corners,
- * their group is spread out between them, and glides as they change. Anyone poking turns amber, with
+ * their group is spread out between them, as a room seen from the back of the audience, and glides as
+ * they change. Anyone poking turns amber, with
  * a faint halo, on top of everyone. It fills what holds it.
  */
 export function ForceGraph({
@@ -45,7 +47,7 @@ export function ForceGraph({
 }) {
   const [ref, size] = useElementSize();
   // Held by React Compiler until the view changes: a new map on every tick would keep the layout warm for ever.
-  const places = corners && placesOf(links, corners);
+  const places = corners && inPerspective(placesOf(links, corners));
   const positions = useForceLayout(nodes, links, size, places);
   useFacing(found, positions, size, onFace);
   const radius = nodeRadius(size);
@@ -82,7 +84,7 @@ export function ForceGraph({
           })}
         </g>
         <g className="stroke-background" strokeWidth={1.5}>
-          {[...positions].map(([id, { x, y, arrival, leaving, node }]) => {
+          {[...positions].map(([id, { x, y, scale, arrival, leaving, node }]) => {
             const fill = node.present ? "fill-primary" : "fill-muted-foreground/30";
             return (
               <circle
@@ -90,19 +92,19 @@ export function ForceGraph({
                 cx={x}
                 cy={y}
                 key={id}
-                r={radius}
+                r={radius * scale}
                 ref={arrival === "place" ? fadeIn : undefined}
               />
             );
           })}
         </g>
         {[...positions].map(
-          ([id, { x, y, leaving }]) =>
+          ([id, { x, y, scale, leaving }]) =>
             pokes.get(id) === true &&
             !leaving && (
               <g className="fill-amber-400" data-testid="poke" key={id}>
-                <circle cx={x} cy={y} fillOpacity={0.25} r={radius * 2} />
-                <circle cx={x} cy={y} r={radius} />
+                <circle cx={x} cy={y} fillOpacity={0.25} r={radius * scale * 2} />
+                <circle cx={x} cy={y} r={radius * scale} />
               </g>
             ),
         )}

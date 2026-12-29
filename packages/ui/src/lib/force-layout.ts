@@ -11,6 +11,8 @@ export type Link = readonly [string, string];
 export interface Place {
   x: number;
   y: number;
+  /** How big the node is there, and how much room it takes, next to 1 for one with no place. */
+  scale?: number;
 }
 
 /** The nodes held at a place, by id. */
@@ -35,6 +37,9 @@ export interface LayoutNode extends SimulationNodeDatum {
   targetY: number;
   /** How hard: firmest to a place, firm while unlinked, weaker the more links it has. */
   pull: number;
+  /** How big it is, easing to `targetScale`, which its place says: 1 without one. */
+  scale: number;
+  targetScale: number;
   /** On the stage: from then on, the edges keep it there. A node flying in hasn't arrived yet. */
   arrived: boolean;
   /**
@@ -55,6 +60,8 @@ const LINKED_PULL = 0.03;
  * the best part of a second. Any gentler, and people in a room of 200 jam as they pass each other.
  */
 const PLACED_PULL = 0.3;
+/** The share of the way to its new size a node goes each tick, to grow or shrink as it glides. */
+const SCALE_EASE = 0.1;
 /** How close to an edge, at full size, a node starts being pushed back, and how hard. */
 const EDGE_ZONE = 40;
 const EDGE_PUSH = 0.1;
@@ -137,6 +144,7 @@ function aim(
   }
   for (const node of nodes) {
     const place = places.get(node.id);
+    node.targetScale = place?.scale ?? 1;
     if (place) {
       node.targetX = padded(place.x);
       node.targetY = padded(place.y);
@@ -175,8 +183,9 @@ export function forceLayout(bounds: Bounds) {
   const size = () => {
     const k = sizeOf(stage);
     link.distance(60 * k);
-    charge.strength(-120 * k * k);
-    collide.radius(Math.max(14 * k, nodeRadius(stage) + 2));
+    const room = Math.max(14 * k, nodeRadius(stage) + 2);
+    charge.strength((node) => -120 * (k * node.targetScale) ** 2);
+    collide.radius((node) => room * node.targetScale);
   };
   size();
   let staying: Array<LayoutNode> = [];
@@ -193,6 +202,11 @@ export function forceLayout(bounds: Bounds) {
       for (const node of staying) {
         node.vx = (node.vx ?? 0) + (node.targetX * stage.width - node.x!) * node.pull * alpha;
         node.vy = (node.vy ?? 0) + (node.targetY * stage.height - node.y!) * node.pull * alpha;
+      }
+    })
+    .force("scale", () => {
+      for (const node of staying) {
+        node.scale += (node.targetScale - node.scale) * SCALE_EASE;
       }
     })
     .force("edges", (alpha: number) => {
@@ -313,6 +327,8 @@ export function forceLayout(bounds: Bounds) {
           targetX: 0,
           targetY: 0,
           pull: HOME_PULL,
+          scale: place?.scale ?? 1,
+          targetScale: 1,
           arrived: motion === "place",
           leaving: false,
         };

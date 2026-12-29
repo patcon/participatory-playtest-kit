@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vite-plus/test";
+import { inPerspective } from "../src/front/perspective.ts";
+
+const spots = (...points: ReadonlyArray<readonly [x: number, y: number]>) => {
+  const places = inPerspective(new Map(points.map(([x, y], i) => [i, { x, y }])));
+  return points.map((_, i) => places.get(i)!);
+};
+
+describe("the map in perspective", () => {
+  it("is narrower and smaller at the top, the same either side, and clear of the edges", () => {
+    const corners = spots([0, 0], [1, 0], [1, 1], [0, 1]);
+    const [topLeft, topRight, bottomRight, bottomLeft] = corners;
+    expect(topRight.x - topLeft.x).toBeCloseTo((bottomRight.x - bottomLeft.x) / 2);
+    expect(topLeft.x + topRight.x).toBeCloseTo(1);
+    expect(topLeft.y).toBe(topRight.y);
+    expect(topLeft.scale!).toBeLessThan(bottomLeft.scale!);
+    for (const { x, y } of corners) {
+      expect(Math.min(x, y, 1 - x, 1 - y)).toBeGreaterThan(0.05);
+    }
+  });
+
+  it("draws rows closer together the further away they are", () => {
+    const rows = spots([0.5, 0], [0.5, 0.25], [0.5, 0.5], [0.5, 0.75], [0.5, 1]);
+    const gaps = rows.slice(1).map(({ y }, i) => y - rows[i].y);
+    expect(gaps[0]).toBeGreaterThan(0);
+    expect(gaps).toEqual(gaps.toSorted((a, b) => a - b));
+  });
+
+  it("keeps a straight line straight", () => {
+    const [a, b, c] = spots([0.1, 0], [0.4, 0.5], [0.7, 1]);
+    expect((b.x - a.x) * (c.y - a.y)).toBeCloseTo((c.x - a.x) * (b.y - a.y));
+  });
+});

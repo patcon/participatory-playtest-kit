@@ -8,7 +8,7 @@ Everyone's phone shows a four-digit code. Entering a neighbour's code links the 
 - `seat-link`: entering someone's code links both people, on every screen.
 - `seat-refuse`: your own code, an unknown one, or one already linked says so and adds nothing.
 - `seat-sims`: a grid of sims seated around the person enters codes over time, with toasts naming the codes nearby.
-- `seat-spread`: the front or the emcee spreads the largest group out to the screen's corners, then flips or turns it to match the room.
+- `seat-spread`: the front or the emcee spreads the largest group out as a room seen in perspective, narrower and smaller toward the top, then flips or turns it to match the room.
 - `seat-poke`: a phone's `Show me on the map` turns its point on the front amber, only while it's pressed.
 - `seat-clear`: the emcee takes those who've left off the front; one who rejoins is back with their links.
 - `seat-reset`: the emcee clears the links.
@@ -26,7 +26,7 @@ Preconditions: the baseline.
 - **Read Cy's code.** `code=$($C ab cy get text '[data-testid=my-code]')`. Four digits.
 - **Bo enters it.** `for d in $(echo "$code" | fold -w1); do $C ab bo find role button click --name "$d"; done; $C ab bo wait --text "Linked with $code"`. Cy's screen reads `1 link`, and the front and emcee read `2 people · 1 link`.
 - **Enter it again.** Repeat the last loop. Bo's screen says `Already linked with <code>`, and the count stays at 1 link.
-- **Spread out.** Needs four people linked together, so before the reset join two more and link all four in a row: `for p in di ed; do $C ab $p open "${url%demo}participate"; $C ab $p wait '[aria-label=Connected]'; done`, then have Di enter Cy's code and Ed enter Di's, as Bo did. Until the third link, `Spread out` is disabled. Then open the front alone, `$C ab front open "${url%demo}front"`, and `$C ab front find role button click --name "Spread out"`. The four glide out to its corners.
+- **Spread out.** Needs four people linked together, so before the reset join two more and link all four in a row: `for p in di ed; do $C ab $p open "${url%demo}participate"; $C ab $p wait '[aria-label=Connected]'; done`, then have Di enter Cy's code and Ed enter Di's, as Bo did. Until the third link, `Spread out` is disabled. Then open the front alone, `$C ab front open "${url%demo}front"`, and `$C ab front find role button click --name "Spread out"`. The four glide out to a trapezium's corners, clear of the screen's edges, the top two closer together and smaller.
 - **Flip and turn.** `for b in "Flip horizontally" "Flip vertically" "Turn a quarter"; do $C ab front find role button click --name "$b"; sleep 1; $C proof front "seat-map/${b// /-}"; done`. Each screenshot shows the last one's map mirrored left to right, mirrored top to bottom, then turned clockwise. The emcee's page has the same four buttons above `Reset connections`, and they move the front's map too. For a map with rows and columns to check, run the sims (`seat-sims`) first.
 - **Poke.** `$C ab bo focus 'button:has-text("Show me on the map")'; $C ab bo keydown " "; $C ab front wait '[data-testid=poke]'`. The point stays amber until `$C ab bo keyup " "`, then goes back at once.
 - **Clear the inactive.** Close a linked phone (`$C ab bo close`): its point greys. `$C ab emcee find role button click --name "Reset participants"` (on `/emcee` alone) and it flies off the front, the link count unchanged. Rejoining as the same participant needs the same tab, so use the phone frame: `[Swap roles]` away and back.
