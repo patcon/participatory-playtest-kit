@@ -1,0 +1,11 @@
+# Recordings
+
+Single calls, cut by `scripts/cut-calls.sh` from recordings other features play: mixed to mono,
+high-passed to remove rumble, faded at each end, evened out in loudness, and encoded as 64 kbps MP3.
+
+| Files         | Recording                                                                                                                                                                                    | Author                                                                    | Licence                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `blackbird-*` | [Common blackbird singing denoised](https://commons.wikimedia.org/wiki/File:Common_blackbird_singing_denoised.flac), from [freesound.org](https://freesound.org/people/tinga/sounds/189522/) | tinga                                                                     | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `cardinal-*`  | [Northern Cardinal](https://commons.wikimedia.org/wiki/File:Northern_Cardinal.ogg)                                                                                                           | G. McGrane                                                                | Public domain                                                 |
+| `chickadee-*` | [Black-capped Chickadee 201947598](https://commons.wikimedia.org/wiki/File:Black-capped_Chickadee_201947598.wav)                                                                             | \*ngoomie                                                                 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `cricket-*`   | [BioAcoustica 432 2 Gryllus campestris 656r1b](https://commons.wikimedia.org/wiki/File:BioAcoustica_432_2_Gryllus_campestris_656r1b.flac)                                                    | Not named on Commons; via [BioAcoustica](http://bio.acousti.ca/node/9706) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)     |

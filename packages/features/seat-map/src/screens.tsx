@@ -150,7 +150,7 @@ function ParticipantScreen({
   const [digits, setDigits] = useState("");
   const feedback = useFeedback(view?.last);
   const press = (key: (typeof KEYS)[number]) => {
-    // A tap here lets this phone play a tone later, when it has nothing to tap.
+    // A tap here lets this phone play a sound later, when it has nothing to tap.
     unlockAudio();
     if (key === "back") {
       setDigits((d) => d.slice(0, -1));

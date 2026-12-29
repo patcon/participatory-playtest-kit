@@ -5,6 +5,26 @@ import type { Place } from "./spread.ts";
 export const StepSchema = z.enum(["mapping", "scrubbing"]);
 export type Step = z.infer<typeof StepSchema>;
 
+/**
+ * The sounds a room can make. The first two are plain, for testing. The rest are made so phones that
+ * hear of the circle a little late, and never play in time with each other, sound like one thing moving.
+ */
+export const SOUNDS = {
+  tone: { label: "Steady tone", pitched: true },
+  pulse: { label: "Soft pulse", pitched: true },
+  chimes: { label: "Wind chimes", pitched: false },
+  glass: { label: "Singing glass", pitched: false },
+  wind: { label: "Wind", pitched: false },
+  drops: { label: "Water drops", pitched: false },
+  birds: { label: "Birdsong", pitched: false },
+  crickets: { label: "Crickets", pitched: false },
+} as const satisfies Record<string, { label: string; pitched: boolean }>;
+export type SoundKind = keyof typeof SOUNDS;
+
+// `Object.keys` forgets its object's keys.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+export const SOUND_KINDS = Object.keys(SOUNDS) as Array<SoundKind>;
+
 /** The range of each setting. The circle is kept small enough to lie on the floor wherever `PointerSchema` lets it. */
 export const LIMITS = {
   hz: { min: 110, max: 1760 },
@@ -19,7 +39,13 @@ const within = ({ min, max }: { min: number; max: number }) => z.number().min(mi
 /** What a phone under the circle does. */
 export const ScrubSchema = z.object({
   colour: z.object({ on: z.boolean(), hex: z.string().regex(/^#[\da-f]{6}$/i) }),
-  tone: z.object({ on: z.boolean(), hz: within(LIMITS.hz), maxVolume: within(LIMITS.maxVolume) }),
+  sound: z.object({
+    on: z.boolean(),
+    kind: z.enum(SOUND_KINDS),
+    /** Its pitch, for those that are `pitched`. */
+    hz: within(LIMITS.hz),
+    maxVolume: within(LIMITS.maxVolume),
+  }),
   /** The circle's, as a share of the map's side. */
   radius: within(LIMITS.radius),
   /** How much of the way in from the rim a circle fades over: 0 is a hard edge, 1 fades from the centre. */
@@ -31,7 +57,7 @@ export type Scrub = z.infer<typeof ScrubSchema>;
 
 export const DEFAULT_SCRUB: Scrub = {
   colour: { on: true, hex: "#ff9500" },
-  tone: { on: false, hz: 440, maxVolume: 0.5 },
+  sound: { on: false, kind: "chimes", hz: 440, maxVolume: 0.8 },
   radius: 0.25,
   fade: 0.25,
   glideMs: 150,

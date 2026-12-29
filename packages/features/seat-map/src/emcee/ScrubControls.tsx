@@ -1,7 +1,8 @@
 import { Button } from "@workspace/ui/components/shadcn/button";
+import { SelectField } from "@workspace/ui/components/select-field";
 import { SliderField } from "@workspace/ui/components/slider-field";
 import { SwitchField } from "@workspace/ui/components/switch-field";
-import { LIMITS } from "../scrub.ts";
+import { LIMITS, SOUNDS, SOUND_KINDS } from "../scrub.ts";
 import type { Scrub } from "../scrub.ts";
 import { ColourField } from "./ColourField.tsx";
 
@@ -23,6 +24,8 @@ const PITCHES = [
   { hz: 880, name: "High" },
 ] as const;
 
+const SOUND_ITEMS = SOUND_KINDS.map((kind) => ({ label: SOUNDS[kind].label, value: kind }));
+
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 interface ScrubControlsProps {
@@ -30,9 +33,9 @@ interface ScrubControlsProps {
   onChange: (scrub: Scrub) => void;
 }
 
-/** What phones under the circle do, at a press: their colour, and their tone. */
+/** What phones under the circle do, at a press: their colour, and their sound. */
 export function ScrubControls({ scrub, onChange }: ScrubControlsProps) {
-  const { colour, tone } = scrub;
+  const { colour, sound } = scrub;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -58,23 +61,31 @@ export function ScrubControls({ scrub, onChange }: ScrubControlsProps) {
       </div>
       <div className="flex flex-col gap-3">
         <SwitchField
-          checked={tone.on}
-          label="Tone"
-          onChange={(on) => onChange({ ...scrub, tone: { ...tone, on } })}
+          checked={sound.on}
+          label="Sound"
+          onChange={(on) => onChange({ ...scrub, sound: { ...sound, on } })}
         />
-        <div aria-label="Pitch" className="grid grid-cols-3 gap-2" role="group">
-          {PITCHES.map(({ hz, name }) => (
-            <Button
-              aria-pressed={hz === tone.hz}
-              className="h-12 text-base"
-              key={hz}
-              onClick={() => onChange({ ...scrub, tone: { ...tone, on: true, hz } })}
-              variant={hz === tone.hz ? "default" : "outline"}
-            >
-              {name}
-            </Button>
-          ))}
-        </div>
+        <SelectField
+          items={SOUND_ITEMS}
+          label="Phones play"
+          onChange={(kind) => onChange({ ...scrub, sound: { ...sound, on: true, kind } })}
+          value={sound.kind}
+        />
+        {SOUNDS[sound.kind].pitched && (
+          <div aria-label="Pitch" className="grid grid-cols-3 gap-2" role="group">
+            {PITCHES.map(({ hz, name }) => (
+              <Button
+                aria-pressed={hz === sound.hz}
+                className="h-12 text-base"
+                key={hz}
+                onClick={() => onChange({ ...scrub, sound: { ...sound, on: true, hz } })}
+                variant={hz === sound.hz ? "default" : "outline"}
+              >
+                {name}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -82,7 +93,7 @@ export function ScrubControls({ scrub, onChange }: ScrubControlsProps) {
 
 /** Every setting for scrubbing: `ScrubControls`, then the finer ones. */
 export function ScrubSettings({ scrub, onChange }: ScrubControlsProps) {
-  const { colour, tone, radius, fade, glideMs } = scrub;
+  const { colour, sound, radius, fade, glideMs } = scrub;
   return (
     <div className="flex flex-col gap-6 text-sm">
       <ScrubControls onChange={onChange} scrub={scrub} />
@@ -91,20 +102,22 @@ export function ScrubSettings({ scrub, onChange }: ScrubControlsProps) {
         onChange={(hex) => onChange({ ...scrub, colour: { on: true, hex } })}
         value={colour.hex}
       />
-      <SliderField
-        {...LIMITS.hz}
-        format={(hz) => `${hz} Hz`}
-        label="Pitch"
-        onChange={(hz) => onChange({ ...scrub, tone: { ...tone, hz } })}
-        step={1}
-        value={tone.hz}
-      />
+      {SOUNDS[sound.kind].pitched && (
+        <SliderField
+          {...LIMITS.hz}
+          format={(hz) => `${hz} Hz`}
+          label="Pitch"
+          onChange={(hz) => onChange({ ...scrub, sound: { ...sound, hz } })}
+          step={1}
+          value={sound.hz}
+        />
+      )}
       <SliderField
         {...LIMITS.maxVolume}
         format={percent}
         label="Max volume"
-        onChange={(maxVolume) => onChange({ ...scrub, tone: { ...tone, maxVolume } })}
-        value={tone.maxVolume}
+        onChange={(maxVolume) => onChange({ ...scrub, sound: { ...sound, maxVolume } })}
+        value={sound.maxVolume}
       />
       <SliderField
         {...LIMITS.radius}

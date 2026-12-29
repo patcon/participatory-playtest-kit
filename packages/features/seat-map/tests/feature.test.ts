@@ -400,7 +400,11 @@ describe("scrubbing", () => {
   });
 
   it("keeps its settings through a reset, which ends it", () => {
-    const scrub = { ...DEFAULT_SCRUB, radius: 0.4, tone: { on: true, hz: 880, maxVolume: 0.2 } };
+    const scrub = {
+      ...DEFAULT_SCRUB,
+      radius: 0.4,
+      sound: { on: true, kind: "pulse", hz: 880, maxVolume: 0.2 },
+    } as const;
     const set = run([settle(scrub)], scrubbing);
     expect(front(set).scrub).toEqual(scrub);
     const after = run([reset], set);
@@ -423,8 +427,8 @@ describe("scrubbing", () => {
       { glideMs: -1 },
       { fade: 1.1 },
       { colour: { on: true, hex: "red" } },
-      { tone: { on: true, hz: 5, maxVolume: 0.5 } },
-      { tone: { on: true, hz: 440, maxVolume: 1.5 } },
+      { sound: { ...DEFAULT_SCRUB.sound, hz: 5 } },
+      { sound: { ...DEFAULT_SCRUB.sound, maxVolume: 1.5 } },
     ]) {
       expect(accepts(wrong)).toBe(false);
     }

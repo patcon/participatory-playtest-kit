@@ -8,7 +8,7 @@ import { Button } from "@workspace/ui/components/shadcn/button";
 import { useWakeLock } from "@workspace/ui/hooks/effects/use-wake-lock";
 import { unlockAudio } from "@workspace/ui/lib/audio";
 import type { ParticipantView, SeatMapTypes } from "../feature.ts";
-import { useTone } from "../hooks/effects/useTone.ts";
+import { useSound } from "../hooks/effects/useSound.ts";
 import { levelAt } from "../scrub.ts";
 
 /** A phone's whole screen in one colour, with its header over it, and anything else in its middle. */
@@ -43,9 +43,9 @@ function Lit({
   );
 }
 
-/** A phone while the map's scrubbed: black and silent, coming up in colour or in tone the nearer a circle's centre is to its place. */
+/** A phone while the map's scrubbed: black and silent, coming up in colour or in sound the nearer a circle's centre is to its place. */
 export function ScrubScreen({
-  scrubbing: { colour, tone, radius, fade, glideMs, place },
+  scrubbing: { colour, sound, radius, fade, glideMs, place },
   streams,
   status,
 }: {
@@ -55,7 +55,7 @@ export function ScrubScreen({
 }) {
   const pointers = useStream(streams, "pointer");
   const level = place ? levelAt(place, pointers.values(), { radius, fade }) : 0;
-  const audible = useTone(tone, level, glideMs);
+  const audible = useSound(sound, level, glideMs);
   useWakeLock(true);
   return (
     <Lit
@@ -64,7 +64,7 @@ export function ScrubScreen({
       level={level}
       status={status}
     >
-      {tone.on && !audible && (
+      {sound.on && !audible && (
         <Button
           className={`h-14 px-6 text-base ${FROSTED_OUTLINE}`}
           onClick={unlockAudio}

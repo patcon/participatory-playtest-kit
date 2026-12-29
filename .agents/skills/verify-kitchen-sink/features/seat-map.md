@@ -14,7 +14,7 @@ Everyone's phone shows a four-digit code. Entering a neighbour's code links the 
 - `seat-reset`: the emcee clears the links.
 - `seat-step`: the emcee's page steps between `Mapping` and `Scrubbing`, which needs a spread map. The page shows the current step's controls, the tools drawer both steps'.
 - `seat-scrub`: while scrubbing, a mouse over the front, or a finger dragged on it, has a circle lying on the map. Phones go from black to the colour by how near its centre they are, and the front's nodes with them.
-- `seat-tone`: with `Tone` on, phones play it as loud as they're lit, or offer `Tap for sound` first.
+- `seat-sound`: with `Sound` on, phones play the sound picked under `Phones play`, louder or busier the more they're lit, or offer `Tap for sound` first.
 
 ## How to get to it (user POV)
 
@@ -35,7 +35,7 @@ Preconditions: the baseline.
 - **Clear the inactive.** Close a linked phone (`$C ab bo close`): its point greys. `$C ab emcee find role button click --name "Reset participants"` (on `/emcee` alone) and it flies off the front, and its links go from the count. If it held a corner of a spread map, the rest spread out again. Rejoining as the same participant needs the same tab, so use the phone frame: `[Swap roles]` away and back.
 - **Step to scrubbing.** With the map spread out, on `/emcee` alone: `$C ab emcee open "${url%demo}emcee"; $C ab emcee find role button click --name "Next: Scrubbing"`. Before the spread, that button is disabled and the page says to spread the map out first. The front's map buttons go, and every phone turns black: `$C ab bo wait '[data-testid=scrub-screen]'`.
 - **Scrub.** `$C ab front get box '[data-testid=stage]'` gives the map's place on the front. Move over a corner's point, `$C ab front mouse move <x> <y>`, and look at the front: a flattened circle round the pointer, black in light mode and white in dark, and the grey points under it coloured. The colour is also in a swatch beside the counts. The phone there is the most lit, and `$C ab bo get attr '[data-testid=scrub-screen]' data-level` reads 0 to 1. Move away and it falls back to `0.00`. Move onto the front's header and the circle goes.
-- **Colour and tone.** On `/emcee`, press `Blue`, then `High`: lit phones turn blue, and one that hasn't been tapped shows `Tap for sound`. The gear's `Scrubbing` tool has the same controls, and custom colour, pitch, max volume, circle size, edge fade and glide.
+- **Colour and sound.** On `/emcee`, press `Blue`, then pick a sound under `Phones play`, which turns `Sound` on: lit phones turn blue, and one that hasn't been tapped shows `Tap for sound`. `Steady tone` and `Soft pulse` have pitch buttons too. The gear's `Scrubbing` tool has the same controls, and custom colour, pitch, max volume, circle size, edge fade and glide.
 - **Not on the map.** Open one more phone, linked to no one: it's black and says `You're not on the map`.
 - **Preview.** While scrubbing, the emcee's `Preview` opens on the front, and dragging there scrubs too. As the observer, it's a black phone.
 - **Back to mapping.** `$C ab emcee find role button click --name "Back to Mapping"`. Phones show their codes again. Resetting the connections while scrubbing does the same.
