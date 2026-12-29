@@ -16,6 +16,7 @@
     "tests/sims.test.ts",
     "tests/derive.test.ts",
     "tests/timer.test.ts",
+    "tests/views.test.ts",
     "tests/worker/cursors.ts",
     "tests/worker/levels.ts",
     "tests/worker/pointers.ts",

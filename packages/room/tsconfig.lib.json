@@ -28,6 +28,7 @@
     "tests/sims.test.ts",
     "tests/derive.test.ts",
     "tests/timer.test.ts",
+    "tests/views.test.ts",
     "dist",
     "node_modules"
   ]
