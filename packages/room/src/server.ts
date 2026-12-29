@@ -537,7 +537,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
     }
   }
-  // What `@callable()` does, without decorator syntax a library build would have to transform:
+  // What `@callable()` does, without decorator syntax that whatever loads this would have to transform:
   // it records the method and ignores the context.
   /* oxlint-disable typescript/unbound-method, typescript/no-unsafe-type-assertion */
   callable()(FeatureRoom.prototype.act, {} as ClassMethodDecoratorContext);

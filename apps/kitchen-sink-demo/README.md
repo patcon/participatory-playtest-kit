@@ -3,7 +3,7 @@
 Every feature's demo on one site. `/` says what the kit is for, how a demo is laid out and where its activity fits in events and playtests, and shows a card for each demo, with a drawing and a line on what people do in it. `/<feature>` runs that feature's demo under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas` and `tldraw`, named by each feature's `name`.
 
 ```sh
-vp run kitchen-sink-demo#dev     # local dev: vp dev, plus a watch build of each workspace package it uses
+vp run kitchen-sink-demo#dev     # local dev (vp dev)
 vp run kitchen-sink-demo#test    # build, then the workerd test in tests/
 vp run kitchen-sink-demo#deploy  # build and deploy (needs `cf` login)
 ```

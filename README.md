@@ -36,10 +36,10 @@ _This README is a stub._
 vp run ready
 ```
 
-- Run the tests. Apps, features and `vp check` read the packed `dist` of room, demo-shell and simulator, so pack them first:
+- Run the tests:
 
 ```bash
-vp run build:packages && vp run -r test
+vp run -r test
 ```
 
 - Build the monorepo:

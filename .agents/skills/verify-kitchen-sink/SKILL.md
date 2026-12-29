@@ -22,7 +22,7 @@ It drives browsers with the `agent-browser` CLI, which the user chose for this r
 $C up
 ```
 
-It packs the workspace packages, starts `vp dev` on `https://127.0.0.1:5391` (or the next free port), and returns once the page and the Worker both answer. That is ready: there are no migrations, seed data, env vars or sign-in. It prints `ready: <url>` and the run's evidence folder. If dependencies are missing, run `vp install` first.
+It starts `vp dev` on `https://127.0.0.1:5391` (or the next free port), and returns once the page and the Worker both answer. That is ready: there are no migrations, seed data, env vars or sign-in. It prints `ready: <url>` and the run's evidence folder. If dependencies are missing, run `vp install` first.
 
 **One instance per checkout.** Vite locks the app folder, and the dependency cache and room storage in it are shared. If someone else's dev server is running, `up` refuses: it's probably the user's, so don't drive it, stop it or pass `--bypass-lock`. Use a git worktree instead (`git worktree add --detach <dir>`, `vp install` there, run that copy's script). Instances in separate worktrees run side by side. A worktree has only committed files, so copy over the uncommitted change you're verifying, and this skill if it isn't committed.
 
@@ -32,9 +32,9 @@ It packs the workspace packages, starts `vp dev` on `https://127.0.0.1:5391` (or
 $C doctor
 ```
 
-Read-only. Checks the server is the one we started, the port is ours, the page and Worker answer, the packed packages aren't stale, and `agent-browser` runs. Exits 1 on any `FAIL`. Run it first whenever something looks off.
+Read-only. Checks the server is the one we started, the port is ours, the page and Worker answer, and `agent-browser` runs. Exits 1 on any `FAIL`. Run it first whenever something looks off.
 
-Edits to a feature, `packages/demos`, `packages/ui` or the app reload by themselves. `packages/room`, `packages/demo-shell` and `packages/simulator` are read from their packed `dist`: after editing one, run `$C rebuild` and reload the pages, or you verify the old code.
+Edits to any package or the app reload by themselves: they're all read from source.
 
 ## Drive
 

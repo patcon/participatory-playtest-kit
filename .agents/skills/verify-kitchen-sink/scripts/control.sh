@@ -47,11 +47,6 @@ page_ok() { curl -skf --max-time 5 "$1/" 2>/dev/null | grep -q '<title>Demos</ti
 # /agents/* goes to the Worker, which answers its own plain 404 for a room it doesn't have.
 worker_ok() { [ "$(curl -sk --max-time 5 "$1/agents/none/none" 2>/dev/null)" = "Not Found" ]; }
 
-build_packages() {
-  (cd "$ROOT" && command vp run --filter 'kitchen-sink-demo^...' build) >"$1" 2>&1 ||
-    { tail -30 "$1" >&2; die "package build failed: $1"; }
-}
-
 cmd_up() {
   if [ -f "$STATE" ]; then
     load
@@ -66,12 +61,6 @@ cmd_up() {
   RUN=$(date +%Y%m%d-%H%M%S)
   EVIDENCE=$AUDIT/$RUN
   mkdir -p "$EVIDENCE"
-  busy=$(live_dev "$ROOT"/apps/*/node_modules/.vite/lock/*.json)
-  if [ -n "$busy" ]; then
-    echo "note: not building packages, as another app's dev server watches them ($busy)"
-  else
-    build_packages "$EVIDENCE/build.log"
-  fi
 
   PORT=${PORT:-5391}
   while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do PORT=$((PORT + 1)); done
@@ -118,16 +107,11 @@ cmd_doctor() {
   check "port $PORT is ours" '[ "$group" = "$PID" ]'
   check "$URL serves this app" 'page_ok "$URL"'
   check "the Worker answers" 'worker_ok "$URL"'
-  # The app reads these packages' packed dist, so an edit to them shows only after a build.
-  check "packed packages are newer than their source (else 'rebuild')" \
-    '[ -z "$(for p in "$ROOT"/packages/{room,demo-shell,simulator}; do find "$p/src" -type f -newer "$p/dist/index.mjs"; done | head -1)" ]'
   check "agent-browser runs" '"$(find_agent_browser)" --version >/dev/null 2>&1'
   echo "info  run $RUN, launched at $REV, checkout now $(git -C "$ROOT" rev-parse --short HEAD) with $(git -C "$ROOT" status --porcelain | wc -l | xargs) uncommitted"
   echo "info  evidence $EVIDENCE"
   return $failed
 }
-
-cmd_rebuild() { load; build_packages "$EVIDENCE/rebuild.log"; echo "rebuilt; reload the pages"; }
 
 cmd_ab() {
   load
@@ -231,9 +215,8 @@ cmd_down() {
 usage() {
   cat <<USAGE
 usage: control.sh <command>
-  up                          build the packed packages, start the app, wait until it's usable
+  up                          start the app, wait until it's usable
   doctor                      read-only: is this instance worth driving?
-  rebuild                     repack packages/{room,demo-shell,simulator} after editing them
   demo <feature> [device]     open a fresh session of a feature's demo, both screens connected; prints its URL
   ab <device> <args...>       agent-browser in that device's own browser (any name, such as desktop or ann)
   proof <device> <name>       save the page's aria snapshot, screenshot and page errors as evidence
@@ -245,6 +228,6 @@ USAGE
 }
 
 case "${1:-}" in
-  up | doctor | rebuild | demo | ab | proof | tilt | download | down) cmd=$1; shift; "cmd_$cmd" "$@" ;;
+  up | doctor | demo | ab | proof | tilt | download | down) cmd=$1; shift; "cmd_$cmd" "$@" ;;
   *) usage; exit 2 ;;
 esac
