@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Room videos</title>
+    <style>
+      body {
+        margin: 0;
+        background: #000;
+        color: #999;
+        font: 14px system-ui;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        max-height: 95vh;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="video" width="1920" height="1080"></canvas>
+    <output id="status"></output>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

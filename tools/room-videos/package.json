@@ -1,0 +1,23 @@
+{
+  "name": "@workspace/room-videos",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Renders short looping videos of a demo being used in a dark room, seen from the back row.",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@workspace/seat-map": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/three": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
