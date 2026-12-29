@@ -183,13 +183,18 @@ export function looped(channels: ReadonlyArray<Float32Array>, seconds: number) {
   });
 }
 
-/** A WAV file of the samples, as loud as they go without clipping. */
-export function wavOf(channels: ReadonlyArray<Float32Array>): Blob {
+/** How much louder the samples can go without clipping. */
+export function headroom(channels: ReadonlyArray<Float32Array>): number {
   const loudest = channels.reduce(
     (most, samples) => samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), most),
     0,
   );
-  const gain = loudest > 0 ? PEAK / loudest : 0;
+  return loudest > 0 ? PEAK / loudest : 0;
+}
+
+/** A WAV file of the samples, as loud as they go without clipping. */
+export function wavOf(channels: ReadonlyArray<Float32Array>): Blob {
+  const gain = headroom(channels);
   const [{ length }] = channels;
   const bytes = length * channels.length * 4;
   const view = new DataView(new ArrayBuffer(44 + bytes));

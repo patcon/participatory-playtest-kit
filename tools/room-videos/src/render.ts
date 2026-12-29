@@ -37,6 +37,9 @@ async function cut({ name, from, to, sound = "", soundFrom = 0, fade = "none" }:
   await post(`/render/video/${name}?${search.join("&")}`);
 }
 
+/** All the film's sound. */
+export const hearFilm = () => hear(SOUND, SECONDS, litAt, LINKED_AT);
+
 /** Sends every frame to the dev server. Slow frames can't make the video stutter. */
 export async function renderFrames(
   canvas: HTMLCanvasElement,
@@ -58,7 +61,7 @@ export async function renderFrames(
 /** Makes the sounds, and the videos from them and the frames already sent. */
 export async function renderVideos(say: (status: string) => void) {
   say("Making the film");
-  const film = await hear(SOUND, SECONDS, litAt, LINKED_AT);
+  const film = await hearFilm();
   await post("/render/sound/film", wavOf(channelsOf(film)));
   await cut({ name: "seat-mapping", from: 0, to: SECONDS, sound: "film", fade: "all" });
 

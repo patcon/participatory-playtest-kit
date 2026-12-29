@@ -1,6 +1,7 @@
 import { FRONT_HEIGHT, FRONT_WIDTH, drawFront } from "./front.ts";
-import { renderFrames, renderVideos } from "./render.ts";
+import { hearFilm, renderFrames, renderVideos } from "./render.ts";
 import { createRoom } from "./room.ts";
+import { channelsOf, headroom } from "./sound.ts";
 import { SECONDS, storyAt } from "./story.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#video")!;
@@ -21,9 +22,26 @@ const say = (words: string) => {
   status.value = words;
 };
 
-function play(now: number) {
-  draw((now / 1000) % SECONDS);
+/** How far into the film it is, in seconds: by the page's clock, until there's sound to follow. */
+let clock = () => performance.now() / 1000;
+
+function play() {
+  draw(clock() % SECONDS);
   requestAnimationFrame(play);
+}
+
+/** Starts the film again with its sound, over and over, with the picture following what's heard. */
+async function playWithSound() {
+  const context = new AudioContext();
+  say("Working out the sound…");
+  const film = await hearFilm();
+  const loudness = new GainNode(context, { gain: headroom(channelsOf(film)) });
+  const source = new AudioBufferSourceNode(context, { buffer: film, loop: true });
+  source.connect(loudness).connect(context.destination);
+  const start = context.currentTime + 0.1;
+  source.start(start);
+  clock = () => Math.max(0, context.currentTime - context.outputLatency - start);
+  say("Playing with sound");
 }
 
 const query = new URLSearchParams(location.search);
@@ -40,6 +58,15 @@ if (wanted !== null) {
     say(`Render failed: ${String(error)}`);
   }
 } else if (at === null) {
+  const button = document.querySelector<HTMLButtonElement>("#sound")!;
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    button.hidden = true;
+    playWithSound().catch((error: unknown) => {
+      button.hidden = false;
+      say(`Couldn't play the sound: ${String(error)}`);
+    });
+  });
   requestAnimationFrame(play);
 } else {
   draw(Number(at));

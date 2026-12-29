@@ -6,7 +6,8 @@ Renders Seat Mapping being used by 30 people in a dark room, seen from the back 
 vp run @workspace/room-videos#dev   # then open http://localhost:5199
 ```
 
-- `/` plays it live, and `/?at=12.5` shows one moment, in seconds.
+- `/` plays it live. `Play with sound` starts it again with its sound, after a few seconds to work it out.
+- `/?at=12.5` shows one moment, in seconds.
 - `/?render=sound` makes the sounds and videos again from the frames already in `out/`, which is quicker.
 - `/?render` makes the videos, in `out/` (ignored by git): the whole, `seat-mapping.mp4`, with crickets, and each part, with scrubbing as a loop in each of six sounds. It needs `ffmpeg`. Each frame is sent to the dev server, so a slow computer takes longer but never drops one. It clears `out/` first.
 
