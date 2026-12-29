@@ -1,8 +1,7 @@
 import { FRONT_HEIGHT, FRONT_WIDTH, drawFront } from "./front.ts";
+import { renderFrames, renderVideos } from "./render.ts";
 import { createRoom } from "./room.ts";
-import { PARTS, SECONDS, storyAt } from "./story.ts";
-
-const FPS = 30;
+import { SECONDS, storyAt } from "./story.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#video")!;
 const status = document.querySelector<HTMLOutputElement>("#status")!;
@@ -18,33 +17,9 @@ function draw(seconds: number) {
   room.draw(moment);
 }
 
-async function post(path: string, body?: Blob) {
-  const response = await fetch(path, { method: "POST", body });
-  if (!response.ok) {
-    throw new Error(`${path}: ${response.status} ${await response.text()}`);
-  }
-}
-
-/** Sends every frame to the dev server, which then makes the videos. Slow frames can't make it stutter. */
-async function render() {
-  const frames = Math.round(SECONDS * FPS);
-  for (let frame = 0; frame < frames; frame++) {
-    draw(frame / FPS);
-    // One at a time, as each is read off the one canvas.
-    const png = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve);
-    });
-    await post(`/render/frame/${frame}`, png!);
-    status.value = `Rendering ${frame + 1} of ${frames}`;
-  }
-  for (const { name, from, to } of [{ name: "seat-mapping", from: 0, to: SECONDS }, ...PARTS]) {
-    status.value = `Making ${name}`;
-    const first = Math.round(from * FPS);
-    const query = `fps=${FPS}&first=${first}&count=${Math.round(to * FPS) - first}`;
-    await post(`/render/video/${name}?${query}`);
-  }
-  status.value = "Render finished";
-}
+const say = (words: string) => {
+  status.value = words;
+};
 
 function play(now: number) {
   draw((now / 1000) % SECONDS);
@@ -53,11 +28,16 @@ function play(now: number) {
 
 const query = new URLSearchParams(location.search);
 const at = query.get("at");
-if (query.has("render")) {
+const wanted = query.get("render");
+if (wanted !== null) {
   try {
-    await render();
+    if (wanted !== "sound") {
+      await renderFrames(canvas, draw, say);
+    }
+    await renderVideos(say);
+    say("Render finished");
   } catch (error) {
-    status.value = `Render failed: ${String(error)}`;
+    say(`Render failed: ${String(error)}`);
   }
 } else if (at === null) {
   requestAnimationFrame(play);

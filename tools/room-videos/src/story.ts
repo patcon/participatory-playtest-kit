@@ -12,9 +12,10 @@ const SPREAD = 8;
 const SCRUBBING = 10.4;
 const SWEEP = 11;
 /** The sweep runs a little past its start, so a loop can be cut from it. */
-const LOOP_FROM = SWEEP + 0.3;
+export const LOOP_FROM = SWEEP + 0.3;
 const LIFTED = LOOP_FROM + SWEEP_SECONDS;
-export const SECONDS = LIFTED + 0.9;
+/** Long enough for the last sounds to ring out in the dark. */
+export const SECONDS = LIFTED + 2.8;
 
 /** The parts to cut from the whole, in order. Scrubbing loops. */
 export const PARTS = [
@@ -115,6 +116,12 @@ function keypadOf(id: string, now: number): Keypad {
 
 const pointerAt = (now: number): Pointer =>
   now >= SWEEP && now < LIFTED + 0.1 ? thumbAt(now - SWEEP) : null;
+
+/** How lit the app makes each phone at `now`, before it glides there. */
+export function litAt(now: number): ReadonlyMap<string, number> {
+  const pointer = pointerAt(now);
+  return new Map([...PLACES].map(([id, place]) => [id, levelAt(place, [pointer], DEFAULT_SCRUB)]));
+}
 
 const GLIDE_SAMPLES = 8;
 

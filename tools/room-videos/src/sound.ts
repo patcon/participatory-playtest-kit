@@ -1,0 +1,204 @@
+import type { SoundKind } from "@workspace/seat-map/scrub";
+import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
+import { VOICES } from "../../../packages/features/seat-map/src/sound/voices.ts";
+import { ME, PLACES, seeded } from "./audience.ts";
+
+const RATE = 48_000;
+/** How often the phones hear where the circle is: a whole number of the 128 samples audio is made in. */
+const STEP_S = 512 / RATE;
+/** As the app's phones follow the circle, and limit themselves. */
+const FOLLOW_S = Math.max(0.02, DEFAULT_SCRUB.glideMs / 1000 / 3);
+const LIMITER = { attack: 0.003, knee: 0, ratio: 20, release: 0.25, threshold: -3 };
+
+/** How far to one side the outermost columns are: 1 is wholly in one ear. Wider than the room would really sound. */
+const WIDEST = 0.96;
+/** How much quieter the front row is than the back one, where the viewer sits. */
+const FARTHEST_GAIN = 0.4;
+const ECHO_GAIN = 0.1;
+const ECHO_S = 1.1;
+const PEAK = 0.8;
+
+/**
+ * Time and chance for the voices, which are made to run live: they wait with `setTimeout` and choose with
+ * `Math.random`. Whatever runs `within` this has the clock's timers and the same numbers every time.
+ */
+function fakeClock(seed: number) {
+  let now = 0;
+  let lastId = 0;
+  const random = seeded(seed);
+  const timers = new Map<number, { at: number; run: () => void }>();
+  const fakes = {
+    setTimeout: (run: () => void, ms = 0) => {
+      lastId += 1;
+      timers.set(lastId, { at: now + ms, run });
+      return lastId;
+    },
+    clearTimeout: (id: number) => timers.delete(id),
+  };
+  const within = <T>(work: () => T): T => {
+    const real = {
+      setTimeout: globalThis.setTimeout,
+      clearTimeout: globalThis.clearTimeout,
+      random: Math.random,
+    };
+    Object.assign(globalThis, fakes);
+    Object.assign(performance, { now: () => now });
+    Object.assign(Math, { random });
+    try {
+      return work();
+    } finally {
+      Object.assign(globalThis, {
+        setTimeout: real.setTimeout,
+        clearTimeout: real.clearTimeout,
+      });
+      // Uncovers the real one, which it has from its prototype.
+      Reflect.deleteProperty(performance, "now");
+      Object.assign(Math, { random: real.random });
+    }
+  };
+  return {
+    within,
+    /** Moves on to `ms`, running the timers that are due, in order. */
+    advance: (ms: number) => {
+      now = ms;
+      for (;;) {
+        const due = [...timers].filter(([, { at }]) => at <= now);
+        if (due.length === 0) {
+          return;
+        }
+        for (const [id, { run }] of due.toSorted(([, a], [, b]) => a.at - b.at)) {
+          timers.delete(id);
+          within(run);
+        }
+      }
+    },
+  };
+}
+
+/** A small room's echo: noise that dies away, different in each ear. */
+function echo(context: OfflineAudioContext): ConvolverNode {
+  const random = seeded(5);
+  const buffer = context.createBuffer(2, ECHO_S * RATE, RATE);
+  for (const channel of [0, 1]) {
+    const samples = buffer.getChannelData(channel);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = (random() * 2 - 1) * Math.exp((-6 * i) / samples.length);
+    }
+  }
+  return new ConvolverNode(context, { buffer });
+}
+
+/** Where a phone is heard from in the back row: its side by its column, and quieter and duller by its row. */
+function placed(context: OfflineAudioContext, id: string, out: ReadonlyArray<AudioNode>) {
+  const { x, y } = PLACES.get(id)!;
+  const own = id === ME;
+  const away = own ? 0 : 1 - y;
+  const near = new GainNode(context, { gain: own ? 1.2 : 1 - (1 - FARTHEST_GAIN) * away });
+  const dull = new BiquadFilterNode(context, {
+    type: "lowpass",
+    frequency: 16_000 - 10_000 * away,
+  });
+  const side = new StereoPannerNode(context, { pan: own ? 0 : (x - 0.5) * 2 * WIDEST });
+  near.connect(dull).connect(side);
+  out.forEach((node) => side.connect(node));
+  return near;
+}
+
+/**
+ * What the viewer hears for `seconds`: each phone playing `kind` with the app's own voice, by how lit it
+ * is at each moment. The same every time.
+ */
+export async function hear(
+  kind: SoundKind,
+  seconds: number,
+  levelsAt: (now: number) => ReadonlyMap<string, number>,
+): Promise<AudioBuffer> {
+  const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+  const clock = fakeClock(31);
+  const room = echo(context);
+  room.connect(new GainNode(context, { gain: ECHO_GAIN })).connect(context.destination);
+  const voices = [...PLACES.keys()].map((id) => {
+    const volume = new GainNode(context, { gain: DEFAULT_SCRUB.sound.maxVolume });
+    volume
+      .connect(new DynamicsCompressorNode(context, LIMITER))
+      .connect(placed(context, id, [context.destination, room]));
+    // The voices only use what every audio context has.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions
+    const live = context as unknown as AudioContext;
+    return { id, level: 0, voice: clock.within(() => VOICES[kind](live, volume)) };
+  });
+  // Recorded calls load by themselves, and are silent until they have.
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1500);
+  });
+
+  const step = (now: number) => {
+    clock.advance(now * 1000);
+    const levels = levelsAt(now);
+    for (const phone of voices) {
+      const level = levels.get(phone.id) ?? 0;
+      if (level !== phone.level) {
+        phone.level = level;
+        clock.within(() => phone.voice.follow(level, FOLLOW_S));
+      }
+    }
+  };
+  for (let now = STEP_S; now < seconds - STEP_S; now += STEP_S) {
+    void context.suspend(now).then(() => {
+      step(context.currentTime);
+      return context.resume();
+    });
+  }
+  return context.startRendering();
+}
+
+/** Its samples, left and right. */
+export const channelsOf = (sound: AudioBuffer) => [0, 1].map((side) => sound.getChannelData(side));
+
+/** Puts whatever rings on after `seconds` back at the start, so the sound loops without a cut. */
+export function looped(channels: ReadonlyArray<Float32Array>, seconds: number) {
+  const length = Math.round(seconds * RATE);
+  return channels.map((samples) => {
+    const loop = samples.slice(0, length);
+    for (let i = length; i < samples.length; i++) {
+      loop[i % length] += samples[i];
+    }
+    return loop;
+  });
+}
+
+/** A WAV file of the samples, as loud as they go without clipping. */
+export function wavOf(channels: ReadonlyArray<Float32Array>): Blob {
+  const loudest = channels.reduce(
+    (most, samples) => samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), most),
+    0,
+  );
+  const gain = loudest > 0 ? PEAK / loudest : 0;
+  const [{ length }] = channels;
+  const bytes = length * channels.length * 4;
+  const view = new DataView(new ArrayBuffer(44 + bytes));
+  const word = (at: number, letters: string) => {
+    for (const [i, letter] of letters.split("").entries()) {
+      view.setUint8(at + i, letter.codePointAt(0)!);
+    }
+  };
+  word(0, "RIFF");
+  view.setUint32(4, 36 + bytes, true);
+  word(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  // 3 is floating point.
+  view.setUint16(20, 3, true);
+  view.setUint16(22, channels.length, true);
+  view.setUint32(24, RATE, true);
+  view.setUint32(28, RATE * channels.length * 4, true);
+  view.setUint16(32, channels.length * 4, true);
+  view.setUint16(34, 32, true);
+  word(36, "data");
+  view.setUint32(40, bytes, true);
+  for (let i = 0; i < length; i++) {
+    for (const [side, samples] of channels.entries()) {
+      view.setFloat32(44 + (i * channels.length + side) * 4, samples[i] * gain, true);
+    }
+  }
+  return new Blob([view], { type: "audio/wav" });
+}
