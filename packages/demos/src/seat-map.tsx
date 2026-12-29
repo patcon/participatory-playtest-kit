@@ -8,7 +8,7 @@ import { ResetDemo, Simulator } from "@workspace/seat-map/tools";
 function Overlay({ uuid }: { uuid: string }) {
   return (
     <>
-      <Toaster align="start" className="sm:right-auto sm:left-4" expanded maxVisible={4} />
+      <Toaster align="start" className="sm:right-auto sm:left-4" maxVisible={4} />
       <NeighbourToasts uuid={uuid} />
     </>
   );

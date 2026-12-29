@@ -14,7 +14,6 @@ export const STRATEGIES: ReadonlyArray<Strategy> = ["front-right", "cardinal", "
 
 /** Facing the front: in front is the row before, behind the row after, left the column before. */
 export type Direction = "front" | "behind" | "left" | "right";
-export const DIRECTIONS: ReadonlyArray<Direction> = ["front", "behind", "left", "right"];
 
 const STEPS: Record<Direction, readonly [number, number]> = {
   front: [-1, 0],

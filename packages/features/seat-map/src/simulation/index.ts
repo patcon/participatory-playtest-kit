@@ -7,7 +7,7 @@ import { seating } from "./seating.ts";
 
 export { DEFAULT_PLAN, easeInOut, enterNeighbours } from "./entering.ts";
 export type { SimPlan } from "./entering.ts";
-export { DIRECTIONS, STRATEGIES, seating } from "./seating.ts";
+export { STRATEGIES, seating } from "./seating.ts";
 export type { Direction, Seat, Seating, Strategy } from "./seating.ts";
 
 /** One run: its plan, and who sits mid-grid. */
