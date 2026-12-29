@@ -10,6 +10,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { matchmaking } from "../src/feature.ts";
 import type { EmceeAction, MatchmakingTypes, ParticipantStatus } from "../src/feature.ts";
 import { TAP_DELAY_MS, matchmakingCrowd } from "../src/simulation/index.ts";
+import { until } from "@workspace/room/testing";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -21,22 +22,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await sleep(20);
-  }
-}
 
 function screen<R extends Role>(
   uuid: string,

@@ -7,6 +7,7 @@ import { parseServerMessage, sampleFrame } from "../src/protocol.ts";
 import type { SampleMessage } from "../src/protocol.ts";
 import { pointers } from "./worker/pointers.ts";
 import type { PointersTypes } from "./worker/pointers.ts";
+import { sleep, until } from "../src/testing.ts";
 
 // Runs tests/worker, built by the package's test script.
 const server = createTestServer({
@@ -18,22 +19,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await sleep(20);
-  }
-}
 
 async function screen<R extends Role>(uuid: string, role: R, pid?: string, id?: string) {
   const room = connectRoom<PointersTypes, R>({

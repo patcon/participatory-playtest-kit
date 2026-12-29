@@ -1,5 +1,6 @@
-# Deploys apps/kitchen-sink-demo to Cloudflare on every push to main, except one that only
-# touches docs. GitHub itself skips a push whose commit message holds [skip ci].
+# Checks everything (vp run ready) on every push to main and every pull request, and on main then
+# deploys apps/kitchen-sink-demo to Cloudflare, so nothing that fails a check is deployed. A push that
+# only touches docs does neither. GitHub itself skips a push whose commit message holds [skip ci].
 # Needs the repo secrets CLOUDFLARE_API_TOKEN (Workers edit and R2 edit) and CLOUDFLARE_ACCOUNT_ID,
 # and R2 enabled on that account: image canvas keeps its pictures in a bucket, which the deploy makes.
 name: Deploy
@@ -16,10 +17,12 @@ on:
       - "!.claude/**"
       - "!.agents/**"
       - "packages/features/arrivals/scripts/jungle/CREDITS.md"
+  pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: deploy
+  # By branch, so a pull request's run never cancels a deploy.
+  group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -27,6 +30,9 @@ permissions:
 
 env:
   JUNGLE_WORK: packages/features/arrivals/scripts/jungle/.work
+  # For every build here, as a later one can reuse an earlier one's output. Tied to the site's domain
+  # and safe to publish. Without it, the tldraw demo goes blank after 5 seconds.
+  VITE_TLDRAW_LICENSE_KEY: ${{ vars.VITE_TLDRAW_LICENSE_KEY }}
 
 jobs:
   deploy:
@@ -81,13 +87,15 @@ jobs:
           path: ${{ env.JUNGLE_WORK }}
           key: ${{ steps.jungle-key.outputs.key }}-partial-${{ github.run_id }}
 
+      - name: Check
+        run: vp run ready
+
       - name: Build
+        if: github.ref == 'refs/heads/main'
         run: vp run -t kitchen-sink-demo#build
-        env:
-          # Tied to the site's domain and safe to publish. Without it, the tldraw demo goes blank after 5 seconds.
-          VITE_TLDRAW_LICENSE_KEY: ${{ vars.VITE_TLDRAW_LICENSE_KEY }}
 
       - name: Deploy
+        if: github.ref == 'refs/heads/main'
         working-directory: apps/kitchen-sink-demo
         run: vp exec cf deploy --prebuilt
         env:

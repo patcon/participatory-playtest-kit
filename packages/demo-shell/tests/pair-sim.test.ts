@@ -105,10 +105,17 @@ function pairSim(manifest: RoleManifest, depth: number, steps: Array<Step>) {
   return [...failures.entries()].map(([invariant, path]) => ({ invariant, path }));
 }
 
+/** A case runs every sequence: about a second alone, and several times that while every package's tests run at once. */
+const EVERY_SEQUENCE_TIMEOUT_MS = 30_000;
+
 for (const [setName, steps] of Object.entries(STEP_SETS)) {
   for (const [manifestName, manifest] of Object.entries(MANIFESTS)) {
-    test(`${setName}, ${manifestName}: no invariant failures to depth 6`, () => {
-      expect(pairSim(manifest, 6, steps)).toEqual([]);
-    });
+    test(
+      `${setName}, ${manifestName}: no invariant failures to depth 6`,
+      { timeout: EVERY_SEQUENCE_TIMEOUT_MS },
+      () => {
+        expect(pairSim(manifest, 6, steps)).toEqual([]);
+      },
+    );
   }
 }

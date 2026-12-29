@@ -14,32 +14,32 @@ _This README is a stub._
 
 ## Layout
 
-| Where                                                     | What                                                                                                                                                                                        |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/features/*`                                     | The features: `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas`, `tldraw`. Each holds its logic, screens, sims and tests. |
-| `packages/room`                                           | The room every feature runs on: participants, connections, storage, a view per screen, and streams.                                                                                         |
-| `packages/touch-canvas`                                   | A canvas everyone's finger is on, which `valence-canvas` and `image-canvas` build on.                                                                                                       |
-| `packages/datasets`                                       | Per-person data that activities produce and take as inputs, with sample datasets.                                                                                                           |
-| `packages/demo-shell`                                     | The demo shell: pairs devices, swaps roles, and hosts tool panes.                                                                                                                           |
-| `packages/demos`                                          | Each feature's demo manifest for the demo shell.                                                                                                                                            |
-| `packages/simulator`<br>`packages/ui`<br>`packages/utils` | Simulated participants, shared components, helpers.                                                                                                                                         |
-| `apps/<feature>-app`<br>`apps/<feature>-demo`             | Each feature served plainly, and in the demo shell.                                                                                                                                         |
-| `apps/kitchen-sink-demo`                                  | Every feature's demo on one site, the one that's deployed. Its `tldraw` needs a licence key there.                                                                                          |
-| `tools/cf-agent-app`                                      | Generates a new feature package and its apps.                                                                                                                                               |
-| `docs/intent`<br>`docs/research`                          | Why the design is the way it is.                                                                                                                                                            |
+| Where                                 | What                                                                                                                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/features/*`                 | The features: `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas`, `tldraw`. Each holds its logic, screens, sims and tests. |
+| `packages/room`                       | The room every feature runs on: participants, connections, storage, a view per screen, and streams.                                                                                         |
+| `packages/touch-canvas`               | A canvas everyone's finger is on, which `valence-canvas` and `image-canvas` build on.                                                                                                       |
+| `packages/datasets`                   | Per-person data that activities produce and take as inputs, with sample datasets.                                                                                                           |
+| `packages/demo-shell`                 | The demo shell: pairs devices, swaps roles, and hosts tool panes.                                                                                                                           |
+| `packages/demos`                      | Each feature's demo manifest for the demo shell.                                                                                                                                            |
+| `packages/simulator`<br>`packages/ui` | Simulated participants, and shared components.                                                                                                                                              |
+| `apps/<feature>-app`                  | Each feature's plain screens, served without the demo shell.                                                                                                                                |
+| `apps/kitchen-sink-demo`              | Every feature's demo on one site, the one that's deployed. Its `tldraw` needs a licence key there.                                                                                          |
+| `tools/cf-agent-app`                  | Generates a new feature package and its apps.                                                                                                                                               |
+| `docs/intent`<br>`docs/research`      | Why the design is the way it is.                                                                                                                                                            |
 
 ## Development
 
-- Check everything is ready:
+- Check everything is ready. It tests one package at a time, as tests that wait on real sockets can time out when packages compete:
 
 ```bash
 vp run ready
 ```
 
-- Run the tests. Apps, features and `vp check` read the packed `dist` of room, demo-shell, simulator and utils, so pack them first:
+- Run the tests:
 
 ```bash
-vp run build:packages && vp run -r test
+vp run -r test
 ```
 
 - Build the monorepo:
@@ -48,10 +48,10 @@ vp run build:packages && vp run -r test
 vp run -r build
 ```
 
-- Run an app's development server, such as the counter's demo:
+- Run an app's development server, such as the one with every demo:
 
 ```bash
-vp run counter-demo#dev
+vp run kitchen-sink-demo#dev
 ```
 
 ## Editor: Zed
@@ -65,6 +65,6 @@ CSS files run Zed's built-in Tailwind language server in place of the default CS
 
 ## Deploy
 
-Every push to `main` deploys `apps/kitchen-sink-demo` to <https://kitchen-sink-demo.patcon.workers.dev> (`.github/workflows/deploy.yml`). It needs the repo secrets `CLOUDFLARE_API_TOKEN` (Workers edit and R2 edit) and `CLOUDFLARE_ACCOUNT_ID`, and R2 enabled on that account. The job builds arrivals' jungle sounds from Wikimedia Commons and caches the recordings between runs. If Commons rate-limits a run, rerun it: each run keeps what it fetched.
+Every push to `main` runs `vp run ready`, and if it passes, deploys `apps/kitchen-sink-demo` to <https://kitchen-sink-demo.patcon.workers.dev> (`.github/workflows/deploy.yml`). Pull requests run the same checks without deploying. It needs the repo secrets `CLOUDFLARE_API_TOKEN` (Workers edit and R2 edit) and `CLOUDFLARE_ACCOUNT_ID`, and R2 enabled on that account. The job builds arrivals' jungle sounds from Wikimedia Commons and caches the recordings between runs. If Commons rate-limits a run, rerun it: each run keeps what it fetched.
 
-A push that only changes docs (Markdown files, `docs/`, `.zed/`, `.claude/`, `.agents/`) doesn't deploy. To skip the deploy for any other push, put `[skip ci]` in the commit message.
+A push that only changes docs (Markdown files, `docs/`, `.zed/`, `.claude/`, `.agents/`) doesn't run the checks or deploy. To skip both for any other push, put `[skip ci]` in the commit message.

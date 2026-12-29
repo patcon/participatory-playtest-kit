@@ -1,6 +1,6 @@
 # counter
 
-A counter per session, as a [`room`](../../room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/): the feature, its screens, its sims and its Simulator pane. It deploys nothing itself. Two thin apps wrap it: [`apps/counter-app`](../../../apps/counter-app/README.md) serves the plain screens, and [`apps/counter-demo`](../../../apps/counter-demo/README.md) shows them inside the demo shell.
+A counter per session, as a [`room`](../../room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/): the feature, its screens, its sims and its Simulator pane. It deploys nothing itself. Two apps show it: [`apps/counter-app`](../../../apps/counter-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell.
 
 ```sh
 vp run @workspace/counter#test       # build the test Worker, then unit tests and the workerd tests in tests/
@@ -19,4 +19,4 @@ vp run @workspace/counter#typecheck
 - `src/particles/` — the front screen's particles, one per participant.
 - `src/simulation/` — lint lets this folder import only `../feature.ts`, `room` (the protocol a phone speaks) and `simulator`.
 - `tests/server.test.ts` — the room's behaviour, against `tests/worker`, a Worker that serves only this feature's room.
-- Lint keeps this package from importing the demo shell or a `-demo` app.
+- Lint keeps this package from importing the demo shell or the kitchen sink.

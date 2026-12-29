@@ -2,7 +2,7 @@ import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 /**
- * A feature and its app run without the demo: the demo shell and the `-demo` apps import it, never the
+ * A feature and its app run without the demo: the demo shell and the kitchen sink import it, never the
  * other way round. Matches `@workspace/demo-shell` and its subpaths, and any `-demo` package or folder.
  */
 const NO_DEMO_IMPORTS = {
@@ -15,7 +15,7 @@ const NO_DEMO_IMPORTS = {
     "**/*-demo/**",
   ],
   message:
-    "A feature's app can't import the demo shell or a -demo app; the -demo app imports the feature instead.",
+    "A feature or its app can't import the demo shell or the kitchen sink; those import the feature instead.",
 };
 
 /** A rule at "error" with its options, as the pair its type wants. */
@@ -71,7 +71,7 @@ export default defineConfig({
       {
         name: "cf-agent-app",
         description:
-          "A room feature (from packages/features/counter) and its app (from apps/counter-app); --demo: also its demo (from apps/counter-demo)",
+          "A room feature (from packages/features/counter) and its app (from apps/counter-app); --demo: also its demo in the kitchen sink",
         template: "./tools/cf-agent-app",
       },
     ],

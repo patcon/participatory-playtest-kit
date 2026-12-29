@@ -129,6 +129,20 @@ function linkCounts(links: ReadonlyArray<Link>): Map<string, number> {
   return counts;
 }
 
+/** Where the middle of each group's homes is. */
+function groupCentres(
+  nodes: ReadonlyArray<LayoutNode>,
+  groupOf: ReadonlyMap<string, string>,
+): Map<string, { x: number; y: number }> {
+  const sums = new Map<string, { x: number; y: number; n: number }>();
+  for (const node of nodes) {
+    const group = groupOf.get(node.id)!;
+    const sum = sums.get(group) ?? { x: 0, y: 0, n: 0 };
+    sums.set(group, { x: sum.x + node.homeX, y: sum.y + node.homeY, n: sum.n + 1 });
+  }
+  return new Map([...sums].map(([group, { x, y, n }]) => [group, { x: x / n, y: y / n }]));
+}
+
 /**
  * Points each node at its target: one with a place at that, an unlinked one at its home, and a linked
  * one at the centre of its group's homes, pulled more gently the more links it has.
@@ -139,12 +153,7 @@ function aim(
   linksOf: ReadonlyMap<string, number>,
   places: Places,
 ): void {
-  const centres = new Map<string, { x: number; y: number; n: number }>();
-  for (const node of nodes) {
-    const group = groupOf.get(node.id)!;
-    const sum = centres.get(group) ?? { x: 0, y: 0, n: 0 };
-    centres.set(group, { x: sum.x + node.homeX, y: sum.y + node.homeY, n: sum.n + 1 });
-  }
+  const centres = groupCentres(nodes, groupOf);
   for (const node of nodes) {
     const place = places.get(node.id);
     node.targetScale = place?.scale ?? 1;
@@ -155,9 +164,10 @@ function aim(
       continue;
     }
     const count = linksOf.get(node.id) ?? 0;
-    const centre = centres.get(groupOf.get(node.id)!)!;
-    node.targetX = count === 0 ? node.homeX : centre.x / centre.n;
-    node.targetY = count === 0 ? node.homeY : centre.y / centre.n;
+    const home = { x: node.homeX, y: node.homeY };
+    const target = count === 0 ? home : centres.get(groupOf.get(node.id)!)!;
+    node.targetX = target.x;
+    node.targetY = target.y;
     node.pull = count === 0 ? HOME_PULL : LINKED_PULL / count;
   }
 }

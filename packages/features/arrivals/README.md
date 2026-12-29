@@ -1,6 +1,6 @@
 # @workspace/arrivals
 
-People arriving fill the room, and every phone's light and sound with it, until the count reaches the threshold and the room moves on to the activity. Ported from the playtest kit's `examples/005-arrivals` as a [`room`](../../room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). This package is the feature, its screens, its sims, its tool panes and its sound assets. It deploys nothing itself. Two thin apps wrap it: [`apps/arrivals-app`](../../../apps/arrivals-app/README.md) serves the plain screens, and [`apps/arrivals-demo`](../../../apps/arrivals-demo/README.md) shows them inside the demo shell.
+People arriving fill the room, and every phone's light and sound with it, until the count reaches the threshold and the room moves on to the activity. Ported from the playtest kit's `examples/005-arrivals` as a [`room`](../../room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). This package is the feature, its screens, its sims, its tool panes and its sound assets. It deploys nothing itself. Two apps show it: [`apps/arrivals-app`](../../../apps/arrivals-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell.
 
 The [checklist](#behaviour-checklist) says what the port must do.
 

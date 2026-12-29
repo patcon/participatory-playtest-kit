@@ -47,6 +47,24 @@ export function weightOf(q: number, { attract, repel }: Tuning): number {
   return 1 - 2 * t * t * (3 - 2 * t);
 }
 
+/** Sets everyone else's weight for `body` in `weight`: they're ranked by valence distance, walking outward from it in `sorted`, everyone by valence. */
+function weighOthers(
+  body: Body,
+  sorted: ReadonlyArray<Body>,
+  tuning: Tuning,
+  weight: Map<Body, number>,
+): void {
+  const n = sorted.length;
+  const at = sorted.indexOf(body);
+  let l = at - 1;
+  let r = at + 1;
+  for (let rank = 0; l >= 0 || r < n; rank++) {
+    const other =
+      l < 0 || (r < n && sorted[r].v - body.v < body.v - sorted[l].v) ? sorted[r++] : sorted[l--];
+    weight.set(other, weightOf(rank / Math.max(1, n - 2), tuning));
+  }
+}
+
 /**
  * Advances `world` one frame on a `width` × `height` screen: phones gone from `phones` leave, new ones
  * land near the centre, and every one with a valence is tied to every other, pulled towards those
@@ -104,15 +122,7 @@ export function step(
   const sorted = [...live].sort((a, b) => a.v - b.v);
   const weight = new Map<Body, number>();
   const force = live.map((body) => {
-    // Rank everyone by valence distance, walking outward from `body` in sorted order.
-    const at = sorted.indexOf(body);
-    let l = at - 1;
-    let r = at + 1;
-    for (let rank = 0; l >= 0 || r < n; rank++) {
-      const other =
-        l < 0 || (r < n && sorted[r].v - body.v < body.v - sorted[l].v) ? sorted[r++] : sorted[l--];
-      weight.set(other, weightOf(rank / Math.max(1, n - 2), tuning));
-    }
+    weighOthers(body, sorted, tuning, weight);
     let ax = 0,
       ay = 0,
       na = 0,

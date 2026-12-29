@@ -1,6 +1,6 @@
 # @workspace/matchmaking
 
-Splits a room into small groups at random. Each group gets a cue (a colour, an avatar, a birdsong or a vibration), and people find everyone else with the same cue, then tick "Found them". Ported from the playtest kit's `examples/002-matchmaking` as a [`room`](../../room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). This package is the feature, its screens, its sims, its tool panes and its birdsong recordings. It deploys nothing itself. Two thin apps wrap it: [`apps/matchmaking-app`](../../../apps/matchmaking-app/README.md) serves the plain screens, and [`apps/matchmaking-demo`](../../../apps/matchmaking-demo/README.md) shows them inside the demo shell.
+Splits a room into small groups at random. Each group gets a cue (a colour, an avatar, a birdsong or a vibration), and people find everyone else with the same cue, then tick "Found them". Ported from the playtest kit's `examples/002-matchmaking` as a [`room`](../../room/README.md) feature on the [Agents SDK](https://developers.cloudflare.com/agents/). This package is the feature, its screens, its sims, its tool panes and its birdsong recordings. It deploys nothing itself. Two apps show it: [`apps/matchmaking-app`](../../../apps/matchmaking-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell.
 
 The [checklist](#behaviour-checklist) says what the port must do, and [TODO.md](TODO.md) what comes next.
 

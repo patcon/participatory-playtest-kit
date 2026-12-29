@@ -1,6 +1,6 @@
 # tldraw-app
 
-The [`tldraw`](../../packages/features/tldraw/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/tldraw-demo`](../tldraw-demo/README.md) shows the same screens inside the demo shell.
+The [`tldraw`](../../packages/features/tldraw/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/kitchen-sink-demo`](../kitchen-sink-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run tldraw-app#dev     # local dev (vp dev)

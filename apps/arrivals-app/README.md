@@ -1,6 +1,6 @@
 # arrivals-app
 
-The [`@workspace/arrivals`](../../packages/features/arrivals/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/arrivals-demo`](../arrivals-demo/README.md) shows the same screens inside the demo shell.
+The [`@workspace/arrivals`](../../packages/features/arrivals/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/kitchen-sink-demo`](../kitchen-sink-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run arrivals-app#dev     # local dev (vp dev)

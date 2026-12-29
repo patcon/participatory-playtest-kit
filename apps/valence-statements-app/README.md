@@ -1,6 +1,6 @@
 # valence-statements-app
 
-The [`valence-statements`](../../packages/features/valence-statements/README.md) feature's plain screens, as their own Worker: the emcee runs a playlist of statements, and the front shows the current one over valence's display. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/valence-statements-demo`](../valence-statements-demo/README.md) shows the same screens inside the demo shell.
+The [`valence-statements`](../../packages/features/valence-statements/README.md) feature's plain screens, as their own Worker: the emcee runs a playlist of statements, and the front shows the current one over valence's display. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/kitchen-sink-demo`](../kitchen-sink-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run valence-statements-app#dev     # local dev (vp dev)

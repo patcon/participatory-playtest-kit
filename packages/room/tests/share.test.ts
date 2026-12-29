@@ -6,6 +6,7 @@ import type { Role } from "../src/feature.ts";
 import { parseServerMessage } from "../src/protocol.ts";
 import { cursors } from "./worker/cursors.ts";
 import type { CursorsTypes } from "./worker/cursors.ts";
+import { until } from "../src/testing.ts";
 
 // Runs tests/worker, built by the package's test script.
 const server = createTestServer({
@@ -17,22 +18,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await sleep(20);
-  }
-}
 
 async function screen<R extends Role>(uuid: string, role: R, pid?: string) {
   const room = connectRoom<CursorsTypes, R>({

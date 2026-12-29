@@ -144,6 +144,12 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     #rerun: ReturnType<typeof setTimeout> | undefined;
     /** Connections already logged for sending a frame the room ignores, so a bad stream logs once. */
     #ignored = new Set<string>();
+    /**
+     * The last view frame each socket was sent, so one that hasn't changed isn't sent again. By socket,
+     * not connection id, as a screen that reconnects keeps its id and needs its view. In memory: after
+     * the room sleeps, each screen is sent its view once more.
+     */
+    #shown = new WeakMap<Connection, string>();
     /** The timer the feature asked for last, and when it's for. In memory: `onStart` sets it again. */
     #timer: { at: number; handle: ReturnType<typeof setTimeout> } | undefined;
 
@@ -289,7 +295,9 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       if (at === this.#timer?.at) {
         return;
       }
-      clearTimeout(this.#timer?.handle);
+      if (this.#timer) {
+        clearTimeout(this.#timer.handle);
+      }
       this.#timer =
         at === undefined
           ? undefined
@@ -307,6 +315,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       void this.schedule(PONG_WINDOW_S, "sweep");
     }
 
+    /** Sends each of `connections` its view, unless that's the one it has. */
     #sendViews(connections: Iterable<Connection>): void {
       const room = this.#context();
       const shared = {
@@ -315,12 +324,16 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       };
       for (const connection of connections) {
         const screen = screenOf(connection);
-        if (screen && screen.views !== "none") {
-          connection.send(
-            screen.role === "participant"
-              ? frame(feature.views.participant(this.state, screen.pid, room))
-              : shared[screen.role],
-          );
+        if (!screen || screen.views === "none") {
+          continue;
+        }
+        const view =
+          screen.role === "participant"
+            ? frame(feature.views.participant(this.state, screen.pid, room))
+            : shared[screen.role];
+        if (view !== this.#shown.get(connection)) {
+          connection.send(view);
+          this.#shown.set(connection, view);
         }
       }
     }
@@ -526,7 +539,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
     }
   }
-  // What `@callable()` does, without decorator syntax a library build would have to transform:
+  // What `@callable()` does, without decorator syntax that whatever loads this would have to transform:
   // it records the method and ignores the context.
   /* oxlint-disable typescript/unbound-method, typescript/no-unsafe-type-assertion */
   callable()(FeatureRoom.prototype.act, {} as ClassMethodDecoratorContext);

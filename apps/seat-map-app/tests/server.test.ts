@@ -3,6 +3,7 @@ import { connectRoom } from "@workspace/room/client";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { seatMap } from "@workspace/seat-map/feature";
 import type { SeatMapTypes } from "@workspace/seat-map/feature";
+import { until } from "@workspace/room/testing";
 
 // Runs the app's own Worker, built by the package's test script. The feature's own behaviour is
 // tested in packages/features/seat-map; this checks the app's Worker serves its room.
@@ -12,18 +13,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  }
-}
 
 test("the app's Worker serves the seat map's room", async () => {
   const session = crypto.randomUUID();

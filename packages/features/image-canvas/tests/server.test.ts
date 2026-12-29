@@ -10,6 +10,7 @@ import { imageCanvas } from "../src/feature.ts";
 import type { ImageCanvasTypes } from "../src/feature.ts";
 import { picturePath, picturesPath } from "../src/pictures.ts";
 import { touchCrowd } from "../src/simulation/index.ts";
+import { until } from "@workspace/room/testing";
 
 // Runs tests/worker, the feature's room and pictures alone, built by the package's test script. Its
 // network is a stand-in, which gives a different picture every time it's asked.
@@ -22,18 +23,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  }
-}
 
 type Screen<R extends Role> = RoomConnection<ImageCanvasTypes, R>;
 

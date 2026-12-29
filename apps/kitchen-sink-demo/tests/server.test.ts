@@ -23,6 +23,7 @@ import type { ValenceTypes } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import { stockedValenceStatements } from "@workspace/valence-statements/stocked";
 import type { ValenceStatementsTypes } from "@workspace/valence-statements/feature";
+import { until } from "@workspace/room/testing";
 
 // Runs the app's own Worker, built by the package's test script. Each feature's own behaviour is
 // tested in its package; this checks one Worker serves every feature's room beside the demo room.
@@ -32,18 +33,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  }
-}
 
 function target<F>(feature: F) {
   return { feature, session: crypto.randomUUID(), host, protocol: "ws" } as const;

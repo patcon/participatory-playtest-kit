@@ -1,6 +1,6 @@
 # image-canvas
 
-Everyone's finger on one picture, live on the front and on every phone. The emcee picks the picture from a grid on their phone, and adds their own to it. A [`room`](../../room/README.md) feature built on [`touch-canvas`](../../touch-canvas/README.md), with its pictures in an R2 bucket. It has nothing to do with valence: for a canvas where a place is also an answer, see [`valence-canvas`](../valence-canvas/README.md). It deploys nothing itself. Two thin apps wrap it: [`apps/image-canvas-app`](../../../apps/image-canvas-app/README.md) serves the plain screens, and [`apps/image-canvas-demo`](../../../apps/image-canvas-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/image-canvas.md) for why.
+Everyone's finger on one picture, live on the front and on every phone. The emcee picks the picture from a grid on their phone, and adds their own to it. A [`room`](../../room/README.md) feature built on [`touch-canvas`](../../touch-canvas/README.md), with its pictures in an R2 bucket. It has nothing to do with valence: for a canvas where a place is also an answer, see [`valence-canvas`](../valence-canvas/README.md). It deploys nothing itself. Two apps show it: [`apps/image-canvas-app`](../../../apps/image-canvas-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/image-canvas.md) for why.
 
 ```sh
 vp run @workspace/image-canvas#test       # build the test Worker, then unit tests and the workerd tests in tests/
@@ -37,4 +37,4 @@ routePictures(request, env.PICTURES) ?? routeRoom(request, imageCanvas, ctx.expo
 - `src/report.ts` — `createReporter`, what a phone sends for each touch: its place, when that's changed.
 - `src/simulation/` — sims' fingers wander between a few spots the whole crowd is drawn to, lifted now and then.
 - `tests/server.test.ts` — the room's and the pictures' behaviour, against `tests/worker`, whose network is a stand-in that gives a different picture every time.
-- Lint keeps this package from importing the demo shell or a `-demo` app.
+- Lint keeps this package from importing the demo shell or the kitchen sink.

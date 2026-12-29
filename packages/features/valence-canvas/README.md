@@ -1,6 +1,6 @@
 # valence-canvas
 
-One canvas everyone's finger is on, live on the front and on every phone. Its corners are the ends and the middle of [valence](../valence/README.md)'s axis, so where a finger is is a valence too, and valence's displays, groups and sound all follow it. A [`room`](../../room/README.md) feature built on valence: the same streams, groups, settings and front, with a canvas for a remote. It deploys nothing itself. Two thin apps wrap it: [`apps/valence-canvas-app`](../../../apps/valence-canvas-app/README.md) serves the plain screens, and [`apps/valence-canvas-demo`](../../../apps/valence-canvas-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/valence-canvas.md) for why.
+One canvas everyone's finger is on, live on the front and on every phone. Its corners are the ends and the middle of [valence](../valence/README.md)'s axis, so where a finger is is a valence too, and valence's displays, groups and sound all follow it. A [`room`](../../room/README.md) feature built on valence: the same streams, groups, settings and front, with a canvas for a remote. It deploys nothing itself. Two apps show it: [`apps/valence-canvas-app`](../../../apps/valence-canvas-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/valence-canvas.md) for why.
 
 ```sh
 vp run @workspace/valence-canvas#test       # build the test Worker, then unit tests and the workerd tests in tests/
@@ -25,4 +25,4 @@ vp run @workspace/valence-canvas#typecheck
 - `src/streams.ts` — `valenceStreams`, valence's own channels of this feature's streams, for its parts.
 - `src/simulation/` — sims are valence's people watching a shared scene, each at a place with the valence they'd have, wandering among the places that have it.
 - `tests/server.test.ts` — the room's behaviour, against `tests/worker`, a Worker that serves only this feature's room. The geometry and reports have unit tests beside them.
-- Lint keeps this package from importing the demo shell or a `-demo` app.
+- Lint keeps this package from importing the demo shell or the kitchen sink.
