@@ -5,9 +5,11 @@ import { DEFAULT_PLAN, seating } from "../src/simulation/index.ts";
 import {
   canSpread,
   findCorners,
+  flipped,
   largestGroup,
   nearestWayRound,
   placesOf,
+  turned,
   waysRound,
 } from "../src/spread.ts";
 import type { Corners, Place } from "../src/spread.ts";
@@ -30,7 +32,9 @@ function room(rows: number, cols: number, seed = 1) {
 }
 
 const finite = (places: ReadonlyMap<string, Place>) =>
-  [...places.values()].every(({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1);
+  [...places.values()].every(
+    ({ x, y }) => Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5)) < 0.5 + 1e-9,
+  );
 
 /** Checks a group too odd to have true corners still gets four, and a spot for each of its people. */
 function expectSpread(links: ReadonlyArray<Link>, people: number) {
@@ -40,12 +44,11 @@ function expectSpread(links: ReadonlyArray<Link>, people: number) {
   const places = placesOf(links, corners);
   expect(places.size).toBe(people);
   expect(finite(places)).toBe(true);
-  expect(corners.map((id) => places.get(id))).toEqual([
-    { x: 0, y: 0 },
-    { x: 1, y: 0 },
-    { x: 1, y: 1 },
-    { x: 0, y: 1 },
-  ]);
+  const spans = (["x", "y"] as const).map((side) => {
+    const along = [...places.values()].map((place) => place[side]);
+    return Math.max(...along) - Math.min(...along);
+  });
+  expect(Math.max(...spans)).toBeCloseTo(1);
 }
 
 describe("spreading a room with every link made", () => {
@@ -77,6 +80,31 @@ describe("spreading a room with every link made", () => {
 });
 
 describe("spreading what links there are", () => {
+  it("mirrors and turns with its corners", () => {
+    const { links } = room(5, 6);
+    const some = links.slice(0, Math.round(links.length * 0.8));
+    const corners = findCorners(some)!;
+    const places = placesOf(some, corners);
+    const mirrored = placesOf(some, flipped(corners, "horizontal"));
+    const quarter = placesOf(some, turned(corners));
+    for (const [id, { x, y }] of places) {
+      expect(mirrored.get(id)!.x).toBeCloseTo(1 - x);
+      expect(mirrored.get(id)!.y).toBeCloseTo(y);
+      expect(quarter.get(id)!.x).toBeCloseTo(1 - y);
+      expect(quarter.get(id)!.y).toBeCloseTo(x);
+    }
+  });
+
+  it("doesn't pull a corner that's missing out to a square's", () => {
+    const { links, corners } = room(5, 6);
+    const [gone] = corners;
+    const rest = links.filter(([a, b]) => a !== gone && b !== gone);
+    const near = Math.min(
+      ...[...placesOf(rest, findCorners(rest)!).values()].map(({ x, y }) => x + y),
+    );
+    expect(near).toBeGreaterThan(0.1);
+  });
+
   it("still gives four corners and everyone a spot with links missing", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const { links } = room(5, 6, seed);
@@ -107,7 +135,7 @@ describe("spreading what links there are", () => {
     const links = pathOf(...ids);
     const places = placesOf(links, findCorners(links)!);
     const [first, last] = [places.get("p0")!, places.get("p8")!];
-    expect(Math.max(Math.abs(first.x - last.x), Math.abs(first.y - last.y))).toBe(1);
+    expect(Math.max(Math.abs(first.x - last.x), Math.abs(first.y - last.y))).toBeCloseTo(1);
   });
 
   it("spreads the largest group, or of equals the one linked first, and leaves the rest be", () => {

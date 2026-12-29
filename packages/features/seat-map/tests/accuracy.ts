@@ -2,8 +2,8 @@ import { seededRng } from "@workspace/datasets";
 import type { Link } from "../src/feature.ts";
 import { DEFAULT_PLAN, picksOf, seating, simsIn } from "../src/simulation/index.ts";
 import type { Seating, SimPlan } from "../src/simulation/index.ts";
-import { findCorners, placesOf } from "../src/spread.ts";
-import type { Place } from "../src/spread.ts";
+import { findCorners, placesOf, waysRound } from "../src/spread.ts";
+import type { Corners } from "../src/spread.ts";
 
 export interface LinkedRoom {
   seats: Seating;
@@ -30,55 +30,51 @@ export function linkedRoom(plan: Partial<SimPlan>): LinkedRoom {
 const mean = (values: ReadonlyArray<number>) =>
   values.reduce((sum, v) => sum + v, 0) / values.length;
 
-/** How far `target` is, squared, from the nearest it can be got to by stretching, turning and moving `places`. */
-function squaresOff(places: ReadonlyArray<Place>, target: ReadonlyArray<number>): number {
-  const [mx, my, mt] = [
-    mean(places.map(({ x }) => x)),
-    mean(places.map(({ y }) => y)),
-    mean(target),
-  ];
-  let [xx, xy, yy, xt, yt] = [0, 0, 0, 0, 0];
-  for (const [i, place] of places.entries()) {
-    const [x, y, t] = [place.x - mx, place.y - my, target[i] - mt];
-    xx += x * x;
-    xy += x * y;
-    yy += y * y;
-    xt += x * t;
-    yt += y * t;
-  }
-  const det = xx * yy - xy * xy || 1;
-  const [a, b] = [(yy * xt - xy * yt) / det, (xx * yt - xy * xt) / det];
-  return places.reduce(
-    (sum, { x, y }, i) => sum + (target[i] - mt - a * (x - mx) - b * (y - my)) ** 2,
-    0,
-  );
+/** `values` moved and stretched, all alike, to come as near `target` as they can. */
+function laidOver(values: ReadonlyArray<number>, target: ReadonlyArray<number>): Array<number> {
+  const [from, to] = [mean(values), mean(target)];
+  const spread = mean(values.map((v) => (v - from) ** 2)) || 1;
+  const stretch = mean(values.map((v, i) => (v - from) * (target[i] - to))) / spread;
+  return values.map((v) => to + (v - from) * stretch);
 }
 
 export interface Accuracy {
   /** The share of those seated who are on the map. */
   mapped: number;
-  /** How far from their chair people are drawn, typically, in chairs' widths, once the map's laid over the room as well as it can be. */
+  /** How far from their chair people are drawn, typically, in chairs' widths, once the map's laid over the room as well as it can be: turned or flipped, and stretched each way, but not slanted. */
   chairsOff: number;
+  /** The share of those on it drawn almost on top of someone. */
+  bunched: number;
 }
 
-/** How well the map that `links` make matches where people really sit. */
-export function accuracyOf({ seats, links }: LinkedRoom): Accuracy {
-  const corners = findCorners(links);
-  const map = corners ? placesOf(links, corners) : new Map<string, Place>();
-  const ids = [...map.keys()];
-  const places = ids.map((id) => map.get(id)!);
-  const chairs = ids.map((id) => seats.seats.get(id)!);
-  const off =
-    squaresOff(
-      places,
-      chairs.map(({ x }) => x),
-    ) +
-    squaresOff(
-      places,
-      chairs.map(({ y }) => y),
-    );
+/** Nearer than this, in chairs' widths, two people are drawn almost on top of each other. */
+const BUNCHED = 0.4;
+
+/** How well the map that `links` make, this way round, matches where people really sit. */
+function matchOf({ seats, links }: LinkedRoom, corners: Corners): Accuracy {
+  const map = [...placesOf(links, corners)];
+  const chairs = map.map(([id]) => seats.seats.get(id)!);
+  const xs = laidOver(
+    map.map(([, { x }]) => x),
+    chairs.map(({ x }) => x),
+  );
+  const ys = laidOver(
+    map.map(([, { y }]) => y),
+    chairs.map(({ y }) => y),
+  );
+  const near = xs.filter((x, i) =>
+    xs.some((other, j) => j !== i && Math.hypot(x - other, ys[i] - ys[j]) < BUNCHED),
+  );
   return {
-    mapped: ids.length / seats.seats.size,
-    chairsOff: ids.length > 0 ? Math.sqrt(off / ids.length) : Infinity,
+    mapped: map.length / seats.seats.size,
+    chairsOff: Math.sqrt(mean(chairs.map(({ x, y }, i) => (x - xs[i]) ** 2 + (y - ys[i]) ** 2))),
+    bunched: near.length / map.length,
   };
+}
+
+/** How well the map that `links` make matches where people really sit, the way round that does best. */
+export function accuracyOf(room: LinkedRoom): Accuracy {
+  return waysRound(findCorners(room.links)!)
+    .map((corners) => matchOf(room, corners))
+    .reduce((best, next) => (next.chairsOff < best.chairsOff ? next : best));
 }

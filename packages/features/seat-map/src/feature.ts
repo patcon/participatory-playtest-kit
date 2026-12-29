@@ -262,16 +262,24 @@ function byEmcee(
 }
 
 const NO_PLACES: ReadonlyMap<ParticipantId, Place> = new Map();
-const placesByState = new WeakMap<SeatMapState, ReadonlyMap<ParticipantId, Place>>();
+/** The last map with these corners, and the links and the cleared it was made from. */
+const maps = new WeakMap<
+  Corners,
+  Pick<SeatMapState, "links" | "cleared"> & { places: ReadonlyMap<ParticipantId, Place> }
+>();
 
-/** Everyone's place on the spread map, worked out once per state, as every phone's view asks. */
+/** Everyone's place on the spread map, worked out only when it changes, as every phone's view asks at every event. */
 function mapOf(state: SeatMapState): ReadonlyMap<ParticipantId, Place> {
-  const known = placesByState.get(state);
-  if (known) {
-    return known;
+  const { corners, links, cleared } = state;
+  if (!corners) {
+    return NO_PLACES;
   }
-  const places = state.corners ? placesOf(shownLinks(state), state.corners) : NO_PLACES;
-  placesByState.set(state, places);
+  const known = maps.get(corners);
+  if (known?.links === links && known.cleared === cleared) {
+    return known.places;
+  }
+  const places = placesOf(shownLinks(state), corners);
+  maps.set(corners, { links, cleared, places });
   return places;
 }
 

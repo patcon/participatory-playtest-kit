@@ -378,11 +378,12 @@ describe("scrubbing", () => {
 
   it("gives each phone its place on the map as it's turned now, and none to anyone off it", () => {
     const placeOf = (room: Room, id: string) => phone(room, id).scrubbing?.place;
-    const [topLeft, topRight] = cornersOf(scrubbing)!;
-    expect(placeOf(scrubbing, topLeft)).toEqual({ x: 0, y: 0 });
-    expect(placeOf(scrubbing, topRight)).toEqual({ x: 1, y: 0 });
     const flippedOver = run([flip("horizontal")], scrubbing);
-    expect(placeOf(flippedOver, topLeft)).toEqual({ x: 1, y: 0 });
+    for (const id of ["a", "b", "c", "d", "e"]) {
+      const { x, y } = placeOf(scrubbing, id)!;
+      expect(placeOf(flippedOver, id)!.x).toBeCloseTo(1 - x);
+      expect(placeOf(flippedOver, id)!.y).toBeCloseTo(y);
+    }
     const more = run([joined("x")], scrubbing);
     expect(phone(more, "x").scrubbing).toMatchObject(DEFAULT_SCRUB);
     expect(placeOf(more, "x")).toBeUndefined();

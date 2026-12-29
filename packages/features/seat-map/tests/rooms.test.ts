@@ -7,21 +7,21 @@ import { accuracyOf, linkedRoom } from "./accuracy.ts";
 const MOST_OFF: Record<RoomName, ReadonlyArray<readonly [empty: number, chairs: number]>> = {
   theatre: [
     [0, 0.01],
-    [0.1, 0.65],
-    [0.25, 0.9],
-    [0.4, 1.1],
+    [0.1, 0.35],
+    [0.25, 0.55],
+    [0.4, 0.75],
   ],
   staggered: [
-    [0, 0.5],
-    [0.1, 0.75],
-    [0.25, 0.9],
-    [0.4, 1],
+    [0, 0.45],
+    [0.1, 0.5],
+    [0.25, 0.6],
+    [0.4, 0.7],
   ],
   loose: [
-    [0, 0.7],
-    [0.1, 0.9],
-    [0.25, 1.1],
-    [0.4, 1.35],
+    [0, 0.5],
+    [0.1, 0.65],
+    [0.25, 0.85],
+    [0.4, 1],
   ],
 };
 
@@ -37,6 +37,7 @@ describe("the map of a room where each enters one in front and one on their righ
         const average = (of: (room: (typeof rooms)[number]) => number) =>
           rooms.reduce((sum, room) => sum + of(room), 0) / rooms.length;
         expect(average(({ mapped }) => mapped)).toBeGreaterThan(0.95);
+        expect(average(({ bunched }) => bunched)).toBeLessThan(0.04);
         expect(average(({ chairsOff }) => chairsOff)).toBeLessThan(chairs);
       });
     }
