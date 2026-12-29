@@ -1,4 +1,5 @@
 import type { SoundKind } from "@workspace/seat-map/scrub";
+import { linkSound } from "@workspace/seat-map/link-sound";
 import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
 import { VOICES } from "../../../packages/features/seat-map/src/sound/voices.ts";
 import { ME, PLACES, seeded } from "./audience.ts";
@@ -104,19 +105,30 @@ function placed(context: OfflineAudioContext, id: string, out: ReadonlyArray<Aud
   return near;
 }
 
+/** The front's speakers: ahead, across the room, and so with more of the room's echo. */
+function frontSpeakers(context: OfflineAudioContext, room: AudioNode): AudioNode {
+  const speakers = new BiquadFilterNode(context, { type: "lowpass", frequency: 9000 });
+  speakers.connect(context.destination);
+  speakers.connect(new GainNode(context, { gain: 1.6 })).connect(room);
+  return speakers;
+}
+
 /**
  * What the viewer hears for `seconds`: each phone playing `kind` with the app's own voice, by how lit it
- * is at each moment. The same every time.
+ * is at each moment, and the front as each link is made. The same every time.
  */
 export async function hear(
   kind: SoundKind,
   seconds: number,
   levelsAt: (now: number) => ReadonlyMap<string, number>,
+  linkedAt: ReadonlyArray<number> = [],
 ): Promise<AudioBuffer> {
   const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
   const clock = fakeClock(31);
   const room = echo(context);
   room.connect(new GainNode(context, { gain: ECHO_GAIN })).connect(context.destination);
+  const front = frontSpeakers(context, room);
+  const coming = linkedAt.toSorted((a, b) => a - b);
   const voices = [...PLACES.keys()].map((id) => {
     const volume = new GainNode(context, { gain: DEFAULT_SCRUB.sound.maxVolume });
     volume
@@ -134,6 +146,10 @@ export async function hear(
 
   const step = (now: number) => {
     clock.advance(now * 1000);
+    while (coming.length > 0 && coming[0] <= now) {
+      coming.shift();
+      clock.within(() => linkSound(context, front));
+    }
     const levels = levelsAt(now);
     for (const phone of voices) {
       const level = levels.get(phone.id) ?? 0;

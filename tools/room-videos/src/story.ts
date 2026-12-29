@@ -50,6 +50,9 @@ const ENTRIES: Array<Entry> = PEOPLE.flatMap(({ id, picks }) => {
   }));
 }).toSorted((a, b) => a.at - b.at);
 
+/** When each link is made. */
+export const LINKED_AT = ENTRIES.map(({ at }) => at);
+
 export interface Dot {
   x: number;
   y: number;

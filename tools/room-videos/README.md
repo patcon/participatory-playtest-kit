@@ -8,7 +8,7 @@ vp run @workspace/room-videos#dev   # then open http://localhost:5199
 
 - `/` plays it live, and `/?at=12.5` shows one moment, in seconds.
 - `/?render=sound` makes the sounds and videos again from the frames already in `out/`, which is quicker.
-- `/?render` makes the videos, in `out/` (ignored by git): the whole, `seat-mapping.mp4`, with wind chimes (and again with birdsong), and each part, with scrubbing as a loop in each of six sounds. It needs `ffmpeg`. Each frame is sent to the dev server, so a slow computer takes longer but never drops one. It clears `out/` first.
+- `/?render` makes the videos, in `out/` (ignored by git): the whole, `seat-mapping.mp4`, with crickets, and each part, with scrubbing as a loop in each of six sounds. It needs `ffmpeg`. Each frame is sent to the dev server, so a slow computer takes longer but never drops one. It clears `out/` first.
 
 | File              | What                                                                                                     |
 | ----------------- | -------------------------------------------------------------------------------------------------------- |
@@ -22,3 +22,9 @@ vp run @workspace/room-videos#dev   # then open http://localhost:5199
 | `src/keypad.ts`   | A phone's screen while mapping, drawn to a canvas.                                                       |
 
 The map's layout and perspective, the circle, and which phones it lights come from `@workspace/seat-map` and `@workspace/ui`. The front and the keypad are redrawn here, so a change to how the app's screens look needs making here too.
+
+## Credit
+
+The crickets' recording is [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), so wherever a video with them is published, credit it:
+
+> Crickets: [BioAcoustica 432 2 Gryllus campestris 656r1b](https://commons.wikimedia.org/wiki/File:BioAcoustica_432_2_Gryllus_campestris_656r1b.flac), via [BioAcoustica](http://bio.acousti.ca/node/9706), CC BY 3.0. Cut and cleaned up.

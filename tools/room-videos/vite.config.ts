@@ -12,8 +12,9 @@ const FRAMES = resolve(OUT, "frames");
 const FRAME = /^\/render\/frame\/(\d+)$/;
 const SOUND = /^\/render\/sound\/([a-z]+)$/;
 const VIDEO =
-  /^\/render\/video\/([\w-]+)\?fps=(\d+)&first=(\d+)&count=(\d+)&sound=([a-z]*)&fade=([01])$/;
-const FADE_S = 1;
+  /^\/render\/video\/([\w-]+)\?fps=(\d+)&first=(\d+)&count=(\d+)&sound=([a-z]*)&start=([\d.]+)&fade=(none|sound|all)$/;
+/** How long the whole fades for, and the sound alone. */
+const FADE_S = { none: 0, sound: 0.3, all: 1 };
 
 const soundFile = (name: string) => resolve(OUT, "sounds", `${name}.wav`);
 
@@ -30,24 +31,25 @@ async function saveFrame(request: IncomingMessage, frame: string) {
   await writeFile(resolve(FRAMES, `${frame.padStart(5, "0")}.png`), await buffer(request));
 }
 
-/** Makes a video of `count` frames from `first` on, with a sound if it's named, and fading to black at the end if `fade` is 1. */
+/** Makes a video of `count` frames from `first` on, with a sound if it's named, from `start` in it, and the fade it names. */
 async function makeVideo(video: ReadonlyArray<string>) {
-  const [name, fps, first, count, sound, fade] = video;
+  const [name, fps, first, count, sound, start] = video;
+  const fade = video[6] === "all" || video[6] === "sound" ? video[6] : "none";
   const seconds = Number(count) / Number(fps);
   const input = `-y -loglevel error -framerate ${fps} -start_number ${first} -i`.split(" ");
   const colours = "-colorspace bt709 -color_primaries bt709 -color_trc bt709".split(" ");
   const encoding = "-c:v libx264 -preset slow -crf 16 -movflags +faststart".split(" ");
-  const fading = `=t=out:st=${seconds - FADE_S}:d=${FADE_S}`;
+  const fading = `=t=out:st=${seconds - FADE_S[fade]}:d=${FADE_S[fade]}`;
   const picture = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
   await promisify(execFile)("ffmpeg", [
     ...input,
     resolve(FRAMES, "%05d.png"),
-    ...(sound ? ["-i", soundFile(sound), "-c:a", "aac", "-b:a", "256k"] : []),
-    ...(sound && fade === "1" ? ["-af", `afade${fading}`] : []),
+    ...(sound ? ["-ss", start, "-i", soundFile(sound), "-c:a", "aac", "-b:a", "256k"] : []),
+    ...(sound && fade !== "none" ? ["-af", `afade${fading}`] : []),
     "-t",
     String(seconds),
     "-vf",
-    fade === "1" ? `${picture},fade${fading}` : picture,
+    fade === "all" ? `${picture},fade${fading}` : picture,
     ...colours,
     ...encoding,
     resolve(OUT, `${name}.mp4`),
