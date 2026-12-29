@@ -1,5 +1,6 @@
 import type { SoundKind } from "@workspace/seat-map/scrub";
 import { channelsOf, hear, looped, wavOf } from "./sound.ts";
+import { frameStatus } from "./status.ts";
 import { LINKED_AT, LOOP_FROM, PARTS, SECONDS, litAt } from "./story.ts";
 import { SWEEP_SECONDS } from "./thumb.ts";
 
@@ -54,7 +55,7 @@ export async function renderFrames(
       canvas.toBlob(resolve);
     });
     await post(`/render/frame/${frame}`, png!);
-    say(`Rendering ${frame + 1} of ${frames}`);
+    say(frameStatus(frame + 1, frames));
   }
 }
 
@@ -65,8 +66,8 @@ export async function renderVideos(say: (status: string) => void) {
   await post("/render/sound/film", wavOf(channelsOf(film)));
   await cut({ name: "seat-mapping", from: 0, to: SECONDS, sound: "film", fade: "all" });
 
-  const [mapping, spreading, scrubbing] = PARTS;
-  for (const part of [mapping, spreading]) {
+  const [scrubbing] = PARTS.slice(-1);
+  for (const part of PARTS.slice(0, -1)) {
     await cut({ ...part, sound: "film", soundFrom: part.from, fade: "sound" });
   }
   for (const kind of [SOUND, ...OTHERS]) {

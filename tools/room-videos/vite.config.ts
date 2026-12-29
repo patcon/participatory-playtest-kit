@@ -9,6 +9,8 @@ import { defineConfig } from "vite-plus";
 
 const OUT = resolve(import.meta.dirname, "out");
 const FRAMES = resolve(OUT, "frames");
+/** Only `scripts/render.ts` listens to this. */
+const STATUS = /^\/render\/status\?/;
 const FRAME = /^\/render\/frame\/(\d+)$/;
 const SOUND = /^\/render\/sound\/([a-z]+)$/;
 const VIDEO =
@@ -59,6 +61,9 @@ async function makeVideo(video: ReadonlyArray<string>) {
 /** Does what a request asks, if it's one of the renderer's. */
 function handle(request: IncomingMessage): Promise<void> | undefined {
   const url = request.url ?? "";
+  if (STATUS.test(url)) {
+    return Promise.resolve();
+  }
   const frame = FRAME.exec(url);
   if (frame) {
     return saveFrame(request, frame[1]);
@@ -96,5 +101,7 @@ const renderer: Plugin = {
 
 export default defineConfig({
   plugins: [renderer],
+  // Not cached, as its videos would be missing from a replay.
+  run: { tasks: { render: { command: "vpx scripts/render.ts", cache: false } } },
   server: { host: "127.0.0.1", port: 5199, strictPort: true },
 });

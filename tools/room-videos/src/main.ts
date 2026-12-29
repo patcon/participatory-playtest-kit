@@ -2,6 +2,7 @@ import { FRONT_HEIGHT, FRONT_WIDTH, drawFront } from "./front.ts";
 import { hearFilm, renderFrames, renderVideos } from "./render.ts";
 import { createRoom } from "./room.ts";
 import { channelsOf, headroom } from "./sound.ts";
+import { FINISHED, STATUS_PATH, failedStatus } from "./status.ts";
 import { SECONDS, storyAt } from "./story.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#video")!;
@@ -48,14 +49,18 @@ const query = new URLSearchParams(location.search);
 const at = query.get("at");
 const wanted = query.get("render");
 if (wanted !== null) {
+  const tell = (words: string) => {
+    say(words);
+    void fetch(`${STATUS_PATH}?${encodeURIComponent(words)}`, { method: "POST" });
+  };
   try {
     if (wanted !== "sound") {
-      await renderFrames(canvas, draw, say);
+      await renderFrames(canvas, draw, tell);
     }
-    await renderVideos(say);
-    say("Render finished");
+    await renderVideos(tell);
+    tell(FINISHED);
   } catch (error) {
-    say(`Render failed: ${String(error)}`);
+    tell(failedStatus(error));
   }
 } else if (at === null) {
   const button = document.querySelector<HTMLButtonElement>("#sound")!;

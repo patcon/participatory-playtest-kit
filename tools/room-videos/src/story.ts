@@ -7,10 +7,15 @@ import { ME, PEOPLE, PLACES, codeOf, seeded } from "./audience.ts";
 import { STAGE } from "./stage.ts";
 import { SWEEP_SECONDS, thumbAt } from "./thumb.ts";
 
-/** When, in seconds, the emcee spreads the map out, goes on to scrubbing, and starts and stops sweeping. */
-const SPREAD = 8;
-const SCRUBBING = 10.4;
-const SWEEP = 11;
+/**
+ * When, in seconds, the emcee opens the QR code, puts it away as everyone's in, spreads the map out, goes on to
+ * scrubbing, and starts and stops sweeping.
+ */
+const CODE_OPENS = 0.4;
+const MAPPING = 4.8;
+const SPREAD = MAPPING + 7.4;
+const SCRUBBING = SPREAD + 2.4;
+const SWEEP = SCRUBBING + 0.6;
 /** The sweep runs a little past its start, so a loop can be cut from it. */
 export const LOOP_FROM = SWEEP + 0.3;
 const LIFTED = LOOP_FROM + SWEEP_SECONDS;
@@ -19,14 +24,19 @@ export const SECONDS = LIFTED + 2.8;
 
 /** The parts to cut from the whole, in order. Scrubbing loops. */
 export const PARTS = [
-  { name: "1-mapping", from: 0, to: SPREAD },
-  { name: "2-spreading-out", from: SPREAD - 0.5, to: SCRUBBING },
-  { name: "3-scrubbing", from: LOOP_FROM, to: LIFTED },
+  { name: "1-joining", from: 0, to: MAPPING + 0.6 },
+  { name: "2-mapping", from: MAPPING, to: SPREAD },
+  { name: "3-spreading-out", from: SPREAD - 0.5, to: SCRUBBING },
+  { name: "4-scrubbing", from: LOOP_FROM, to: LIFTED },
 ];
 
 const TICKS_PER_SECOND = 60;
 const DIGIT_SECONDS = 0.22;
 const FEEDBACK_SECONDS = 1.8;
+/** How long the code takes to slide to the middle of a phone's camera, and to be read once there. */
+const SLIDE_SECONDS = 0.75;
+const READ_SECONDS = 0.45;
+const OPEN_SECONDS = 0.25;
 
 interface Entry {
   by: string;
@@ -36,12 +46,24 @@ interface Entry {
   at: number;
 }
 
+const arrivals = seeded(41);
+
+/** When each phone has read the code and joined, and the way the code slid into its camera, as an angle. */
+const JOINS = new Map(
+  PEOPLE.map(({ id }) => [
+    id,
+    { at: id === ME ? 2.5 : 1.9 + arrivals() * 2.4, from: arrivals() * 2 * Math.PI },
+  ]),
+);
+
+const joinedBy = (now: number) => PEOPLE.filter(({ id }) => JOINS.get(id)!.at <= now);
+
 const random = seeded(77);
 
 /** Everyone enters the code of the person in front of them, then of the one beside them, each at their own pace. */
 const ENTRIES: Array<Entry> = PEOPLE.flatMap(({ id, picks }) => {
-  const first = id === ME ? 2.4 : 1.4 + random() * 2.4;
-  const second = id === ME ? 4.9 : first + 1.4 + random() * 1.8;
+  const first = MAPPING - 0.6 + (id === ME ? 2.4 : 1.4 + random() * 2.4);
+  const second = id === ME ? first + 2.5 : first + 1.4 + random() * 1.8;
   return picks.map((pick, i) => ({
     by: id,
     code: codeOf.get(pick)!,
@@ -59,26 +81,26 @@ export interface Dot {
   scale: number;
 }
 
-/** No one flies in, so where from never matters. */
-const never = () => 0;
-
 const madeBy = (now: number) =>
   ENTRIES.flatMap(({ link, at }) => (at <= now ? [{ link, age: now - at }] : []));
 
-/** Where the app's layout has everyone at each tick, from links being made to the map being spread out. */
+/** Where the app's layout has everyone at each tick, from the first joining to the map being spread out. */
 function runLayout(): Array<ReadonlyMap<string, Dot>> {
   const layout = forceLayout(STAGE);
-  layout.update(PEOPLE, [], "place", never);
-  layout.settle();
+  const edges = seeded(9);
+  layout.update([], [], "place", edges);
+  let joined = 0;
   let made = 0;
   let spread = false;
   return Array.from({ length: Math.ceil(SECONDS * TICKS_PER_SECOND) + 1 }, (_, tick) => {
     const now = tick / TICKS_PER_SECOND;
     const links = madeBy(now).map(({ link }) => link);
-    if (links.length > made || (!spread && now >= SPREAD)) {
+    const people = joinedBy(now);
+    if (people.length > joined || links.length > made || (!spread && now >= SPREAD)) {
+      joined = people.length;
       made = links.length;
       spread = now >= SPREAD;
-      layout.update(PEOPLE, links, "fly", never, spread ? inPerspective(PLACES) : undefined);
+      layout.update(people, links, "fly", edges, spread ? inPerspective(PLACES) : undefined);
     }
     if (layout.simulation.alpha() >= layout.simulation.alphaMin()) {
       layout.tick();
@@ -117,6 +139,30 @@ function keypadOf(id: string, now: number): Keypad {
   };
 }
 
+/** What a phone's screen shows until scrubbing. */
+export interface PhoneScreen {
+  /** How far the code is from the middle of the camera's view, from 1 to 0, and the way it came, as an angle. */
+  away: number;
+  from: number;
+  /** Whether the camera has the code. */
+  found: boolean;
+  /** How much of the keypad is showing over the camera, from 0 to 1. */
+  joined: number;
+  keypad: Keypad;
+}
+
+function screenOf(id: string, now: number): PhoneScreen {
+  const { at, from } = JOINS.get(id)!;
+  const found = at - READ_SECONDS;
+  return {
+    away: 1 - eased(found - SLIDE_SECONDS, SLIDE_SECONDS, now),
+    from,
+    found: now >= found,
+    joined: eased(at, OPEN_SECONDS, now),
+    keypad: keypadOf(id, now),
+  };
+}
+
 const pointerAt = (now: number): Pointer =>
   now >= SWEEP && now < LIFTED + 0.1 ? thumbAt(now - SWEEP) : null;
 
@@ -151,9 +197,11 @@ export function storyAt(now: number) {
     scrubbing: now >= SCRUBBING,
     pointer: pointerAt(now),
     levels: levelsAt(now),
-    /** How much of the keypad is showing: it goes as the room steps on to scrubbing. */
-    keypad: 1 - eased(SCRUBBING, 0.25, now),
-    keypadOf: (id: string) => keypadOf(id, now),
+    /** How much of the front's QR code is showing. */
+    code: eased(CODE_OPENS, 0.3, now) * (1 - eased(MAPPING, 0.3, now)),
+    /** How much of what's on the phones is showing: it goes as the room steps on to scrubbing. */
+    showing: 1 - eased(SCRUBBING, 0.25, now),
+    screenOf: (id: string) => screenOf(id, now),
     /** The viewer's phone comes down from being looked at as the map spreads out. */
     lowered: eased(SPREAD - 1, 1.6, now),
   };

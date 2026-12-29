@@ -1,0 +1,52 @@
+# Renders the videos of Seat Mapping in a dark room (tools/room-videos) in headless Chrome, and keeps
+# them as an artifact on the run's page. Apart from deploy.yml, so it never holds up or fails a deploy.
+name: Room videos
+
+on:
+  push:
+    branches: [main]
+    # What the videos are drawn and heard from.
+    paths:
+      - "tools/room-videos/**"
+      - "packages/features/seat-map/**"
+      - "packages/ui/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/room-videos.yml"
+      - "!**/tests/**"
+      - "!packages/**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: room-videos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.23.0
+        with:
+          node-version: "24"
+          cache: true
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # In the Chrome that comes with the runner.
+      - name: Render
+        run: vp run @workspace/room-videos#render
+
+      # With the README, for the credit the crickets' recording needs.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: room-videos
+          path: |
+            tools/room-videos/out/*.mp4
+            tools/room-videos/README.md
+          if-no-files-found: error
