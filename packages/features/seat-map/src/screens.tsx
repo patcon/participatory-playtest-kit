@@ -48,7 +48,7 @@ export function Front({ uuid }: { uuid: string }) {
   const scrubbing = view?.scrub !== undefined;
   const { pointer, handlers } = useScrubPointer(scrubbing, (next) => sample("pointer", next));
   // This screen's own is drawn from here, at once, rather than as it comes back from the room.
-  const others = [...shared].flatMap(([from, at]) => (from === id ? [] : [at]));
+  const others = new Map([...shared].filter(([from]) => from !== id));
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout
@@ -70,7 +70,8 @@ export function Front({ uuid }: { uuid: string }) {
             <ForceGraph
               {...view}
               onFace={(corners) => void act({ type: "face", corners })}
-              pointers={[pointer, ...others]}
+              others={others}
+              own={pointer}
               pokes={pokes}
             />
           )}

@@ -32,7 +32,7 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
  * together as links form, greyed once they've left, and flying off, as they looked, once they're
  * gone from the view; and a line for each link, which flashes as it's made. Once there are corners,
  * their group is spread out between them, as a room seen from the back of the audience, and glides as
- * they change. While scrubbing, everyone is grey, each circle in `pointers` lies on that floor, and those
+ * they change. While scrubbing, everyone is grey, each circle, this screen's `own` and the `others`, lies on that floor, and those
  * under it light up. Anyone poking turns amber, with a faint halo, on top of everyone. It fills what holds it.
  */
 export function ForceGraph({
@@ -41,11 +41,13 @@ export function ForceGraph({
   corners,
   found,
   scrub,
-  pointers,
+  own,
+  others,
   pokes,
   onFace,
 }: FrontView & {
-  pointers: ReadonlyArray<Pointer>;
+  own: Pointer;
+  others: ReadonlyMap<string, Pointer>;
   pokes: ReadonlyMap<string, boolean>;
   /** Says which way round `found` goes, from where they're drawn. */
   onFace: (corners: Corners) => void;
@@ -115,7 +117,8 @@ export function ForceGraph({
               )
             }
             places={map}
-            pointers={pointers}
+            others={others}
+            own={own}
             scrub={scrub}
             size={size}
           />
