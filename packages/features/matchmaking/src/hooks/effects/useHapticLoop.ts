@@ -1,10 +1,10 @@
+import { useAudioRunning } from "@workspace/ui/hooks/effects/use-audio-running";
 import { unlockedAudio } from "@workspace/ui/lib/audio";
 import { useEffect, useState } from "react";
 import { WebHaptics } from "web-haptics";
 import type { Vibration } from "web-haptics";
 import { playBuzz } from "../../cues/haptic/buzzSound.ts";
 import { CAN_VIBRATE } from "../../cues/haptic/canVibrate.ts";
-import { useAudioRunning } from "./useAudioRunning.ts";
 
 /** A timer that fires a moment early would otherwise schedule a second buzz straight after. */
 const MIN_WAIT_MS = 100;

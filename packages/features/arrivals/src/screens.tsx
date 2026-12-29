@@ -6,13 +6,19 @@ import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Progress } from "@workspace/ui/components/shadcn/progress";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { Stepper } from "@workspace/ui/components/stepper";
+import type { StepperStep } from "@workspace/ui/components/stepper";
 import { arrivals, LIMITS } from "./feature.ts";
-import type { EmceeAction, EmceeView } from "./feature.ts";
+import type { EmceeAction, EmceeView, Phase } from "./feature.ts";
 import { Configuration } from "./emcee/Configuration.tsx";
 import { Credits } from "./emcee/Credits.tsx";
 import { NumberField } from "./emcee/NumberField.tsx";
-import { PhaseStepper } from "./emcee/PhaseStepper.tsx";
 import { ArrivalFlow } from "./participant/ArrivalFlow.tsx";
+
+const PHASES: ReadonlyArray<StepperStep<Phase>> = [
+  { label: "Arriving", value: "arriving" },
+  { label: "Activity", value: "activity" },
+];
 
 export function Front({ uuid }: { uuid: string }) {
   const { view, status } = useRoom(arrivals, uuid, "front");
@@ -117,7 +123,11 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
       <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto p-4">
         {view ? (
           <>
-            <PhaseStepper onGo={(phase) => send({ phase, type: "phase" })} phase={view.phase} />
+            <Stepper
+              onGo={(phase) => send({ phase, type: "phase" })}
+              steps={PHASES}
+              value={view.phase}
+            />
             <Arrived view={view} />
             <NumberField
               description="Reaching it moves the room on to Activity."

@@ -1,10 +1,10 @@
 import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertAction, AlertDescription } from "@workspace/ui/components/shadcn/alert";
 import { Button } from "@workspace/ui/components/shadcn/button";
+import { useAudioRunning } from "@workspace/ui/hooks/effects/use-audio-running";
 import { unlockAudio } from "@workspace/ui/lib/audio";
 import { CAN_VIBRATE } from "../cues/haptic/canVibrate.ts";
 import type { CueSense } from "../cues/cueTypes.ts";
-import { useAudioRunning } from "../hooks/effects/useAudioRunning.ts";
 
 /** What every screen before an audio round says, the start screen included. */
 const SOUND_NOTICE =
