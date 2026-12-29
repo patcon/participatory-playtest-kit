@@ -33,7 +33,7 @@ export const DEFAULT_SCRUB: Scrub = {
   colour: { on: true, hex: "#ff9500" },
   tone: { on: false, hz: 440, maxVolume: 0.5 },
   radius: 0.25,
-  fade: 1,
+  fade: 0.25,
   glideMs: 150,
 };
 
