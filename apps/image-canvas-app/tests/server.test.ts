@@ -4,6 +4,7 @@ import { connectRoom } from "@workspace/room/client";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { imageCanvas } from "@workspace/image-canvas/feature";
 import type { ImageCanvasTypes } from "@workspace/image-canvas/feature";
+import { until } from "@workspace/room/testing";
 
 // Runs the app's own Worker, built by the package's test script. The feature's own behaviour is
 // tested in packages/features/image-canvas; this checks the app's Worker serves its room and its pictures.
@@ -13,18 +14,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  }
-}
 
 test("the app's Worker serves the image canvas's room", async () => {
   const session = crypto.randomUUID();

@@ -5,6 +5,7 @@ import type { Role } from "../src/feature.ts";
 import { parseServerMessage } from "../src/protocol.ts";
 import { pointers } from "./worker/pointers.ts";
 import type { PointersTypes } from "./worker/pointers.ts";
+import { until } from "../src/testing.ts";
 
 // Runs tests/worker, built by the package's test script.
 const server = createTestServer({
@@ -16,18 +17,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  }
-}
 
 /** A screen's socket and every view the room has sent it, once the first is here. */
 async function watch(session: string, role: Role, id: string) {

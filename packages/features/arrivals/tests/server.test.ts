@@ -8,6 +8,7 @@ import type { Role } from "@workspace/room";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { arrivals } from "../src/feature.ts";
 import type { ArrivalsTypes } from "../src/feature.ts";
+import { sleep, until } from "@workspace/room/testing";
 
 // Runs tests/worker, the feature's room alone, built by the package's test script.
 const server = createTestServer({
@@ -19,22 +20,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await sleep(20);
-  }
-}
 
 function screen<R extends Role>(
   uuid: string,

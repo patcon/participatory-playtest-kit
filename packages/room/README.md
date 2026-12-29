@@ -10,6 +10,8 @@ A session room that runs one feature. A feature is a pure value: its state, a `r
 | `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, id, act, sample, samples, streams }`; `useStream(streams, channel)`                                                                                                                                                                                                                     | browser  |
 | `@workspace/room/sims`   | `connectSims(feature, session, { views })`: sims' sockets, each its own participant asking for no views, or with `views: true` its participant view; `roomCrowd({ connect, policy })`, whose sims act; `streamCrowd({ connect, policy, onMessage })`, whose sims send samples, one frame a tick each, and hand what the room sends to `onMessage` | browser  |
 
+`@workspace/room/testing` has `until(done, what)` and `sleep(ms)`, for tests that run a room.
+
 ## A feature
 
 ```ts

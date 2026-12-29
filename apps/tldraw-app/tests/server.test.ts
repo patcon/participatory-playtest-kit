@@ -1,6 +1,7 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { joinCanvas } from "@workspace/tldraw/headless";
+import { until } from "@workspace/room/testing";
 
 // Runs the app's own Worker, built by the package's test script. The canvas's own behaviour is
 // tested in packages/features/tldraw; this checks the app's Worker serves its room.
@@ -10,18 +11,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  }
-}
 
 test("the Worker serves the canvas's room", async () => {
   const target = { session: crypto.randomUUID(), host, protocol: "ws" } as const;

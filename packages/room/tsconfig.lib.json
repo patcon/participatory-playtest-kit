@@ -23,6 +23,7 @@
     "src/client.ts",
     "src/react.ts",
     "src/sims.ts",
+    "src/testing.ts",
     "tests/share.test.ts",
     "tests/host-streams.test.ts",
     "tests/sims.test.ts",

@@ -4,6 +4,7 @@ import type { Role } from "@workspace/room";
 import { joinCanvas } from "../src/headless.ts";
 import type { HeadlessCanvas, Stroke } from "../src/headless.ts";
 import { scribbleCrowd } from "../src/simulation/index.ts";
+import { until } from "@workspace/room/testing";
 
 // Runs tests/worker, the canvas's room alone, built by the package's test script.
 const server = createTestServer({
@@ -15,18 +16,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  }
-}
 
 async function join(session: string, role: Role, pid: string): Promise<HeadlessCanvas> {
   const canvas = joinCanvas(pid, pid, { session, role, host, protocol: "ws" });

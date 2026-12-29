@@ -7,6 +7,7 @@ import { parseServerMessage } from "../src/protocol.ts";
 import type { StreamMessage } from "../src/protocol.ts";
 import { EVERY_MS, WINDOW_MS, levels } from "./worker/levels.ts";
 import type { LevelsTypes } from "./worker/levels.ts";
+import { sleep, until } from "../src/testing.ts";
 
 // Runs tests/worker, the levels room alone, built by the package's test script.
 const server = createTestServer({
@@ -18,22 +19,6 @@ beforeAll(async () => {
   host = (await server.listen()).url.host;
 });
 afterAll(() => server.close());
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function until(done: () => boolean, what: string, ms = 5000): Promise<void> {
-  const start = Date.now();
-  while (!done()) {
-    if (Date.now() - start > ms) {
-      throw new Error(`timed out waiting for ${what}`);
-    }
-    await sleep(20);
-  }
-}
 
 function screen<R extends Role>(uuid: string, role: R, pid?: string) {
   return connectRoom<LevelsTypes, R>({

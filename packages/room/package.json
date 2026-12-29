@@ -9,7 +9,8 @@
     "./client": "./src/client.ts",
     "./react": "./src/react.ts",
     "./server": "./src/server.ts",
-    "./sims": "./src/sims.ts"
+    "./sims": "./src/sims.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",
