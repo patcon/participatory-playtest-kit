@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { pokeStream } from "@workspace/room";
 import type { Feature, ParticipantId, PokeStream, RoomContext } from "@workspace/room";
-import { findCorners, flipped, sameCorners, turned } from "./spread.ts";
+import { findCorners, flipped, placesOf, sameCorners, turned } from "./spread.ts";
 import type { Corners } from "./spread.ts";
 
 export type { Corners };
@@ -34,7 +34,7 @@ export interface SeatMapState {
   corners?: Corners;
   /** Who a press has found for the corners, until a front, which sees the map, says which way round. */
   found?: Corners;
-  /** People who were away when the emcee cleared them from the front, until they're back. Their codes and links stay. */
+  /** People who were away when the emcee cleared them from the front, until they're back. Their codes and links stay, but the map is laid out as if they had none. */
   cleared?: Array<ParticipantId>;
 }
 
@@ -75,7 +75,7 @@ export interface ParticipantView {
 export interface FrontView {
   /** Everyone but those cleared. */
   nodes: Array<{ id: ParticipantId; present: boolean }>;
-  /** Everyone's, those cleared too, so the map keeps its shape without them. */
+  /** Those between people shown: a cleared person's are kept, but not here. */
   links: Array<Link>;
   /** Undefined until the map's been spread out. */
   corners: Corners | undefined;
@@ -142,12 +142,33 @@ function enter(state: SeatMapState, from: ParticipantId, code: Code): SeatMapSta
   };
 }
 
+/** The links between people on the front: without those of anyone cleared, who mustn't shape a map they aren't on. */
+function shownLinks({ links, cleared = [] }: SeatMapState): Array<Link> {
+  const hidden = new Set(cleared);
+  return links.filter(([a, b]) => !hidden.has(a) && !hidden.has(b));
+}
+
+/**
+ * Takes those away off the front. If that takes a corner of the map, or parts them, it's spread out
+ * again among those left.
+ */
+function clear(state: SeatMapState, present: ReadonlySet<ParticipantId>): SeatMapState {
+  const next = { ...state, cleared: Object.keys(state.codes).filter((id) => !present.has(id)) };
+  const links = shownLinks(next);
+  const lost = state.corners !== undefined && placesOf(links, state.corners).size === 0;
+  return {
+    ...next,
+    corners: lost ? undefined : state.corners,
+    found: lost || state.found ? findCorners(links) : undefined,
+  };
+}
+
 /** Finds the map's corners, takes a front's word for which way round they are, or flips or turns them. */
 function arrange(state: SeatMapState, action: ArrangeAction | FrontAction): SeatMapState {
   const { corners, found } = state;
   switch (action.type) {
     case "spread":
-      return { ...state, found: findCorners(state.links) };
+      return { ...state, found: findCorners(shownLinks(state)) };
     case "face":
       return found && sameCorners(found, action.corners)
         ? { ...state, corners: action.corners, found: undefined }
@@ -186,7 +207,7 @@ function frontView(state: SeatMapState, room: RoomContext): FrontView {
     nodes: Object.keys(state.codes)
       .filter((id) => present.has(id) || inactive(state, room, id))
       .map((id) => ({ id, present: present.has(id) })),
-    links: state.links,
+    links: shownLinks(state),
     corners: state.corners,
     found: state.found,
   };
@@ -236,9 +257,7 @@ export const seatMap: Feature<SeatMapTypes> = {
           };
         }
         if (event.action.type === "clear") {
-          return {
-            state: { ...state, cleared: Object.keys(state.codes).filter((id) => !present.has(id)) },
-          };
+          return { state: clear(state, present) };
         }
         return { state: arrange(state, event.action) };
     }
@@ -257,7 +276,7 @@ export const seatMap: Feature<SeatMapTypes> = {
         present: room.present.has(id),
         links: linksOf(state.links, id),
       })),
-      links: state.links,
+      links: shownLinks(state),
       corners: state.corners,
       inactive: Object.keys(state.codes).filter((id) => inactive(state, room, id)).length,
     }),

@@ -15,7 +15,7 @@ export function useFacing(
 ) {
   const drawn = positions.size > 0;
   const answer = useEffectEvent((corners: Corners) => {
-    // One cleared from the front isn't drawn: from the middle of the others, they sway it no way.
+    // One who's only just back on the front may not be drawn yet: from the middle of the others, they sway it no way.
     const shown = corners.flatMap((id) => positions.get(id) ?? []);
     const middle = (side: "x" | "y") =>
       shown.reduce((sum, at) => sum + at[side], 0) / Math.max(1, shown.length);

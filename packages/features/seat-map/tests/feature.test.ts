@@ -256,26 +256,67 @@ describe("spreading out", () => {
   });
 });
 
+/** Everyone joined, and each linked to the next. */
+const chain = (...ids: ReadonlyArray<string>) => {
+  const all = run(ids.map(joined));
+  return run(
+    ids.slice(1).map((id, i) => enter(id, codeOf(all, ids[i]))),
+    all,
+  );
+};
+const spreadOut = (room: Room) => {
+  const asked = run([spread], room);
+  return run([face(foundIn(asked)!)], asked);
+};
+
 describe("clearing inactive users", () => {
   const clear: Event = { type: "acted", role: "emcee", from: "emcee", action: { type: "clear" } };
   const abc = run([joined("a"), joined("b"), joined("c")]);
   const linked = run([enter("b", codeOf(abc, "a")), enter("c", codeOf(abc, "b")), left("b")], abc);
   const cleared = run([clear], linked);
 
-  it("takes those away off the front, and keeps their links", () => {
+  it("takes those away off the front, with their links", () => {
     expect([shown(linked), inactive(linked)]).toEqual([["a", "b", "c"], 1]);
     expect([shown(cleared), inactive(cleared)]).toEqual([["a", "c"], 0]);
-    expect(seatMap.views.front(cleared.state, cleared).links).toEqual(
-      seatMap.views.front(linked.state, linked).links,
-    );
+    expect(seatMap.views.front(linked.state, linked).links).toHaveLength(2);
+    expect(seatMap.views.front(cleared.state, cleared).links).toEqual([]);
+    expect(seatMap.views.emcee(cleared.state, cleared).links).toEqual([]);
   });
 
   it("shows them again when they're back, with their code and links, and greyed if they leave again", () => {
     const back = run([joined("b")], cleared);
     expect(shown(back)).toEqual(["a", "b", "c"]);
     expect(phone(back, "b")).toMatchObject({ code: codeOf(abc, "b"), links: 2 });
+    expect(seatMap.views.front(back.state, back).links).toHaveLength(2);
     const away = run([left("b")], back);
     expect([shown(away), inactive(away)]).toEqual([["a", "b", "c"], 1]);
+  });
+
+  describe("and the spread", () => {
+    it("finds corners only among those shown, whoever the cleared were linked to", () => {
+      const six = chain("a", "b", "c", "d", "e", "f");
+      const without = run([left("e"), left("f"), clear, spread], six);
+      expect(new Set(foundIn(without))).toEqual(new Set(["a", "b", "c", "d"]));
+      const tooFew = run([left("d"), left("e"), left("f"), clear, spread], six);
+      expect(foundIn(tooFew)).toBeUndefined();
+    });
+
+    it("spreads out again among those left when a corner is cleared, or not if they're too few", () => {
+      const five = spreadOut(chain("a", "b", "c", "d", "e"));
+      expect(cornersOf(five)).toContain("a");
+      const again = run([left("a"), clear], five);
+      expect(cornersOf(again)).toBeUndefined();
+      expect(new Set(foundIn(again))).toEqual(new Set(["b", "c", "d", "e"]));
+      const tooFew = run([left("a"), left("b"), clear], five);
+      expect([cornersOf(tooFew), foundIn(tooFew)]).toEqual([undefined, undefined]);
+    });
+
+    it("keeps its corners when they're all still shown and joined", () => {
+      const five = spreadOut(chain("a", "b", "c", "d", "e"));
+      const extra = run([joined("x"), left("x"), clear], five);
+      expect(cornersOf(extra)).toEqual(cornersOf(five));
+      expect(foundIn(extra)).toBeUndefined();
+    });
   });
 
   it("still greys those who leave after", () => {
