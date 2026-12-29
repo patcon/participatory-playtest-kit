@@ -295,7 +295,9 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       if (at === this.#timer?.at) {
         return;
       }
-      clearTimeout(this.#timer?.handle);
+      if (this.#timer) {
+        clearTimeout(this.#timer.handle);
+      }
       this.#timer =
         at === undefined
           ? undefined
