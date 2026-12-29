@@ -7,7 +7,7 @@ const twoPlaces = (value: number) => value.toFixed(2);
 /**
  * A labelled slider showing its value, for a setting that round-trips through a server: it shows the
  * drag as it goes and calls `onChange` once, on release, then shows `value` again as soon as it
- * changes.
+ * changes. A drag that turns into a scroll goes back to `value`.
  */
 export function SliderField({
   label,
@@ -44,7 +44,13 @@ export function SliderField({
         max={max}
         min={min}
         onValueChange={(next) => setDraft({ from: value, value: next })}
-        onValueCommit={onChange}
+        // The browser took the touch over to scroll the page, so it was never a drag.
+        onPointerCancel={() => setDraft(null)}
+        onValueCommit={(next, { event }) => {
+          if (event?.type !== "pointercancel") {
+            onChange(next);
+          }
+        }}
         step={step}
         value={shown}
       />
