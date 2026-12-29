@@ -61,7 +61,7 @@ const DEMOS = new Map<string, Demo>([
     {
       manifest: seatMapDemo,
       description:
-        "People enter the codes of those sitting next to them, which builds a map of the room.",
+        "People enter the codes of those sitting next to them, which builds a map of the room. Then sweeping a pointer over the map makes specific phones light up, play sounds or vibrate.",
       Drawing: SeatMapDrawing,
     },
   ],
