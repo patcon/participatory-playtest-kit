@@ -1,6 +1,6 @@
 # valence-statements
 
-An emcee runs a playlist of statements prepared ahead of time. The front shows the current one near the top, over [valence](../valence/README.md)'s display, and the room saves everyone's valence for it, at once or after a countdown, as a phone's camera would. A [`room`](../../room/README.md) feature built on valence: the same phones, streams, groups, settings, displays and sound, with a playlist beside them. It deploys nothing itself. Two thin apps wrap it: [`apps/valence-statements-app`](../../../apps/valence-statements-app/README.md) serves the plain screens, and [`apps/valence-statements-demo`](../../../apps/valence-statements-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/valence-statements.md) for why.
+An emcee runs a playlist of statements prepared ahead of time. The front shows the current one near the top, over [valence](../valence/README.md)'s display, and the room saves everyone's valence for it, at once or after a countdown, as a phone's camera would. A [`room`](../../room/README.md) feature built on valence: the same phones, streams, groups, settings, displays and sound, with a playlist beside them. It deploys nothing itself. Two apps show it: [`apps/valence-statements-app`](../../../apps/valence-statements-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/valence-statements.md) for why.
 
 ```sh
 vp run @workspace/valence-statements#test       # build the test Worker, then unit tests and the workerd tests in tests/
@@ -23,4 +23,4 @@ vp run @workspace/valence-statements#typecheck
 - `src/simulation/` — `ownOpinions`: every item splits the room its own way between for, against and no strong view, and each sim draws its own answer, so there's a spread on each and no groups across them. Sims know the current item by its id in the participant's view, which a phone doesn't show.
 - `src/hooks/effects/` — the countdown, counted from what the room said was left rather than this screen's clock, the shutter's rest, and dictation's mount.
 - `tests/feature.test.ts` — the playlist's and the capture's rules. `tests/server.test.ts` — the room's behaviour, against `tests/worker`: captures at once, after a countdown and cancelled, a late front, and sims. `tests/opinions.test.ts` — the sims' spread.
-- Lint keeps this package from importing the demo shell or a `-demo` app.
+- Lint keeps this package from importing the demo shell or the kitchen sink.

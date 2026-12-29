@@ -1,6 +1,6 @@
 # seat-map-app
 
-The [`@workspace/seat-map`](../../packages/features/seat-map/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/seat-map-demo`](../seat-map-demo/README.md) shows the same screens inside the demo shell.
+The [`@workspace/seat-map`](../../packages/features/seat-map/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/kitchen-sink-demo`](../kitchen-sink-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run seat-map-app#dev     # local dev (vp dev)

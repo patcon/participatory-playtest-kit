@@ -1,6 +1,6 @@
 # valence-canvas-app
 
-The [`valence-canvas`](../../packages/features/valence-canvas/README.md) feature's plain screens, as their own Worker: one canvas everyone's finger is on, live on the front and on phones, each place also a valence. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/valence-canvas-demo`](../valence-canvas-demo/README.md) shows the same screens inside the demo shell.
+The [`valence-canvas`](../../packages/features/valence-canvas/README.md) feature's plain screens, as their own Worker: one canvas everyone's finger is on, live on the front and on phones, each place also a valence. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/kitchen-sink-demo`](../kitchen-sink-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run valence-canvas-app#dev     # local dev (vp dev)

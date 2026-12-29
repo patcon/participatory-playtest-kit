@@ -1,6 +1,6 @@
 # image-canvas-app
 
-The [`image-canvas`](../../packages/features/image-canvas/README.md) feature's plain screens, as their own Worker: everyone's finger on a picture the emcee picks, live on the front and on phones. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/image-canvas-demo`](../image-canvas-demo/README.md) shows the same screens inside the demo shell.
+The [`image-canvas`](../../packages/features/image-canvas/README.md) feature's plain screens, as their own Worker: everyone's finger on a picture the emcee picks, live on the front and on phones. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/kitchen-sink-demo`](../kitchen-sink-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run image-canvas-app#dev     # local dev (vp dev)

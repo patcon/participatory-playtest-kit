@@ -1,6 +1,6 @@
 # matchmaking-app
 
-The [`@workspace/matchmaking`](../../packages/features/matchmaking/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/matchmaking-demo`](../matchmaking-demo/README.md) shows the same screens inside the demo shell.
+The [`@workspace/matchmaking`](../../packages/features/matchmaking/README.md) feature's plain screens, as their own Worker. `/` opens a fresh session's emcee; `/:uuid/{front,participate,emcee}` are its screens. [`apps/kitchen-sink-demo`](../kitchen-sink-demo/README.md) shows the same screens inside the demo shell.
 
 ```sh
 vp run matchmaking-app#dev     # local dev (vp dev)

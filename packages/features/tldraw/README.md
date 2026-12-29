@@ -1,6 +1,6 @@
 # tldraw
 
-One shared [tldraw](https://tldraw.dev) canvas per session: its room, its screens, its sims and its Simulator pane. Participants and the emcee draw, the front shows the whole drawing, and the emcee can clear it. It deploys nothing itself. Two thin apps wrap it: [`apps/tldraw-app`](../../../apps/tldraw-app/README.md) serves the plain screens, and [`apps/tldraw-demo`](../../../apps/tldraw-demo/README.md) shows them inside the demo shell.
+One shared [tldraw](https://tldraw.dev) canvas per session: its room, its screens, its sims and its Simulator pane. Participants and the emcee draw, the front shows the whole drawing, and the emcee can clear it. It deploys nothing itself. Two apps show it: [`apps/tldraw-app`](../../../apps/tldraw-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell.
 
 ```sh
 vp run @workspace/tldraw#test       # build the test Worker, then unit tests and the workerd tests in tests/

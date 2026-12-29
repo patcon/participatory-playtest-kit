@@ -1,6 +1,6 @@
 # kitchen-sink-demo
 
-Every feature's demo on one site. `/` says what the kit is for, how a demo is laid out and where its activity fits in events and playtests, and shows a card for each demo, with a drawing and a line on what people do in it. `/<feature>` runs that feature's demo exactly as its own `-demo` app runs it at `/`, under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas` and `tldraw`, named by each feature's `name`.
+Every feature's demo on one site. `/` says what the kit is for, how a demo is laid out and where its activity fits in events and playtests, and shows a card for each demo, with a drawing and a line on what people do in it. `/<feature>` runs that feature's demo under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas` and `tldraw`, named by each feature's `name`.
 
 ```sh
 vp run kitchen-sink-demo#dev     # local dev: vp dev, plus a watch build of each workspace package it uses
@@ -8,7 +8,7 @@ vp run kitchen-sink-demo#test    # build, then the workerd test in tests/
 vp run kitchen-sink-demo#deploy  # build and deploy (needs `cf` login)
 ```
 
-Dev serves https on every interface, as the other `-demo` apps do, so a phone on the same network can open the QR code's link. Open the desktop at the `Network:` URL, not `localhost`, because the invite link reuses the page's host.
+Dev serves https on every interface, so a phone on the same network can open the QR code's link. The agents SDK calls `crypto.randomUUID()`, which browsers only provide on https or localhost. [`@vitejs/plugin-basic-ssl`](https://github.com/vitejs/vite-plugin-basic-ssl) makes a self-signed cert, so each device shows a certificate warning on its first visit. Open the desktop at the `Network:` URL, not `localhost`, because the invite link reuses the page's host.
 
 `vp run dev:share` (`SHARE=1`) also opens a public trycloudflare.com tunnel, for phones off the local network; press `t + enter` to close it, or `a + enter` to extend it past its one hour. The tunnel serves its own https, so the self-signed cert is dropped. Open the desktop at the `Tunnel:` URL so the invite link uses it. Anyone with the link can reach the dev server.
 

@@ -5,7 +5,7 @@ description: Launch and drive this repo's real app (apps/kitchen-sink-demo, the 
 
 # Verify the kitchen sink
 
-`apps/kitchen-sink-demo` is the deployed site: every feature's demo on one origin. Each feature runs in a room (a Durable Object) named by a session uuid, seen from three roles: **front** (the shared screen), **participate** (a phone) and **emcee** (the host's phone). Verify here whatever feature package you changed. The `-app` and other `-demo` apps are thin wrappers of the same packages.
+`apps/kitchen-sink-demo` is the deployed site: every feature's demo on one origin. Each feature runs in a room (a Durable Object) named by a session uuid, seen from three roles: **front** (the shared screen), **participate** (a phone) and **emcee** (the host's phone). Verify here whatever feature package you changed. The `-app` apps are thin wrappers of the same packages.
 
 Everything goes through one script. Set this at the start of each shell call, from the repo root:
 

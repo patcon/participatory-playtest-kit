@@ -8,11 +8,11 @@ import { parseArgs } from "node:util";
 import { runTemplate, runTemplateCli } from "bingo";
 import { z } from "zod";
 
-import template, { SOURCE_DIRS, sourcesFor } from "../src/template.ts";
+import template, { SOURCE_APPS, SOURCE_DIRS } from "../src/template.ts";
 
 /**
  * Vite+ runs local generators from their own parent folder (tools/). The template writes from the
- * repo root: the feature in packages/features/<name>, its apps in apps/. The path handed to Bingo
+ * repo root: the feature in packages/features/<name>, its app in apps/. The path handed to Bingo
  * stays relative to the working directory: Vite+ finds the new packages by the relative paths it
  * writes, then installs and formats them.
  */
@@ -39,7 +39,7 @@ async function main() {
     },
   });
   const options = z.object(template.options).parse(values);
-  for (const dir of sourcesFor(options.demo).map((source) => SOURCE_DIRS[source](options.name))) {
+  for (const dir of SOURCE_APPS.map((source) => SOURCE_DIRS[source](options.name))) {
     if (fs.existsSync(path.join(ROOT, dir))) {
       throw new Error(`Directory already exists: ${dir}`);
     }

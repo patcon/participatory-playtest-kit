@@ -8,17 +8,17 @@ import { z } from "zod";
 import pkgJson from "../package.json" with { type: "json" };
 
 /**
- * The generator copies these packages: the counter feature and its app, and with `--demo` its
- * demo app. So each template is always a real package that is linted, type-checked and built
- * with the rest of the workspace.
+ * The generator copies these packages: the counter feature and its app. So each template is always a
+ * real package that is linted, type-checked and built with the rest of the workspace.
  */
-export type SourceApp = "counter" | "counter-app" | "counter-demo";
+export type SourceApp = "counter" | "counter-app";
+
+export const SOURCE_APPS: ReadonlyArray<SourceApp> = ["counter", "counter-app"];
 
 /** Each source's folder, from the repo root. The generated ones go in the same place, renamed. */
 export const SOURCE_DIRS: Record<SourceApp, (name: string) => string> = {
   counter: (name) => `packages/features/${name}`,
   "counter-app": (name) => `apps/${name}-app`,
-  "counter-demo": (name) => `apps/${name}-demo`,
 };
 
 export function sourceDir(app: SourceApp): string {
@@ -47,87 +47,136 @@ type Source = {
   starterFiles?: string;
 };
 
-/** Where an app imports from the `counter` feature. */
-const importsCounter = (...files: Array<string>) =>
-  files.map((file): Rename => ({
-    file,
-    from: 'from "@workspace/counter/',
-    to: (name) => `from "@workspace/${name}/`,
-  }));
-
-/** Where an app depends on the `counter` feature and imports its styles. */
-const USES_COUNTER: Array<Rename> = [
-  {
-    file: "package.json",
-    from: '"@workspace/counter": "workspace:*"',
-    to: (name) => `"@workspace/${name}": "workspace:*"`,
-  },
-  {
-    file: "src/index.css",
-    from: '"@workspace/counter/styles.css"',
-    to: (name) => `"@workspace/${name}/styles.css"`,
-  },
-  ...["README.md", "tests/server.test.ts"].map((file): Rename => ({
-    file,
-    from: "packages/features/counter",
-    to: (name) => `packages/features/${name}`,
-  })),
-  { file: "README.md", from: "`counter`", to: (name) => `\`${name}\`` },
-  {
-    file: "README.md",
-    from: "`@workspace/counter/",
-    to: (name) => `\`@workspace/${name}/`,
-  },
-  ...importsCounter("worker/index.ts", "tests/server.test.ts"),
-];
-
 /** Where each feature's demo manifest lives, one entry per feature. */
 export const DEMOS_DIR = "packages/demos";
-
-/** The counter's entry in it, which the counter demo shows. */
-const DEMOS_COUNTER = "@workspace/demos/counter";
-
-/** Where the counter demo names it. */
-const SHOWS_COUNTER_DEMO = ["src/main.tsx", "README.md"];
 
 /**
  * With `--demo`, the demo's manifest: `packages/demos/src/counter.tsx` copied as `<name>.tsx`, and
  * `packages/demos/package.json` with its entry and its dependency on the feature added.
  */
 export function demosTree(name: string): FileTree {
-  const dir = fileURLToPath(new URL(`../../../${DEMOS_DIR}/`, import.meta.url));
-  const manifest = fs.readFileSync(path.join(dir, "src/counter.tsx"), "utf8");
-  const renames: Array<[from: string, to: string]> = [
+  const manifest = "src/counter.tsx";
+  const read = readerOf(DEMOS_DIR);
+  const renamed = replaced(read(manifest), `${DEMOS_DIR}/${manifest}`, [
     ['from "@workspace/counter/', `from "@workspace/${name}/`],
     ['name: "Counter"', `name: ${JSON.stringify(titleOf(name))}`],
-  ];
-  let renamed = manifest;
-  for (const [from, to] of renames) {
-    if (!renamed.includes(from)) {
-      throw new Error(
-        `Template drift: expected ${JSON.stringify(from)} in ${DEMOS_DIR}/src/counter.tsx`,
-      );
-    }
-    renamed = renamed.replaceAll(from, to);
-  }
-  const pkg = z
-    .record(z.string(), z.unknown())
-    .parse(JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")));
-  const { exports, dependencies } = z
-    .object({
-      exports: z.record(z.string(), z.string()),
-      dependencies: z.record(z.string(), z.string()),
-    })
-    .parse(pkg);
-  const entry = {
-    ...pkg,
-    exports: sortedKeys({ ...exports, [`./${name}`]: `./src/${name}.tsx` }),
-    dependencies: sortedKeys({ ...dependencies, [`@workspace/${name}`]: "workspace:*" }),
-  };
+  ]);
+  const pkg = withFeature(read("package.json"), name);
   return {
-    "package.json": `${JSON.stringify(entry, null, 2)}\n`,
+    "package.json": json({
+      ...pkg,
+      exports: sortedKeys({ ...pkg.exports, [`./${name}`]: `./src/${name}.tsx` }),
+    }),
     src: { [`${name}.tsx`]: renamed },
   };
+}
+
+/** The app that shows every feature's demo. */
+export const KITCHEN_SINK_DIR = "apps/kitchen-sink-demo";
+
+/**
+ * With `--demo`, the kitchen sink's files with the feature added beside the counter: its room class and
+ * route, its Durable Object, its styles, and its demo with a card, which borrows the counter's drawing.
+ */
+export function kitchenSinkTree(name: string): FileTree {
+  const agent = titleOf(name).replaceAll(" ", "");
+  const feature = `${agent.charAt(0).toLowerCase()}${agent.slice(1)}`;
+  const read = readerOf(KITCHEN_SINK_DIR);
+  const importFeature = `import { counter } from "@workspace/counter/feature";\n`;
+  const importRenamed = `import { counter as ${feature} } from "@workspace/${name}/feature";\n`;
+  /** `file`, with each `added` straight after its `anchor`. */
+  const adding = (file: string, additions: Array<[anchor: string, added: string]>) =>
+    replaced(
+      read(file),
+      `${KITCHEN_SINK_DIR}/${file}`,
+      additions.map(([anchor, added]) => [anchor, `${anchor}${added}`]),
+    );
+  const importDemo = `import { demo as counterDemo } from "@workspace/demos/counter";\n`;
+  const importStyles = `@import "@workspace/counter/styles.css";\n`;
+  const lastDemo = "      Drawing: TldrawDrawing,\n    },\n  ],\n";
+  return {
+    "package.json": json(withFeature(read("package.json"), name)),
+    "cloudflare.config.ts": adding("cloudflare.config.ts", [
+      [
+        `      Counter: exports.durableObject({ storage: "sqlite" }),\n`,
+        `      ${agent}: exports.durableObject({ storage: "sqlite" }),\n`,
+      ],
+    ]),
+    src: {
+      "index.css": adding("src/index.css", [
+        [importStyles, `@import "@workspace/${name}/styles.css";\n`],
+      ]),
+      "main.tsx": adding("src/main.tsx", [
+        [importFeature, importRenamed],
+        [importDemo, `import { demo as ${feature}Demo } from "@workspace/demos/${name}";\n`],
+        [
+          lastDemo,
+          `  [
+    ${feature}.name,
+    {
+      manifest: ${feature}Demo,
+      description: "What people do, and what comes of it.",
+      Drawing: CounterDrawing,
+    },
+  ],
+`,
+        ],
+      ]),
+    },
+    worker: {
+      "index.ts": adding("worker/index.ts", [
+        [importFeature, importRenamed],
+        [
+          "export class Counter extends featureRoom(counter) {}\n",
+          `export class ${agent} extends featureRoom(${feature}) {}\n`,
+        ],
+        [
+          "      routeRoom(request, counter, ctx.exports.Counter),\n",
+          `      routeRoom(request, ${feature}, ctx.exports.${agent}),\n`,
+        ],
+      ]),
+    },
+  };
+}
+
+/** Reads the text of files in `dir`, a folder from the repo root. */
+function readerOf(dir: string): (file: string) => string {
+  const root = fileURLToPath(new URL(`../../../${dir}/`, import.meta.url));
+  return (file) => fs.readFileSync(path.join(root, file), "utf8");
+}
+
+/** `text`, from the file at `at`, with each `from` made `to`; one that isn't there is drift. */
+function replaced(text: string, at: string, changes: Array<[from: string, to: string]>): string {
+  let changed = text;
+  for (const [from, to] of changes) {
+    if (!changed.includes(from)) {
+      throw new Error(`Template drift: expected ${JSON.stringify(from)} in ${at}`);
+    }
+    changed = changed.replaceAll(from, () => to);
+  }
+  return changed;
+}
+
+/** What a package.json that a demo is added to must have; its other fields are kept as they are. */
+const PackageSchema = z.looseObject({
+  exports: z.record(z.string(), z.string()).optional(),
+  dependencies: z.record(z.string(), z.string()),
+});
+
+/** A package.json's fields, depending on the feature `name` too. */
+function withFeature(text: string, name: string) {
+  // Checked, not parsed: parsing would put the fields the schema names first.
+  const pkg = z
+    .custom<z.infer<typeof PackageSchema>>((value) => PackageSchema.safeParse(value).success)
+    .parse(JSON.parse(text));
+  return {
+    ...pkg,
+    dependencies: sortedKeys({ ...pkg.dependencies, [`@workspace/${name}`]: "workspace:*" }),
+  };
+}
+
+function json(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
 }
 
 /** `my-app` as a demo's shown name, `My App`. */
@@ -144,7 +193,7 @@ function sortedKeys(record: Record<string, string>): Record<string, string> {
 
 /**
  * A change to a source's name occurrences fails the generator instead of leaving its name behind.
- * `name` is the feature's; its apps are `<name>-app` and `<name>-demo`, and import from `<name>`.
+ * `name` is the feature's; its app is `<name>-app`, and imports from `<name>`.
  */
 const SOURCES: Record<SourceApp, Source> = {
   counter: {
@@ -164,6 +213,14 @@ const SOURCES: Record<SourceApp, Source> = {
         from: 'name: "counter-test"',
         to: (name) => `name: "${name}-test"`,
       },
+      // Its room's path segment: with the counter's own, the two would answer to one path in the kitchen sink.
+      { file: "src/feature.ts", from: 'name: "counter"', to: (name) => `name: "${name}"` },
+      {
+        file: "src/simulation/index.ts",
+        from: 'crowdsByKey(\n  "counter"',
+        to: (name) => `crowdsByKey(\n  "${name}"`,
+      },
+      { file: "src/screens.tsx", from: "`counter.front-qr.", to: (name) => `\`${name}.front-qr.` },
       { file: "README.md", from: "# counter\n", to: (name) => `# ${name}\n` },
       {
         file: "README.md",
@@ -194,35 +251,36 @@ const SOURCES: Record<SourceApp, Source> = {
       },
       { file: "README.md", from: "# counter-app\n", to: (name) => `# ${name}-app\n` },
       { file: "README.md", from: "vp run counter-app#", to: (name) => `vp run ${name}-app#` },
-      { file: "README.md", from: "counter-demo", to: (name) => `${name}-demo` },
-      ...USES_COUNTER,
-      ...importsCounter("src/main.tsx"),
-    ],
-    checkLeftovers: true,
-    starterFiles: "src/main.tsx (which screen renders each page)",
-  },
-  "counter-demo": {
-    renames: [
+      { file: "README.md", from: "`counter`", to: (name) => `\`${name}\`` },
+      {
+        file: "README.md",
+        from: "`@workspace/counter/",
+        to: (name) => `\`@workspace/${name}/`,
+      },
+      { file: "README.md", from: "/agents/counter/", to: (name) => `/agents/${name}/` },
       {
         file: "package.json",
-        from: '"name": "counter-demo"',
-        to: (name) => `"name": "${name}-demo"`,
+        from: '"@workspace/counter": "workspace:*"',
+        to: (name) => `"@workspace/${name}": "workspace:*"`,
       },
       {
-        file: "cloudflare.config.ts",
-        from: 'name: "counter-demo"',
-        to: (name) => `name: "${name}-demo"`,
+        file: "src/index.css",
+        from: '"@workspace/counter/styles.css"',
+        to: (name) => `"@workspace/${name}/styles.css"`,
       },
-      { file: "README.md", from: "# counter-demo\n", to: (name) => `# ${name}-demo\n` },
-      { file: "README.md", from: "vp run counter-demo#", to: (name) => `vp run ${name}-demo#` },
-      ...USES_COUNTER,
-      ...SHOWS_COUNTER_DEMO.map((file): Rename => ({
+      ...["README.md", "tests/server.test.ts"].map((file): Rename => ({
         file,
-        from: DEMOS_COUNTER,
-        to: (name) => `@workspace/demos/${name}`,
+        from: "packages/features/counter",
+        to: (name) => `packages/features/${name}`,
+      })),
+      ...["src/main.tsx", "worker/index.ts", "tests/server.test.ts"].map((file): Rename => ({
+        file,
+        from: 'from "@workspace/counter/',
+        to: (name) => `from "@workspace/${name}/`,
       })),
     ],
     checkLeftovers: true,
+    starterFiles: "src/main.tsx (which screen renders each page)",
   },
 };
 
@@ -283,48 +341,46 @@ export default createTemplate({
     name: z
       .string()
       .regex(/^[a-z][a-z0-9-]*$/, "Use lowercase letters, digits and dashes")
-      .describe(
-        "Feature name: packages/features/<name>, and its apps <name>-app (and <name>-demo)",
-      ),
+      .describe("Feature name: packages/features/<name>, and its app <name>-app"),
     demo: z
       .boolean()
       .optional()
       .describe(
-        "Also make <name>-demo from apps/counter-demo: the feature in the /:uuid/demo shell",
+        "Also show the feature in the demo shell: its manifest in packages/demos, at /<name> in the kitchen sink",
       ),
   },
 
   produce({ options }) {
-    const { name, demo } = options;
-    const sources = sourcesFor(demo);
-    const top = demo ? `${name}-demo` : `${name}-app`;
+    const { name, demo = false } = options;
+    const app = demo ? "kitchen-sink-demo" : `${name}-app`;
     return {
-      // Bingo writes from the repo root: the feature in packages/features, its apps in apps.
-      files: generatedTree(name, sources),
+      // Bingo writes from the repo root: the feature in packages/features, its app in apps.
+      files: generatedTree(name, demo),
       suggestions: [
-        `Run \`vp run -t ${top}#build\` before your first commit: it builds the workspace packages the apps use and writes .cloudflare/types, which the pre-commit type check reads.`,
-        `Run \`vp run ${top}#dev\` to start it locally.`,
-        `Replace the starter counter in ${starterFiles(name, sources).join("; in ")}.`,
-        `Deploy with \`vp run ${top}#deploy\` (needs \`cf\` login).`,
+        `Run \`vp run -t ${name}-app#build\`${demo ? ` and \`vp run -t ${app}#build\`` : ""} before your first commit: it writes .cloudflare/types, which the pre-commit type check reads.`,
+        `Run \`vp run ${app}#dev\` to start it locally${demo ? `, at /${name}` : ""}.`,
+        `Replace the starter counter in ${starterFiles(name, demo).join("; in ")}.`,
+        demo
+          ? `Test its room in ${KITCHEN_SINK_DIR}/tests/server.test.ts, as the others are.`
+          : `Deploy with \`vp run ${app}#deploy\` (needs \`cf\` login).`,
       ],
     };
   },
 });
 
 /** Where to start replacing the starter counter, folder by folder. */
-function starterFiles(name: string, sources: Array<SourceApp>): Array<string> {
-  const files = sources.flatMap((source) => {
+function starterFiles(name: string, demo: boolean): Array<string> {
+  const files = SOURCE_APPS.flatMap((source) => {
     const starter = SOURCES[source].starterFiles;
     return starter === undefined ? [] : [`${SOURCE_DIRS[source](name)}: ${starter}`];
   });
-  return sources.includes("counter-demo")
-    ? [...files, `${DEMOS_DIR}: src/${name}.tsx (which screen plays each role, and the tool panes)`]
+  return demo
+    ? [
+        ...files,
+        `${DEMOS_DIR}: src/${name}.tsx (which screen plays each role, and the tool panes)`,
+        `${KITCHEN_SINK_DIR}: src/main.tsx (its card's description and drawing)`,
+      ]
     : files;
-}
-
-/** What a run copies: the feature and its app, and with `--demo` its demo app. */
-export function sourcesFor(demo: boolean | undefined): Array<SourceApp> {
-  return demo ? ["counter", "counter-app", "counter-demo"] : ["counter", "counter-app"];
 }
 
 /** One source, copied and renamed for `name`. */
@@ -334,28 +390,13 @@ export function renamedTree(app: SourceApp, name: string): FileTree {
   return files;
 }
 
-/** Each source's renamed copy, placed at its folder from the repo root. */
-export function generatedTree(name: string, sources: Array<SourceApp>): FileTree {
-  const root: FileTree = {};
-  for (const source of sources) {
-    const segments = SOURCE_DIRS[source](name).split("/");
-    const leaf = segments.pop()!;
-    let dir = root;
-    for (const segment of segments) {
-      const next = (dir[segment] ??= {});
-      if (typeof next === "string") {
-        throw new Error(`${segment} is a file`);
-      }
-      dir = next;
-    }
-    dir[leaf] = renamedTree(source, name);
-  }
-  if (sources.includes("counter-demo")) {
-    const packages = root.packages;
-    if (typeof packages !== "object") {
-      throw new Error("packages is not a folder");
-    }
+/** What a run writes, from the repo root: each source's renamed copy, and with `demo`, its demo in the kitchen sink. */
+export function generatedTree(name: string, demo: boolean): FileTree {
+  const packages: FileTree = { features: { [name]: renamedTree("counter", name) } };
+  const apps: FileTree = { [`${name}-app`]: renamedTree("counter-app", name) };
+  if (demo) {
     packages.demos = demosTree(name);
+    apps["kitchen-sink-demo"] = kitchenSinkTree(name);
   }
-  return root;
+  return { packages, apps };
 }

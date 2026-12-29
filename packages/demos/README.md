@@ -1,6 +1,6 @@
 # @workspace/demos
 
-Each feature's demo manifest for the [demo shell](../demo-shell/README.md): which screen plays each role, which is a stand-in, the tool panes, and any overlay. This package is the glue between the features and the shell, so a feature never depends on the shell. One entry per feature, so an app that shows one demo doesn't load the others.
+Each feature's demo manifest for the [demo shell](../demo-shell/README.md): which screen plays each role, which is a stand-in, the tool panes, and any overlay. This package is the glue between the features and the shell, so a feature never depends on the shell. One entry per feature, so an app can show one demo without loading the others.
 
 | Import                                | File                         | What                                                                                                                            |
 | ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ Each feature's demo manifest for the [demo shell](../demo-shell/README.md): whic
 | `@workspace/demos/styles.css`         | `src/styles.css`             | Import it in an app's CSS: it points Tailwind at these files, which sit outside the app.                                        |
 
 - `src/neighbourToasts.tsx` — seat-map's overlay: a toast for each sim seated in front of, behind, left and right of the person, with its code, so the user can enter it on the phone. Each direction has a fixed id, so a toast updates in place. They stack with in front on top, then right, left and behind, each waiting for those beneath it, and they all go when the sims stop. It reads the sims through `@workspace/seat-map/sims`.
-- Apps that show these: `apps/<feature>-demo`, each showing one demo at `/`, and [`apps/kitchen-sink-demo`](../../apps/kitchen-sink-demo/README.md), showing all of them, each under `/<feature>`.
+- [`apps/kitchen-sink-demo`](../../apps/kitchen-sink-demo/README.md) shows all of them, each under `/<feature>`.
 
 ```sh
 vp run @workspace/demos#typecheck

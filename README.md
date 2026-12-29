@@ -14,19 +14,19 @@ _This README is a stub._
 
 ## Layout
 
-| Where                                         | What                                                                                                                                                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/features/*`                         | The features: `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas`, `tldraw`. Each holds its logic, screens, sims and tests. |
-| `packages/room`                               | The room every feature runs on: participants, connections, storage, a view per screen, and streams.                                                                                         |
-| `packages/touch-canvas`                       | A canvas everyone's finger is on, which `valence-canvas` and `image-canvas` build on.                                                                                                       |
-| `packages/datasets`                           | Per-person data that activities produce and take as inputs, with sample datasets.                                                                                                           |
-| `packages/demo-shell`                         | The demo shell: pairs devices, swaps roles, and hosts tool panes.                                                                                                                           |
-| `packages/demos`                              | Each feature's demo manifest for the demo shell.                                                                                                                                            |
-| `packages/simulator`<br>`packages/ui`         | Simulated participants, and shared components.                                                                                                                                              |
-| `apps/<feature>-app`<br>`apps/<feature>-demo` | Each feature served plainly, and in the demo shell.                                                                                                                                         |
-| `apps/kitchen-sink-demo`                      | Every feature's demo on one site, the one that's deployed. Its `tldraw` needs a licence key there.                                                                                          |
-| `tools/cf-agent-app`                          | Generates a new feature package and its apps.                                                                                                                                               |
-| `docs/intent`<br>`docs/research`              | Why the design is the way it is.                                                                                                                                                            |
+| Where                                 | What                                                                                                                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/features/*`                 | The features: `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas`, `tldraw`. Each holds its logic, screens, sims and tests. |
+| `packages/room`                       | The room every feature runs on: participants, connections, storage, a view per screen, and streams.                                                                                         |
+| `packages/touch-canvas`               | A canvas everyone's finger is on, which `valence-canvas` and `image-canvas` build on.                                                                                                       |
+| `packages/datasets`                   | Per-person data that activities produce and take as inputs, with sample datasets.                                                                                                           |
+| `packages/demo-shell`                 | The demo shell: pairs devices, swaps roles, and hosts tool panes.                                                                                                                           |
+| `packages/demos`                      | Each feature's demo manifest for the demo shell.                                                                                                                                            |
+| `packages/simulator`<br>`packages/ui` | Simulated participants, and shared components.                                                                                                                                              |
+| `apps/<feature>-app`                  | Each feature's plain screens, served without the demo shell.                                                                                                                                |
+| `apps/kitchen-sink-demo`              | Every feature's demo on one site, the one that's deployed. Its `tldraw` needs a licence key there.                                                                                          |
+| `tools/cf-agent-app`                  | Generates a new feature package and its apps.                                                                                                                                               |
+| `docs/intent`<br>`docs/research`      | Why the design is the way it is.                                                                                                                                                            |
 
 ## Development
 
@@ -48,10 +48,10 @@ vp run build:packages && vp run -r test
 vp run -r build
 ```
 
-- Run an app's development server, such as the counter's demo:
+- Run an app's development server, such as the one with every demo:
 
 ```bash
-vp run counter-demo#dev
+vp run kitchen-sink-demo#dev
 ```
 
 ## Editor: Zed
