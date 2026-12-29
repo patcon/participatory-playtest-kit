@@ -254,14 +254,11 @@ export function findCorners(links: ReadonlyArray<Link>): Corners | undefined {
   return [a, b, c, d];
 }
 
-const SMOOTHING_STEPS = 60;
-/** How much a person's own spot counts, against 1 for the middle of their neighbours'. */
-const OWN_SPOT = 0.3;
-
 /**
  * Where each person in the corners' group sits on the map. The corners are at its corners; anyone else
- * is placed by how many links they are from each of the four, then evened out with their neighbours.
- * Empty if the corners are no longer joined by links.
+ * is placed by how many links they are from each of the four, so in a room with every link made, rows and
+ * columns are straight and even. Not evened out with their neighbours, which pulls the sides in, as a
+ * cloth hung by its corners. Empty if the corners are no longer joined by links.
  */
 export function placesOf(
   links: ReadonlyArray<Link>,
@@ -282,7 +279,7 @@ export function placesOf(
     [corners[2], { x: 1, y: 1 }],
     [corners[3], { x: 0, y: 1 }],
   ]);
-  const own = new Map(
+  return new Map(
     [...group.keys()].map((id): [ParticipantId, Place] => [
       id,
       pinned.get(id) ?? {
@@ -291,20 +288,4 @@ export function placesOf(
       },
     ]),
   );
-  let places = own;
-  for (let step = 0; step < SMOOTHING_STEPS; step++) {
-    const before = places;
-    const evened = (id: ParticipantId, spot: Place, side: keyof Place) => {
-      const beside = neighbours.get(id)!;
-      const middle = beside.reduce((sum, next) => sum + before.get(next)![side], 0) / beside.length;
-      return (OWN_SPOT * spot[side] + middle) / (OWN_SPOT + 1);
-    };
-    places = new Map(
-      [...own].map(([id, spot]) => [
-        id,
-        pinned.get(id) ?? { x: evened(id, spot, "x"), y: evened(id, spot, "y") },
-      ]),
-    );
-  }
-  return places;
 }

@@ -2,7 +2,6 @@ import { seededRng, shuffle } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
 import type { Link } from "../src/feature.ts";
 import { seating } from "../src/simulation/seating.ts";
-import type { Seat } from "../src/simulation/seating.ts";
 import {
   canSpread,
   findCorners,
@@ -69,19 +68,14 @@ describe("spreading a room with every link made", () => {
       }
     });
 
-    it(`puts everyone in ${rows} rows of ${cols} in their row and column's order`, () => {
+    it(`draws ${rows} rows of ${cols} straight and evenly spaced`, () => {
       const { corners, links, everyone, seats } = room(rows, cols);
       const places = placesOf(links, corners);
-      const ordered = (side: keyof Place, seat: keyof Seat) =>
-        everyone.every((a) =>
-          everyone.every(
-            (b) =>
-              seats.seatOf(a)![seat] >= seats.seatOf(b)![seat] ||
-              places.get(a)![side] < places.get(b)![side],
-          ),
-        );
-      expect(ordered("x", "col")).toBe(true);
-      expect(ordered("y", "row")).toBe(true);
+      for (const id of everyone) {
+        const { row, col } = seats.seatOf(id)!;
+        expect(places.get(id)!.x).toBeCloseTo(col / (cols - 1));
+        expect(places.get(id)!.y).toBeCloseTo(row / (rows - 1));
+      }
     });
   }
 });
