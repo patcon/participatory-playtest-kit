@@ -71,15 +71,21 @@ export function ArrivalsDrawing() {
   );
 }
 
+/** The room's map, with a circle swept over it that lights up two people's phones. */
 export function SeatMapDrawing() {
   return (
     <Frame>
       <path d="M60 64L45 30L80 22L115 34L98 66L60 64L80 22L98 66" />
+      {[
+        [45, 30],
+        [80, 22],
+        [115, 34],
+      ].map(([x, y]) => (
+        <circle key={x} className="fill-muted" cx={x} cy={y} r={4} />
+      ))}
+      <ellipse cx={79} cy={65} fill="currentColor" fillOpacity={0.15} rx={36} ry={18} />
       <Dots
         at={[
-          [45, 30],
-          [80, 22],
-          [115, 34],
           [60, 64],
           [98, 66],
         ]}
