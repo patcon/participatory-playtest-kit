@@ -22,6 +22,9 @@ export type Code = string;
 /** An undirected link between two neighbours, sorted so `a < b`. */
 export type Link = readonly [ParticipantId, ParticipantId];
 
+/** A link as one word, to look it up by. */
+export const linkKey = ([a, b]: Link) => `${a}|${b}`;
+
 /** What entering a code did: made a link, found one already there, was your own, or matched no one. */
 export type Outcome = "linked" | "already" | "self" | "unknown";
 

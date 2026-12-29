@@ -9,25 +9,32 @@ interface Ping {
   gain: number;
   /** Seconds until it can't be heard. */
   decayS: number;
+  /** Seconds until it starts: at once by default. */
+  afterS?: number;
+  attackS?: number;
 }
 
 const ATTACK_S = 0.004;
 const BEND_S = 0.06;
 
-/** One sine that starts at once and dies away. */
-function ping(context: AudioContext, out: AudioNode, { hz, toHz = hz, gain, decayS }: Ping): void {
-  const now = context.currentTime;
+/** One sine that starts quickly and dies away. */
+export function ping(
+  context: BaseAudioContext,
+  out: AudioNode,
+  { hz, toHz = hz, gain, decayS, afterS = 0, attackS = ATTACK_S }: Ping,
+): void {
+  const now = context.currentTime + afterS;
   const oscillator = new OscillatorNode(context, { frequency: hz });
   oscillator.frequency.setValueAtTime(hz, now);
   oscillator.frequency.exponentialRampToValueAtTime(toHz, now + BEND_S);
   const envelope = new GainNode(context, { gain: 0 });
   envelope.gain.setValueAtTime(0, now);
-  envelope.gain.linearRampToValueAtTime(gain, now + ATTACK_S);
-  envelope.gain.setTargetAtTime(0, now + ATTACK_S, decayS / 6);
+  envelope.gain.linearRampToValueAtTime(gain, now + attackS);
+  envelope.gain.setTargetAtTime(0, now + attackS, decayS / 6);
   oscillator.connect(envelope).connect(out);
   oscillator.addEventListener("ended", () => envelope.disconnect());
   oscillator.start(now);
-  oscillator.stop(now + ATTACK_S + decayS * 1.3);
+  oscillator.stop(now + attackS + decayS * 1.3);
 }
 
 /** A metal tube's overtones, which fade before its note does. */

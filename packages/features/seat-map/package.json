@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
+    "./link-sound": "./src/sound/link.ts",
     "./perspective": "./src/front/perspective.ts",
     "./screens": "./src/screens.tsx",
     "./scrub": "./src/scrub.ts",

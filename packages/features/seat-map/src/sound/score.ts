@@ -5,6 +5,9 @@
 export const CHIME_NOTES = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95].map(hzOf);
 export const GLASS_NOTES = [69, 71, 74, 76, 78, 81, 83, 86].map(hzOf);
 
+/** Lower and softer than the chimes, for the front's speakers. */
+export const LINK_NOTES = [62, 64, 66, 69, 71, 74, 76, 78].map(hzOf);
+
 /** A MIDI note's frequency. */
 function hzOf(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
