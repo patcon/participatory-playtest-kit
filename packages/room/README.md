@@ -1,13 +1,13 @@
 # room
 
-A session room that runs one feature. A feature is a pure value: its state, a `reduce` that folds the room's events into that state, the actions each role may send, the view each role gets, and any stream channels its participants send samples on. The room owns everything else: connections, who each participant is, storage, and the wire. See [the intent doc](../../docs/intent/feature-room.md) for why.
+A session room that runs one feature. A feature is a pure value: its state, a `reduce` that folds the room's events into that state, the actions each role may send, the view each role gets, and any stream channels its participants, or its emcee and front, send samples on. The room owns everything else: connections, who each participant is, storage, and the wire. See [the intent doc](../../docs/intent/feature-room.md) for why.
 
 | Import                   | What                                                                                                                                                                                                                                                                                                                                              | Runs in  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `EventContext`, `Next`, `StreamsOf`, `StreamSample`, `DerivedOf`, `ChannelsOf`, `Derivation`, `StreamHistory`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`, `sampleFrame`)                                                                                         | anywhere |
+| `room`                   | `Feature`, `RoomEvent`, `RoomContext`, `EventContext`, `Next`, `StreamsOf`, `HostStreamsOf`, `StreamSample`, `DerivedOf`, `ChannelsOf`, `Derivation`, `StreamHistory`, and the wire protocol (`ConnectQuery`, `ServerMessage`, `ACT`, `PONG`, `answerPing`, `sampleFrame`)                                                                        | anywhere |
 | `@workspace/room/server` | `featureRoom(feature)`, the feature's Agent class, and `routeRoom(request, feature, ctx.exports.X)`                                                                                                                                                                                                                                               | Worker   |
-| `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store, with its `sample`, `samples` and `streams`; `readStream(streams, channel)`, for a screen that draws every frame                                                                                                                                              | browser  |
-| `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, act, sample, samples, streams }`; `useStream(streams, channel)`                                                                                                                                                                                                                         | browser  |
+| `@workspace/room/client` | `connectRoom({ feature, session, role, pid })`: one screen's connection, as a store, with its `id`, `sample`, `samples` and `streams`; `readStream(streams, channel)`, for a screen that draws every frame                                                                                                                                        | browser  |
+| `@workspace/room/react`  | `useRoom(feature, session, role, pid?)`: `{ status, view, id, act, sample, samples, streams }`; `useStream(streams, channel)`                                                                                                                                                                                                                     | browser  |
 | `@workspace/room/sims`   | `connectSims(feature, session, { views })`: sims' sockets, each its own participant asking for no views, or with `views: true` its participant view; `roomCrowd({ connect, policy })`, whose sims act; `streamCrowd({ connect, policy, onMessage })`, whose sims send samples, one frame a tick each, and hand what the room sends to `onMessage` | browser  |
 
 ## A feature
@@ -54,6 +54,26 @@ export const valence: Feature<ValenceTypes> = {
 - **Down.** The emcee and the front get `{ type: "room.stream", samples, left, cleared?, whole? }`: the whole current set right after they connect, marked `whole`, which replaces what the screen had, then only changes, batched at most every 50 ms. For a change, apply `left` first, forgetting those participants' values on every channel, then `cleared`, forgetting one participant's value on one derived channel, then `samples`, by channel and pid. `samples` holds the derived channels' values too, under their own names. A participant is in `left` when it leaves, or when one of its screens closes, followed by what its other screens last sent. Screens asking for no views or no streams (`streams=none`, as sims do) get none.
 - **To participants.** They get none either, unless the feature shares channels with them: `participantStreams(state)` names which, such as each other's cursors. They then get the same frames with only those channels. When a change of state shares more or fewer, every participant gets a `whole` frame at once. With N participants moving, a shared channel sends each of them N values a batch, so share only what phones show.
 - **Read.** `useRoom` gives `streams`, a store apart from the view, so a batch re-renders only what reads it: `useStream(streams, "valence")` is a `ReadonlyMap` from pid to its latest sample, and `useStream(streams, "group")` the same for a derived channel. On the server, a feature reads a participant's recent samples through derived channels, and everyone's latest in `reduce` only, as `room.latest`, such as to save them. A sample alone never runs `reduce`.
+
+### Host streams
+
+The emcee and the front can send live samples too, such as where someone is pointing on the front's map. A feature declares those channels apart, in `FeatureTypes["hostStreams"]`, with a schema for each in `feature.hostStreams`:
+
+```ts
+export const seatMap: Feature<SeatMapTypes> = {
+	...
+	hostStreams: { pointer: PointerSchema },
+	participantStreams: (state) => (isScrubbing(state) ? ["pointer"] : []),
+};
+```
+
+- **The same `sample` and `samples`.** An emcee's or a front's take the host channels, and a participant's its own. A frame on the other side's channels is ignored, and logged once per connection.
+- **By connection, not by `pid`.** Each value is under the connection id of the screen that sent it, so two fronts, or a front and the emcee's preview of it, never overwrite each other. `useRoom` and `connectRoom` give a screen its own `id`, the same when its socket reopens, to tell its own samples from others'.
+- **Gone with the screen.** When a screen closes, its id is in the frame's `left`. If its socket has already reopened, the new one's value follows at once.
+- **Down.** They go out in the same `room.stream` frames, to the emcee and the front, and to participants on the channels `participantStreams` names. They never reach `room.latest` or a derived channel: those read participants only.
+- **Names.** A host stream can't share a participants' stream's name, nor a derived channel's: the type becomes a message saying so.
+
+`tests/worker/pointers.ts` is the working example, with its behaviour tests in `tests/host-streams.test.ts`.
 
 ### Pokes
 

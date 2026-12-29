@@ -10,6 +10,12 @@ type Samples<T extends FeatureTypes, R extends Role> = RoomConnection<T, R>["sam
 const CONNECTING: RoomSnapshot<never> = { status: "connecting", view: undefined };
 const NO_STREAMS: ReadonlyMap<never, never> = new Map<never, never>();
 
+/** A connection id. Not `crypto.randomUUID`, which a page served over plain http, as on a LAN, doesn't have. */
+function connectionId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * A room connection that opens when React subscribes and closes when it unsubscribes. The
  * latest samples go out whenever it opens, so one sent before, as from a child's
@@ -25,15 +31,17 @@ function lazyRoom<T extends FeatureTypes, R extends Role>(
   // Kept here, not on the connection: a child reading streams subscribes before the view opens it.
   const streamListeners = new Set<() => void>();
   const latest = new Map<string, unknown>();
+  const id = connectionId();
   const notifyStreams = () => {
     for (const listener of streamListeners) {
       listener();
     }
   };
   return {
+    id,
     subscribe: (listener: () => void) => {
       const samples = Object.fromEntries(latest);
-      const open = connectRoom<T, R>({ feature, session, role, pid, samples });
+      const open = connectRoom<T, R>({ feature, session, id, role, pid, samples });
       room = open;
       const unsubscribe = open.subscribe(listener);
       const unsubscribeStreams = open.streams.subscribe(notifyStreams);
@@ -70,9 +78,10 @@ function lazyRoom<T extends FeatureTypes, R extends Role>(
 /**
  * This screen's view of the session's room, and its way to act. Connects while mounted, again
  * when the session, role or pid changes. A participant sends stream samples with `sample`, or
- * `samples` for several channels at once; the emcee and the front read everyone's, and the derived
- * channels' values, with `useStream(streams, channel)`, which re-renders only what reads them. A
- * participant reads the channels its feature shares the same way.
+ * `samples` for several channels at once, and the emcee and the front the same on the host streams.
+ * Those two read everyone's, and the derived channels' values, with `useStream(streams, channel)`,
+ * which re-renders only what reads them. A participant reads the channels its feature shares the same
+ * way. `id` is this screen's connection id, to tell its own samples on a host stream from others'.
  */
 export function useRoom<T extends FeatureTypes, R extends Role>(
   feature: Feature<T>,
@@ -80,6 +89,7 @@ export function useRoom<T extends FeatureTypes, R extends Role>(
   role: R,
   pid?: string,
 ): RoomSnapshot<T["views"][R]> & {
+  id: string;
   act: Act<T, R>;
   sample: Sample<T, R>;
   samples: Samples<T, R>;
@@ -89,6 +99,7 @@ export function useRoom<T extends FeatureTypes, R extends Role>(
   const snapshot = useSyncExternalStore(room.subscribe, room.getSnapshot);
   return {
     ...snapshot,
+    id: room.id,
     act: room.act,
     sample: room.sample,
     samples: room.samples,

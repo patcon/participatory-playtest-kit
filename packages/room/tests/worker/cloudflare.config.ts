@@ -10,6 +10,7 @@ export default defineConfig({
     exports: {
       Cursors: exports.durableObject({ storage: "sqlite" }),
       Levels: exports.durableObject({ storage: "sqlite" }),
+      Pointers: exports.durableObject({ storage: "sqlite" }),
       Snaps: exports.durableObject({ storage: "sqlite" }),
     },
   },
