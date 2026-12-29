@@ -100,8 +100,11 @@ export function homeOf(id: string): Pick<LayoutNode, "homeX" | "homeY"> {
   };
 }
 
-/** A fraction of a side, inside its padding. */
-const padded = (fraction: number) => PADDING + fraction * (1 - 2 * PADDING);
+/** A fraction of a side, inside its padding: where on the stage a home or a place is drawn. */
+export const padded = (fraction: number) => PADDING + fraction * (1 - 2 * PADDING);
+
+/** `padded`, undone: the place drawn at this fraction of the whole side. */
+export const unpadded = (fraction: number) => (fraction - PADDING) / (1 - 2 * PADDING);
 
 /** Each id's group: everyone it reaches through links. */
 function groups(ids: ReadonlyArray<string>, links: ReadonlyArray<Link>): Map<string, string> {

@@ -24,7 +24,8 @@
     "lucide-react": "catalog:",
     "qrcode": "catalog:",
     "shadcn": "catalog:",
-    "tw-animate-css": "catalog:"
+    "tw-animate-css": "catalog:",
+    "web-haptics": "catalog:"
   },
   "devDependencies": {
     "@types/d3-force": "catalog:",

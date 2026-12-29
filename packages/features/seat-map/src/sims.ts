@@ -6,7 +6,7 @@ import { crowdsByKey } from "@workspace/simulator";
 import { useCrowd } from "@workspace/simulator/react";
 import { seatMap } from "./feature.ts";
 import type { SeatMapTypes } from "./feature.ts";
-import { seatMapCrowd, seating } from "./simulation/index.ts";
+import { seatMapCrowd, seating, simsIn } from "./simulation/index.ts";
 import type { SimPlan, SimRun } from "./simulation/index.ts";
 
 type EmceeRoom = RoomConnection<SeatMapTypes, "emcee">;
@@ -41,7 +41,7 @@ const sessionSims = crowdsByKey(
       run: () => current,
       start: (plan: SimPlan, person: string) => {
         current = { plan, person };
-        crowd.start(plan.rows * plan.cols - 1);
+        crowd.start(simsIn(plan));
       },
     };
   },

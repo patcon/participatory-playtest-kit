@@ -1,12 +1,5 @@
 import { AgentClient } from "agents/client";
-import type {
-  ActionOf,
-  ChannelsOf,
-  FeatureTypes,
-  ParticipantId,
-  Role,
-  StreamsOf,
-} from "./feature.ts";
+import type { ActionOf, ChannelsOf, FeatureTypes, ParticipantId, Role, SentBy } from "./feature.ts";
 import { ACT, answerPing, parseServerMessage, sampleFrame } from "./protocol.ts";
 import type { ConnectQuery, SampleMessage, StreamMessage } from "./protocol.ts";
 
@@ -37,7 +30,7 @@ export interface RoomTarget<R extends Role> extends RoomAddress {
   role: R;
   /** Who this screen is, across reconnects and devices; the connection id when left out. */
   pid?: string;
-  /** This participant's samples from before it connected, by channel, to send once it has. */
+  /** This screen's samples from before it connected, by channel, to send once it has. */
   samples?: SampleMessage["samples"];
 }
 
@@ -55,7 +48,8 @@ export function roomSocket(address: RoomAddress, query: ConnectQuery): AgentClie
 
 /**
  * Each channel's latest value for each participant, as the room last told this screen: the
- * samples on its streams and the values of its derived channels.
+ * samples on its streams and the values of its derived channels. On a host stream, for each of the
+ * emcee's and the front's screens, by connection id.
  */
 export type StreamSnapshot<S> = ReadonlyMap<
   keyof S & string,
@@ -85,20 +79,20 @@ export function readStream<S, C extends keyof S & string>(
 
 /** One screen's connection to its room, as a store React can read. */
 export interface RoomConnection<T extends FeatureTypes, R extends Role> {
+  /** This screen's connection id, the same when its socket reopens: what its samples on a host stream are under. */
+  id: string;
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => RoomSnapshot<T["views"][R]>;
   /** Rejects with the room's reason when it refuses the action. */
   act: (action: R extends Role ? ActionOf<T, R> : never) => Promise<void>;
   /**
-   * This participant's latest value on `channel`. Fire and forget: the room keeps only the latest,
-   * so send on change. Sent again whenever the socket reopens.
+   * This screen's latest value on `channel`: one of the feature's `streams` for a participant, of its
+   * `hostStreams` for the emcee and the front. Fire and forget: the room keeps only the latest, so
+   * send on change. Sent again whenever the socket reopens.
    */
-  sample: <C extends keyof StreamsOf<T> & string>(
-    channel: R extends "participant" ? C : never,
-    value: StreamsOf<T>[C],
-  ) => void;
+  sample: <C extends keyof SentBy<T, R> & string>(channel: C, value: SentBy<T, R>[C]) => void;
   /** `sample` on several channels at once, in one message, for values that change together. */
-  samples: (values: R extends "participant" ? Partial<StreamsOf<T>> : never) => void;
+  samples: (values: R extends Role ? Partial<SentBy<T, R>> : never) => void;
   /**
    * Everyone's samples and derived values, for the emcee and the front; participants get only the
    * channels their feature shares with them.
@@ -180,6 +174,7 @@ export function connectRoom<T extends FeatureTypes, R extends Role>(
     }
   });
   return {
+    id: socket.id,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

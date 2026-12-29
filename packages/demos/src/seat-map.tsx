@@ -16,7 +16,7 @@ function Overlay({ uuid }: { uuid: string }) {
 
 /**
  * Seat Mapping in the demo shell: which screen plays each role, the tool panes, and the
- * neighbour toasts. The shell connects the person as `person`, the pid the sims seat mid-grid (`PERSON`).
+ * neighbour toasts. The shell connects the person as `person`, the pid the sims seat mid-room (`PERSON`).
  */
 export const demo: DemoManifest = {
   name: "Seat Mapping",

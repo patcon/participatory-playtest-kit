@@ -66,6 +66,17 @@ function stepsFrom(
   return steps;
 }
 
+/** How many links apart each two of `ids` are, who must all be joined by links. */
+function stepsBetween(
+  ids: ReadonlyArray<ParticipantId>,
+  neighbours: ReadonlyMap<ParticipantId, ReadonlyArray<ParticipantId>>,
+): Array<Array<number>> {
+  return ids.map((from) => {
+    const steps = stepsFrom(from, neighbours);
+    return ids.map((to) => steps.get(to)!);
+  });
+}
+
 /** The largest group joined by links, or of equals, the one linked first. */
 export function largestGroup(links: ReadonlyArray<Link>): Array<ParticipantId> {
   const neighbours = neighboursOf(links);
@@ -244,67 +255,90 @@ export function findCorners(links: ReadonlyArray<Link>): Corners | undefined {
     return undefined;
   }
   const neighbours = neighboursOf(links);
-  const map = flatMap(
-    ids.map((from) => {
-      const steps = stepsFrom(from, neighbours);
-      return ids.map((to) => steps.get(to)!);
-    }),
-  );
+  const map = flatMap(stepsBetween(ids, neighbours));
   const [a, b, c, d] = widest(map).map((i) => ids[i]);
   return [a, b, c, d];
 }
 
-const SMOOTHING_STEPS = 60;
-/** How much a person's own spot counts, against 1 for the middle of their neighbours'. */
-const OWN_SPOT = 0.3;
+const SETTLING_STEPS = 80;
+/** How far apart two people are along a side before they're wholly to one side of each other, in links. */
+const TO_ONE_SIDE = 0.3;
+
+/** Which side of someone `offset` is, easing through 0, so two in line aren't thrown from side to side. */
+const sideOf = (offset: number) => Math.max(-1, Math.min(1, offset / TO_ONE_SIDE));
 
 /**
- * Where each person in the corners' group sits on the map. The corners are at its corners; anyone else
- * is placed by how many links they are from each of the four, then evened out with their neighbours.
- * Empty if the corners are no longer joined by links.
+ * Moves people, from where they `start`, until the rows and columns between each two are about as many
+ * as the links between them. The nearer two are, the more they count, as a longer way round says less.
+ */
+function settled(
+  start: ReadonlyArray<Place>,
+  steps: ReadonlyArray<ReadonlyArray<number>>,
+): ReadonlyArray<Place> {
+  let places = start;
+  for (let step = 0; step < SETTLING_STEPS; step++) {
+    const before = places;
+    places = before.map(({ x, y }, i) => {
+      let [moveX, moveY, weights] = [0, 0, 0];
+      for (let j = 0; j < before.length; j++) {
+        if (j !== i) {
+          const dx = x - before[j].x;
+          const dy = y - before[j].y;
+          const apart = steps[i][j];
+          const weight = 1 / apart ** 2;
+          const short = weight * (apart - Math.abs(dx) - Math.abs(dy));
+          // Two in one spot have no sides, so they part by their order.
+          moveX += short * (dx === 0 && dy === 0 ? Math.sign(i - j) : sideOf(dx));
+          moveY += short * sideOf(dy);
+          weights += weight;
+        }
+      }
+      return { x: x + moveX / weights / 2, y: y + moveY / weights / 2 };
+    });
+  }
+  return places;
+}
+
+const rangeOf = (values: ReadonlyArray<number>) => Math.max(...values) - Math.min(...values);
+
+/** The least of a side's length the other is stretched as if it had, so a single row still looks like one. */
+const NARROWEST = 0.25;
+
+/** Stretches `values` to run from 0 to 1, or if they're few next to the `other` side's, to a band across the middle. */
+function filling(values: ReadonlyArray<number>, other: ReadonlyArray<number>): Array<number> {
+  const range = Math.max(rangeOf(values), rangeOf(other) * NARROWEST);
+  const middle = Math.min(...values) + rangeOf(values) / 2;
+  return values.map((value) => 0.5 + (value - middle) / range);
+}
+
+/**
+ * Where each person in the corners' group sits on the map, which they fill from side to side. The four
+ * say which way round it is, and only roughly where they sit: everyone starts by how many links they are
+ * from each of the four, then settles by how many they are from everyone. So a room with every link made
+ * comes out as straight, even rows and columns, and any other keeps its own outline. Empty if the corners
+ * are no longer joined by links.
  */
 export function placesOf(
   links: ReadonlyArray<Link>,
   corners: Corners,
 ): ReadonlyMap<ParticipantId, Place> {
   const neighbours = neighboursOf(links);
-  const steps = corners.map((corner) => stepsFrom(corner, neighbours));
-  const group = steps[0];
-  if (!corners.every((corner) => group.has(corner))) {
+  const fromCorner = corners.map((corner) => stepsFrom(corner, neighbours));
+  const ids = [...fromCorner[0].keys()];
+  if (!corners.every((corner) => fromCorner[0].has(corner))) {
     return new Map();
   }
+  const side = (from: number, to: number) => fromCorner[from].get(corners[to])!;
   /** How far along a side: -1 at its start, 1 at its end. */
   const along = (id: ParticipantId, from: number, to: number) =>
-    (steps[from].get(id)! - steps[to].get(id)!) / steps[from].get(corners[to])!;
-  const pinned = new Map<ParticipantId, Place>([
-    [corners[0], { x: 0, y: 0 }],
-    [corners[1], { x: 1, y: 0 }],
-    [corners[2], { x: 1, y: 1 }],
-    [corners[3], { x: 0, y: 1 }],
-  ]);
-  const own = new Map(
-    [...group.keys()].map((id): [ParticipantId, Place] => [
-      id,
-      pinned.get(id) ?? {
-        x: 0.5 + (along(id, 0, 1) + along(id, 3, 2)) / 4,
-        y: 0.5 + (along(id, 0, 3) + along(id, 1, 2)) / 4,
-      },
-    ]),
-  );
-  let places = own;
-  for (let step = 0; step < SMOOTHING_STEPS; step++) {
-    const before = places;
-    const evened = (id: ParticipantId, spot: Place, side: keyof Place) => {
-      const beside = neighbours.get(id)!;
-      const middle = beside.reduce((sum, next) => sum + before.get(next)![side], 0) / beside.length;
-      return (OWN_SPOT * spot[side] + middle) / (OWN_SPOT + 1);
-    };
-    places = new Map(
-      [...own].map(([id, spot]) => [
-        id,
-        pinned.get(id) ?? { x: evened(id, spot, "x"), y: evened(id, spot, "y") },
-      ]),
-    );
-  }
-  return places;
+    (fromCorner[from].get(id)! - fromCorner[to].get(id)!) / side(from, to);
+  const [width, height] = [side(0, 1) + side(3, 2), side(0, 3) + side(1, 2)];
+  const start = ids.map((id) => ({
+    x: (width * (along(id, 0, 1) + along(id, 3, 2))) / 8,
+    y: (height * (along(id, 0, 3) + along(id, 1, 2))) / 8,
+  }));
+  const places = settled(start, stepsBetween(ids, neighbours));
+  const [xs, ys] = [places.map(({ x }) => x), places.map(({ y }) => y)];
+  const [across, down] = [filling(xs, ys), filling(ys, xs)];
+  return new Map(ids.map((id, i) => [id, { x: across[i], y: down[i] }]));
 }

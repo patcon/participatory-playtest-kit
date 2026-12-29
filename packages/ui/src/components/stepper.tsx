@@ -1,11 +1,12 @@
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/shadcn/button";
-import { PhaseSchema } from "../feature.ts";
-import type { Phase } from "../feature.ts";
 
-const PHASES = PhaseSchema.options;
-
-const LABELS: Record<Phase, string> = { activity: "Activity", arriving: "Arriving" };
+/** One step: `disabled` while it can't be gone to. */
+export interface StepperStep<T extends string> {
+  value: T;
+  label: string;
+  disabled?: boolean;
+}
 
 type StepState = "done" | "current" | "upcoming";
 
@@ -22,23 +23,24 @@ function stateOf(i: number, current: number): StepState {
   return i < current ? "done" : "upcoming";
 }
 
-function Step({
-  phase,
+function Step<T extends string>({
+  step: { value, label, disabled },
   i,
   current,
   onGo,
 }: {
-  phase: Phase;
+  step: StepperStep<T>;
   i: number;
   current: number;
-  onGo: (phase: Phase) => void;
+  onGo: (step: T) => void;
 }) {
   const state = stateOf(i, current);
   return (
     <button
       aria-current={state === "current" ? "step" : undefined}
-      className="flex w-16 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-md py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-      onClick={() => onGo(phase)}
+      className="flex w-16 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-md py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
+      disabled={disabled}
+      onClick={() => onGo(value)}
       type="button"
     >
       <span
@@ -49,32 +51,45 @@ function Step({
       <span
         className={`text-xs ${state === "current" ? "font-semibold text-foreground" : "text-muted-foreground"}`}
       >
-        {LABELS[phase]}
+        {label}
       </span>
     </button>
   );
 }
 
-export function PhaseStepper({ phase, onGo }: { phase: Phase; onGo: (phase: Phase) => void }) {
-  const current = PHASES.indexOf(phase);
-  const previous = PHASES[current - 1];
-  const next = PHASES[current + 1];
+/**
+ * The steps an emcee takes the room through, in order: a dot for each, those before the current one
+ * ticked, with buttons either side to go back or on. Any step can be gone to by its dot, but for a
+ * disabled one, which the buttons don't go to either.
+ */
+export function Stepper<T extends string>({
+  steps,
+  value,
+  onGo,
+}: {
+  steps: ReadonlyArray<StepperStep<T>>;
+  value: T;
+  onGo: (step: T) => void;
+}) {
+  const current = steps.findIndex((step) => step.value === value);
+  const previous = steps[current - 1];
+  const next = steps[current + 1];
   return (
     <nav aria-label="Steps" className="flex items-center gap-2">
       <Button
-        aria-label={previous ? `Back to ${LABELS[previous]}` : "Back"}
-        disabled={!previous}
-        onClick={() => previous && onGo(previous)}
+        aria-label={previous ? `Back to ${previous.label}` : "Back"}
+        disabled={!previous || previous.disabled}
+        onClick={() => previous && onGo(previous.value)}
         size="icon"
         variant="outline"
       >
         <ChevronLeftIcon />
       </Button>
       <ol className="flex flex-1 items-start justify-between">
-        {PHASES.map((step, i) => (
-          <li className="flex flex-1 items-start last:flex-none" key={step}>
-            <Step current={current} i={i} onGo={onGo} phase={step} />
-            {i < PHASES.length - 1 && (
+        {steps.map((step, i) => (
+          <li className="flex flex-1 items-start last:flex-none" key={step.value}>
+            <Step current={current} i={i} onGo={onGo} step={step} />
+            {i < steps.length - 1 && (
               <span
                 aria-hidden
                 className={`mt-4.5 h-0.5 flex-1 ${i < current ? "bg-primary" : "bg-border"}`}
@@ -84,9 +99,9 @@ export function PhaseStepper({ phase, onGo }: { phase: Phase; onGo: (phase: Phas
         ))}
       </ol>
       <Button
-        aria-label={next ? `Next: ${LABELS[next]}` : "Next"}
-        disabled={!next}
-        onClick={() => next && onGo(next)}
+        aria-label={next ? `Next: ${next.label}` : "Next"}
+        disabled={!next || next.disabled}
+        onClick={() => next && onGo(next.value)}
         size="icon"
       >
         <ChevronRightIcon />

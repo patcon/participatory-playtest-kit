@@ -5,6 +5,8 @@ const STIFFNESS = 0.12;
 const DAMPING = 0.5;
 /** One step, in seconds: fixed, so a cursor moves the same on a 120 Hz screen as on a 60 Hz one. */
 const STEP_S = 1 / 60;
+/** How early a step can be taken, or a frame a hair short of one would stand still, and the next leap two. */
+const EARLY_S = STEP_S / 4;
 /** Nearer than this to its finger, and slower a step, a cursor is there: under a tenth of a pixel on a 4K screen. */
 const SETTLED = 0.00002;
 
@@ -69,7 +71,7 @@ export function createSprings(): Springs {
         return false;
       }
       unspent += dt;
-      for (; unspent >= STEP_S; unspent -= STEP_S) {
+      for (; unspent >= STEP_S - EARLY_S; unspent -= STEP_S) {
         for (const cursor of moving) {
           cursor.vx = cursor.vx * DAMPING + (cursor.to.x - cursor.x) * STIFFNESS;
           cursor.vy = cursor.vy * DAMPING + (cursor.to.y - cursor.y) * STIFFNESS;

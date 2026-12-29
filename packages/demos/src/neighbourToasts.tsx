@@ -1,5 +1,6 @@
 import type { Direction } from "@workspace/seat-map/simulation";
 import { useSeatMapSims } from "@workspace/seat-map/sims";
+import { PERSON } from "@workspace/seat-map/tools";
 import { useStickyToast } from "./hooks/effects/useStickyToast.ts";
 
 const WHERE: Record<Direction, string> = {
@@ -22,16 +23,18 @@ function NeighbourToast({ way, code }: { way: Direction; code: string | undefine
 }
 
 /**
- * A toast for each sim seated around the person, with its code, so the person can enter it on
- * the phone. Sims join in any order, so each toast waits for those beneath it in the stack. They
+ * A toast for each way there's a sim beside the person, with its code, or both when two are as near, so
+ * the person can enter it on the phone. Sims join in any order, so each toast waits for those beneath it in the stack. They
  * go when the sims stop.
  */
 export function NeighbourToasts({ uuid }: { uuid: string }) {
   const { seats, codeOf } = useSeatMapSims(uuid);
   const seated = STACK.flatMap((way) => {
-    const seat = seats?.toward(seats.person, way);
-    const pid = seat && seats?.pidAt(seat);
-    return pid === undefined ? [] : [{ way, code: codeOf(pid) }];
+    const pids = seats?.toward(PERSON, way) ?? [];
+    const codes = pids.flatMap((pid) => codeOf(pid) ?? []);
+    return pids.length === 0
+      ? []
+      : [{ way, code: codes.length === pids.length ? codes.join(" or ") : undefined }];
   });
   const waiting = seated.findIndex(({ code }) => code === undefined);
   const ready = new Map(

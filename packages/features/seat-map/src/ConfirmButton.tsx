@@ -1,3 +1,4 @@
+import { useEmceeFrame } from "@workspace/ui/components/emcee-layout";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import {
   Dialog,
@@ -9,7 +10,10 @@ import {
   DialogTrigger,
 } from "@workspace/ui/components/shadcn/dialog";
 
-/** A large red button that asks first: `label` names it and what the dialog confirms, `description` says what that does. */
+/**
+ * A large red button that asks first: `label` names it and what the dialog confirms, `description` says
+ * what that does. In the emcee's tools drawer, the dialog fills the whole page, over the drawer.
+ */
 export function ConfirmButton({
   label,
   description,
@@ -21,15 +25,16 @@ export function ConfirmButton({
   disabled: boolean;
   onConfirm: () => void;
 }) {
+  const frame = useEmceeFrame();
   return (
-    <Dialog modal="trap-focus">
+    <Dialog container={frame ?? undefined} modal="trap-focus">
       <DialogTrigger
         disabled={disabled}
         render={<Button className="h-14 text-base" variant="destructive" />}
       >
         {label}
       </DialogTrigger>
-      <DialogContent inline showCloseButton={false}>
+      <DialogContent contained={frame !== null} inline={frame === null} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{label}?</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

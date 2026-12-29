@@ -7,11 +7,11 @@ vp run @workspace/touch-canvas#test
 vp run @workspace/touch-canvas#typecheck
 ```
 
-| Import                               | File             | What                                                                                                                                                                                             |
-| ------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@workspace/touch-canvas`            | `src/index.ts`   | For a feature's state, streams and sims. `Point`, `Touch`, `TouchSchema`, `snapPoint`, `samePlace`; `CursorSettings`, `CursorSettingsSchema`, `DEFAULT_CURSORS`, `AVATAR_STYLES`, `AvatarStyle`. |
-| `@workspace/touch-canvas/react`      | `src/react.ts`   | For its screens. `TouchCanvas`, `PhoneScreen`, `CursorFields`, `usePacedTouch`.                                                                                                                  |
-| `@workspace/touch-canvas/styles.css` | `src/styles.css` | Import it in the feature's `styles.css`: it points Tailwind at this canvas.                                                                                                                      |
+| Import                               | File             | What                                                                                                                                                                                                                         |
+| ------------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@workspace/touch-canvas`            | `src/index.ts`   | For a feature's state, streams and sims. `Point`, `Touch`, `TouchSchema`, `snapPoint`, `samePlace`; `createSprings`, `Springs`; `CursorSettings`, `CursorSettingsSchema`, `DEFAULT_CURSORS`, `AVATAR_STYLES`, `AvatarStyle`. |
+| `@workspace/touch-canvas/react`      | `src/react.ts`   | For its screens. `TouchCanvas`, `PhoneScreen`, `CursorFields`, `usePacedTouch`.                                                                                                                                              |
+| `@workspace/touch-canvas/styles.css` | `src/styles.css` | Import it in the feature's `styles.css`: it points Tailwind at this canvas.                                                                                                                                                  |
 
 - The first entry has no React and no DiceBear, so a Worker can import it.
 - `src/point.ts` — a place is `{ x, y }`, shares from 0 to 1 of the canvas from its top left, so it means the same on every screen. A touch is a place, or null while the finger is lifted.

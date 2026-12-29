@@ -18,8 +18,9 @@ export type ActionOf<T extends FeatureTypes, R extends Role> = T["actions"][R & 
 
 /**
  * The types one feature is made of: its state, what each acting role can do, what each role sees,
- * any streams (each channel's sample, a value a participant sends many times a second), and any
- * derived channels (each one's value per participant, which the room computes from the streams).
+ * any streams (each channel's sample, a value a participant sends many times a second), any host
+ * streams (the same, sent by the emcee's and the front's screens), and any derived channels (each
+ * one's value per participant, which the room computes from the participants' streams).
  */
 export interface FeatureTypes {
   state: unknown;
@@ -28,7 +29,9 @@ export interface FeatureTypes {
   views: { participant: unknown; emcee: unknown; front: unknown };
   /** By channel name, each channel's sample. */
   streams?: object;
-  /** By channel name, each derived channel's value for one participant. Names apart from `streams`'. */
+  /** By channel name, the sample of each channel the emcee and the front send on. Names apart from `streams`'. */
+  hostStreams?: object;
+  /** By channel name, each derived channel's value for one participant. Names apart from both streams'. */
   derived?: object;
 }
 
@@ -39,6 +42,18 @@ export type StreamsOf<T extends FeatureTypes> = T extends {
   ? S
   : Record<never, never>;
 
+/** The channels a feature's emcee and front send on, each to its sample's type; none when it declares no `hostStreams`. */
+export type HostStreamsOf<T extends FeatureTypes> = T extends {
+  hostStreams: infer H extends object;
+}
+  ? H
+  : Record<never, never>;
+
+/** The channels a screen in role `R` sends samples on: a participant's streams, or for the others, the host streams. */
+export type SentBy<T extends FeatureTypes, R extends Role> = R extends "participant"
+  ? StreamsOf<T>
+  : HostStreamsOf<T>;
+
 /** A feature's derived channels, each to its value's type; none when it declares no `derived`. */
 export type DerivedOf<T extends FeatureTypes> = T extends {
   derived: infer D extends object;
@@ -46,8 +61,8 @@ export type DerivedOf<T extends FeatureTypes> = T extends {
   ? D
   : Record<never, never>;
 
-/** Every channel the emcee and the front read: the streams and the derived channels. */
-export type ChannelsOf<T extends FeatureTypes> = StreamsOf<T> & DerivedOf<T>;
+/** Every channel the emcee and the front read: the streams, the host streams and the derived channels. */
+export type ChannelsOf<T extends FeatureTypes> = StreamsOf<T> & HostStreamsOf<T> & DerivedOf<T>;
 
 /** One sample as the room received it, with when it arrived (ms since the epoch). */
 export interface TimedSample<V> {
@@ -84,16 +99,30 @@ export interface Derivation<S, V> {
 }
 
 /**
- * How the room computes each of `T`'s derived channels. A name shared with a stream channel makes
- * this type a message instead, so the feature's `derive` doesn't compile.
+ * A schema for each of `T`'s host streams. A name shared with a participants' stream makes this type
+ * a message instead, so the feature's `hostStreams` doesn't compile.
+ */
+export type HostStreamSchemas<T extends FeatureTypes> = [
+  keyof HostStreamsOf<T> & keyof StreamsOf<T>,
+] extends [never]
+  ? { [C in keyof HostStreamsOf<T>]: z.ZodType<HostStreamsOf<T>[C]> }
+  : {
+      "host streams can't share a stream channel's name": keyof HostStreamsOf<T> &
+        keyof StreamsOf<T>;
+    };
+
+/**
+ * How the room computes each of `T`'s derived channels. A name shared with a stream channel, a
+ * participant's or a host's, makes this type a message instead, so the feature's `derive` doesn't
+ * compile.
  */
 export type Derivations<T extends FeatureTypes> = [
-  keyof DerivedOf<T> & keyof StreamsOf<T>,
+  keyof DerivedOf<T> & (keyof StreamsOf<T> | keyof HostStreamsOf<T>),
 ] extends [never]
   ? { [C in keyof DerivedOf<T>]: Derivation<StreamsOf<T>, DerivedOf<T>[C]> }
   : {
       "derived channels can't share a stream channel's name": keyof DerivedOf<T> &
-        keyof StreamsOf<T>;
+        (keyof StreamsOf<T> | keyof HostStreamsOf<T>);
     };
 
 /** One sample on one of `T`'s channels, as a sim's policy says it. */
@@ -128,7 +157,8 @@ export interface RoomContext {
 
 /**
  * What `reduce` can read besides: each stream channel's latest sample by participant, as of this
- * event, such as to save them. Views don't get it, as a sample sends no view.
+ * event, such as to save them; the participants' only, not the host streams'. Views don't get it, as
+ * a sample sends no view.
  */
 export interface EventContext<T extends FeatureTypes> extends RoomContext {
   latest: { readonly [C in keyof StreamsOf<T>]?: ReadonlyMap<ParticipantId, StreamsOf<T>[C]> };
@@ -172,11 +202,17 @@ export interface Feature<T extends FeatureTypes> {
     front(state: T["state"], room: RoomContext): T["views"]["front"];
   };
   /**
-   * A schema for each stream channel's sample. Only participants send samples; the room keeps each
+   * A schema for each stream channel's sample. Only participants send these; the room keeps each
    * one's latest per channel and passes changes on to the emcee and the front, and to participants
    * on the channels `participantStreams` shares, never through `reduce` or the views, and never saved.
    */
   streams?: { [C in keyof StreamsOf<T>]: z.ZodType<StreamsOf<T>[C]> };
+  /**
+   * A schema for the sample of each channel the emcee's and the front's screens send on, such as where
+   * one is pointing. Passed on as `streams`' are, but by the sending screen's connection id, so two
+   * screens never overwrite each other, and forgotten once that screen closes.
+   */
+  hostStreams?: HostStreamSchemas<T>;
   /**
    * Channels the room computes from the history of the streams, each a value per participant, sent
    * to the emcee and the front alongside the samples. Never saved and never through `reduce`.

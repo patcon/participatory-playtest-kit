@@ -21,7 +21,7 @@ export const ConnectQuery = z.object({
 });
 export type ConnectQuery = z.infer<typeof ConnectQuery>;
 
-/** Participant ids to a channel's latest sample from each. */
+/** Participant ids, or on a host stream, connection ids, to a channel's latest sample from each. */
 const SamplesByPid = z.record(z.string(), z.unknown());
 
 /**
@@ -35,7 +35,8 @@ const SamplesByPid = z.record(z.string(), z.unknown());
  * every channel, then `cleared`, forgetting a participant's value on one channel, then `samples`,
  * the latest by channel and pid. `samples` holds the feature's derived channels' values too, by
  * their own channels; `cleared` is only for those, when a participant still here has a value no
- * more, and is left out when empty.
+ * more, and is left out when empty. On a feature's host streams, the emcee's or the front's
+ * connection id stands where a pid does, in `samples` and `left` alike.
  */
 export const ServerMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("room.view"), view: z.unknown() }),
@@ -52,7 +53,7 @@ export type ServerMessage = z.infer<typeof ServerMessage>;
 export type StreamMessage = Extract<ServerMessage, { type: "room.stream" }>;
 
 /**
- * A participant's latest value on one or more stream channels: a plain socket frame, not an action.
+ * A screen's latest value on one or more channels its role sends on: a plain socket frame, not an action.
  * The room keeps only the latest per channel and answers nothing, so a screen sends one when a value
  * changes and again when its socket reopens. Values that change together go in one frame, so a phone
  * sending two channels costs the room no more messages than one.

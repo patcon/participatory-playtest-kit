@@ -40,7 +40,7 @@ const Screen = z.object({
   /** Asked for no streams. */
   streams: z.literal("none").optional(),
   /**
-   * A participant's latest sample on each stream channel, and when it arrived. Kept here, not in
+   * This screen's latest sample on each channel it sends on, and when it arrived. Kept here, not in
    * memory, so a room that sleeps still knows a phone held still: phones send only on change.
    */
   samples: z.record(z.string(), z.object({ value: z.unknown(), at: z.number() })).optional(),
@@ -48,14 +48,27 @@ const Screen = z.object({
 type Screen = z.infer<typeof Screen>;
 type Samples = StreamMessage["samples"];
 
-/** Stream changes not yet sent: who left, then the latest samples since, by channel and pid. */
+/** Stream changes not yet sent: who left, then the latest samples since, by channel and sender. */
 interface PendingStream {
   samples: Samples;
+  /** Participants, whom the derived channels must drop too. */
   left: Set<ParticipantId>;
+  /** The emcee's and the front's screens, by connection id. */
+  hostsLeft: Set<string>;
 }
+
+/** Who sends samples: the participants, on `streams`, or the emcee and the front (`host`), on `hostStreams`. */
+type Side = "participant" | "host";
+
+const sideOf = ({ role }: Screen): Side => (role === "participant" ? "participant" : "host");
 
 function screenOf(connection: Connection): Screen | undefined {
   return Screen.safeParse(connection.state).data;
+}
+
+/** Who a screen's samples are under: its participant, or for the emcee and the front, its own connection. */
+function senderOf(connection: Connection, screen: Screen): string {
+  return screen.role === "participant" ? screen.pid : connection.id;
 }
 
 /** Whether a screen gets stream frames; a participant still only for the channels its feature shares. */
@@ -77,16 +90,24 @@ export type FeatureRoomClass<T extends FeatureTypes> = new (
  * instead. Live sockets are the source of truth for who's here.
  */
 export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): FeatureRoomClass<T> {
-  const streams: Partial<Record<string, z.ZodType>> = feature.streams ?? {};
-  const streaming = feature.streams !== undefined;
+  const streams: Record<Side, Partial<Record<string, z.ZodType>>> = {
+    participant: feature.streams ?? {},
+    // `HostStreamSchemas<T>` is a message only for a feature that doesn't compile.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    host: (feature.hostStreams ?? {}) as Partial<Record<string, z.ZodType>>,
+  };
+  const streaming = feature.streams !== undefined || feature.hostStreams !== undefined;
   // `Derivations<T>` names each derivation's types; the room only passes values through them.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const derive = feature.derive as Record<string, AnyDerivation> | undefined;
 
-  /** A participant's frame as samples on the feature's stream channels, each value parsed; those that don't parse are left out. */
-  function streamSamples(message: WSMessage): Array<{ channel: string; value: unknown }> {
+  /** A screen's frame as samples on the channels its side sends on, each value parsed; those that don't parse are left out. */
+  function streamSamples(
+    side: Side,
+    message: WSMessage,
+  ): Array<{ channel: string; value: unknown }> {
     return Object.entries(parseSample(message)?.samples ?? {}).flatMap(([channel, value]) => {
-      const parsed = streams[channel]?.safeParse(value);
+      const parsed = streams[side][channel]?.safeParse(value);
       return parsed?.success ? [{ channel, value: parsed.data }] : [];
     });
   }
@@ -166,7 +187,10 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         if (this.#screensOf(screen.pid) === 0) {
           this.#apply({ type: "left", id: screen.pid });
         }
-        this.#restream(screen.pid);
+        this.#restream("participant", screen.pid);
+      }
+      if (screen?.role !== "participant" && screen?.samples) {
+        this.#restream("host", connection.id);
       }
     }
 
@@ -179,7 +203,8 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         connection.setState({ ...screen, pinged: false });
         return;
       }
-      const samples = screen.role === "participant" ? streamSamples(message) : [];
+      const side = sideOf(screen);
+      const samples = streamSamples(side, message);
       if (samples.length === 0) {
         this.#logIgnored(connection, screen, message);
         return;
@@ -188,15 +213,18 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       const timed = Object.fromEntries(
         samples.map(({ channel, value }) => [channel, { value, at }]),
       );
-      // Before they're on the connection, which a first use of the derived channels starts from.
-      const derived = this.#derivedChannels();
-      for (const [channel, sample] of Object.entries(timed)) {
-        derived?.record(channel, screen.pid, sample);
+      if (side === "participant") {
+        // Before they're on the connection, which a first use of the derived channels starts from.
+        const derived = this.#derivedChannels();
+        for (const [channel, sample] of Object.entries(timed)) {
+          derived?.record(channel, screen.pid, sample);
+        }
       }
+      const sender = senderOf(connection, screen);
       connection.setState({ ...screen, samples: { ...screen.samples, ...timed } });
       this.#queue((pending) => {
         for (const { channel, value } of samples) {
-          (pending.samples[channel] ??= {})[screen.pid] = value;
+          (pending.samples[channel] ??= {})[sender] = value;
         }
       });
     }
@@ -233,7 +261,7 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
         if (this.#screensOf(pid) === 0) {
           this.#apply({ type: "left", id: pid });
         }
-        this.#restream(pid);
+        this.#restream("participant", pid);
       }
       this.#apply({ type: "pruned" });
     }
@@ -298,25 +326,26 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     }
 
     /**
-     * After one of `pid`'s screens closes: its samples are forgotten, then its remaining screens'
-     * newest sent again, so what's shown for it stays its newest across the screens still open.
-     * After its last, its history goes too.
+     * After one of `sender`'s screens closes: its samples are forgotten, then its remaining screens'
+     * newest sent again, so what's shown for it stays its newest across the screens still open: a
+     * participant's other devices, or a host's own socket that has already reopened. After a
+     * participant's last, its history goes too.
      */
-    #restream(pid: ParticipantId): void {
+    #restream(side: Side, sender: string): void {
       if (!streaming) {
         return;
       }
-      if (this.#screensOf(pid) === 0) {
-        this.#derived?.forget(pid);
+      if (side === "participant" && this.#screensOf(sender) === 0) {
+        this.#derived?.forget(sender);
       }
-      const remaining = this.#newest(pid);
+      const remaining = this.#newest(side, sender);
       this.#queue((pending) => {
-        for (const byPid of Object.values(pending.samples)) {
-          delete byPid[pid];
+        for (const bySender of Object.values(pending.samples)) {
+          delete bySender[sender];
         }
-        pending.left.add(pid);
-        for (const [channel, byPid] of Object.entries(remaining)) {
-          (pending.samples[channel] ??= {})[pid] = byPid[pid];
+        (side === "participant" ? pending.left : pending.hostsLeft).add(sender);
+        for (const [channel, bySender] of Object.entries(remaining)) {
+          (pending.samples[channel] ??= {})[sender] = bySender[sender];
         }
       });
     }
@@ -340,11 +369,15 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
 
     /** Runs the derived channels that are due and sends what changed since the last batch to the screens showing streams. */
     #sendBatch(): void {
-      const { samples, left } = this.#pending;
+      const { samples, left, hostsLeft } = this.#pending;
       this.#pending = noChanges();
       const derived = this.#derivedChannels()?.run(Date.now(), this.#context().present, left);
       this.#rerunIn(derived?.dueIn);
-      const batch = streamOf({ ...samples, ...derived?.values }, [...left], derived?.cleared ?? {});
+      const batch = streamOf(
+        { ...samples, ...derived?.values },
+        [...left, ...hostsLeft],
+        derived?.cleared ?? {},
+      );
       if (batch === undefined) {
         return;
       }
@@ -355,12 +388,10 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
     }
 
-    /** The open screens that read streams: the participants, or the emcee and the front (`host`). */
-    #readers(who: "participant" | "host"): Array<Connection> {
+    /** The open screens on `side` that read streams. */
+    #readers(side: Side): Array<Connection> {
       return [...this.#live()].flatMap(({ connection, screen }) =>
-        (screen.role === "participant") === (who === "participant") && readsStreams(screen)
-          ? [connection]
-          : [],
+        sideOf(screen) === side && readsStreams(screen) ? [connection] : [],
       );
     }
 
@@ -372,7 +403,11 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       if (!streaming) {
         return;
       }
-      const everything = { ...this.#newest(), ...this.#derivedChannels()?.current() };
+      const everything = {
+        ...this.#newest("participant"),
+        ...this.#newest("host"),
+        ...this.#derivedChannels()?.current(),
+      };
       const shared = sharedChannels(this.state);
       for (const connection of connections) {
         const screen = screenOf(connection);
@@ -398,24 +433,25 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }, dueIn);
     }
 
-    /** Each participant's newest sample per channel across its open screens; only `pid`'s, if given. */
-    #newest(pid?: ParticipantId): Samples {
-      const newest: Record<string, Record<ParticipantId, { value: unknown; at: number }>> = {};
-      for (const { screen } of this.#live()) {
-        if (screen.role !== "participant" || (pid !== undefined && screen.pid !== pid)) {
+    /** Each of `side`'s senders' newest sample per channel across its open screens; only `only`'s, if given. */
+    #newest(side: Side, only?: string): Samples {
+      const newest: Record<string, Record<string, { value: unknown; at: number }>> = {};
+      for (const { connection, screen } of this.#live()) {
+        const sender = senderOf(connection, screen);
+        if (sideOf(screen) !== side || (only !== undefined && sender !== only)) {
           continue;
         }
         for (const [channel, sample] of Object.entries(screen.samples ?? {})) {
-          const byPid = (newest[channel] ??= {});
-          if ((byPid[screen.pid]?.at ?? -Infinity) <= sample.at) {
-            byPid[screen.pid] = sample;
+          const bySender = (newest[channel] ??= {});
+          if ((bySender[sender]?.at ?? -Infinity) <= sample.at) {
+            bySender[sender] = sample;
           }
         }
       }
       return Object.fromEntries(
-        Object.entries(newest).map(([channel, byPid]) => [
+        Object.entries(newest).map(([channel, bySender]) => [
           channel,
-          Object.fromEntries(Object.entries(byPid).map(([id, { value }]) => [id, value])),
+          Object.fromEntries(Object.entries(bySender).map(([id, { value }]) => [id, value])),
         ]),
       );
     }
@@ -430,11 +466,13 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       }
       const derived = new DerivedChannels(derive);
       const kept = [...this.#live()].flatMap(({ screen }) =>
-        Object.entries(screen.samples ?? {}).map(([channel, sample]) => ({
-          channel,
-          screen,
-          sample,
-        })),
+        screen.role === "participant"
+          ? Object.entries(screen.samples ?? {}).map(([channel, sample]) => ({
+              channel,
+              screen,
+              sample,
+            }))
+          : [],
       );
       for (const { channel, screen, sample } of kept.toSorted(
         (a, b) => a.sample.at - b.sample.at,
@@ -455,9 +493,9 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
       return { present, now: Date.now() };
     }
 
-    /** `#context`, and the latest samples, gathered only if the feature reads them. */
+    /** `#context`, and the participants' latest samples, gathered only if the feature reads them. */
     #eventContext(): EventContext<T> {
-      const newest = () => this.#newest();
+      const newest = () => this.#newest("participant");
       return {
         ...this.#context(),
         get latest() {
@@ -531,7 +569,7 @@ function only<V>(byChannel: Record<string, V>, channels: ReadonlyArray<string>):
 /** A stream batch of `samples`, `left` and `cleared`, that left out when empty; undefined when it holds nothing. */
 function streamOf(
   samples: Samples,
-  left: ReadonlyArray<ParticipantId>,
+  left: ReadonlyArray<string>,
   cleared: NonNullable<Stream["cleared"]>,
 ): Stream | undefined {
   const clears = Object.keys(cleared).length > 0;
@@ -542,7 +580,7 @@ function streamOf(
 }
 
 function noChanges(): PendingStream {
-  return { samples: {}, left: new Set<ParticipantId>() };
+  return { samples: {}, left: new Set<ParticipantId>(), hostsLeft: new Set<string>() };
 }
 
 /** `/agents/<feature>/<session>[/...]`. */

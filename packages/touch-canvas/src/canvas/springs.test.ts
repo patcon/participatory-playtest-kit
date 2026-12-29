@@ -55,4 +55,15 @@ describe("createSprings", () => {
     expect(springs.aim(touches)).toBe(true);
     expect(springs.aim(touches)).toBe(false);
   });
+
+  it("moves once each frame, though frames come a little early or late", () => {
+    const springs = createSprings();
+    springs.aim(at(0));
+    springs.aim(at(1));
+    const xs = Array.from({ length: 20 }, (_, i) => {
+      springs.step(1 / 60 + (i % 2 === 0 ? -0.001 : 0.001));
+      return springs.cursors.get("a")!.x;
+    });
+    expect(new Set(xs).size).toBe(xs.length);
+  });
 });

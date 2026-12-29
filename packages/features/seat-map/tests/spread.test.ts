@@ -1,14 +1,15 @@
 import { seededRng, shuffle } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
 import type { Link } from "../src/feature.ts";
-import { seating } from "../src/simulation/seating.ts";
-import type { Seat } from "../src/simulation/seating.ts";
+import { DEFAULT_PLAN, seating } from "../src/simulation/index.ts";
 import {
   canSpread,
   findCorners,
+  flipped,
   largestGroup,
   nearestWayRound,
   placesOf,
+  turned,
   waysRound,
 } from "../src/spread.ts";
 import type { Corners, Place } from "../src/spread.ts";
@@ -20,22 +21,20 @@ const pathOf = (...ids: Array<string>): Array<Link> =>
 /** A room of rows and columns, everyone linked to those in front, behind and either side, in a mixed-up order. */
 function room(rows: number, cols: number, seed = 1) {
   const sims = Array.from({ length: rows * cols - 1 }, (_, i) => `sim-${i}`);
-  const seats = seating({ rows, cols }, "person", sims);
-  const everyone = ["person", ...sims];
-  const links = everyone.flatMap((id) => {
-    const seat = seats.seatOf(id)!;
-    return (["right", "behind"] as const).flatMap((way) => {
-      const next = seats.toward(seat, way);
-      return next ? [linkOf(id, seats.pidAt(next)!)] : [];
-    });
-  });
-  const at = (row: number, col: number) => seats.pidAt({ row, col })!;
+  const seats = seating({ ...DEFAULT_PLAN, rows, cols }, "person", sims);
+  const everyone = [...seats.seats.keys()];
+  const links = everyone.flatMap((id) =>
+    [...seats.toward(id, "right"), ...seats.toward(id, "behind")].map((next) => linkOf(id, next)),
+  );
+  const at = (row: number, col: number) => everyone[row * cols + col];
   const corners: Corners = [at(0, 0), at(0, cols - 1), at(rows - 1, cols - 1), at(rows - 1, 0)];
   return { everyone, seats, corners, links: shuffle(links, seededRng(seed)) };
 }
 
 const finite = (places: ReadonlyMap<string, Place>) =>
-  [...places.values()].every(({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1);
+  [...places.values()].every(
+    ({ x, y }) => Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5)) < 0.5 + 1e-9,
+  );
 
 /** Checks a group too odd to have true corners still gets four, and a spot for each of its people. */
 function expectSpread(links: ReadonlyArray<Link>, people: number) {
@@ -45,12 +44,11 @@ function expectSpread(links: ReadonlyArray<Link>, people: number) {
   const places = placesOf(links, corners);
   expect(places.size).toBe(people);
   expect(finite(places)).toBe(true);
-  expect(corners.map((id) => places.get(id))).toEqual([
-    { x: 0, y: 0 },
-    { x: 1, y: 0 },
-    { x: 1, y: 1 },
-    { x: 0, y: 1 },
-  ]);
+  const spans = (["x", "y"] as const).map((side) => {
+    const along = [...places.values()].map((place) => place[side]);
+    return Math.max(...along) - Math.min(...along);
+  });
+  expect(Math.max(...spans)).toBeCloseTo(1);
 }
 
 describe("spreading a room with every link made", () => {
@@ -69,24 +67,44 @@ describe("spreading a room with every link made", () => {
       }
     });
 
-    it(`puts everyone in ${rows} rows of ${cols} in their row and column's order`, () => {
+    it(`draws ${rows} rows of ${cols} straight and evenly spaced`, () => {
       const { corners, links, everyone, seats } = room(rows, cols);
       const places = placesOf(links, corners);
-      const ordered = (side: keyof Place, seat: keyof Seat) =>
-        everyone.every((a) =>
-          everyone.every(
-            (b) =>
-              seats.seatOf(a)![seat] >= seats.seatOf(b)![seat] ||
-              places.get(a)![side] < places.get(b)![side],
-          ),
-        );
-      expect(ordered("x", "col")).toBe(true);
-      expect(ordered("y", "row")).toBe(true);
+      for (const id of everyone) {
+        const { row, col } = seats.seats.get(id)!;
+        expect(places.get(id)!.x).toBeCloseTo(col / (cols - 1));
+        expect(places.get(id)!.y).toBeCloseTo(row / (rows - 1));
+      }
     });
   }
 });
 
 describe("spreading what links there are", () => {
+  it("mirrors and turns with its corners", () => {
+    const { links } = room(5, 6);
+    const some = links.slice(0, Math.round(links.length * 0.8));
+    const corners = findCorners(some)!;
+    const places = placesOf(some, corners);
+    const mirrored = placesOf(some, flipped(corners, "horizontal"));
+    const quarter = placesOf(some, turned(corners));
+    for (const [id, { x, y }] of places) {
+      expect(mirrored.get(id)!.x).toBeCloseTo(1 - x);
+      expect(mirrored.get(id)!.y).toBeCloseTo(y);
+      expect(quarter.get(id)!.x).toBeCloseTo(1 - y);
+      expect(quarter.get(id)!.y).toBeCloseTo(x);
+    }
+  });
+
+  it("doesn't pull a corner that's missing out to a square's", () => {
+    const { links, corners } = room(5, 6);
+    const [gone] = corners;
+    const rest = links.filter(([a, b]) => a !== gone && b !== gone);
+    const near = Math.min(
+      ...[...placesOf(rest, findCorners(rest)!).values()].map(({ x, y }) => x + y),
+    );
+    expect(near).toBeGreaterThan(0.1);
+  });
+
   it("still gives four corners and everyone a spot with links missing", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const { links } = room(5, 6, seed);
@@ -117,7 +135,7 @@ describe("spreading what links there are", () => {
     const links = pathOf(...ids);
     const places = placesOf(links, findCorners(links)!);
     const [first, last] = [places.get("p0")!, places.get("p8")!];
-    expect(Math.max(Math.abs(first.x - last.x), Math.abs(first.y - last.y))).toBe(1);
+    expect(Math.max(Math.abs(first.x - last.x), Math.abs(first.y - last.y))).toBeCloseTo(1);
   });
 
   it("spreads the largest group, or of equals the one linked first, and leaves the rest be", () => {
