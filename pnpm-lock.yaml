@@ -2590,6 +2590,9 @@ importers:
       tw-animate-css:
         specifier: 'catalog:'
         version: 1.4.0
+      web-haptics:
+        specifier: 'catalog:'
+        version: 0.0.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/d3-force':
         specifier: 'catalog:'
