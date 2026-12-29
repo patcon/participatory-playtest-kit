@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { DemoManifest } from "@workspace/demo-shell/react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/shadcn/card";
+import roomOfPhones from "./assets/room-of-phones.webp";
 
 export interface Demo {
   manifest: DemoManifest;
@@ -65,16 +66,25 @@ export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }
             <GitHubMark />
           </a>
         </div>
-        <div className="-mt-3 flex max-w-2xl flex-col gap-3">
-          <p className="text-muted-foreground">
-            Activities that a room of people take part in from their phones. Each demo below is one
-            proposed activity on its own.
-          </p>
-          <p className="text-muted-foreground">
-            The intent is to start running regular weekly open playtests in Toronto, to grow the
-            capacity of new contributors to the project, and to work up to running larger events for
-            new forms of discussion and participation.
-          </p>
+        <div className="-mt-3 grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-x-10">
+          <div className="flex max-w-2xl flex-col gap-3">
+            <p className="text-muted-foreground">
+              Activities that a room of people take part in from their phones. Each demo below is
+              one proposed activity on its own.
+            </p>
+            <p className="text-muted-foreground">
+              The intent is to start running regular weekly open playtests in Toronto, to grow the
+              capacity of new contributors to the project, and to work up to running larger events
+              for new forms of discussion and participation.
+            </p>
+          </div>
+          <img
+            alt="A dark room of phones held at different angles, some glowing green and some red, facing a screen with a green or red bar for each phone. One phone, in a hand up close, is tipped right and glows green."
+            className="h-auto w-full max-w-2xl"
+            height={674}
+            src={roomOfPhones}
+            width={1200}
+          />
         </div>
         <div className="grid gap-4 text-sm lg:grid-cols-3">
           {CONTEXT.map(({ title, text }) => (

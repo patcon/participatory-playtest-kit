@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/counter-desktop.png" width="50%" alt="The counter's desktop demo: the front screen shows a shared count of 40, with the simulator's tool pane on the left and the emcee's phone on the right">
+  <img src="apps/kitchen-sink-demo/src/assets/room-of-phones.webp" width="600" alt="A dark room of phones held at different angles, some glowing green and some red, facing a screen with a green or red bar for each phone. One phone, in a hand up close, is tipped right and glows green.">
 </p>
 
 # Participatory Playtest Kit
@@ -11,6 +11,12 @@ Features for participatory events, where a room of people take part from their p
 **Try it:** <https://kitchen-sink-demo.patcon.workers.dev> lists every feature's demo.
 
 _This README is a stub._
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/counter-desktop.png" width="50%" alt="The counter's desktop demo: the front screen shows a shared count of 40, with the simulator's tool pane on the left and the emcee's phone on the right">
+</p>
 
 ## Layout
 
