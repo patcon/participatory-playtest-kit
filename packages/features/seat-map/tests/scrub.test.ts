@@ -28,9 +28,9 @@ describe("how lit a place is", () => {
     expect(levelAt(at(0.5), [], { radius: 0.2, fade: 1 })).toBe(0);
   });
 
-  it("can have its circle's centre a little off the map, but not far", () => {
+  it("can have its circle's centre off the map, but not any distance", () => {
     expect(pointerAt(at(-0.1))).toEqual(at(-0.1));
-    expect(pointerAt(at(3))).toBeNull();
+    expect(pointerAt(at(5))).toBeNull();
   });
 });
 

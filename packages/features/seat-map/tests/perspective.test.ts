@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { forceLayout } from "@workspace/ui/lib/force-layout";
+import { LIMITS } from "../src/scrub.ts";
 import { circleOnStage, inPerspective, offStage, onStage } from "../src/front/perspective.ts";
 
 const spots = (...points: ReadonlyArray<readonly [x: number, y: number]>) => {
@@ -65,11 +66,21 @@ describe("the spot on the map under a point on the stage", () => {
     }
   });
 
-  it("is nowhere above the horizon or far past the map", () => {
-    expect(offStage({ x: 0.5, y: 0 })).toBeNull();
+  it("is somewhere all over the stage, where even the largest circle can be drawn", () => {
+    for (const x of [0, 0.25, 0.5, 0.75, 1]) {
+      for (const y of [0, 0.25, 0.5, 0.75, 1]) {
+        const centre = offStage({ x, y });
+        expect(centre).not.toBeNull();
+        const outline = circleOnStage(centre!, LIMITS.radius.max);
+        expect(Math.min(...outline.map((p) => p.y))).toBeLessThanOrEqual(y);
+        expect(Math.max(...outline.map((p) => p.y))).toBeGreaterThanOrEqual(y);
+        expect(Math.max(...outline.map((p) => Math.abs(p.y)))).toBeLessThan(5);
+      }
+    }
+  });
+
+  it("is nowhere above the horizon", () => {
     expect(offStage({ x: 0.5, y: -5 })).toBeNull();
-    expect(offStage({ x: 0, y: 0.2 })).toBeNull();
-    expect(offStage({ x: 0.5, y: 0.5 })).not.toBeNull();
   });
 });
 

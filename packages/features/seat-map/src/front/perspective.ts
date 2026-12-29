@@ -56,7 +56,7 @@ export function onStage(place: Place): Place {
 
 /**
  * `onStage`, undone: the spot on the map under a point on the stage, the same whatever the stage's
- * shape. Null off the floor: above its horizon, or too far past the map.
+ * shape. Null off the floor: above its horizon, or far beyond the stage.
  */
 export function offStage({ x, y }: Place): Pointer {
   const place = offFloor({ x: unpadded(x), y: unpadded(y) });

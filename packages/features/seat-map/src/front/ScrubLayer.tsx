@@ -1,5 +1,5 @@
 import type { Size } from "@workspace/ui/hooks/use-element-size";
-import { useGlide } from "../hooks/effects/useGlide.ts";
+import { useSprung } from "../hooks/effects/useSprung.ts";
 import type { Pointer, Scrub } from "../scrub.ts";
 import { levelAt } from "../scrub.ts";
 import type { Place } from "../spread.ts";
@@ -32,11 +32,6 @@ function Circle({ at, radius, size }: CircleProps) {
   );
 }
 
-/** Another screen's circle, whose moves come from the room in steps. */
-function GlidingCircle({ at, ...circle }: CircleProps) {
-  return <Circle at={useGlide(at)} {...circle} />;
-}
-
 /**
  * The circles lying on the map, in black or white to stand out from the theme's background, and over
  * each person on it, as much of the colour as their phone shows.
@@ -61,12 +56,13 @@ export function ScrubLayer({
   size: Size;
 }) {
   const pointers = [own, ...others.values()];
+  const sprung = useSprung(others);
   return (
     <g>
       {own && <Circle at={own} radius={radius} size={size} />}
-      {[...others].map(
-        ([id, at]) => at && <GlidingCircle at={at} key={id} radius={radius} size={size} />,
-      )}
+      {[...sprung].map(([id, at]) => (
+        <Circle at={at} key={id} radius={radius} size={size} />
+      ))}
       {[...places].map(([id, place]) => {
         const dot = dots.get(id);
         return (

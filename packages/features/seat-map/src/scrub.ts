@@ -5,7 +5,7 @@ import type { Place } from "./spread.ts";
 export const StepSchema = z.enum(["mapping", "scrubbing"]);
 export type Step = z.infer<typeof StepSchema>;
 
-/** The range of each setting. The circle is kept small enough to lie on the floor wherever `PAST` lets it. */
+/** The range of each setting. The circle is kept small enough to lie on the floor wherever `PointerSchema` lets it. */
 export const LIMITS = {
   hz: { min: 110, max: 1760 },
   maxVolume: { min: 0, max: 1 },
@@ -60,13 +60,13 @@ export function brightened(hex: string): string {
   return `#${channel(r)}${channel(g)}${channel(b)}`;
 }
 
-/** How far past the map's sides the circle's centre can go, so its rim can still sweep the edge rows. */
-const PAST = 0.3;
-
-const along = within({ min: -PAST, max: 1 + PAST });
-
-/** Where a screen's circle is centred, on the flat map; null while it has none. */
-export const PointerSchema = z.object({ x: along, y: along }).nullable();
+/**
+ * Where a screen's circle is centred, on the flat map; null while it has none. It can be off the map, as
+ * far as the front's stage shows floor: furthest at the top, where the floor's far away.
+ */
+export const PointerSchema = z
+  .object({ x: within({ min: -1.5, max: 2.5 }), y: within({ min: -1, max: 1.3 }) })
+  .nullable();
 export type Pointer = z.infer<typeof PointerSchema>;
 
 /** `at` as a pointer: null once it's too far off the map. */

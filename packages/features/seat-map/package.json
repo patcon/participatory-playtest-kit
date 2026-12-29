@@ -20,6 +20,7 @@
     "@workspace/datasets": "workspace:*",
     "@workspace/room": "workspace:*",
     "@workspace/simulator": "workspace:*",
+    "@workspace/touch-canvas": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",
     "lucide-react": "catalog:",
@@ -33,6 +34,7 @@
     "cf": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
