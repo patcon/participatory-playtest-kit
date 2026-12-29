@@ -77,18 +77,19 @@ function NumberField({
   );
 }
 
-/** The room from above, its front at the top: who sits where, the person in amber, and empty chairs as outlines. */
+/** The room from above, folded away until it's wanted, its front at the top: who sits where, the person in amber, and empty chairs as outlines. */
 function SeatingPlan({ room }: { room: RoomPlan }) {
   const { all, taken, person } = chairsOf(room);
   const seated = new Set(taken);
   const [xs, ys] = [all.map(({ x }) => x), all.map(({ y }) => y)];
   const [left, top] = [Math.min(...xs) - 0.5, Math.min(...ys) - 0.5];
   return (
-    <figure className="flex flex-col items-center gap-1 rounded-lg border p-2">
-      <figcaption className="text-xs text-muted-foreground">Front of the room</figcaption>
+    <details className="rounded-lg border px-3 py-2" data-testid="room-view">
+      <summary className="cursor-pointer select-none">Room view</summary>
+      <p className="pt-2 text-center text-xs text-muted-foreground">Front of the room</p>
       <svg
         aria-label={`${taken.length} people, ${all.length - taken.length} empty chairs`}
-        className="max-h-36 w-full"
+        className="mt-1 max-h-36 w-full"
         data-testid="seating-plan"
         role="img"
         viewBox={`${left} ${top} ${Math.max(...xs) + 0.5 - left} ${Math.max(...ys) + 0.5 - top}`}
@@ -110,7 +111,7 @@ function SeatingPlan({ room }: { room: RoomPlan }) {
           />
         ))}
       </svg>
-    </figure>
+    </details>
   );
 }
 
