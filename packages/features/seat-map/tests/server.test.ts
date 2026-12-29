@@ -59,6 +59,7 @@ function phone(uuid: string, pid: string) {
     enter: (code: string) => room.act({ type: "enter", code }),
     poke: (poking: boolean) => room.sample("poke", poking),
     status: () => room.getSnapshot().status,
+    pointers: () => Object.fromEntries(room.streams.getSnapshot().get("pointer") ?? []),
     close: room.close,
   };
 }
@@ -113,6 +114,44 @@ test("the emcee spreads the map out, a front says which way round, and the emcee
   await emcee.act({ type: "turn" });
   await until(() => seen(front)?.[0] === bottomLeft, "the map turned on the front");
   expect(seen(front)).toEqual([bottomLeft, topLeft, topRight, bottomRight]);
+  for (const each of [...phones, front, emcee]) {
+    each.close();
+  }
+});
+
+test("a front's pointer reaches phones while scrubbing, with their places, and not while mapping", async () => {
+  const uuid = crypto.randomUUID();
+  const front = screen(uuid, "front");
+  const emcee = screen(uuid, "emcee");
+  const phones = ["a", "b", "c", "d"].map((pid) => phone(uuid, pid));
+  await until(() => phones.every((p) => p.code() !== undefined), "every phone's code");
+  for (const [i, each] of phones.entries()) {
+    await each.enter(phones[(i + 1) % phones.length].code()!);
+  }
+  await emcee.act({ type: "spread" });
+  const found = () => front.getSnapshot().view?.found;
+  await until(() => found() !== undefined, "corners for the front to place");
+  await front.act({ type: "face", corners: found()! });
+  const atEmcee = () => emcee.streams.getSnapshot().get("pointer")?.get(front.id);
+  const [a] = phones;
+
+  front.sample("pointer", { x: 0.1, y: 0.1 });
+  await until(() => atEmcee() !== undefined, "the pointer on the emcee's page");
+  await sleep(150);
+  expect(a.pointers()).toEqual({});
+
+  await emcee.act({ type: "step", step: "scrubbing" });
+  await until(() => a.seen()?.scrubbing?.place !== undefined, "a's place");
+  await until(() => front.id in a.pointers(), "the pointer on a");
+  front.sample("pointer", { x: 0.5, y: 0.5 });
+  await until(
+    () => JSON.stringify(a.pointers()[front.id]) === JSON.stringify({ x: 0.5, y: 0.5 }),
+    "the pointer moved on a",
+  );
+
+  await emcee.act({ type: "step", step: "mapping" });
+  await until(() => Object.keys(a.pointers()).length === 0, "no pointer on a");
+  expect(a.seen()?.scrubbing).toBeUndefined();
   for (const each of [...phones, front, emcee]) {
     each.close();
   }

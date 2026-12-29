@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DeleteIcon, LocateFixedIcon, XIcon } from "lucide-react";
+import { CircleDotIcon, DeleteIcon, LocateFixedIcon, WaypointsIcon, XIcon } from "lucide-react";
 import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
 import type { RoomStatus } from "@workspace/room/client";
 import { Button } from "@workspace/ui/components/shadcn/button";
@@ -9,17 +9,28 @@ import { PokeButton } from "@workspace/ui/components/poke-button";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
 import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
+import { Stepper } from "@workspace/ui/components/stepper";
+import { unlockAudio } from "@workspace/ui/lib/audio";
 import { ArrangeControls } from "./ArrangeControls.tsx";
-import { ConfirmButton } from "./ConfirmButton.tsx";
+import { MappingControls } from "./emcee/MappingControls.tsx";
+import { ScrubControls, ScrubSettings } from "./emcee/ScrubControls.tsx";
 import { seatMap } from "./feature.ts";
-import type { Link, Outcome, ParticipantView } from "./feature.ts";
+import type {
+  EmceeAction,
+  EmceeView,
+  Link,
+  Outcome,
+  ParticipantView,
+  Scrub,
+  Step,
+} from "./feature.ts";
 import { ForceGraph } from "./front/ForceGraph.tsx";
 import { useFeedback } from "./hooks/effects/useFeedback.ts";
+import { useScrubPointer } from "./hooks/effects/useScrubPointer.ts";
+import { ScrubScreen, UnlitScreen } from "./participant/ScrubScreen.tsx";
+import { plural } from "./plural.ts";
 
-/** "1 person", "0 people", "2 links". */
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
+const STEPS: Record<Step, string> = { mapping: "Mapping", scrubbing: "Scrubbing" };
 
 function counts(people: number, links: ReadonlyArray<Link>): string {
   return `${plural(people, "person", "people")} · ${plural(links.length, "link", "links")}`;
@@ -27,26 +38,39 @@ function counts(people: number, links: ReadonlyArray<Link>): string {
 
 /**
  * The room's map forming as people enter their neighbours' codes, with how many and how linked, and
- * buttons to spread it out and turn it to match the room. Whoever is poking is lit up.
+ * buttons to spread it out and turn it to match the room. Whoever is poking is lit up. While scrubbing,
+ * a mouse or a finger over it has a circle that lights up those under it, here and on their phones.
  */
 export function Front({ uuid }: { uuid: string }) {
-  const { view, status, act, streams } = useRoom(seatMap, uuid, "front");
+  const { id, view, status, act, sample, streams } = useRoom(seatMap, uuid, "front");
   const pokes = useStream(streams, "poke");
+  const shared = useStream(streams, "pointer");
+  const scrubbing = view?.scrub !== undefined;
+  const { pointer, handlers } = useScrubPointer(scrubbing, (next) => sample("pointer", next));
+  // This screen's own is drawn from here, at once, rather than as it comes back from the room.
+  const others = [...shared].flatMap(([from, at]) => (from === id ? [] : [at]));
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout
         controls={
-          <ArrangeControls onArrange={(action) => void act(action)} status={status} view={view} />
+          !scrubbing && (
+            <ArrangeControls onArrange={(action) => void act(action)} status={status} view={view} />
+          )
         }
         status={status}
         storageKey={`seat-map.front-qr.${uuid}`}
       >
-        <div className="absolute inset-0 overflow-hidden">
+        <div
+          className={`absolute inset-0 overflow-hidden ${scrubbing ? "touch-none select-none" : ""}`}
+          data-testid="stage"
+          {...handlers}
+        >
           {/* Absent until the first view, so links already made don't flash as new. */}
           {view && (
             <ForceGraph
               {...view}
               onFace={(corners) => void act({ type: "face", corners })}
+              pointers={[pointer, ...others]}
               pokes={pokes}
             />
           )}
@@ -117,6 +141,8 @@ function ParticipantScreen({
   const [digits, setDigits] = useState("");
   const feedback = useFeedback(view?.last);
   const press = (key: (typeof KEYS)[number]) => {
+    // A tap here lets this phone play a tone later, when it has nothing to tap.
+    unlockAudio();
     if (key === "back") {
       setDigits((d) => d.slice(0, -1));
     } else if (key === "clear") {
@@ -171,11 +197,17 @@ function ParticipantScreen({
 
 /** A participant's screen, as the room sees `pid`, whichever device holds it. */
 function Participant({ uuid, pid }: { uuid: string; pid: string }) {
-  const { view, status, act, sample } = useRoom(seatMap, uuid, "participant", pid);
+  const { view, status, act, sample, streams } = useRoom(seatMap, uuid, "participant", pid);
+  if (view?.scrubbing) {
+    return <ScrubScreen scrubbing={view.scrubbing} status={status} streams={streams} />;
+  }
   return (
     <ParticipantScreen
       onEnter={(code) => void act({ type: "enter", code })}
-      onPoke={(poking) => sample("poke", poking)}
+      onPoke={(poking) => {
+        unlockAudio();
+        sample("poke", poking);
+      }}
       status={status}
       view={view}
     />
@@ -184,16 +216,22 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
 
 /** A phone's screen that only looks on: it joins as the front does, so it has no code and can't link. */
 function Observer({ uuid }: { uuid: string }) {
-  const { status } = useRoom(seatMap, uuid, "front");
-  return <ParticipantScreen status={status} view={undefined} />;
+  const { view, status } = useRoom(seatMap, uuid, "front");
+  return view?.scrub ? (
+    <UnlitScreen status={status} />
+  ) : (
+    <ParticipantScreen status={status} view={undefined} />
+  );
 }
 
 /**
- * The emcee's look at a phone's screen, or at the front screen. It opens observing; participating,
- * the emcee takes part as their own participant, never as the person.
+ * The emcee's look at a phone's screen, or at the front screen. Until they pick one, it's the front
+ * while scrubbing, to scrub on, and else observing; participating, the emcee takes part as their own
+ * participant, never as the person.
  */
-function Preview({ uuid, pid }: { uuid: string; pid: string }) {
-  const [mode, setMode] = useState<PreviewMode>("observe");
+function Preview({ uuid, pid, scrubbing }: { uuid: string; pid: string; scrubbing: boolean }) {
+  const [picked, setMode] = useState<PreviewMode>();
+  const mode = picked ?? (scrubbing ? "front" : "observe");
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
       {mode === "front" ? (
@@ -207,44 +245,82 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** How many are here and linked, buttons to arrange the front's map and to take off it those who've left, and a reset that clears it. */
+/** The step the room is in, how many are here and linked, and that step's main controls. */
+function CurrentStep({
+  view,
+  status,
+  act,
+  setScrub,
+}: {
+  view: EmceeView;
+  status: RoomStatus;
+  act: (action: EmceeAction) => void;
+  setScrub: (scrub: Scrub) => void;
+}) {
+  const scrubbing = view.step === "scrubbing";
+  const needsSpread = !scrubbing && view.corners === undefined;
+  return (
+    <>
+      <Stepper
+        onGo={(step) => act({ type: "step", step })}
+        steps={[
+          { value: "mapping", label: STEPS.mapping },
+          { value: "scrubbing", label: STEPS.scrubbing, disabled: needsSpread },
+        ]}
+        value={view.step}
+      />
+      {needsSpread && (
+        <p className="text-sm text-muted-foreground">
+          Spread the map out first, then you can go on to scrubbing.
+        </p>
+      )}
+      <p className="text-2xl font-semibold tabular-nums" data-testid="emcee-counts">
+        {counts(view.nodes.filter((node) => node.present).length, view.links)}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {scrubbing
+          ? "Sweep over the front’s map, with a mouse or a finger, to light up the phones under the circle. Preview has the front too."
+          : "Ask everyone to enter the code of the person in front of them, then of the person beside them."}
+      </p>
+      {scrubbing ? (
+        <ScrubControls onChange={setScrub} scrub={view.scrub} />
+      ) : (
+        <MappingControls act={act} status={status} view={view} />
+      )}
+    </>
+  );
+}
+
+/** The emcee's page: the current step and its main controls, with every control of both steps in the tools drawer. */
 export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string }) {
   const { view, status, act } = useRoom(seatMap, uuid, "emcee");
   const pid = useParticipantId("emcee", previewPid);
-  const here = view?.nodes.filter((node) => node.present).length ?? 0;
+  const send = (action: EmceeAction) => void act(action);
+  const setScrub = (scrub: Scrub) => send({ type: "scrub", scrub });
+  const scrubbing = view?.step === "scrubbing";
   return (
-    <EmceeLayout actions={<Preview pid={pid} uuid={uuid} />} status={status} title="Emcee">
+    <EmceeLayout
+      actions={<Preview pid={pid} scrubbing={scrubbing} uuid={uuid} />}
+      status={status}
+      title="Emcee"
+      tools={[
+        {
+          id: "mapping",
+          label: STEPS.mapping,
+          icon: <WaypointsIcon />,
+          content: view ? <MappingControls act={send} status={status} view={view} /> : <Spinner />,
+        },
+        {
+          id: "scrubbing",
+          label: STEPS.scrubbing,
+          icon: <CircleDotIcon />,
+          content: view ? <ScrubSettings onChange={setScrub} scrub={view.scrub} /> : <Spinner />,
+        },
+      ]}
+    >
       <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto p-4">
         {view ? (
-          <>
-            <p className="text-2xl font-semibold tabular-nums" data-testid="emcee-counts">
-              {counts(here, view.links)}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Ask everyone to enter the code of the person in front of them, then of the person
-              beside them.
-            </p>
-            <ArrangeControls
-              large
-              onArrange={(action) => void act(action)}
-              status={status}
-              view={view}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <ConfirmButton
-                description="This clears everyone's links and forgets anyone who's left, to start the map again. People keep their codes."
-                disabled={status !== "open"}
-                label="Reset connections"
-                onConfirm={() => void act({ type: "reset" })}
-              />
-              <ConfirmButton
-                description={`${plural(view.inactive, "person has", "people have")} left. This removes them from the front, and keeps their connections in case they rejoin.`}
-                disabled={status !== "open" || view.inactive === 0}
-                label="Reset participants"
-                onConfirm={() => void act({ type: "clear" })}
-              />
-            </div>
-          </>
+          <CurrentStep act={send} setScrub={setScrub} status={status} view={view} />
         ) : (
           <Spinner className="self-center" />
         )}

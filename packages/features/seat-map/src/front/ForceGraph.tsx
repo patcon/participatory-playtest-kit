@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import type { Corners, FrontView, Link } from "../feature.ts";
 import { useFacing } from "../hooks/effects/useFacing.ts";
+import type { Pointer } from "../scrub.ts";
 import { placesOf } from "../spread.ts";
+import { ScrubLayer } from "./ScrubLayer.tsx";
 import { inPerspective } from "./perspective.ts";
 import { fadesOut, useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
 import { nodeRadius } from "@workspace/ui/lib/force-layout";
@@ -30,24 +32,28 @@ const linkKey = ([a, b]: Link) => `${a}|${b}`;
  * together as links form, greyed once they've left, and flying off, as they looked, once they're
  * gone from the view; and a line for each link, which flashes as it's made. Once there are corners,
  * their group is spread out between them, as a room seen from the back of the audience, and glides as
- * they change. Anyone poking turns amber, with
- * a faint halo, on top of everyone. It fills what holds it.
+ * they change. While scrubbing, each circle in `pointers` lies on that floor, and those under it light
+ * up. Anyone poking turns amber, with a faint halo, on top of everyone. It fills what holds it.
  */
 export function ForceGraph({
   nodes,
   links,
   corners,
   found,
+  scrub,
+  pointers,
   pokes,
   onFace,
 }: FrontView & {
+  pointers: ReadonlyArray<Pointer>;
   pokes: ReadonlyMap<string, boolean>;
   /** Says which way round `found` goes, from where they're drawn. */
   onFace: (corners: Corners) => void;
 }) {
   const [ref, size] = useElementSize();
   // Held by React Compiler until the view changes: a new map on every tick would keep the layout warm for ever.
-  const places = corners && inPerspective(placesOf(links, corners));
+  const map = corners && placesOf(links, corners);
+  const places = map && inPerspective(map);
   const positions = useForceLayout(nodes, links, size, places);
   useFacing(found, positions, size, onFace);
   const radius = nodeRadius(size);
@@ -98,6 +104,21 @@ export function ForceGraph({
             );
           })}
         </g>
+        {scrub && map && (
+          <ScrubLayer
+            dots={
+              new Map(
+                [...positions].flatMap(([id, { x, y, scale, leaving }]) =>
+                  leaving ? [] : [[id, { x, y, r: radius * scale }]],
+                ),
+              )
+            }
+            places={map}
+            pointers={pointers}
+            scrub={scrub}
+            size={size}
+          />
+        )}
         {[...positions].map(
           ([id, { x, y, scale, leaving }]) =>
             pokes.get(id) === true &&

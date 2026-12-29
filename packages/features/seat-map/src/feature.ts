@@ -1,10 +1,20 @@
 import { z } from "zod";
 import { pokeStream } from "@workspace/room";
-import type { Feature, ParticipantId, PokeStream, RoomContext } from "@workspace/room";
+import type {
+  ActedEvent,
+  Feature,
+  Next,
+  ParticipantId,
+  PokeStream,
+  RoomContext,
+  RoomEvent,
+} from "@workspace/room";
+import { DEFAULT_SCRUB, PointerSchema, ScrubSchema, StepSchema } from "./scrub.ts";
+import type { Pointer, Scrub, Step } from "./scrub.ts";
 import { findCorners, flipped, placesOf, sameCorners, turned } from "./spread.ts";
-import type { Corners } from "./spread.ts";
+import type { Corners, Place } from "./spread.ts";
 
-export type { Corners };
+export type { Corners, Scrub, Step };
 
 /** A participant's 4-digit code, shown on their phone for a neighbour to enter. */
 export type Code = string;
@@ -36,6 +46,10 @@ export interface SeatMapState {
   found?: Corners;
   /** People who were away when the emcee cleared them from the front, until they're back. Their codes and links stay, but the map is laid out as if they had none. */
   cleared?: Array<ParticipantId>;
+  /** Mapping if there's none, as in rooms stored before there were steps. */
+  step?: Step;
+  /** `DEFAULT_SCRUB` until the emcee changes it. */
+  scrub?: Scrub;
 }
 
 export const CodeSchema = z.string().regex(/^\d{4}$/);
@@ -59,6 +73,8 @@ export const FrontActionSchema = z.discriminatedUnion("type", [
 export const EmceeActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("reset") }),
   z.object({ type: z.literal("clear") }),
+  z.object({ type: z.literal("step"), step: StepSchema }),
+  z.object({ type: z.literal("scrub"), scrub: ScrubSchema }),
   ...ArrangeActionSchema.options,
 ]);
 export type ParticipantAction = z.infer<typeof ParticipantActionSchema>;
@@ -70,6 +86,8 @@ export interface ParticipantView {
   code: Code | undefined;
   links: number;
   last: Entry | undefined;
+  /** Only while scrubbing: what a phone does under the circle, and where on the map this one is, if it's on it. */
+  scrubbing?: Scrub & { place: Place | undefined };
 }
 
 export interface FrontView {
@@ -81,6 +99,8 @@ export interface FrontView {
   corners: Corners | undefined;
   /** Corners for this front to say which way round, if any. */
   found: Corners | undefined;
+  /** Only while scrubbing. */
+  scrub?: Scrub;
 }
 
 export interface EmceeView {
@@ -89,6 +109,8 @@ export interface EmceeView {
   corners: Corners | undefined;
   /** How many are away and still on the front. */
   inactive: number;
+  step: Step;
+  scrub: Scrub;
 }
 
 export interface SeatMapTypes {
@@ -96,6 +118,8 @@ export interface SeatMapTypes {
   actions: { participant: ParticipantAction; emcee: EmceeAction; front: FrontAction };
   views: { participant: ParticipantView; emcee: EmceeView; front: FrontView };
   streams: PokeStream;
+  /** Where each front has its circle. */
+  hostStreams: { pointer: Pointer };
 }
 
 const CODES = 10_000;
@@ -197,6 +221,62 @@ function prune(state: SeatMapState, present: ReadonlySet<ParticipantId>): SeatMa
   };
 }
 
+/**
+ * The state to keep after an event. Scrubbing needs a map that's spread out, so asking for it without
+ * corners is refused, and it ends once they're gone for good; while others are being found in place of
+ * a corner that was cleared, it goes on.
+ */
+function settled(before: SeatMapState, next: SeatMapState): SeatMapState {
+  const spread =
+    next.corners !== undefined || (before.step === "scrubbing" && next.found !== undefined);
+  return next.step === "scrubbing" && !spread ? { ...next, step: "mapping" } : next;
+}
+
+function byEmcee(
+  state: SeatMapState,
+  action: EmceeAction,
+  present: ReadonlySet<ParticipantId>,
+): Next<SeatMapState> {
+  switch (action.type) {
+    case "reset":
+      return {
+        state: {
+          ...state,
+          links: [],
+          entries: {},
+          corners: undefined,
+          found: undefined,
+          cleared: undefined,
+        },
+        prune: true,
+      };
+    case "clear":
+      return { state: clear(state, present) };
+    case "step":
+      return { state: { ...state, step: action.step } };
+    case "scrub":
+      return { state: { ...state, scrub: action.scrub } };
+    default:
+      return { state: arrange(state, action) };
+  }
+}
+
+const NO_PLACES: ReadonlyMap<ParticipantId, Place> = new Map();
+const placesByState = new WeakMap<SeatMapState, ReadonlyMap<ParticipantId, Place>>();
+
+/** Everyone's place on the spread map, worked out once per state, as every phone's view asks. */
+function mapOf(state: SeatMapState): ReadonlyMap<ParticipantId, Place> {
+  const known = placesByState.get(state);
+  if (known) {
+    return known;
+  }
+  const places = state.corners ? placesOf(shownLinks(state), state.corners) : NO_PLACES;
+  placesByState.set(state, places);
+  return places;
+}
+
+const scrubOf = ({ scrub = DEFAULT_SCRUB }: SeatMapState) => scrub;
+
 /** Whether they're away, and still shown on the front. */
 const inactive = (state: SeatMapState, { present }: RoomContext, id: ParticipantId) =>
   !present.has(id) && state.cleared?.includes(id) !== true;
@@ -210,7 +290,49 @@ function frontView(state: SeatMapState, room: RoomContext): FrontView {
     links: shownLinks(state),
     corners: state.corners,
     found: state.found,
+    ...(state.step === "scrubbing" && { scrub: scrubOf(state) }),
   };
+}
+
+function actedBy(
+  state: SeatMapState,
+  event: ActedEvent<SeatMapTypes>,
+  present: ReadonlySet<ParticipantId>,
+): Next<SeatMapState> {
+  switch (event.role) {
+    case "participant":
+      return { state: enter(state, event.from, event.action.code) };
+    case "emcee":
+      return byEmcee(state, event.action, present);
+    case "front":
+      return { state: arrange(state, event.action) };
+  }
+}
+
+function reduce(
+  state: SeatMapState,
+  event: RoomEvent<SeatMapTypes>,
+  { present }: RoomContext,
+): Next<SeatMapState> {
+  switch (event.type) {
+    case "joined":
+      return event.id in state.codes
+        ? { state: { ...state, cleared: state.cleared?.filter((id) => id !== event.id) } }
+        : {
+            state: {
+              ...state,
+              codes: { ...state.codes, [event.id]: nthCode(state.issued) },
+              issued: state.issued + 1,
+            },
+          };
+    case "left":
+    case "timer":
+      return { state };
+    case "pruned":
+      return { state: prune(state, present) };
+    case "acted":
+      return actedBy(state, event, present);
+  }
 }
 
 export const seatMap: Feature<SeatMapTypes> = {
@@ -222,51 +344,20 @@ export const seatMap: Feature<SeatMapTypes> = {
     front: FrontActionSchema,
   },
   streams: pokeStream,
-  reduce(state, event, { present }) {
-    switch (event.type) {
-      case "joined":
-        return event.id in state.codes
-          ? { state: { ...state, cleared: state.cleared?.filter((id) => id !== event.id) } }
-          : {
-              state: {
-                ...state,
-                codes: { ...state.codes, [event.id]: nthCode(state.issued) },
-                issued: state.issued + 1,
-              },
-            };
-      case "left":
-      case "timer":
-        return { state };
-      case "pruned":
-        return { state: prune(state, present) };
-      case "acted":
-        if (event.role === "participant") {
-          return { state: enter(state, event.from, event.action.code) };
-        }
-        if (event.action.type === "reset") {
-          return {
-            state: {
-              ...state,
-              links: [],
-              entries: {},
-              corners: undefined,
-              found: undefined,
-              cleared: undefined,
-            },
-            prune: true,
-          };
-        }
-        if (event.action.type === "clear") {
-          return { state: clear(state, present) };
-        }
-        return { state: arrange(state, event.action) };
-    }
+  hostStreams: { pointer: PointerSchema },
+  participantStreams: ({ step }) => (step === "scrubbing" ? ["pointer"] : []),
+  reduce(state, event, room) {
+    const next = reduce(state, event, room);
+    return { ...next, state: settled(state, next.state) };
   },
   views: {
     participant: (state, me) => ({
       code: state.codes[me],
       links: linksOf(state.links, me),
       last: state.entries[me],
+      ...(state.step === "scrubbing" && {
+        scrubbing: { ...scrubOf(state), place: mapOf(state).get(me) },
+      }),
     }),
     front: frontView,
     emcee: (state, room) => ({
@@ -279,6 +370,8 @@ export const seatMap: Feature<SeatMapTypes> = {
       links: shownLinks(state),
       corners: state.corners,
       inactive: Object.keys(state.codes).filter((id) => inactive(state, room, id)).length,
+      step: state.step ?? "mapping",
+      scrub: scrubOf(state),
     }),
   },
 };

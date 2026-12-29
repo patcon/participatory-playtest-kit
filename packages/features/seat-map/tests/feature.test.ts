@@ -2,7 +2,15 @@ import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
 import { describe, expect, it } from "vite-plus/test";
 import { nthCode, seatMap } from "../src/feature.ts";
-import type { ArrangeAction, Corners, SeatMapState, SeatMapTypes } from "../src/feature.ts";
+import type {
+  ArrangeAction,
+  Corners,
+  SeatMapState,
+  SeatMapTypes,
+  Scrub,
+  Step,
+} from "../src/feature.ts";
+import { DEFAULT_SCRUB } from "../src/scrub.ts";
 import { flipped } from "../src/spread.ts";
 
 type Event = RoomEvent<SeatMapTypes>;
@@ -269,8 +277,9 @@ const spreadOut = (room: Room) => {
   return run([face(foundIn(asked)!)], asked);
 };
 
+const clear: Event = { type: "acted", role: "emcee", from: "emcee", action: { type: "clear" } };
+
 describe("clearing inactive users", () => {
-  const clear: Event = { type: "acted", role: "emcee", from: "emcee", action: { type: "clear" } };
   const abc = run([joined("a"), joined("b"), joined("c")]);
   const linked = run([enter("b", codeOf(abc, "a")), enter("c", codeOf(abc, "b")), left("b")], abc);
   const cleared = run([clear], linked);
@@ -322,5 +331,92 @@ describe("clearing inactive users", () => {
   it("still greys those who leave after", () => {
     const later = run([left("c")], cleared);
     expect([shown(later), inactive(later)]).toEqual([["a", "c"], 1]);
+  });
+});
+
+const go = (step: Step): Event => ({
+  type: "acted",
+  role: "emcee",
+  from: "emcee",
+  action: { type: "step", step },
+});
+const settle = (scrub: Scrub): Event => ({
+  type: "acted",
+  role: "emcee",
+  from: "emcee",
+  action: { type: "scrub", scrub },
+});
+const emcee = (room: Room) => seatMap.views.emcee(room.state, room);
+const front = (room: Room) => seatMap.views.front(room.state, room);
+const shared = (room: Room) => seatMap.participantStreams!(room.state);
+const accepts = (scrub: Partial<Scrub>) =>
+  seatMap.actions.emcee.safeParse({ type: "scrub", scrub: { ...DEFAULT_SCRUB, ...scrub } }).success;
+
+describe("scrubbing", () => {
+  const linked = chain("a", "b", "c", "d", "e");
+  const spreadFive = spreadOut(linked);
+  const scrubbing = run([go("scrubbing")], spreadFive);
+
+  it("needs a map that's spread out, and one a front has only been asked to face isn't yet", () => {
+    expect(emcee(linked).step).toBe("mapping");
+    expect(emcee(run([go("scrubbing")], linked)).step).toBe("mapping");
+    expect(emcee(run([spread, go("scrubbing")], linked)).step).toBe("mapping");
+    expect(emcee(scrubbing).step).toBe("scrubbing");
+    expect(emcee(run([go("mapping")], scrubbing)).step).toBe("mapping");
+  });
+
+  it("tells phones and fronts what to do, and shares the pointer, only meanwhile", () => {
+    expect(phone(spreadFive, "a").scrubbing).toBeUndefined();
+    expect(front(spreadFive).scrub).toBeUndefined();
+    expect(shared(spreadFive)).toEqual([]);
+    expect(emcee(spreadFive).scrub).toEqual(DEFAULT_SCRUB);
+
+    expect(phone(scrubbing, "a").scrubbing).toMatchObject(DEFAULT_SCRUB);
+    expect(front(scrubbing).scrub).toEqual(DEFAULT_SCRUB);
+    expect(shared(scrubbing)).toEqual(["pointer"]);
+  });
+
+  it("gives each phone its place on the map as it's turned now, and none to anyone off it", () => {
+    const placeOf = (room: Room, id: string) => phone(room, id).scrubbing?.place;
+    const [topLeft, topRight] = cornersOf(scrubbing)!;
+    expect(placeOf(scrubbing, topLeft)).toEqual({ x: 0, y: 0 });
+    expect(placeOf(scrubbing, topRight)).toEqual({ x: 1, y: 0 });
+    const flippedOver = run([flip("horizontal")], scrubbing);
+    expect(placeOf(flippedOver, topLeft)).toEqual({ x: 1, y: 0 });
+    const more = run([joined("x")], scrubbing);
+    expect(phone(more, "x").scrubbing).toMatchObject(DEFAULT_SCRUB);
+    expect(placeOf(more, "x")).toBeUndefined();
+  });
+
+  it("goes back to mapping once the corners are gone for good, but not while others are found", () => {
+    const again = run([left("a"), clear], scrubbing);
+    expect([cornersOf(again), foundIn(again) !== undefined]).toEqual([undefined, true]);
+    expect(emcee(again).step).toBe("scrubbing");
+    expect(emcee(run([face(foundIn(again)!)], again)).step).toBe("scrubbing");
+    expect(emcee(run([left("b"), clear], again)).step).toBe("mapping");
+    expect(emcee(run([left("a"), left("b"), clear], scrubbing)).step).toBe("mapping");
+    expect(emcee(run([left(cornersOf(scrubbing)![0]), pruned], scrubbing)).step).toBe("mapping");
+  });
+
+  it("keeps its settings through a reset, which ends it", () => {
+    const scrub = { ...DEFAULT_SCRUB, radius: 0.4, tone: { on: true, hz: 880, maxVolume: 0.2 } };
+    const set = run([settle(scrub)], scrubbing);
+    expect(front(set).scrub).toEqual(scrub);
+    const after = run([reset], set);
+    expect([emcee(after).step, emcee(after).scrub]).toEqual(["mapping", scrub]);
+  });
+
+  it("takes only settings within bounds", () => {
+    expect(accepts({})).toBe(true);
+    for (const wrong of [
+      { radius: 0 },
+      { radius: 2 },
+      { glideMs: -1 },
+      { colour: { on: true, hex: "red" } },
+      { tone: { on: true, hz: 5, maxVolume: 0.5 } },
+      { tone: { on: true, hz: 440, maxVolume: 1.5 } },
+    ]) {
+      expect(accepts(wrong)).toBe(false);
+    }
   });
 });

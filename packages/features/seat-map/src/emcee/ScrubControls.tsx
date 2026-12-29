@@ -1,0 +1,126 @@
+import { Button } from "@workspace/ui/components/shadcn/button";
+import { SliderField } from "@workspace/ui/components/slider-field";
+import { SwitchField } from "@workspace/ui/components/switch-field";
+import { LIMITS } from "../scrub.ts";
+import type { Scrub } from "../scrub.ts";
+import { ColourField } from "./ColourField.tsx";
+
+/** Bright enough to read on a black phone across a room. */
+const COLOURS = [
+  { hex: "#f58231", name: "Orange" },
+  { hex: "#e6194b", name: "Red" },
+  { hex: "#ffe119", name: "Yellow" },
+  { hex: "#3cb44b", name: "Green" },
+  { hex: "#42d4f4", name: "Cyan" },
+  { hex: "#4363d8", name: "Blue" },
+  { hex: "#f032e6", name: "Magenta" },
+  { hex: "#ffffff", name: "White" },
+] as const;
+
+const PITCHES = [
+  { hz: 220, name: "Low" },
+  { hz: 440, name: "Mid" },
+  { hz: 880, name: "High" },
+] as const;
+
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+interface ScrubControlsProps {
+  scrub: Scrub;
+  onChange: (scrub: Scrub) => void;
+}
+
+/** What phones under the circle do, at a press: their colour, and their tone. */
+export function ScrubControls({ scrub, onChange }: ScrubControlsProps) {
+  const { colour, tone } = scrub;
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <SwitchField
+          checked={colour.on}
+          label="Colour"
+          onChange={(on) => onChange({ ...scrub, colour: { ...colour, on } })}
+        />
+        <div aria-label="Colour" className="grid grid-cols-8 gap-2" role="group">
+          {COLOURS.map(({ hex, name }) => (
+            <button
+              aria-label={name}
+              aria-pressed={hex === colour.hex}
+              className="aspect-square w-full max-w-12 cursor-pointer rounded-full border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-2 aria-pressed:ring-foreground aria-pressed:ring-offset-2 aria-pressed:ring-offset-background"
+              key={hex}
+              onClick={() => onChange({ ...scrub, colour: { on: true, hex } })}
+              style={{ backgroundColor: hex }}
+              title={name}
+              type="button"
+            />
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <SwitchField
+          checked={tone.on}
+          label="Tone"
+          onChange={(on) => onChange({ ...scrub, tone: { ...tone, on } })}
+        />
+        <div aria-label="Pitch" className="grid grid-cols-3 gap-2" role="group">
+          {PITCHES.map(({ hz, name }) => (
+            <Button
+              aria-pressed={hz === tone.hz}
+              className="h-12 text-base"
+              key={hz}
+              onClick={() => onChange({ ...scrub, tone: { ...tone, on: true, hz } })}
+              variant={hz === tone.hz ? "default" : "outline"}
+            >
+              {name}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Every setting for scrubbing: `ScrubControls`, then the finer ones. */
+export function ScrubSettings({ scrub, onChange }: ScrubControlsProps) {
+  const { colour, tone, radius, glideMs } = scrub;
+  return (
+    <div className="flex flex-col gap-6 text-sm">
+      <ScrubControls onChange={onChange} scrub={scrub} />
+      <ColourField
+        label="Custom colour"
+        onChange={(hex) => onChange({ ...scrub, colour: { on: true, hex } })}
+        value={colour.hex}
+      />
+      <SliderField
+        {...LIMITS.hz}
+        format={(hz) => `${hz} Hz`}
+        label="Pitch"
+        onChange={(hz) => onChange({ ...scrub, tone: { ...tone, hz } })}
+        step={1}
+        value={tone.hz}
+      />
+      <SliderField
+        {...LIMITS.maxVolume}
+        format={percent}
+        label="Max volume"
+        onChange={(maxVolume) => onChange({ ...scrub, tone: { ...tone, maxVolume } })}
+        value={tone.maxVolume}
+      />
+      <SliderField
+        {...LIMITS.radius}
+        format={percent}
+        label="Circle size"
+        onChange={(next) => onChange({ ...scrub, radius: next })}
+        value={radius}
+      />
+      <SliderField
+        {...LIMITS.glideMs}
+        format={(ms) => `${ms} ms`}
+        label="Glide"
+        onChange={(next) => onChange({ ...scrub, glideMs: next })}
+        step={10}
+        value={glideMs}
+      />
+    </div>
+  );
+}
