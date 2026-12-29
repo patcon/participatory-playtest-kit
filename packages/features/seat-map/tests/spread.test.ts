@@ -1,7 +1,7 @@
 import { seededRng, shuffle } from "@workspace/datasets";
 import { describe, expect, it } from "vite-plus/test";
 import type { Link } from "../src/feature.ts";
-import { seating } from "../src/simulation/seating.ts";
+import { DEFAULT_PLAN, seating } from "../src/simulation/index.ts";
 import {
   canSpread,
   findCorners,
@@ -19,16 +19,12 @@ const pathOf = (...ids: Array<string>): Array<Link> =>
 /** A room of rows and columns, everyone linked to those in front, behind and either side, in a mixed-up order. */
 function room(rows: number, cols: number, seed = 1) {
   const sims = Array.from({ length: rows * cols - 1 }, (_, i) => `sim-${i}`);
-  const seats = seating({ rows, cols }, "person", sims);
-  const everyone = ["person", ...sims];
-  const links = everyone.flatMap((id) => {
-    const seat = seats.seatOf(id)!;
-    return (["right", "behind"] as const).flatMap((way) => {
-      const next = seats.toward(seat, way);
-      return next ? [linkOf(id, seats.pidAt(next)!)] : [];
-    });
-  });
-  const at = (row: number, col: number) => seats.pidAt({ row, col })!;
+  const seats = seating({ ...DEFAULT_PLAN, rows, cols }, "person", sims);
+  const everyone = [...seats.seats.keys()];
+  const links = everyone.flatMap((id) =>
+    [...seats.toward(id, "right"), ...seats.toward(id, "behind")].map((next) => linkOf(id, next)),
+  );
+  const at = (row: number, col: number) => everyone[row * cols + col];
   const corners: Corners = [at(0, 0), at(0, cols - 1), at(rows - 1, cols - 1), at(rows - 1, 0)];
   return { everyone, seats, corners, links: shuffle(links, seededRng(seed)) };
 }
@@ -72,7 +68,7 @@ describe("spreading a room with every link made", () => {
       const { corners, links, everyone, seats } = room(rows, cols);
       const places = placesOf(links, corners);
       for (const id of everyone) {
-        const { row, col } = seats.seatOf(id)!;
+        const { row, col } = seats.seats.get(id)!;
         expect(places.get(id)!.x).toBeCloseTo(col / (cols - 1));
         expect(places.get(id)!.y).toBeCloseTo(row / (rows - 1));
       }

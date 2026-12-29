@@ -7,7 +7,7 @@ Everyone's phone shows a four-digit code. Entering a neighbour's code links the 
 - `seat-code`: each phone has a code of its own.
 - `seat-link`: entering someone's code links both people, on every screen.
 - `seat-refuse`: your own code, an unknown one, or one already linked says so and adds nothing.
-- `seat-sims`: a grid of sims seated around the person enters codes over time, with toasts naming the codes nearby.
+- `seat-sims`: sims seated around the person in the room chosen in the `Simulator` pane (a theatre, a staggered one or loose rows, with a share of empty chairs) enter codes over time, with toasts naming the codes nearby. The pane draws the room from above, to compare the front's map with.
 - `seat-spread`: the front or the emcee spreads the largest group out as a room seen in perspective, narrower and smaller toward the top, then flips or turns it to match the room.
 - `seat-poke`: a phone's `Show me on the map` turns its point on the front amber, only while it's pressed.
 - `seat-clear`: the emcee takes those who've left off the front; one who rejoins is back with their links.

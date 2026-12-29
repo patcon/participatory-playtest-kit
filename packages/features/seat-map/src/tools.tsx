@@ -1,30 +1,31 @@
 import { useId } from "react";
+import { ShuffleIcon } from "lucide-react";
 import { useRoom } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { ResetDemoButton } from "@workspace/ui/components/reset-demo-button";
 import { Field, FieldLabel } from "@workspace/ui/components/shadcn/field";
 import { Input } from "@workspace/ui/components/shadcn/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/shadcn/select";
+import { SelectField } from "@workspace/ui/components/select-field";
+import { SliderField } from "@workspace/ui/components/slider-field";
 import { seatMap } from "./feature.ts";
-import { DEFAULT_PLAN, STRATEGIES } from "./simulation/index.ts";
-import type { Strategy } from "./simulation/index.ts";
+import { DEFAULT_PLAN, ROOMS, STRATEGIES, chairsOf } from "./simulation/index.ts";
+import type { RoomName, RoomPlan, Strategy } from "./simulation/index.ts";
 import { useSeatMapSims } from "./sims.ts";
 import { parseNumber, parseOneOf, useSessionState } from "@workspace/ui/hooks/use-session-state";
 
-/** The demo's person, seated mid-grid among the sims: the pid the demo shell gives them (its `DEMO_PIDS`). */
+/** The demo's person, seated mid-room among the sims: the pid the demo shell gives them (its `DEMO_PIDS`). */
 export const PERSON = "person";
 
 const LIMITS = {
-  side: { min: 1, max: 8 },
+  empty: { min: 0, max: 0.5 },
   neighbours: { min: 0, max: 8 },
   seconds: { min: 1, max: 600 },
 };
+
+// `Object.keys` forgets its object's keys.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const ROOM_NAMES = Object.keys(ROOMS) as Array<RoomName>;
+const ROOM_ITEMS = ROOM_NAMES.map((name) => ({ label: ROOMS[name].label, value: name }));
 
 const STRATEGY_LABELS: Record<Strategy, string> = {
   "front-right": "In front, then right",
@@ -36,6 +37,8 @@ const STRATEGY_ITEMS = STRATEGIES.map((strategy) => ({
   label: STRATEGY_LABELS[strategy],
   value: strategy,
 }));
+
+const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 const inRange = (n: number, { min, max }: { min: number; max: number }) =>
   Number.isFinite(n) && n >= min && n <= max;
@@ -74,17 +77,59 @@ function NumberField({
   );
 }
 
+/** The room from above, its front at the top: who sits where, the person in amber, and empty chairs as outlines. */
+function SeatingPlan({ room }: { room: RoomPlan }) {
+  const { all, taken, person } = chairsOf(room);
+  const seated = new Set(taken);
+  const [xs, ys] = [all.map(({ x }) => x), all.map(({ y }) => y)];
+  const [left, top] = [Math.min(...xs) - 0.5, Math.min(...ys) - 0.5];
+  return (
+    <figure className="flex flex-col items-center gap-1 rounded-lg border p-2">
+      <figcaption className="text-xs text-muted-foreground">Front of the room</figcaption>
+      <svg
+        aria-label={`${taken.length} people, ${all.length - taken.length} empty chairs`}
+        className="max-h-36 w-full"
+        data-testid="seating-plan"
+        role="img"
+        viewBox={`${left} ${top} ${Math.max(...xs) + 0.5 - left} ${Math.max(...ys) + 0.5 - top}`}
+      >
+        {all.map((chair) => (
+          <circle
+            className={
+              chair === person
+                ? "fill-amber-400"
+                : seated.has(chair)
+                  ? "fill-primary"
+                  : "fill-none stroke-muted-foreground"
+            }
+            cx={chair.x}
+            cy={chair.y}
+            key={`${chair.row},${chair.col}`}
+            r={0.28}
+            strokeWidth={0.05}
+          />
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
 export function Simulator({ uuid }: { uuid: string }) {
   const sims = useSeatMapSims(uuid);
-  const [rows, setRows] = useSessionState(
-    "seat-map:simulator:rows",
-    parseNumber,
-    DEFAULT_PLAN.rows,
+  const [name, setName] = useSessionState<RoomName>(
+    "seat-map:simulator:room",
+    parseOneOf(ROOM_NAMES),
+    "theatre",
   );
-  const [cols, setCols] = useSessionState(
-    "seat-map:simulator:cols",
+  const [empty, setEmpty] = useSessionState(
+    "seat-map:simulator:empty",
     parseNumber,
-    DEFAULT_PLAN.cols,
+    DEFAULT_PLAN.empty,
+  );
+  const [seed, setSeed] = useSessionState(
+    "seat-map:simulator:seed",
+    parseNumber,
+    DEFAULT_PLAN.seed,
   );
   const [neighbours, setNeighbours] = useSessionState(
     "seat-map:simulator:neighbours",
@@ -101,20 +146,31 @@ export function Simulator({ uuid }: { uuid: string }) {
     parseNumber,
     DEFAULT_PLAN.durationMs / 1000,
   );
-  const strategyId = useId();
-  const valid =
-    Number.isInteger(rows) &&
-    Number.isInteger(cols) &&
-    inRange(rows, LIMITS.side) &&
-    inRange(cols, LIMITS.side) &&
-    rows * cols > 1 &&
-    inRange(neighbours, LIMITS.neighbours) &&
-    inRange(seconds, LIMITS.seconds);
+  const { layout, rows, cols } = ROOMS[name];
+  const room: RoomPlan = { layout, rows, cols, empty, seed };
+  const valid = inRange(neighbours, LIMITS.neighbours) && inRange(seconds, LIMITS.seconds);
   return (
     <div className="flex flex-col gap-3 text-sm">
+      <SelectField items={ROOM_ITEMS} label="Room" onChange={setName} value={name} />
+      <SliderField
+        {...LIMITS.empty}
+        format={percent}
+        label="Empty chairs"
+        onChange={setEmpty}
+        step={0.05}
+        value={empty}
+      />
+      <SeatingPlan room={room} />
+      <Button
+        disabled={layout !== "loose" && empty === 0}
+        onClick={() => setSeed(seed + 1)}
+        size="sm"
+        variant="outline"
+      >
+        <ShuffleIcon />
+        Rearrange chairs
+      </Button>
       <div className="grid grid-cols-2 gap-3">
-        <NumberField label="Rows" onChange={setRows} value={rows} {...LIMITS.side} />
-        <NumberField label="Columns" onChange={setCols} value={cols} {...LIMITS.side} />
         <NumberField
           label="PINs submitted"
           onChange={setNeighbours}
@@ -129,30 +185,17 @@ export function Simulator({ uuid }: { uuid: string }) {
           {...LIMITS.seconds}
         />
       </div>
-      <Field>
-        <FieldLabel htmlFor={strategyId}>Auto-submit PINs from…</FieldLabel>
-        <Select<Strategy>
-          items={STRATEGY_ITEMS}
-          onValueChange={(next) => next !== null && setStrategy(next)}
-          value={strategy}
-        >
-          <SelectTrigger className="w-full" id={strategyId}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STRATEGY_ITEMS.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+      <SelectField
+        items={STRATEGY_ITEMS}
+        label="Auto-submit PINs from…"
+        onChange={setStrategy}
+        value={strategy}
+      />
       <div className="flex gap-2">
         <Button
           disabled={!valid}
           onClick={() =>
-            sims.start({ rows, cols, neighbours, strategy, durationMs: seconds * 1000 }, PERSON)
+            sims.start({ ...room, neighbours, strategy, durationMs: seconds * 1000 }, PERSON)
           }
         >
           Start
@@ -166,7 +209,7 @@ export function Simulator({ uuid }: { uuid: string }) {
           ? `${sims.open}/${sims.ids.length} seated · ${sims.actions} codes entered`
           : valid
             ? `${sims.actions} codes entered last run`
-            : `${LIMITS.side.min} to ${LIMITS.side.max} rows and columns, ${LIMITS.neighbours.min} to ${LIMITS.neighbours.max} PINs submitted, over ${LIMITS.seconds.min} to ${LIMITS.seconds.max} s`}
+            : `${LIMITS.neighbours.min} to ${LIMITS.neighbours.max} PINs submitted, over ${LIMITS.seconds.min} to ${LIMITS.seconds.max} s`}
       </p>
     </div>
   );
