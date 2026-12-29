@@ -28,8 +28,8 @@ import {
 import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
 import { COLS, ME, PLACES, seeded } from "./audience.ts";
 import { FRONT_HEIGHT, FRONT_WIDTH } from "./front.ts";
-import { KEYPAD_HEIGHT, KEYPAD_WIDTH, drawKeypad } from "./keypad.ts";
-import type { Keypad, Moment } from "./story.ts";
+import { PHONE_HEIGHT, PHONE_WIDTH, drawPhoneScreen } from "./phone-screen.ts";
+import type { Moment, PhoneScreen } from "./story.ts";
 
 // Colours are used as written, as in the sketch this look comes from.
 ColorManagement.enabled = false;
@@ -90,12 +90,14 @@ const LIT = new Color(DEFAULT_SCRUB.colour.hex);
 /** What little light a keypad gives off. */
 const KEYPAD_LIGHT = new Color(0x8f_9b_c4);
 const KEYPAD_GLOW = 0.09;
+/** The code's light tile gives off more, once it's in the camera's view. */
+const CODE_GLOW = 0.26;
 
-/** The keypad on a phone's screen, redrawn only when what it says changes. */
-function keypadScreen(pixelsPerPoint: number) {
+/** What a phone's screen shows, redrawn only when what it says changes. */
+function phoneScreen(pixelsPerPoint: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = KEYPAD_WIDTH * pixelsPerPoint;
-  canvas.height = KEYPAD_HEIGHT * pixelsPerPoint;
+  canvas.width = PHONE_WIDTH * pixelsPerPoint;
+  canvas.height = PHONE_HEIGHT * pixelsPerPoint;
   const ctx = canvas.getContext("2d")!;
   const map = new CanvasTexture(canvas);
   map.anisotropy = 8;
@@ -108,13 +110,13 @@ function keypadScreen(pixelsPerPoint: number) {
   let drawn = "";
   return {
     mesh,
-    show: (keypad: Keypad, opacity: number) => {
+    show: (screen: PhoneScreen, opacity: number) => {
       mesh.visible = opacity > 0;
       material.opacity = opacity;
-      const says = JSON.stringify(keypad);
+      const says = JSON.stringify(screen);
       if (mesh.visible && says !== drawn) {
         drawn = says;
-        drawKeypad(ctx, keypad);
+        drawPhoneScreen(ctx, screen);
         map.needsUpdate = true;
       }
     },
@@ -154,9 +156,9 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
     haloSprite.position.z = 0.03;
     haloSprite.scale.setScalar(own ? 0.4 : 0.42);
     haloSprite.renderOrder = -1;
-    const keypad = keypadScreen(own ? 3 : 1);
+    const shown = phoneScreen(own ? 3 : 1);
     group.add(new Mesh(bodyShape, body), new LineLoop(edgeShape, edge));
-    group.add(screenMesh, haloSprite, keypad.mesh);
+    group.add(screenMesh, haloSprite, shown.mesh);
 
     const back = 1 - y;
     const tilt = { x: -0.9 + either(0.16), y: either(0.28), z: either(0.13) };
@@ -179,7 +181,7 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
     // Whole cycles, so a clip ends as it starts.
     const cycles = 1 + Math.floor(random() * 2);
     const drift = own ? 0.003 : 0.009;
-    return ({ sway, levels, lowered, keypad: showing, keypadOf }) => {
+    return ({ sway, levels, lowered, showing, screenOf }) => {
       const slow = Math.sin(TAU * sway * cycles + phase);
       const other = Math.cos(TAU * sway + phase * 1.7);
       // Held up to be read while mapping, then out of the crowd's way.
@@ -196,9 +198,11 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
       );
       const level = levels.get(id) ?? 0;
       screen.color.copy(DARK_SCREEN).lerp(LIT, level);
+      const phone = screenOf(id);
+      const light = phone.joined * KEYPAD_GLOW + (1 - phone.joined) * (1 - phone.away) * CODE_GLOW;
       halo.color.copy(LIT).multiplyScalar(level * 0.62);
-      halo.color.add(KEYPAD_LIGHT.clone().multiplyScalar(showing * KEYPAD_GLOW));
-      keypad.show(keypadOf(id), showing);
+      halo.color.add(KEYPAD_LIGHT.clone().multiplyScalar(showing * light));
+      shown.show(phone, showing);
     };
   }
 

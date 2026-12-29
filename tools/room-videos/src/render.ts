@@ -65,8 +65,8 @@ export async function renderVideos(say: (status: string) => void) {
   await post("/render/sound/film", wavOf(channelsOf(film)));
   await cut({ name: "seat-mapping", from: 0, to: SECONDS, sound: "film", fade: "all" });
 
-  const [mapping, spreading, scrubbing] = PARTS;
-  for (const part of [mapping, spreading]) {
+  const [scrubbing] = PARTS.slice(-1);
+  for (const part of PARTS.slice(0, -1)) {
     await cut({ ...part, sound: "film", soundFrom: part.from, fade: "sound" });
   }
   for (const kind of [SOUND, ...OTHERS]) {
