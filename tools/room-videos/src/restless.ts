@@ -49,9 +49,9 @@ const LIFT = { share: 0.2, least: 0.15, most: 0.4 };
 
 /** How others differ from the one who was recorded, or a crowd would sweep as one. */
 const OTHERS = {
-  middle: { x: 0.14, y: 0.16 },
-  turn: 28,
-  length: { least: 0.75, most: 1.2 },
+  middle: { x: 0.08, y: 0.08 },
+  turn: 15,
+  length: { least: 0.7, most: 1.1 },
   pace: { least: 0.75, most: 1.1 },
   /** And how far each sweep's line is from their last, as they shift their grip. */
   shift: { middle: 0.04, turn: 7 },

@@ -1,4 +1,3 @@
-import { pointFor } from "../../../../packages/features/valence-canvas/src/geometry.ts";
 import { ME, PEOPLE, seeded } from "../audience.ts";
 import { off, restless } from "../restless.ts";
 import type { Move, Press } from "../restless.ts";
@@ -44,7 +43,7 @@ const BEATS = {
   /** A stir as "a dream" is being said. */
   stirs: { at: 21 * 60 + 5.61, seconds: 0.35, share: 0.5, by: { least: 0.05, most: 0.11 } },
   /** Then most of what they'll ever do, in one go. */
-  jumps: { at: 21 * 60 + 6.22, seconds: 0.72, by: { least: 0.5, most: 0.8 } },
+  jumps: { at: 21 * 60 + 6.22, seconds: 0.72 },
   /** A little more, on "hope". */
   more: { at: 21 * 60 + 8.46, seconds: 0.2, share: 0.65, by: { least: 0.04, most: 0.1 } },
   /** Easing back from it, and then hardly moving for ten seconds. */
@@ -87,25 +86,54 @@ const TOUCHING = ORDER.slice(0, -NEVER);
 const PLAYERS = TOUCHING.slice(0, -LATE);
 
 /**
- * Somewhere neutral, leaning no more than `lean` either way: mostly around midway between the ends,
- * and for some out towards neutral's own corner.
+ * Where the recorded thumbs were, and how far around that others' are: between the ends, up at
+ * "attracted", first and then as far as it went, and down at "repelled". They never got right to a
+ * corner, or anywhere near the other two.
  */
-const neutral = (lean: number) => pointFor(between(-lean, lean), between(0.1, 1.4));
+const PLACES = {
+  rests: { x: 0.5, y: 0.54, across: 0.14, down: 0.12 },
+  lands: { x: 0.79, y: 0.18, across: 0.1, down: 0.08 },
+  ends: { x: 0.84, y: 0.1, across: 0.07, down: 0.05 },
+  repelled: { x: 0.24, y: 0.76, across: 0.08, down: 0.06 },
+};
+type Place = keyof typeof PLACES;
+/** A left thumb has further to go to the right, so it stops short. */
+const LEFT_SHORT = { across: -0.07, down: 0.05 };
+/** A few are this much further out than the rest. */
+const OUTLIERS = { share: 0.12, by: 1.7 };
+/** How much of where someone is around a place is their own, and the same at each. */
+const OWN = 0.75;
 
-/** Where someone neutral rests: a few lean a little more. */
-const resting = () => neutral(random() < 0.3 ? 0.3 : 0.17);
+/** Within 1 of 0 for two in three, and never past 3. */
+const scattered = () => (random() + random() + random() - 1.5) * 2;
+const around = (own: number) => own * OWN + scattered() * (1 - OWN);
+
+/** Someone's places: each around where the recorded thumb was, by about as much and to the same side. */
+function placesOf(hand: Hand) {
+  const by = random() < OUTLIERS.share ? OUTLIERS.by : 1;
+  const own = { across: scattered() * by, down: scattered() * by };
+  return (place: Place): Point => {
+    const { x, y, across, down } = PLACES[place];
+    const short = hand === "left" && (place === "lands" || place === "ends") ? LEFT_SHORT : null;
+    return {
+      x: Math.max(0.08, Math.min(0.92, x + around(own.across) * across + (short?.across ?? 0))),
+      y: Math.max(0.05, Math.min(0.88, y + around(own.down) * down + (short?.down ?? 0))),
+    };
+  };
+}
+type Places = ReturnType<typeof placesOf>;
 
 /** Neutral until "dream", each getting there at their own pace, with small drifts now and then. */
-function listen(from: number, until: number): Array<Move> {
-  const moves = [{ when: from, seconds: between(0.3, 0.8), to: resting() }];
+function listen(from: number, until: number, places: Places): Array<Move> {
+  const moves = [{ when: from, seconds: between(0.3, 0.8), to: places("rests") }];
   for (let when = from + between(1.8, 6); when < until; when += between(2.5, 6)) {
-    moves.push({ when, seconds: between(0.25, 0.6), to: resting() });
+    moves.push({ when, seconds: between(0.25, 0.6), to: places("rests") });
   }
   return moves;
 }
 
-/** Which way people go when they're moved, in degrees clockwise from up: most a little to the right. */
-const HEADINGS = { least: -14, most: 38 };
+/** Which way "attracted" is from where they rest, in degrees clockwise from up. */
+const ONWARD = 25;
 
 const headed = (from: Point, degrees: number, by: number): Point => {
   const angle = (degrees * Math.PI) / 180;
@@ -113,8 +141,13 @@ const headed = (from: Point, degrees: number, by: number): Point => {
 };
 
 /** What the clip does to someone who's `late` by a share of the most, from where they rested until its end. */
-function moved(jumps: number, rested: Point, late: number, whenPlays: Cues["whenPlays"]) {
-  const heading = between(HEADINGS.least, HEADINGS.most);
+function moved(
+  jumps: number,
+  rested: Point,
+  late: number,
+  places: Places,
+  whenPlays: Cues["whenPlays"],
+) {
   let at = rested;
   const moves: Array<Move> = [];
   const go = (when: number, seconds: number, to: Point) => {
@@ -134,14 +167,13 @@ function moved(jumps: number, rested: Point, late: number, whenPlays: Cues["when
   };
 
   small("stirs", between(-90, 90));
-  const { by, seconds } = BEATS.jumps;
-  go(jumps, seconds, headed(at, heading, between(by.least, by.most)));
-  small("more", heading);
-  small("eases", heading + 180);
-  small("holds", heading + 180);
-  small("gathers", heading);
+  go(jumps, BEATS.jumps.seconds, places("lands"));
+  small("more", ONWARD);
+  small("eases", ONWARD + 180);
+  small("holds", ONWARD + 180);
+  small("gathers", ONWARD);
   const pushes = whenPlays(BEATS.pushes.at) + late * LATEST.after;
-  go(pushes, BEATS.pushes.seconds, pointFor(between(0.94, 1), between(0, 1)));
+  go(pushes, BEATS.pushes.seconds, places("ends"));
   return moves;
 }
 
@@ -153,7 +185,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
   const stirs = whenPlays(BEATS.stirs.at);
 
   /** All that's before they settle: a player's flicks, with a strong answer to "struggle" from some. */
-  function arrive(id: string, settles: number, play: ReturnType<typeof restless>) {
+  function arrive(id: string, settles: number, places: Places, play: ReturnType<typeof restless>) {
     const starts = joinedAt(id) + between(0.3, 0.6);
     const side = divided.indexOf(id);
     if (side === -1) {
@@ -162,7 +194,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
     const answers = between(STRUGGLE.from, STRUGGLE.to);
     const done = skips + between(0.1, 0.8);
     const before = play(starts, answers);
-    const to = pointFor((side % 2 ? -1 : 1) * between(0.85, 1), between(0, 1));
+    const to = places(side % 2 ? "repelled" : "ends");
     const after = play(done, settles, to);
     return {
       presses: [...before.presses, { from: answers, to: done }, ...after.presses],
@@ -194,12 +226,13 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
         return [id, { presses: [], moves: [], ...thumb }];
       }
       const settles = settlesAt(id);
+      const places = placesOf(hand);
       const arrived = PLAYERS.includes(id)
-        ? arrive(id, settles, restless(RESTLESS_SEED + ORDER.indexOf(id), hand))
+        ? arrive(id, settles, places, restless(RESTLESS_SEED + ORDER.indexOf(id), hand))
         : { presses: [], moves: [] };
       const lift = lifts.get(id);
       const jumps = jumpsAt(id);
-      const listened = listen(settles, stirs);
+      const listened = listen(settles, stirs, places);
       return [
         id,
         {
@@ -219,7 +252,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
                     to: headed(listened.at(-1)!.to, 0, between(0.14, 0.36)),
                   },
                 ]
-              : moved(jumps, listened.at(-1)!.to, lateness.get(id)!, whenPlays)),
+              : moved(jumps, listened.at(-1)!.to, lateness.get(id)!, places, whenPlays)),
           ],
           ...thumb,
         },
