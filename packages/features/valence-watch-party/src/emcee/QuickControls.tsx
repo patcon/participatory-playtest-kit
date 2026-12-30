@@ -1,5 +1,6 @@
 import type { ChannelsOf } from "@workspace/room";
 import type { StreamStore } from "@workspace/room/client";
+import { useStream } from "@workspace/room/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { CycleButton } from "@workspace/ui/components/cycle-button";
 import { SliderField } from "@workspace/ui/components/slider-field";
@@ -23,6 +24,10 @@ interface QuickControlsProps extends ToolProps {
 /** What the emcee reaches for while the video plays, large and quick to press. The tools have each again as a plain field. */
 export function QuickControls({ view, streams, disabled, act }: QuickControlsProps) {
   const touching = useTouching(streams);
+  const playing = [...useStream(streams, "player").values()].some(
+    ({ status, videoId }) =>
+      videoId === view.videoId && (status === "playing" || status === "buffering"),
+  );
   const jump = (seconds: number) => act({ type: "jump", seconds });
   return (
     <div className="flex flex-col gap-6">
@@ -32,6 +37,7 @@ export function QuickControls({ view, streams, disabled, act }: QuickControlsPro
           disabled={disabled}
           onChange={(override) => act({ type: "override", override })}
           override={view.override}
+          playing={playing}
         />
         <div className="flex gap-2">
           <JumpButton direction={-1} disabled={disabled} onJump={jump} />
