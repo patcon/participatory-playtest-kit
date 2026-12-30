@@ -2,7 +2,7 @@ import "@fontsource-variable/inter";
 import type { Scene } from "../../../../packages/touch-canvas/src/canvas/painter.ts";
 import { createPainter } from "../../../../packages/touch-canvas/src/canvas/painter.ts";
 import type { Corner } from "../../../../packages/features/valence-canvas/src/geometry.ts";
-import { AGREEMENT } from "../../../../packages/features/valence-canvas/src/feature.ts";
+import { AXIS_LABEL_PRESETS } from "../../../../packages/features/valence/src/remote/lib/axisLabels.ts";
 
 export const FONT = '"Inter Variable", sans-serif';
 /** The app's colours in its dark theme. */
@@ -54,6 +54,9 @@ export function drawConnected(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fill();
 }
 
+/** The words the emcee has picked for the corners. */
+const WORDS = AXIS_LABEL_PRESETS["attracted-repelled"];
+
 const layer = document.createElement("canvas");
 
 interface CanvasScene extends Pick<Scene, "width" | "height" | "touches" | "mine" | "colors"> {
@@ -71,7 +74,7 @@ function drawWords(ctx: CanvasRenderingContext2D, { width, height, top, word }: 
     ctx.fillStyle = FOREGROUND;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const text = (AGREEMENT[corner] ?? "").toUpperCase();
+    const text = WORDS[corner].toUpperCase();
     const half = ctx.measureText(text).width / 2;
     ctx.translate(align === "left" ? width * 0.05 + half : width * 0.95 - half, y);
     ctx.globalAlpha *= word === corner ? 1 : word ? 0.4 : 0.8;

@@ -88,8 +88,11 @@ const TOUCHING = ORDER.slice(0, -NEVER);
 const PLAYERS = TOUCHING.slice(0, -LATE);
 
 const anywhere = (): Point => ({ x: between(0.1, 0.9), y: between(0.1, 0.9) });
-/** Somewhere near neutral's corner, or up the line from it, leaning no more than `lean` either way. */
-const neutral = (lean: number) => pointFor(between(-lean, lean), between(0.05, 0.55));
+/**
+ * Somewhere neutral, leaning no more than `lean` either way: mostly around midway between the ends,
+ * and for some out towards neutral's own corner.
+ */
+const neutral = (lean: number) => pointFor(between(-lean, lean), between(0.1, 1.4));
 
 /** How far one rush goes, as a share of the screen, and how long the thumb then stays. Most are small. */
 const SMALL = { share: 0.6, least: 0.04, most: 0.14 };
@@ -138,20 +141,23 @@ function play(from: number, to: number, starts = anywhere()) {
   return { presses, moves: moves.filter((move) => move.when < to) };
 }
 
-/** Neutral until "dream", with small drifts now and then. */
+/** Where someone neutral rests: a few lean a little more. */
+const resting = () => neutral(random() < 0.3 ? 0.3 : 0.17);
+
+/** Neutral until "dream", each getting there at their own pace, with small drifts now and then. */
 function listen(from: number, until: number): Array<Move> {
-  const moves = [{ when: from, seconds: between(0.35, 0.6), to: neutral(0.1) }];
-  for (let when = from + between(2.5, 5); when < until; when += between(2.5, 5)) {
-    moves.push({ when, seconds: between(0.25, 0.5), to: neutral(random() < 0.2 ? 0.25 : 0.1) });
+  const moves = [{ when: from, seconds: between(0.3, 0.8), to: resting() }];
+  for (let when = from + between(1.8, 6); when < until; when += between(2.5, 6)) {
+    moves.push({ when, seconds: between(0.25, 0.6), to: resting() });
   }
   return moves;
 }
 
-/** A jump up at `jumps`, then a climb after most of what's said, up to agree by the end. */
+/** A jump up at `jumps`, then a climb after most of what's said, up to the positive end by the film's. */
 function warm(jumps: number, whenPlays: Cues["whenPlays"]): Array<Move> {
   const first = between(0.3, 0.6);
   const most = between(0.65, 0.98);
-  const along = between(0.1, 0.8);
+  const along = between(0.2, 1);
   const climbs = LIFTING.flatMap((at) => {
     const when = whenPlays(at) + between(0, 1.1);
     return when > jumps + 0.8 && random() < 0.8 ? [when] : [];
@@ -194,7 +200,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
   /** Players are neutral before the skip's done, so it isn't whoever it lands on that settles them. The late ones come down one by one after it, the second making enough. */
   const settlesAt = (id: string) => {
     const late = TOUCHING.indexOf(id) - PLAYERS.length;
-    return late < 0 ? skipped - between(0.7, 1.4) : enough + (late - 1) * 0.6;
+    return late < 0 ? skipped - between(0.9, 2.5) : enough + (late - 1) * 0.6;
   };
 
   const answering = TOUCHING.map((id) => ({ id, order: lifts.has(id) ? 0.5 : random() }))
