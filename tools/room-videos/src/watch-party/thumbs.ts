@@ -155,22 +155,34 @@ function listen(from: number, until: number): Array<Move> {
   return moves;
 }
 
-/** A jump up at `jumps`, a climb after most of what's said, and at the second "dream", a last push into the corner. */
-function warm(jumps: number, whenPlays: Cues["whenPlays"]): Array<Move> {
-  const first = between(0.3, 0.6);
+/** Straight up from somewhere by `rise`, as far as there's screen. */
+const above = ({ x, y }: Point, rise: number): Point => ({
+  x,
+  y: Math.min(y, Math.max(0.1, y - rise)),
+});
+
+/**
+ * Straight up from where they rested, at `jumps`, then over to the corner bit by bit after most of
+ * what's said, and at the second "dream", a last push into it.
+ */
+function warm(jumps: number, rested: Point, whenPlays: Cues["whenPlays"]): Array<Move> {
+  const up = above(rested, between(0.28, 0.46));
   const most = between(0.65, 0.98);
   const along = between(0.1, 0.8);
+  const near = pointFor(most, along);
+  // Never back down, or back towards the middle.
+  const over = { x: Math.max(up.x, near.x), y: Math.min(up.y, near.y) };
   const climbs = LIFTING.flatMap((at) => {
     const when = whenPlays(at) + between(0, 1.1);
     return when > jumps + 0.8 && random() < 0.8 ? [when] : [];
   });
   return [
-    { when: jumps, seconds: between(0.35, 0.6), to: pointFor(first, along) },
-    ...climbs.map((when, i) => ({
-      when,
-      seconds: between(0.5, 0.9),
-      to: pointFor(first + ((most - first) * (i + 1)) / climbs.length, along + between(-0.1, 0.1)),
-    })),
+    { when: jumps, seconds: between(0.35, 0.6), to: up },
+    ...climbs.map((when, i) => {
+      const share = (i + 1) / climbs.length;
+      const [x, y] = [up.x + (over.x - up.x) * share, up.y + (over.y - up.y) * share];
+      return { when, seconds: between(0.5, 0.7) + between(0, 0.2), to: { x, y } };
+    }),
     {
       when: whenPlays(between(DREAM_AGAIN.from, DREAM_AGAIN.to)),
       seconds: between(0.3, 0.5),
@@ -233,6 +245,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
       const arrived = PLAYERS.includes(id) ? arrive(id, settles) : { presses: [], moves: [] };
       const lift = lifts.get(id);
       const jumps = jumpsAt(id);
+      const listened = listen(settles, dream);
       return [
         id,
         {
@@ -243,10 +256,10 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
           ],
           moves: [
             ...arrived.moves,
-            ...listen(settles, dream),
+            ...listened,
             ...(lukewarm.has(id)
-              ? [{ when: jumps, seconds: 0.9, to: pointFor(between(0.08, 0.2), 0.3) }]
-              : warm(jumps, whenPlays)),
+              ? [{ when: jumps, seconds: 0.9, to: above(listened.at(-1)!.to, between(0.08, 0.2)) }]
+              : warm(jumps, listened.at(-1)!.to, whenPlays)),
           ],
           ...thumb,
         },
