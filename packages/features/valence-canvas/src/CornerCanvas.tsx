@@ -10,9 +10,9 @@ import type { Corner } from "./geometry.ts";
 
 const NO_VALENCES: ReadonlyMap<string, number | null> = new Map<string, number | null>();
 
-/** Where each corner's word sits: as `CORNERS` has them, its outer edge at the corner. */
+/** Where each corner's word sits: as `CORNERS` has them, its outer edge at the corner, but clear of a phone's header. */
 const PLACES: Record<Corner, string> = {
-  positive: "top-[5%] right-[5%] text-right",
+  positive: "top-[max(5%,var(--canvas-header,0px))] right-[5%] text-right",
   negative: "bottom-[5%] left-[5%]",
   neutral: "right-[5%] bottom-[5%] text-right",
 };

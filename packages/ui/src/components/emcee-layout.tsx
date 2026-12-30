@@ -151,7 +151,8 @@ export interface PhoneHeaderProps {
    * Whether the header floats over the page, for a screen that paints all of it, such as a cue's
    * colour. Its QR button and dot then sit on frosted tiles that read on the page and on any colour.
    * Put it in a positioned flex box, after a screen drawn `absolute inset-0`. It floats by its
-   * z-index, not by being positioned, so its QR dialog fills that box rather than the header.
+   * z-index, not by being positioned, so its QR dialog fills that box rather than the header. A touch
+   * on the dot goes to the page.
    */
   overlaid?: boolean;
 }
@@ -187,7 +188,7 @@ export function PhoneHeader({
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center",
-          overlaid && `rounded-full ${FROSTED}`,
+          overlaid && `rounded-full ${FROSTED} pointer-events-none`,
         )}
       >
         <RoomStatusDot readOnly={readOnly} status={status} />
