@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>Motion takes</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 16px system-ui;
+      }
+      body {
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        overflow: hidden;
+        background: light-dark(#f4f4f5, #18181b);
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke: #f59e0b;
+        stroke-linecap: round;
+        stroke-width: 48;
+      }
+      button {
+        position: absolute;
+        top: max(12px, env(safe-area-inset-top));
+        left: 50%;
+        min-width: 120px;
+        padding: 12px 0;
+        transform: translateX(-50%);
+        border: 0;
+        border-radius: 99px;
+        background: light-dark(#18181b, #f4f4f5);
+        color: light-dark(#fff, #18181b);
+        font: inherit;
+        touch-action: manipulation;
+      }
+      button[aria-pressed="true"] {
+        background: #dc2626;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <svg><path id="dots" /></svg>
+    <button id="record" type="button" aria-pressed="false">Connecting…</button>
+    <script type="module" src="phone.js"></script>
+  </body>
+</html>

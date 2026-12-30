@@ -8,40 +8,49 @@ import {
 import { createReporter } from "../../../../packages/features/valence-canvas/src/report.ts";
 import { followStep } from "../../../../packages/features/valence/src/remote/lib/follow.ts";
 import { LEVELS } from "../../../../packages/features/valence-watch-party/src/feature.ts";
-import { ME, PEOPLE, seeded } from "../audience.ts";
+import { ME, PEOPLE } from "../audience.ts";
 import { eased } from "../eased.ts";
 import { joining } from "../joining.ts";
+import type { Press } from "../restless.ts";
+import type { Point } from "../thumb-arc.ts";
 import { CLIP, OPENING } from "./footage.ts";
+import { ORDER, isDown, placeOf, scriptsFor } from "./thumbs.ts";
 
 /** The app's own to start: how many of the people here must touch, in percent. Of 30, it's 24. */
 export const THRESHOLD_PERCENT = 80;
-const NEEDED = 24;
 
 const FADE_IN = 1.6;
 /** The video plays from the start, by the emcee, while everyone joins by the code. */
 const EVERYONE_IN = 6.2;
 export const JOINING = joining("valence-watch-party", 1.8, EVERYONE_IN);
-/** The emcee has touch decide, which pauses it, and skips to the clip. */
-const HANDED_OVER = EVERYONE_IN + 0.7;
+/** The emcee has touch decide, which pauses it, once "struggle having conversations about" is said, and skips to the clip. */
+const HANDED_OVER = EVERYONE_IN + 1.1;
 const SKIPS = HANDED_OVER + 0.5;
-const SKIP_SECONDS = 2.6;
-/** The first thumbs come down as it skips, and enough are down a while after. */
-const FIRST_THUMB = SKIPS + 1.4;
-const ENOUGH = SKIPS + SKIP_SECONDS + 2.2;
+const SKIP_SECONDS = 3.4;
+const SKIPPED = SKIPS + SKIP_SECONDS;
+/** Thumbs settle as the skip ends, and enough are down soon after. */
+const ENOUGH = SKIPPED + 1.2;
 
-/** How far into the clip it pauses, for too few thumbs: just before "dream". They're short the app's second before. */
-const PAUSES_AT = 15.2;
+/** How far into the clip it pauses, for too few thumbs: halfway through "really", a little before "dream", so that it's heard to stop. They're short the app's second before. */
+const PAUSES_AT = 14.25;
 const SHORT = ENOUGH + PAUSES_AT - GRACE_MS / 1000;
 const PAUSED_SECONDS = 1.3;
 const ENOUGH_AGAIN = SHORT + GRACE_MS / 1000 + PAUSED_SECONDS;
 
-/** How far into the clip the canvas goes from the front, and comes back. */
-const CANVAS_GOES = ENOUGH_AGAIN + 19.4 - PAUSES_AT;
-const CANVAS_BACK = CANVAS_GOES + 4.6;
+/** When the film plays a moment of the clip, by its time in the video. */
+const whenPlays = (at: number) => {
+  const into = at - CLIP.from;
+  return into < PAUSES_AT ? ENOUGH + into : ENOUGH_AGAIN + into - PAUSES_AT;
+};
+
+/** The canvas goes from the front while the first of them talks, and is back before the second does. */
+const CANVAS_GOES = whenPlays(20 * 60 + 52.2);
+const CANVAS_BACK = whenPlays(20 * 60 + 56.6);
 /** As long as the app's takes. */
 const CANVAS_SECONDS = 0.5;
 
-const CLIP_ENDS = ENOUGH_AGAIN + (CLIP.to - CLIP.from) - PAUSES_AT;
+/** It plays past the clip's end, for what the last "dream" does to be seen, and until she takes a breath. */
+const CLIP_ENDS = whenPlays(CLIP.to + 3.2);
 const FADE_OUT = 1.4;
 export const SECONDS = CLIP_ENDS + FADE_OUT + 0.2;
 
@@ -49,109 +58,29 @@ const TICKS_PER_SECOND = 60;
 const TICKS = Math.ceil(SECONDS * TICKS_PER_SECOND) + 1;
 const SWAY_SECONDS = 6.4;
 
-/** A thumb down on a phone, from one time until another. */
-interface Press {
-  from: number;
-  to: number;
-}
-
-const random = seeded(58);
-const between = (least: number, most: number) => least + random() * (most - least);
-
-/** Everyone but the viewer, in the order their thumbs come down. */
-const OTHERS = PEOPLE.map(({ id }) => ({ id, order: random() }))
-  .filter(({ id }) => id !== ME)
-  .toSorted((a, b) => a.order - b.order)
-  .map(({ id }) => id);
-
-/** The order thumbs come down in, with the viewer's among the last that are needed. */
-const ORDER = [...OTHERS.slice(0, NEEDED - 4), ME, ...OTHERS.slice(NEEDED - 4)];
-/** These never touch. */
-const NEVER = 2;
-
 /**
  * Whose thumbs lift, and when. The viewer's is the one that leaves too few, and coming back, the one
- * that makes enough again. All but `NEVER` were down, so 5 lifting leaves too few.
+ * that makes enough again. 28 were down, so 5 lifting leaves too few.
  */
 const LIFTS = new Map<string, Press>([
-  [ORDER[3], { from: SHORT - 0.75, to: ENOUGH_AGAIN - 0.45 }],
+  [ORDER[3], { from: SHORT - 0.75, to: ENOUGH_AGAIN + 0.15 }],
   [ORDER[9], { from: SHORT - 0.5, to: ENOUGH_AGAIN + 0.3 }],
   [ORDER[14], { from: SHORT - 0.35, to: ENOUGH_AGAIN + 0.55 }],
   [ORDER[18], { from: SHORT - 0.15, to: ENOUGH_AGAIN + 0.9 }],
   [ME, { from: SHORT, to: ENOUGH_AGAIN }],
 ]);
 
-const PRESSES = new Map<string, ReadonlyArray<Press>>(
-  ORDER.map((id, order): [string, ReadonlyArray<Press>] => {
-    if (order >= ORDER.length - NEVER) {
-      return [id, []];
-    }
-    const from =
-      order < NEEDED
-        ? FIRST_THUMB + (ENOUGH - FIRST_THUMB) * (order / (NEEDED - 1)) ** 0.8
-        : ENOUGH + 0.5 + (order - NEEDED) * 0.7;
-    const lift = LIFTS.get(id);
-    return lift
-      ? [
-          id,
-          [
-            { from, to: lift.from },
-            { from: lift.to, to: Infinity },
-          ],
-        ]
-      : [id, [{ from, to: Infinity }]];
-  }),
-);
+const SCRIPTS = scriptsFor({
+  joinedAt: JOINING.joinedAt,
+  skips: SKIPS,
+  skipped: SKIPPED,
+  enough: ENOUGH,
+  whenPlays,
+  lifts: LIFTS,
+});
 
-/** Which press of theirs is on at `now`. */
-const pressAt = (id: string, now: number) =>
-  PRESSES.get(id)!.findIndex(({ from, to }) => now >= from && now < to);
-
-const touchingAt = (now: number) => PEOPLE.filter(({ id }) => pressAt(id, now) >= 0).length;
+const touchingAt = (now: number) => PEOPLE.filter(({ id }) => isDown(SCRIPTS.get(id)!, now)).length;
 const hereAt = (now: number) => JOINING.joinedBy(now).length;
-
-export interface Point {
-  x: number;
-  y: number;
-}
-
-/** Where on the canvas people hold: near agree, near disagree, near pass, or somewhere between. */
-const HOLDS: ReadonlyArray<Point> = [
-  { x: 0.7, y: 0.26 },
-  { x: 0.66, y: 0.34 },
-  { x: 0.28, y: 0.74 },
-  { x: 0.72, y: 0.74 },
-  { x: 0.52, y: 0.5 },
-];
-
-const HOLD_SECONDS = 4.5;
-const MOVE_SECONDS = 1.6;
-
-/** Each person's thumb: where it holds, one after another, and how it's never quite still. */
-const THUMBS = new Map(
-  PEOPLE.map(({ id }) => {
-    const holds = Array.from({ length: Math.ceil(SECONDS / HOLD_SECONDS) + 2 }, () => {
-      const { x, y } = HOLDS[Math.floor(random() * HOLDS.length)];
-      return { x: x + between(-0.15, 0.15), y: y + between(-0.13, 0.13) };
-    });
-    return [
-      id,
-      { holds, early: between(0, HOLD_SECONDS), phase: between(0, 6), pace: between(0.7, 1.3) },
-    ];
-  }),
-);
-
-/** Where someone's thumb is, or would be if it were down. */
-function thumbOf(id: string, now: number): Point {
-  const { holds, early, phase, pace } = THUMBS.get(id)!;
-  const at = (now + early) / HOLD_SECONDS;
-  const [a, b] = holds.slice(Math.floor(at));
-  const moved = eased(HOLD_SECONDS - MOVE_SECONDS, MOVE_SECONDS, (at % 1) * HOLD_SECONDS);
-  return {
-    x: a.x + (b.x - a.x) * moved + 0.022 * Math.sin(now * 1.7 * pace + phase),
-    y: a.y + (b.y - a.y) * moved + 0.018 * Math.cos(now * 1.3 * pace + phase * 2),
-  };
-}
 
 /** A thumb that's down: where, the valence its phone sends for it, and the one its tint has got to. */
 export interface Finger {
@@ -162,12 +91,13 @@ export interface Finger {
 
 /** Someone's finger at each tick, read and followed as the app does, or null while it's up. */
 function runFinger(id: string): ReadonlyArray<Finger | null> {
+  const script = SCRIPTS.get(id)!;
   const report = createReporter();
   let valence: number | null = null;
   let drawn: number | null = null;
   return Array.from({ length: TICKS }, (_, tick) => {
     const now = tick / TICKS_PER_SECOND;
-    const at = pressAt(id, now) >= 0 ? thumbOf(id, now) : null;
+    const at = isDown(script, now) ? placeOf(script, now) : null;
     const { valence: sent } = report(at, LEVELS);
     valence = sent === undefined ? valence : sent;
     // A thumb that comes down starts at its own colour, and glides from there.
@@ -196,11 +126,11 @@ function runPlayback(): ReadonlyArray<Playback> {
     const now = tick / TICKS_PER_SECOND;
     gate = stepGate(gate, isEnough(touchingAt(now), hereAt(now), THRESHOLD_PERCENT), now * 1000);
     const playing = shouldPlay(gate, now < HANDED_OVER ? "play" : null);
-    const skipping = now >= SKIPS && now < SKIPS + SKIP_SECONDS;
+    const skipping = now >= SKIPS && now < SKIPPED;
     const shown = skipping ? at + (CLIP.from - at) * eased(SKIPS, SKIP_SECONDS, now) : at;
     if (playing) {
       at += 1 / TICKS_PER_SECOND;
-    } else if (now >= SKIPS + SKIP_SECONDS && at < CLIP.from) {
+    } else if (now >= SKIPPED && at < CLIP.from) {
       at = CLIP.from;
     }
     return { at: shown, playing };

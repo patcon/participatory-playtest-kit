@@ -11,7 +11,7 @@ export const OPENING = 0;
 export const CLIP = { from: 20 * 60 + 50, to: 21 * 60 + 20 };
 export const PARTS = [
   { from: OPENING, seconds: 14 },
-  { from: CLIP.from, seconds: CLIP.to - CLIP.from + 4 },
+  { from: CLIP.from, seconds: CLIP.to - CLIP.from + 6 },
 ];
 /** Between them there's only a still this often, in seconds, to pass by as the emcee skips. */
 export const STILL_EVERY = 25;

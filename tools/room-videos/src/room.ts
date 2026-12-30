@@ -27,6 +27,7 @@ import {
 } from "three";
 import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
 import { COLS, ME, PLACES, seeded } from "./audience.ts";
+import { createBackdrop } from "./backdrop.ts";
 import type { PhoneLook, Shot } from "./film.ts";
 import { FRONT_HEIGHT, FRONT_WIDTH, PHONE_HEIGHT, PHONE_WIDTH } from "./stage.ts";
 
@@ -208,8 +209,9 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
   frontTexture.minFilter = LinearFilter;
   frontTexture.generateMipmaps = false;
   const height = 3.2;
+  const width = (height * FRONT_WIDTH) / FRONT_HEIGHT;
   const frontMesh = new Mesh(
-    new PlaneGeometry((height * FRONT_WIDTH) / FRONT_HEIGHT, height),
+    new PlaneGeometry(width, height),
     new MeshBasicMaterial({ map: frontTexture }),
   );
   frontMesh.position.set(-0.3, 0.84, -9);
@@ -219,10 +221,14 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
   );
   frontHalo.material.transparent = false;
   frontHalo.material.depthWrite = false;
+  // It faces the camera, so it'd cut through the curtain, which doesn't quite.
+  frontHalo.material.depthTest = false;
   frontHalo.position.set(-0.3, 0.86, -9.1);
   frontHalo.scale.set(13, 8.5, 1);
-  frontHalo.renderOrder = -4;
-  scene.add(frontMesh, frontHalo);
+  frontHalo.renderOrder = -5;
+  const backdrop = createBackdrop(front, width, height);
+  backdrop.group.position.copy(frontMesh.position);
+  scene.add(frontMesh, frontHalo, backdrop.group);
 
   // Right in front of the camera, over everything.
   const dark = new MeshBasicMaterial({ color: 0, transparent: true, depthTest: false });
@@ -245,6 +251,7 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
       dark.opacity = shot.dark ?? 0;
       curtain.visible = dark.opacity > 0;
       frontTexture.needsUpdate = true;
+      backdrop.light();
       renderer.render(scene, camera);
     },
   };

@@ -27,14 +27,18 @@ With the dev server, for either film:
 | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `src/film.ts`                 | What a film is: a shot for any time, worked out from that alone, its sound, and the videos to make.  |
 | `src/room.ts`                 | The room, in three.js: the phones, their glow, the front screen and the camera.                      |
+| `src/backdrop.ts`             | What makes the front a projector's: its lifted blacks, and the curtain its picture lights.           |
 | `src/audience.ts`             | Who sits where, their codes, and whose they enter.                                                   |
 | `src/joining.ts`, `src/qr.ts` | Everyone joining by the code on the front, a real one that opens the demo.                           |
 | `src/sound.ts`                | What the viewer hears: the app's own voice for each phone, or a recording from the front's speakers. |
+| `src/restless.ts`             | How a thumb with nothing to do moves, made from measurements of a recorded one.                      |
+| `src/thumb-arc.ts`            | The arc a thumb takes from one place on a phone to another, about its base.                          |
 | `src/render.ts`               | Sends frames and sounds, and has videos cut from them.                                               |
 | `src/status.ts`               | What the page tells `scripts/render.ts` as it goes.                                                  |
 | `src/seat-mapping/story.ts`   | What happens when, and the parts to cut.                                                             |
 | `src/seat-mapping/thumb.ts`   | The way the emcee's thumb sweeps over the front, and its pace.                                       |
-| `src/watch-party/story.ts`    | What happens when: whose thumb is down, and so, by the app's own rule, whether the video plays.      |
+| `src/watch-party/story.ts`    | What happens when, and by the app's own rule for enough thumbs, whether the video plays.             |
+| `src/watch-party/thumbs.ts`   | What everyone's thumb does, tuned by hand to what's said in the video.                               |
 | `src/watch-party/footage.ts`  | Which video, which parts of it, and loading them. `scripts/footage.ts` fetches them.                 |
 | `front.ts`, `phone-screen.ts` | In each film's folder: the front screen, and a phone's once it's joined, drawn to a canvas.          |
 
