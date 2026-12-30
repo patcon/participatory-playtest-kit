@@ -7,6 +7,8 @@ import { ME, PLACES, seeded } from "./audience.ts";
 const RATE = 48_000;
 /** How often the phones hear where the circle is: a whole number of the 128 samples audio is made in. */
 const STEP_S = 512 / RATE;
+/** How often the loudness changes. */
+const LOUDNESS_S = 0.02;
 /** As the app's phones follow the circle, and limit themselves. */
 const FOLLOW_S = Math.max(0.02, DEFAULT_SCRUB.glideMs / 1000 / 3);
 const LIMITER = { attack: 0.003, knee: 0, ratio: 20, release: 0.25, threshold: -3 };
@@ -20,14 +22,14 @@ const ECHO_S = 1.1;
 const PEAK = 0.8;
 
 /**
- * Time and chance for the voices, which are made to run live: they wait with `setTimeout` and choose with
+ * Time and chance for the voices, which are made to run live: they wait with timers and choose with
  * `Math.random`. Whatever runs `within` this has the clock's timers and the same numbers every time.
  */
-function fakeClock(seed: number) {
+export function fakeClock(seed: number) {
   let now = 0;
   let lastId = 0;
   const random = seeded(seed);
-  const timers = new Map<number, { at: number; run: () => void }>();
+  const timers = new Map<number, { at: number; run: () => void; every?: number }>();
   const fakes = {
     setTimeout: (run: () => void, ms = 0) => {
       lastId += 1;
@@ -35,29 +37,37 @@ function fakeClock(seed: number) {
       return lastId;
     },
     clearTimeout: (id: number) => timers.delete(id),
+    setInterval: (run: () => void, ms: number) => {
+      lastId += 1;
+      timers.set(lastId, { at: now + ms, run, every: ms });
+      return lastId;
+    },
+    clearInterval: (id: number) => timers.delete(id),
   };
-  const within = <T>(work: () => T): T => {
-    const real = {
-      setTimeout: globalThis.setTimeout,
-      clearTimeout: globalThis.clearTimeout,
-      random: Math.random,
-    };
+  /** Puts the fakes in place, and returns how to take them away. */
+  const enter = () => {
+    const { setTimeout, clearTimeout, setInterval, clearInterval } = globalThis;
+    const { random: realRandom } = Math;
     Object.assign(globalThis, fakes);
     Object.assign(performance, { now: () => now });
     Object.assign(Math, { random });
+    return () => {
+      Object.assign(globalThis, { setTimeout, clearTimeout, setInterval, clearInterval });
+      // Uncovers the real one, which it has from its prototype.
+      Reflect.deleteProperty(performance, "now");
+      Object.assign(Math, { random: realRandom });
+    };
+  };
+  const within = <T>(work: () => T): T => {
+    const leave = enter();
     try {
       return work();
     } finally {
-      Object.assign(globalThis, {
-        setTimeout: real.setTimeout,
-        clearTimeout: real.clearTimeout,
-      });
-      // Uncovers the real one, which it has from its prototype.
-      Reflect.deleteProperty(performance, "now");
-      Object.assign(Math, { random: real.random });
+      leave();
     }
   };
   return {
+    enter,
     within,
     /** Moves on to `ms`, running the timers that are due, in order. */
     advance: (ms: number) => {
@@ -67,8 +77,12 @@ function fakeClock(seed: number) {
         if (due.length === 0) {
           return;
         }
-        for (const [id, { run }] of due.toSorted(([, a], [, b]) => a.at - b.at)) {
-          timers.delete(id);
+        for (const [id, { at, run, every }] of due.toSorted(([, a], [, b]) => a.at - b.at)) {
+          if (every === undefined) {
+            timers.delete(id);
+          } else {
+            timers.set(id, { at: at + every, run, every });
+          }
           within(run);
         }
       }
@@ -106,11 +120,42 @@ function placed(context: OfflineAudioContext, id: string, out: ReadonlyArray<Aud
 }
 
 /** The front's speakers: ahead, across the room, and so with more of the room's echo. */
-function frontSpeakers(context: OfflineAudioContext, room: AudioNode): AudioNode {
+function frontSpeakers(context: OfflineAudioContext, ears: AudioNode, room: AudioNode): AudioNode {
   const speakers = new BiquadFilterNode(context, { type: "lowpass", frequency: 9000 });
-  speakers.connect(context.destination);
+  speakers.connect(ears);
   speakers.connect(new GainNode(context, { gain: 1.6 })).connect(room);
   return speakers;
+}
+
+/** The viewer's ears for `seconds`, in the back row of the echoing room. */
+export function listen(seconds: number) {
+  const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+  const ears = new GainNode(context);
+  ears.connect(context.destination);
+  const room = echo(context);
+  room.connect(new GainNode(context, { gain: ECHO_GAIN })).connect(ears);
+  return {
+    context,
+    front: frontSpeakers(context, ears, room),
+    /** What `id`'s phone plays into. */
+    phone: (id: string) => placed(context, id, [ears, room]),
+    /** Has all of it be as loud as `loudnessAt` says at each moment. */
+    follow: (loudnessAt: (now: number) => number) => {
+      for (let now = 0; now < seconds; now += LOUDNESS_S) {
+        ears.gain.setValueAtTime(loudnessAt(now), now);
+      }
+    },
+    /** Works it out, calling `step` as often as the phones hear from the room. */
+    render: (step: (now: number) => void) => {
+      for (let now = STEP_S; now < seconds - STEP_S; now += STEP_S) {
+        void context.suspend(now).then(() => {
+          step(context.currentTime);
+          return context.resume();
+        });
+      }
+      return context.startRendering();
+    },
+  };
 }
 
 /**
@@ -123,17 +168,12 @@ export async function hear(
   levelsAt: (now: number) => ReadonlyMap<string, number>,
   linkedAt: ReadonlyArray<number> = [],
 ): Promise<AudioBuffer> {
-  const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+  const { context, front, phone: phoneOf, render } = listen(seconds);
   const clock = fakeClock(31);
-  const room = echo(context);
-  room.connect(new GainNode(context, { gain: ECHO_GAIN })).connect(context.destination);
-  const front = frontSpeakers(context, room);
   const coming = linkedAt.toSorted((a, b) => a - b);
   const voices = [...PLACES.keys()].map((id) => {
     const volume = new GainNode(context, { gain: DEFAULT_SCRUB.sound.maxVolume });
-    volume
-      .connect(new DynamicsCompressorNode(context, LIMITER))
-      .connect(placed(context, id, [context.destination, room]));
+    volume.connect(new DynamicsCompressorNode(context, LIMITER)).connect(phoneOf(id));
     // The voices only use what every audio context has.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions
     const live = context as unknown as AudioContext;
@@ -144,7 +184,7 @@ export async function hear(
     setTimeout(resolve, 1500);
   });
 
-  const step = (now: number) => {
+  return render((now) => {
     clock.advance(now * 1000);
     while (coming.length > 0 && coming[0] <= now) {
       coming.shift();
@@ -158,14 +198,7 @@ export async function hear(
         clock.within(() => phone.voice.follow(level, FOLLOW_S));
       }
     }
-  };
-  for (let now = STEP_S; now < seconds - STEP_S; now += STEP_S) {
-    void context.suspend(now).then(() => {
-      step(context.currentTime);
-      return context.resume();
-    });
-  }
-  return context.startRendering();
+  });
 }
 
 /** A piece of a recording, to be heard `when` in a film: `seconds` of `sound`, `from` in it. */
@@ -178,8 +211,6 @@ export interface Played {
 
 /** Long enough that a recording doesn't click as it starts and stops. */
 const CLICK_S = 0.012;
-/** How often the loudness changes. */
-const LOUDNESS_S = 0.02;
 
 /** What the viewer hears for `seconds` of recordings from the front's speakers, as loud as `loudnessAt` says at each moment. */
 export async function hearFront(
@@ -187,11 +218,9 @@ export async function hearFront(
   loudnessAt: (now: number) => number,
   load: (context: BaseAudioContext) => Promise<ReadonlyArray<Played>>,
 ): Promise<AudioBuffer> {
-  const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
-  const room = echo(context);
-  room.connect(new GainNode(context, { gain: ECHO_GAIN })).connect(context.destination);
+  const { context, front } = listen(seconds);
   const loudness = new GainNode(context);
-  loudness.connect(frontSpeakers(context, room));
+  loudness.connect(front);
   for (let now = 0; now < seconds; now += LOUDNESS_S) {
     loudness.gain.setValueAtTime(loudnessAt(now), now);
   }

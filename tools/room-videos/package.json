@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "catalog:",
+    "@workspace/arrivals": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",
     "three": "catalog:"
