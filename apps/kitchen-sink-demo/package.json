@@ -25,6 +25,7 @@
     "@workspace/valence": "workspace:*",
     "@workspace/valence-canvas": "workspace:*",
     "@workspace/valence-statements": "workspace:*",
+    "@workspace/valence-watch-party": "workspace:*",
     "agents": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

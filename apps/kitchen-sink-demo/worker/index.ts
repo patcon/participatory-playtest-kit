@@ -12,6 +12,7 @@ import { valenceCanvas } from "@workspace/valence-canvas/feature";
 import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import { stockedValenceStatements } from "@workspace/valence-statements/stocked";
+import { valenceWatchParty } from "@workspace/valence-watch-party/feature";
 
 /** Each feature's room, one per demo session of that feature, named after the session uuid. */
 export class Counter extends featureRoom(counter) {}
@@ -21,6 +22,7 @@ export class Matchmaking extends featureRoom(matchmaking) {}
 export class Valence extends featureRoom(valence) {}
 export class ValenceStatements extends featureRoom(stockedValenceStatements) {}
 export class ValenceCanvas extends featureRoom(valenceCanvas) {}
+export class ValenceWatchParty extends featureRoom(valenceWatchParty) {}
 export class ImageCanvas extends featureRoom(imageCanvas) {}
 
 export { DemoRoom, TldrawRoom };
@@ -36,6 +38,7 @@ export default {
       routeRoom(request, valence, ctx.exports.Valence),
       routeRoom(request, valenceStatements, ctx.exports.ValenceStatements),
       routeRoom(request, valenceCanvas, ctx.exports.ValenceCanvas),
+      routeRoom(request, valenceWatchParty, ctx.exports.ValenceWatchParty),
       // Its pictures' paths are under its room's.
       routePictures(request, env.PICTURES) ??
         routeRoom(request, imageCanvas, ctx.exports.ImageCanvas),

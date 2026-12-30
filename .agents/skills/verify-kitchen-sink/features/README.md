@@ -39,4 +39,5 @@ An H1 and one paragraph, then exactly four H2s: `Sub-features`, `How to get to i
 - [Valence](./valence.md): every phone sends a value from −1 to +1, live.
 - [Valence statements](./valence-statements.md): valence answered statement by statement, captured and exported.
 - [Valence canvas](./valence-canvas.md): everyone's finger on one canvas, live on the front and on phones, each place also a value from −1 to +1.
+- [Valence watch party](./valence-watch-party.md): a YouTube video on the front that plays only while enough people keep a finger down.
 - [Image canvas](./image-canvas.md): everyone's finger on a picture the emcee picks from a grid, or adds.

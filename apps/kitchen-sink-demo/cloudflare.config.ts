@@ -21,6 +21,7 @@ export default defineConfig({
       Valence: exports.durableObject({ storage: "sqlite" }),
       ValenceStatements: exports.durableObject({ storage: "sqlite" }),
       ValenceCanvas: exports.durableObject({ storage: "sqlite" }),
+      ValenceWatchParty: exports.durableObject({ storage: "sqlite" }),
       ImageCanvas: exports.durableObject({ storage: "sqlite" }),
       TldrawRoom: exports.durableObject({ storage: "sqlite" }),
       DemoRoom: exports.durableObject({ storage: "sqlite" }),

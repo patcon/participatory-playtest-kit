@@ -12,6 +12,7 @@ import { demo as tldrawDemo } from "@workspace/demos/tldraw";
 import { demo as valenceCanvasDemo } from "@workspace/demos/valence-canvas";
 import { demo as valenceDemo } from "@workspace/demos/valence";
 import { demo as valenceStatementsDemo } from "@workspace/demos/valence-statements";
+import { demo as valenceWatchPartyDemo } from "@workspace/demos/valence-watch-party";
 import { imageCanvas } from "@workspace/image-canvas/feature";
 import { matchmaking } from "@workspace/matchmaking/feature";
 import { seatMap } from "@workspace/seat-map/feature";
@@ -19,6 +20,7 @@ import { tldraw } from "@workspace/tldraw/feature";
 import { valenceCanvas } from "@workspace/valence-canvas/feature";
 import { valence } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
+import { valenceWatchParty } from "@workspace/valence-watch-party/feature";
 import { RequireSecureContext } from "@workspace/ui/components/require-secure-context";
 
 import { DemoList } from "./DemoList";
@@ -33,6 +35,7 @@ import {
   ValenceCanvasDrawing,
   ValenceDrawing,
   ValenceStatementsDrawing,
+  ValenceWatchPartyDrawing,
 } from "./drawings";
 
 import "./index.css";
@@ -99,6 +102,15 @@ const DEMOS = new Map<string, Demo>([
       description:
         "Everyone moves a finger on a shared canvas with positive, negative and neutral in its corners.",
       Drawing: ValenceCanvasDrawing,
+    },
+  ],
+  [
+    valenceWatchParty.name,
+    {
+      manifest: valenceWatchPartyDemo,
+      description:
+        "A video on the front screen plays only while enough people keep a finger on their phones.",
+      Drawing: ValenceWatchPartyDrawing,
     },
   ],
   [

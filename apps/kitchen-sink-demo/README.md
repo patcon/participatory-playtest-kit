@@ -1,6 +1,6 @@
 # kitchen-sink-demo
 
-Every feature's demo on one site. `/` says what the kit is for, how a demo is laid out and where its activity fits in events and playtests, and shows a card for each demo, with a drawing and a line on what people do in it. `/<feature>` runs that feature's demo under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `image-canvas` and `tldraw`, named by each feature's `name`.
+Every feature's demo on one site. `/` says what the kit is for, how a demo is laid out and where its activity fits in events and playtests, and shows a card for each demo, with a drawing and a line on what people do in it. `/<feature>` runs that feature's demo under the [`/:uuid/demo` shell](../../packages/demo-shell/README.md) mounted at that base: `/counter` opens a fresh `/counter/:uuid/demo`, `/counter/:uuid/{front,participate,emcee}` are the plain screens, and the invite QR and link keep the `/counter` prefix. Each feature starts its own sessions. The features are `counter`, `arrivals`, `seat-map`, `matchmaking`, `valence`, `valence-statements`, `valence-canvas`, `valence-watch-party`, `image-canvas` and `tldraw`, named by each feature's `name`.
 
 ```sh
 vp run kitchen-sink-demo#dev     # local dev (vp dev)
@@ -23,9 +23,9 @@ This app holds only its landing page, routes, Worker and config. The manifests c
 - `src/assets/social-card.png` — the picture shown when any page of the site is shared, named by the `og:` tags in `index.html`. `social-card/render.sh` makes it from `social-card/card.html`, with `agent-browser`.
 - `vite.config.ts` — gives the social card its full URL, as social sites need (`SITE`, the deployed address), and adds `arrivalsAssets()`, which serves arrivals' `public/` (the jungle's sounds) and builds the sounds before every production build.
 - `src/assets/favicon.svg` — the app's own icon. It's bundled from `index.html` because the public folder is arrivals'.
-- `worker/index.ts` — one room class per feature, `Counter`, `Arrivals`, `SeatMap`, `Matchmaking`, `Valence`, `ValenceStatements`, `ValenceCanvas` and `ImageCanvas`, each `featureRoom(<feature>)`, tldraw's own `TldrawRoom`, and `DemoRoom`, the session room. `fetch` tries each feature's `routeRoom`, image canvas's pictures (`routePictures`) before its room, then `routeDemoRoom`.
+- `worker/index.ts` — one room class per feature, `Counter`, `Arrivals`, `SeatMap`, `Matchmaking`, `Valence`, `ValenceStatements`, `ValenceCanvas`, `ValenceWatchParty` and `ImageCanvas`, each `featureRoom(<feature>)`, tldraw's own `TldrawRoom`, and `DemoRoom`, the session room. `fetch` tries each feature's `routeRoom`, image canvas's pictures (`routePictures`) before its room, then `routeDemoRoom`.
 - `tests/server.test.ts` — checks this Worker serves each feature's room, image canvas's pictures and the demo room.
-- `cloudflare.config.ts` — Worker config (`cf/config`), with the ten Durable Objects, and `PICTURES`, the R2 bucket that keeps image canvas's pictures. In dev it's a local one, in `.cloudflare/`.
+- `cloudflare.config.ts` — Worker config (`cf/config`), with the eleven Durable Objects, and `PICTURES`, the R2 bucket that keeps image canvas's pictures. In dev it's a local one, in `.cloudflare/`.
 
 ## Deploying needs R2
 
