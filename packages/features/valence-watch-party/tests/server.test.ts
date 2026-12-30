@@ -150,7 +150,7 @@ test("only the emcee can act, not the front or phones", async () => {
     { type: "cursors", cursors: { cursorsOnPhones: false, avatars: null } },
   ];
   for (const action of actions) {
-    await expect(front.call("act", [action])).rejects.toThrow(/front action/);
+    await expect(front.call("act", [action])).rejects.toThrow("This screen can't act.");
     await expect(guest.call("act", [action])).rejects.toThrow(/participant action/);
   }
   await shows({ here: 1 });

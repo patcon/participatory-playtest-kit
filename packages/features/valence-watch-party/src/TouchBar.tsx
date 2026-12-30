@@ -20,7 +20,7 @@ export function TouchBar({ touching, here, thresholdPercent }: TouchBarProps) {
       <Progress
         aria-label="Touching"
         className={`[&_[data-slot=progress-track]]:h-3 ${color}`}
-        aria-valuetext={touchingText(touching, here, thresholdPercent)}
+        getValueLabel={() => touchingText(touching, here, thresholdPercent)}
         max={max}
         value={Math.min(touching, max)}
       />
