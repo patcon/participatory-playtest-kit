@@ -49,7 +49,8 @@ const CANVAS_BACK = whenPlays(20 * 60 + 56.6);
 /** As long as the app's takes. */
 const CANVAS_SECONDS = 0.5;
 
-const CLIP_ENDS = whenPlays(CLIP.to);
+/** It plays a little past the clip's end, for what the last "dream" does to be seen before it's dark. */
+const CLIP_ENDS = whenPlays(CLIP.to + 2.3);
 const FADE_OUT = 1.4;
 export const SECONDS = CLIP_ENDS + FADE_OUT + 0.2;
 
@@ -62,7 +63,7 @@ const SWAY_SECONDS = 6.4;
  * that makes enough again. 28 were down, so 5 lifting leaves too few.
  */
 const LIFTS = new Map<string, Press>([
-  [ORDER[3], { from: SHORT - 0.75, to: ENOUGH_AGAIN - 0.45 }],
+  [ORDER[3], { from: SHORT - 0.75, to: ENOUGH_AGAIN + 0.15 }],
   [ORDER[9], { from: SHORT - 0.5, to: ENOUGH_AGAIN + 0.3 }],
   [ORDER[14], { from: SHORT - 0.35, to: ENOUGH_AGAIN + 0.55 }],
   [ORDER[18], { from: SHORT - 0.15, to: ENOUGH_AGAIN + 0.9 }],
