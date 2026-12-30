@@ -35,3 +35,9 @@ release. Add a tool name to select part of the graph. For example, run
 The emcee's page is quick access to the current step. The Tools drawer is the full configuration, so a control is never on the page alone.
 
 The two needn't share components. The page has large buttons made for fast pressing. The drawer is an advanced settings area, so its inputs are plain: selects, sliders, switches and text fields. Split it into tabs by what they set, as far as is sensible, and use the names other features use for the same thing, such as `Phones`, `Front`, `Canvas` and `Audio`. See `docs/intent/feature-room.md`.
+
+# Motion data
+
+When you need to know how a finger should move, such as for a simulation, an animation or a film, don't guess or ask for it in words. Look in `tools/motion-takes/takes/` for a take that fits. If there's none, ask the user to record one: start `vp run @workspace/motion-takes#dev`, give them http://localhost:5200 (`/?v=<YouTube id>` if it's a reaction to a video), and say what to show and what to name it. See `tools/motion-takes/README.md` for the format.
+
+Takes are ignored by git, so another worktree or clone has none. Commit any that code comes to depend on.
