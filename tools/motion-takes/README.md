@@ -7,6 +7,7 @@ vp run @workspace/motion-takes#dev   # then open http://localhost:5200
 ```
 
 - **Record** takes down every finger on the pad until **Stop**, on the page or the phone. With a video open, it plays while recording.
+- **Touch starts recording**, on unless it's switched off, has a touch on the pad do what Record does, playing the video too. It's still Stop that ends it, so a take can have lifts.
 - **Use phone** shows a code for a phone on the same Wi-Fi, whose whole screen is then the pad. It opens port 5201 to the network with only the phone's page, at an address with a key, until the dev server stops.
 - A video's marks are moments to hop to, kept in `marks.json`, by its id. `/?v=<id>` opens one.
 

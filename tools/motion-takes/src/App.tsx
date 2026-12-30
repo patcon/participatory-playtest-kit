@@ -30,6 +30,7 @@ export function App() {
   const [recording, setRecording] = useState(false);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [hover, setHover] = useState(false);
+  const [touchStarts, setTouchStarts] = useState(true);
   const [problem, setProblem] = useState<string>();
 
   /** Has the dev server do as the page has, or says that it didn't. */
@@ -45,11 +46,18 @@ export function App() {
     history.replaceState(null, "", next ? `?v=${next}` : location.pathname);
   };
 
-  const phone = usePhone(recording, () => (recording ? stop() : start()));
+  const phone = usePhone(recording, () => (recording ? stop() : start()), onTouch);
 
-  function start() {
+  function onTouch(when: number) {
+    // Two fingers can come down before it's drawn again.
+    if (touchStarts && !recorder.isRecording()) {
+      start(when);
+    }
+  }
+
+  function start(since = performance.now()) {
     setReplay(null);
-    recorder.start();
+    recorder.start(since);
     video.play();
     setRecording(true);
   }
@@ -111,6 +119,7 @@ export function App() {
           <div className="h-[70svh]">
             <TouchPad
               hover={hover}
+              onTouch={onTouch}
               onOver={() => {
                 video.pause();
                 setReplay(null);
@@ -123,12 +132,17 @@ export function App() {
           <div className="flex items-center gap-4">
             <Button
               className="w-28"
-              onClick={recording ? stop : start}
+              onClick={() => (recording ? stop() : start())}
               type="button"
               variant={recording ? "destructive" : "default"}
             >
               {recording ? <SquareIcon /> : <CircleIcon />} {recording ? "Stop" : "Record"}
             </Button>
+            <SwitchField
+              checked={touchStarts}
+              label="Touch starts recording"
+              onChange={setTouchStarts}
+            />
             {!phone && (
               <SwitchField checked={hover} label="Touch without pressing" onChange={setHover} />
             )}

@@ -39,6 +39,8 @@ function createRecorder() {
       }
       note(id, at, when);
     },
+    isDown: (id: number) => down.has(id),
+    isRecording: () => recording !== undefined,
     /** Lifts every finger, as when whatever they were on is gone. */
     clear: () => {
       for (const id of down.keys()) {
@@ -60,8 +62,7 @@ function createRecorder() {
       recent = recent.filter(({ at }) => at > seconds(now) - KEPT_S);
       return recent;
     },
-    start: () => {
-      const since = performance.now();
+    start: (since: number) => {
       recording = { since, touches: [] };
       for (const [id, { at }] of down) {
         note(id, at, since);

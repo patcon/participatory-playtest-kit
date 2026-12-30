@@ -19,6 +19,7 @@ export function TouchPad({
   phone,
   hover,
   replay,
+  onTouch,
   onOver,
 }: {
   pad: Pad;
@@ -27,6 +28,8 @@ export function TouchPad({
   /** Whether the pointer touches without being pressed. */
   hover: boolean;
   replay: Replay | null;
+  /** For the pointer about to be pressed on it, by the page's clock in ms. */
+  onTouch: (when: number) => void;
   onOver: () => void;
 }) {
   const { trail, dots } = useDrawing(pad, replay, !phone, onOver);
@@ -55,6 +58,9 @@ export function TouchPad({
       onPointerDown={(event) => {
         // So that it's still followed for what little it's off the pad.
         event.currentTarget.setPointerCapture(event.pointerId);
+        if (!phone) {
+          onTouch(event.timeStamp);
+        }
         move(event);
       }}
       onPointerLeave={lift}
