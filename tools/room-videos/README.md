@@ -16,7 +16,7 @@ vp run @workspace/room-videos#dev                  # then open http://localhost:
 
 `footage` needs `uvx`, for `yt-dlp`, and `ffmpeg`. The video belongs to someone else, so `footage/` is ignored by git.
 
-`http://localhost:5199/takes.html` asks to be shown how thumbs should move, over the video where it matters, and keeps each take in `takes/`, for whoever tunes `thumbs.ts` to copy. Your pointer is the thumb, or with `Use your phone`, a phone that scans its code, on the same Wi-Fi. That opens `scripts/phoneLink.ts` to the network, which has only the phone's page, at an address with a key. What it asks is in `src/takes/asks.ts`.
+`http://localhost:5199/takes.html` asks to be shown how thumbs should move, over the video where it matters, and keeps each take in `takes/`, for whoever tunes `thumbs.ts` to copy. What it asks is in `src/takes/asks.ts`.
 
 With the dev server, for either film:
 

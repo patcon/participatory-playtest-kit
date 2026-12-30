@@ -2,11 +2,10 @@ import { execFile } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
 import { dirname, resolve } from "node:path";
-import { buffer, text } from "node:stream/consumers";
+import { buffer } from "node:stream/consumers";
 import { promisify } from "node:util";
 import type { Plugin } from "vite-plus";
 import { defineConfig } from "vite-plus";
-import { phoneLink } from "./scripts/phoneLink.ts";
 
 const OUT = resolve(import.meta.dirname, "out");
 const TAKES = resolve(import.meta.dirname, "takes");
@@ -93,23 +92,15 @@ function handle(request: IncomingMessage): Promise<void> | undefined {
 const renderer: Plugin = {
   name: "render-video",
   configureServer(server) {
-    const phone = phoneLink(server);
-    /** What a request for the phone's link asks, if it's that. */
-    const link = (request: IncomingMessage): Promise<string | void> | undefined => {
-      if (request.url === "/takes/phone") {
-        return phone.open();
-      }
-      return request.url === "/takes/shown" ? text(request).then(phone.tell) : undefined;
-    };
     server.middlewares.use((request, response, next) => {
-      const work = request.method === "POST" ? (link(request) ?? handle(request)) : undefined;
+      const work = request.method === "POST" ? handle(request) : undefined;
       if (!work) {
         next();
         return;
       }
       void (async () => {
         try {
-          response.write((await work) ?? "");
+          await work;
         } catch (error) {
           response.statusCode = 500;
           response.write(String(error));
