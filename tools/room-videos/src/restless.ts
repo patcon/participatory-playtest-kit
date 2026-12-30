@@ -65,7 +65,7 @@ interface Range {
 const onScreen = (part: number) => Math.max(0.06, Math.min(0.94, part));
 
 /** Somewhere `across` and `down` from a place, in phone's widths. */
-const off = ({ x, y }: Point, across: number, down: number): Point => ({
+export const off = ({ x, y }: Point, across: number, down: number): Point => ({
   x: onScreen(x + across),
   y: onScreen(y + (down * PHONE_WIDTH) / PHONE_HEIGHT),
 });

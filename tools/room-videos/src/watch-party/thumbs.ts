@@ -1,6 +1,6 @@
 import { pointFor } from "../../../../packages/features/valence-canvas/src/geometry.ts";
 import { ME, PEOPLE, seeded } from "../audience.ts";
-import { restless } from "../restless.ts";
+import { off, restless } from "../restless.ts";
 import type { Move, Press } from "../restless.ts";
 import { thumbArc } from "../thumb-arc.ts";
 import type { Hand, Point } from "../thumb-arc.ts";
@@ -35,21 +35,28 @@ interface Cues {
 const STRUGGLE = { from: 5.3, to: 6 };
 const DIVIDED = 10;
 
-/** In the video's seconds, when "a dream" has been said, and then each thing after it that lifts people more. */
-const DREAM = 21 * 60 + 5.9;
-const FAITH = 21 * 60 + 7.2;
-const HOPE = 21 * 60 + 8.2;
-const DRAWS_PEOPLE_HERE = 21 * 60 + 10.2;
-const AMERICA_IS_FRAMED = 21 * 60 + 14.6;
-const JUST_RIGHT = 21 * 60 + 17.4;
-/** When people reach as far as they'll go: as "it's like a dream", the second time she says it, sinks in. */
-const DREAM_AGAIN = { from: 21 * 60 + 20.65, to: 21 * 60 + 21.4 };
-const LIFTING = [FAITH, HOPE, DRAWS_PEOPLE_HERE, AMERICA_IS_FRAMED, JUST_RIGHT];
+/**
+ * When what's said in the clip moves people, in the video's seconds, from someone's own thumb as they
+ * watched it, in `tools/motion-takes/takes/20261230212108525.json`. Only when, how fast and how far are
+ * theirs: which way is each person's own. Lengths are in phone's widths.
+ */
+const BEATS = {
+  /** A stir as "a dream" is being said. */
+  stirs: { at: 21 * 60 + 5.61, seconds: 0.35, share: 0.5, by: { least: 0.05, most: 0.11 } },
+  /** Then most of what they'll ever do, in one go. */
+  jumps: { at: 21 * 60 + 6.22, seconds: 0.72, by: { least: 0.5, most: 0.8 } },
+  /** A little more, on "hope". */
+  more: { at: 21 * 60 + 8.46, seconds: 0.2, share: 0.65, by: { least: 0.04, most: 0.1 } },
+  /** Easing back from it, and then hardly moving for ten seconds. */
+  eases: { at: 21 * 60 + 9.4, seconds: 1.2, share: 0.75, by: { least: 0.05, most: 0.09 } },
+  holds: { at: 21 * 60 + 10.9, seconds: 8, share: 0.8, by: { least: 0.02, most: 0.07 } },
+  /** As "it's like a dream" is said, the second time, they gather, and then go as far as they'll go. */
+  gathers: { at: 21 * 60 + 21.05, seconds: 0.35, share: 0.6, by: { least: 0.04, most: 0.08 } },
+  pushes: { at: 21 * 60 + 21.92, seconds: 0.58 },
+};
 
-/** How long after "dream" people answer it: the few most attentive, the last few, and everyone between. */
-const QUICK = { people: 3, from: 0.1, to: 0.3 };
-const SLOW = { people: 4, from: 1.8, to: 2.5 };
-const MOST = { from: 0.5, to: 1.6 };
+/** How much later than those the last people are. Most are nearer the first, and the viewer's right on them. */
+const LATEST = { jumps: 1.3, after: 0.75 };
 /** Someone whose thumb was up has it down this long before they answer. */
 const BACK_FIRST = 0.4;
 /** Who barely answers. */
@@ -97,40 +104,45 @@ function listen(from: number, until: number): Array<Move> {
   return moves;
 }
 
-/** Straight up from somewhere by `rise`, as far as there's screen. */
-const above = ({ x, y }: Point, rise: number): Point => ({
-  x,
-  y: Math.min(y, Math.max(0.1, y - rise)),
-});
+/** Which way people go when they're moved, in degrees clockwise from up: most a little to the right. */
+const HEADINGS = { least: -14, most: 38 };
 
-/**
- * Straight up from where they rested, at `jumps`, then over to the corner bit by bit after most of
- * what's said, and at the second "dream", a last push into it.
- */
-function warm(jumps: number, rested: Point, whenPlays: Cues["whenPlays"]): Array<Move> {
-  const up = above(rested, between(0.28, 0.46));
-  const most = between(0.65, 0.98);
-  const along = between(0.1, 0.8);
-  const near = pointFor(most, along);
-  // Never back down, or back towards the middle.
-  const over = { x: Math.max(up.x, near.x), y: Math.min(up.y, near.y) };
-  const climbs = LIFTING.flatMap((at) => {
-    const when = whenPlays(at) + between(0, 1.1);
-    return when > jumps + 0.8 && random() < 0.8 ? [when] : [];
-  });
-  return [
-    { when: jumps, seconds: between(0.35, 0.6), to: up },
-    ...climbs.map((when, i) => {
-      const share = (i + 1) / climbs.length;
-      const [x, y] = [up.x + (over.x - up.x) * share, up.y + (over.y - up.y) * share];
-      return { when, seconds: between(0.5, 0.7) + between(0, 0.2), to: { x, y } };
-    }),
-    {
-      when: whenPlays(between(DREAM_AGAIN.from, DREAM_AGAIN.to)),
-      seconds: between(0.3, 0.5),
-      to: pointFor(Math.max(most, between(0.94, 1)), between(0, 1)),
-    },
-  ];
+const headed = (from: Point, degrees: number, by: number): Point => {
+  const angle = (degrees * Math.PI) / 180;
+  return off(from, by * Math.sin(angle), -by * Math.cos(angle));
+};
+
+/** What the clip does to someone who's `late` by a share of the most, from where they rested until its end. */
+function moved(jumps: number, rested: Point, late: number, whenPlays: Cues["whenPlays"]) {
+  const heading = between(HEADINGS.least, HEADINGS.most);
+  let at = rested;
+  const moves: Array<Move> = [];
+  const go = (when: number, seconds: number, to: Point) => {
+    moves.push({ when, seconds: seconds * between(0.85, 1.25), to });
+    at = to;
+  };
+  /** A smaller one, that not everyone does, more or less towards `degrees`. */
+  const small = (beat: "stirs" | "more" | "eases" | "holds" | "gathers", degrees: number) => {
+    const { at: said, seconds, share, by } = BEATS[beat];
+    const to = headed(at, degrees + between(-50, 50), between(by.least, by.most));
+    const does = random() < share;
+    const when = whenPlays(said) + late * (beat === "stirs" ? 0.2 : LATEST.after);
+    // Whoever's thumb is only just back down has the first of them to miss.
+    if (does && (beat !== "stirs" || when + seconds < jumps)) {
+      go(when, seconds, to);
+    }
+  };
+
+  small("stirs", between(-90, 90));
+  const { by, seconds } = BEATS.jumps;
+  go(jumps, seconds, headed(at, heading, between(by.least, by.most)));
+  small("more", heading);
+  small("eases", heading + 180);
+  small("holds", heading + 180);
+  small("gathers", heading);
+  const pushes = whenPlays(BEATS.pushes.at) + late * LATEST.after;
+  go(pushes, BEATS.pushes.seconds, pointFor(between(0.94, 1), between(0, 1)));
+  return moves;
 }
 
 /** Everyone's script, by whose it is. */
@@ -138,7 +150,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
   const { joinedAt, skips, skipped, enough, whenPlays, lifts } = cues;
   /** Those who've had longest to start, alternately for and against. */
   const divided = PLAYERS.toSorted((a, b) => joinedAt(a) - joinedAt(b)).slice(0, DIVIDED);
-  const dream = whenPlays(DREAM);
+  const stirs = whenPlays(BEATS.stirs.at);
 
   /** All that's before they settle: a player's flicks, with a strong answer to "struggle" from some. */
   function arrive(id: string, settles: number, play: ReturnType<typeof restless>) {
@@ -164,15 +176,13 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
     return late < 0 ? skipped - between(0.9, 2.5) : enough + (late - 1) * 0.6;
   };
 
-  const answering = TOUCHING.map((id) => ({ id, order: lifts.has(id) ? 0.5 : random() }))
-    .toSorted((a, b) => a.order - b.order)
-    .map(({ id }) => id);
-  const jumpsAt = (id: string) => {
-    const place = answering.indexOf(id);
-    const { from, to } =
-      place < QUICK.people ? QUICK : place >= answering.length - SLOW.people ? SLOW : MOST;
-    return Math.max(dream + between(from, to), (lifts.get(id)?.to ?? 0) + BACK_FIRST);
-  };
+  /** How late each person is, as a share of the most. */
+  const lateness = new Map(TOUCHING.map((id) => [id, id === ME ? 0 : random() ** 1.7]));
+  const jumpsAt = (id: string) =>
+    Math.max(
+      whenPlays(BEATS.jumps.at) + lateness.get(id)! * LATEST.jumps,
+      (lifts.get(id)?.to ?? 0) + BACK_FIRST,
+    );
   const lukewarm = new Set(TOUCHING.filter((id) => id !== ME).slice(-LUKEWARM));
 
   return new Map(
@@ -189,7 +199,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
         : { presses: [], moves: [] };
       const lift = lifts.get(id);
       const jumps = jumpsAt(id);
-      const listened = listen(settles, dream);
+      const listened = listen(settles, stirs);
       return [
         id,
         {
@@ -202,8 +212,14 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
             ...arrived.moves,
             ...listened,
             ...(lukewarm.has(id)
-              ? [{ when: jumps, seconds: 0.9, to: above(listened.at(-1)!.to, between(0.08, 0.2)) }]
-              : warm(jumps, listened.at(-1)!.to, whenPlays)),
+              ? [
+                  {
+                    when: jumps,
+                    seconds: 0.9,
+                    to: headed(listened.at(-1)!.to, 0, between(0.14, 0.36)),
+                  },
+                ]
+              : moved(jumps, listened.at(-1)!.to, lateness.get(id)!, whenPlays)),
           ],
           ...thumb,
         },

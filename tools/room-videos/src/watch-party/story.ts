@@ -49,8 +49,8 @@ const CANVAS_BACK = whenPlays(20 * 60 + 56.6);
 /** As long as the app's takes. */
 const CANVAS_SECONDS = 0.5;
 
-/** It plays a little past the clip's end, for what the last "dream" does to be seen before it's dark. */
-const CLIP_ENDS = whenPlays(CLIP.to + 2.3);
+/** It plays past the clip's end, for what the last "dream" does to be seen, and until she takes a breath. */
+const CLIP_ENDS = whenPlays(CLIP.to + 3.2);
 const FADE_OUT = 1.4;
 export const SECONDS = CLIP_ENDS + FADE_OUT + 0.2;
 
