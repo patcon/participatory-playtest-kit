@@ -9,6 +9,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "catalog:",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",
     "three": "catalog:"

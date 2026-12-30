@@ -3,16 +3,18 @@ import { inPerspective } from "@workspace/seat-map/perspective";
 import type { Pointer } from "@workspace/seat-map/scrub";
 import { DEFAULT_SCRUB, levelAt } from "@workspace/seat-map/scrub";
 import { forceLayout } from "@workspace/ui/lib/force-layout";
-import { ME, PEOPLE, PLACES, codeOf, seeded } from "./audience.ts";
-import { STAGE } from "./stage.ts";
+import { ME, PEOPLE, PLACES, codeOf, seeded } from "../audience.ts";
+import { eased } from "../eased.ts";
+import { joining } from "../joining.ts";
+import { STAGE } from "../stage.ts";
 import { SWEEP_SECONDS, thumbAt } from "./thumb.ts";
 
 /**
  * When, in seconds, the emcee opens the QR code, puts it away as everyone's in, spreads the map out, goes on to
  * scrubbing, and starts and stops sweeping.
  */
-const CODE_OPENS = 0.4;
 const MAPPING = 4.8;
+export const JOINING = joining("seat-map", 0.4, MAPPING);
 const SPREAD = MAPPING + 7.4;
 const SCRUBBING = SPREAD + 2.4;
 const SWEEP = SCRUBBING + 0.6;
@@ -33,10 +35,6 @@ export const PARTS = [
 const TICKS_PER_SECOND = 60;
 const DIGIT_SECONDS = 0.22;
 const FEEDBACK_SECONDS = 1.8;
-/** How long the code takes to slide to the middle of a phone's camera, and to be read once there. */
-const SLIDE_SECONDS = 0.75;
-const READ_SECONDS = 0.45;
-const OPEN_SECONDS = 0.25;
 
 interface Entry {
   by: string;
@@ -45,18 +43,6 @@ interface Entry {
   /** When its last digit goes in. */
   at: number;
 }
-
-const arrivals = seeded(41);
-
-/** When each phone has read the code and joined, and the way the code slid into its camera, as an angle. */
-const JOINS = new Map(
-  PEOPLE.map(({ id }) => [
-    id,
-    { at: id === ME ? 2.5 : 1.9 + arrivals() * 2.4, from: arrivals() * 2 * Math.PI },
-  ]),
-);
-
-const joinedBy = (now: number) => PEOPLE.filter(({ id }) => JOINS.get(id)!.at <= now);
 
 const random = seeded(77);
 
@@ -95,7 +81,7 @@ function runLayout(): Array<ReadonlyMap<string, Dot>> {
   return Array.from({ length: Math.ceil(SECONDS * TICKS_PER_SECOND) + 1 }, (_, tick) => {
     const now = tick / TICKS_PER_SECOND;
     const links = madeBy(now).map(({ link }) => link);
-    const people = joinedBy(now);
+    const people = JOINING.joinedBy(now);
     if (people.length > joined || links.length > made || (!spread && now >= SPREAD)) {
       joined = people.length;
       made = links.length;
@@ -112,11 +98,6 @@ function runLayout(): Array<ReadonlyMap<string, Dot>> {
 }
 
 const layoutAt = runLayout();
-
-const eased = (from: number, seconds: number, now: number) => {
-  const part = Math.max(0, Math.min(1, (now - from) / seconds));
-  return part * part * (3 - 2 * part);
-};
 
 /** What a phone's keypad screen says. */
 export interface Keypad {
@@ -136,30 +117,6 @@ function keypadOf(id: string, now: number): Keypad {
     digits: typing ? typing.code.slice(0, Math.max(0, 4 - left)) : "",
     feedback: last && now - last.at < FEEDBACK_SECONDS ? `Linked with ${last.code}` : "",
     links: ENTRIES.filter(({ at, link }) => at <= now && link.includes(id)).length,
-  };
-}
-
-/** What a phone's screen shows until scrubbing. */
-export interface PhoneScreen {
-  /** How far the code is from the middle of the camera's view, from 1 to 0, and the way it came, as an angle. */
-  away: number;
-  from: number;
-  /** Whether the camera has the code. */
-  found: boolean;
-  /** How much of the keypad is showing over the camera, from 0 to 1. */
-  joined: number;
-  keypad: Keypad;
-}
-
-function screenOf(id: string, now: number): PhoneScreen {
-  const { at, from } = JOINS.get(id)!;
-  const found = at - READ_SECONDS;
-  return {
-    away: 1 - eased(found - SLIDE_SECONDS, SLIDE_SECONDS, now),
-    from,
-    found: now >= found,
-    joined: eased(at, OPEN_SECONDS, now),
-    keypad: keypadOf(id, now),
   };
 }
 
@@ -198,10 +155,11 @@ export function storyAt(now: number) {
     pointer: pointerAt(now),
     levels: levelsAt(now),
     /** How much of the front's QR code is showing. */
-    code: eased(CODE_OPENS, 0.3, now) * (1 - eased(MAPPING, 0.3, now)),
+    code: JOINING.codeAt(now),
     /** How much of what's on the phones is showing: it goes as the room steps on to scrubbing. */
     showing: 1 - eased(SCRUBBING, 0.25, now),
-    screenOf: (id: string) => screenOf(id, now),
+    cameraOf: (id: string) => JOINING.cameraOf(id, now),
+    keypadOf: (id: string) => keypadOf(id, now),
     /** The viewer's phone comes down from being looked at as the map spreads out. */
     lowered: eased(SPREAD - 1, 1.6, now),
   };

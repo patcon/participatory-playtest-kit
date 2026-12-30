@@ -23,6 +23,8 @@ import type { ValenceTypes } from "@workspace/valence/feature";
 import { valenceStatements } from "@workspace/valence-statements/feature";
 import { stockedValenceStatements } from "@workspace/valence-statements/stocked";
 import type { ValenceStatementsTypes } from "@workspace/valence-statements/feature";
+import { valenceWatchParty } from "@workspace/valence-watch-party/feature";
+import type { ValenceWatchPartyTypes } from "@workspace/valence-watch-party/feature";
 import { until } from "@workspace/room/testing";
 
 // Runs the app's own Worker, built by the package's test script. Each feature's own behaviour is
@@ -136,6 +138,23 @@ test("the Worker serves the valence canvas's room", async () => {
   const at = target(valenceCanvas);
   const front = connectRoom<ValenceCanvasTypes, "front">({ ...at, role: "front" });
   const person = connectRoom<ValenceCanvasTypes, "participant">({
+    ...at,
+    role: "participant",
+    pid: "person",
+  });
+  person.samples({ touch: { x: 0.5, y: 0.5 }, valence: 0, activity: "active" });
+  await until(
+    () => front.streams.getSnapshot().get("touch")?.get("person") !== undefined,
+    "the front sees the person's finger",
+  );
+  front.close();
+  person.close();
+});
+
+test("the Worker serves the valence watch party's room", async () => {
+  const at = target(valenceWatchParty);
+  const front = connectRoom<ValenceWatchPartyTypes, "front">({ ...at, role: "front" });
+  const person = connectRoom<ValenceWatchPartyTypes, "participant">({
     ...at,
     role: "participant",
     pid: "person",

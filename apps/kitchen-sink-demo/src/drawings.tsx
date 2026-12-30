@@ -145,6 +145,25 @@ export function ValenceCanvasDrawing() {
   );
 }
 
+/** A video, playing, beside the canvas with everyone's fingers on it. */
+export function ValenceWatchPartyDrawing() {
+  return (
+    <Frame>
+      <rect height={56} rx={4} width={84} x={14} y={17} />
+      <path d="M50 35l16 10-16 10z" fill="currentColor" />
+      <rect height={56} rx={4} width={40} x={106} y={17} />
+      <Dots
+        at={[
+          [132, 30],
+          [120, 38],
+          [134, 46],
+          [118, 60],
+        ]}
+      />
+    </Frame>
+  );
+}
+
 export function ImageCanvasDrawing() {
   return (
     <Frame>

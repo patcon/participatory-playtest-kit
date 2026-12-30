@@ -2,12 +2,9 @@ import { circleOnStage } from "@workspace/seat-map/perspective";
 import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
 import { DEFAULT_QR_PLACEMENT, boxOf } from "@workspace/ui/lib/floating-qr";
 import type { Moment } from "./story.ts";
-import { drawQr } from "./qr.ts";
-import { STAGE } from "./stage.ts";
+import { FRONT_HEIGHT, FRONT_SCALE, FRONT_WIDTH, STAGE } from "../stage.ts";
+import { JOINING } from "./story.ts";
 
-export const FRONT_WIDTH = 1600;
-export const FRONT_HEIGHT = 900;
-const SCALE = FRONT_WIDTH / STAGE.width;
 /** A little larger than the app's, to read from the back row. */
 const DOT = 10;
 const FLASH_SECONDS = 1.5;
@@ -22,7 +19,7 @@ export function drawFront(
   ctx.fillStyle = "#121217";
   ctx.fillRect(0, 0, FRONT_WIDTH, FRONT_HEIGHT);
   ctx.save();
-  ctx.scale(SCALE, SCALE);
+  ctx.scale(FRONT_SCALE, FRONT_SCALE);
 
   const line = ([a, b]: readonly [string, string]) => {
     const [from, to] = [dots.get(a)!, dots.get(b)!];
@@ -66,13 +63,7 @@ export function drawFront(
     STAGE.height - 14,
   );
 
-  if (code > 0) {
-    ctx.save();
-    ctx.globalAlpha = code;
-    ctx.translate(CODE.left + CODE.size / 2, CODE.top + CODE.size / 2);
-    drawQr(ctx, CODE.size * (0.8 + 0.2 * code));
-    ctx.restore();
-  }
+  JOINING.drawCode(ctx, CODE, code);
 
   if (pointer) {
     ctx.beginPath();

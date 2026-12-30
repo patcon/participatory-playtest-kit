@@ -1,6 +1,6 @@
-import { CursorFields } from "@workspace/touch-canvas/react";
 import { SwitchField } from "@workspace/ui/components/switch-field";
 import type { CanvasSettings } from "../feature.ts";
+import { ValenceCursorFields } from "./ValenceCursorFields.tsx";
 
 /** The emcee's Canvas tool: where the canvas and its cursors show, and what a cursor looks like. */
 export function CanvasTool({
@@ -17,7 +17,7 @@ export function CanvasTool({
         label="Canvas on the front (off: the Front tool’s display)"
         onChange={(onFront) => onChange({ ...settings, onFront })}
       />
-      <CursorFields
+      <ValenceCursorFields
         cursors={settings}
         onChange={(cursors) => onChange({ ...settings, ...cursors })}
       />

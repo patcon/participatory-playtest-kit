@@ -29,3 +29,9 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+# Emcee controls
+
+The emcee's page is quick access to the current step. The Tools drawer is the full configuration, so a control is never on the page alone.
+
+The two needn't share components. The page has large buttons made for fast pressing. The drawer is an advanced settings area, so its inputs are plain: selects, sliders, switches and text fields. Split it into tabs by what they set, as far as is sensible, and use the names other features use for the same thing, such as `Phones`, `Front`, `Canvas` and `Audio`. See `docs/intent/feature-room.md`.

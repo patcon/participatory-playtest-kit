@@ -1,11 +1,11 @@
-import type { AvatarStyle } from "../cursors.ts";
+import type { PictureStyle } from "../cursors.ts";
 
 /** An avatar's bitmap, across: enough for the largest cursor on a 1080p front at twice the pixels. */
 const SPRITE_PX = 128;
 
 export interface AvatarSprites {
   /** `pid`'s avatar; undefined until it's ready, and from then on `ready` counts one more. */
-  get: (style: AvatarStyle, pid: string) => HTMLCanvasElement | undefined;
+  get: (style: PictureStyle, pid: string) => HTMLCanvasElement | undefined;
   /** How many have been made. */
   ready: () => number;
 }
@@ -17,7 +17,7 @@ export interface AvatarSprites {
 export function createAvatarSprites(): AvatarSprites {
   const sprites = new Map<string, HTMLCanvasElement | null>();
   let made = 0;
-  const make = async (key: string, style: AvatarStyle, pid: string) => {
+  const make = async (key: string, style: PictureStyle, pid: string) => {
     const { avatarImage } = await import("./avatarImage.ts");
     const image = new Image();
     image.src = avatarImage(style, pid, SPRITE_PX);

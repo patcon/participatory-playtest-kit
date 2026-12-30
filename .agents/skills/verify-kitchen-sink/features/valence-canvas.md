@@ -8,7 +8,9 @@ One canvas everyone's finger is on. Each finger is a cursor on the front and on 
 - `vc-valence`: top right is +1, bottom left −1 and bottom right 0; the emcee's list and mean follow, and the phone's nearest word stands out.
 - `vc-phones`: the emcee takes everyone else's cursors off phones, and puts them back.
 - `vc-front`: the front starts on the canvas; the emcee switches it to valence's displays and back.
-- `vc-avatars`: cursors as avatars, in four styles.
+- `vc-avatars`: cursors as avatars, in four styles, a colour of each person's own (`Colors`), or plain dots as large (`None`).
+- `vc-size`: the emcee's `Cursor size` slider, 50% to 300%, on every screen.
+- `vc-color`: the emcee's `Color cursors by valence`, on to start; off, cursors are grey and a phone's own tint stays.
 - `vc-sims`: simulated phones touching the canvas.
 
 ## How to get to it (user POV)
@@ -28,7 +30,7 @@ Preconditions: the baseline, and `F='[data-testid=phone-frame]'`.
 - **Cursors off phones.** With Ann still pressing, `$C ab desktop click "$F button[aria-label=Tools]"; sleep 1; $C ab desktop find role tab click --name Canvas; $C ab desktop find role switch click --name "Everyone’s cursors on phones"`. Her dot goes from Bob's phone and stays on the front. Press the switch again and it's back.
 - **Let go.** `$C ab ann mouse up`. Her dot goes from every screen.
 - **Another display.** In `Tools`, `Front` tab, pick another display. The front leaves the canvas for it. The Canvas tab's `Canvas on the front` switch is now off, and turning it on brings the canvas back.
-- **Avatars.** In the Canvas tab, with Ann pressing: `$C ab desktop find role combobox click --name Cursors; $C ab desktop find role option click --name Thumbs`. Her dot is a round face on every screen.
+- **Avatars.** In the Canvas tab, with Ann pressing: `$C ab desktop find role combobox click --name Avatars; $C ab desktop find role option click --name Thumbs`. Her dot is a round face on every screen.
 - **Sims.** `$C ab desktop find role button click --name Start; $C ab desktop wait --text "20/20 connected"`. Twenty dots wander the front's canvas.
 - **Proof.** `$C proof desktop valence-canvas/touching` and `$C proof bob valence-canvas/others` while Ann presses.
 

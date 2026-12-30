@@ -8,7 +8,7 @@ Talked through on 2026-12-27. A room of people each hold a finger on one picture
 - The front is the picture with everyone's cursors, and nothing else.
 - The emcee picks the picture from a grid on their phone's page. Four are there from the start, and it opens on Feelings.
 - The emcee adds their own by pasting an image, pasting an https link, or choosing a file. It joins the grid, and shows once it's tapped.
-- The emcee can take everyone else's cursors off phones, and give cursors avatars.
+- The emcee can take everyone else's cursors off phones, give cursors avatars, and set their size.
 
 ## Decisions
 

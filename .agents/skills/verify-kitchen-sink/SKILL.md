@@ -1,11 +1,11 @@
 ---
 name: verify-kitchen-sink
-description: Launch and drive this repo's real app (apps/kitchen-sink-demo, the web demos of counter, arrivals, seat-map, matchmaking, valence, valence-statements, valence-canvas and image-canvas) in a browser, as several people on several devices, and capture evidence. Use to prove a change to a feature, the room, the demo shell or shared UI works for a user, to reproduce a UI bug, or whenever asked to run, check or screenshot the app.
+description: Launch and drive this repo's real app (apps/kitchen-sink-demo, the web demos of counter, arrivals, seat-map, matchmaking, valence, valence-statements, valence-canvas, valence-watch-party and image-canvas) in a browser, as several people on several devices, and capture evidence. Use to prove a change to a feature, the room, the demo shell or shared UI works for a user, to reproduce a UI bug, or whenever asked to run, check or screenshot the app.
 ---
 
 # Verify the kitchen sink
 
-`apps/kitchen-sink-demo` is the deployed site: every feature's demo on one origin. Each feature runs in a room (a Durable Object) named by a session uuid, seen from three roles: **front** (the shared screen), **participate** (a phone) and **emcee** (the host's phone). Verify here whatever feature package you changed. The `-app` apps are thin wrappers of the same packages.
+`apps/kitchen-sink-demo` is the deployed site: every feature's demo on one origin. Each feature runs in a room (a Durable Object) named by a session uuid, seen from three roles: **front** (the shared screen), **participate** (a phone) and **emcee** (the host's phone). Verify here whatever feature package you changed. If you changed a package that several features use, drive each of those features. The `-app` apps are thin wrappers of the same packages.
 
 Everything goes through one script. Set this at the start of each shell call, from the repo root:
 
@@ -24,7 +24,7 @@ $C up
 
 It starts `vp dev` on `https://127.0.0.1:5391` (or the next free port), and returns once the page and the Worker both answer. That is ready: there are no migrations, seed data, env vars or sign-in. It prints `ready: <url>` and the run's evidence folder. If dependencies are missing, run `vp install` first.
 
-**One instance per checkout.** Vite locks the app folder, and the dependency cache and room storage in it are shared. If someone else's dev server is running, `up` refuses: it's probably the user's, so don't drive it, stop it or pass `--bypass-lock`. Use a git worktree instead (`git worktree add --detach <dir>`, `vp install` there, run that copy's script). Instances in separate worktrees run side by side. A worktree has only committed files, so copy over the uncommitted change you're verifying, and this skill if it isn't committed.
+**One instance per checkout.** Vite locks the app folder, and the dependency cache and room storage in it are shared. If someone else's dev server is running, `up` refuses: it's probably the user's, so don't drive it, stop it or pass `--bypass-lock`. Use a git worktree instead: with `HERDR_ENV=1`, `herdr worktree create --cwd <repo root> --branch <name> --no-focus`, and otherwise `git worktree add --detach <dir>`. Run `vp install` there, then that copy's script. Instances in separate worktrees run side by side. A worktree has only committed files, so copy over the uncommitted change you're verifying, and this skill if it isn't committed.
 
 ## Doctor
 
@@ -77,7 +77,7 @@ A proof:
 - Has an empty `.errors.txt` and no new kind of message in `server.log` (as of December 2026, `tooltip… The trigger is a disabled button` warnings are normal).
 - Look at the `.png` for canvases (the front's particles, traces and colours): a snapshot can't see them.
 
-Nothing here is mocked: image canvas fetches its default pictures from their own sites the first time, so it needs the network. Report what you couldn't drive (below, and each feature's Gotchas) as not verified.
+Nothing here is mocked: image canvas fetches its default pictures from their own sites the first time, and valence watch party plays a video from YouTube, so both need the network. Report what you couldn't drive (below, and each feature's Gotchas) as not verified.
 
 `$C tilt <device> <beta> <gamma>` holds a device at an angle through the browser's own sensor override ([valence](features/valence.md) has the poses). Report what it shows as simulated tilt.
 

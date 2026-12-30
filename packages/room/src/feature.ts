@@ -182,6 +182,7 @@ export interface Next<S> {
 export interface Feature<T extends FeatureTypes> {
   /** The path segment its room is reached at, `/agents/<name>/<session>`. */
   name: string;
+  /** What a new room starts with, and where a room saved before the state had one of its keys gets it from. */
   initial: T["state"];
   /** A schema for each role's actions: the front's only, and then always, if `T` gives it actions. */
   actions: {
@@ -224,6 +225,17 @@ export interface Feature<T extends FeatureTypes> {
    * phones show. A change of state that shares more or fewer reaches them at once.
    */
   participantStreams?(state: T["state"]): ReadonlyArray<keyof ChannelsOf<T> & string>;
+}
+
+/**
+ * `saved`, with what it lacks of `initial`'s own keys: a room saved before its feature had a setting
+ * gets that setting's default. `saved` itself when it lacks none. What's nested in a key it has is
+ * left as it is, since a feature may keep only part of a setting on purpose.
+ */
+export function withDefaults<S>(initial: S, saved: S): S {
+  const whole = Object.assign({}, initial, saved);
+  const had = Object.keys(Object.assign({}, saved));
+  return Object.keys(whole).length === had.length ? saved : whole;
 }
 
 const PRUNED = { type: "pruned" } as const;

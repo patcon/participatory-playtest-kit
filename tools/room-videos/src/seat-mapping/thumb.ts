@@ -1,7 +1,7 @@
 import { offStage } from "@workspace/seat-map/perspective";
 import type { Pointer } from "@workspace/seat-map/scrub";
 import { CatmullRomCurve3, Vector3 } from "three";
-import { STAGE } from "./stage.ts";
+import { STAGE } from "../stage.ts";
 
 /** How long the thumb takes to come back to where it began. */
 export const SWEEP_SECONDS = 6.4;

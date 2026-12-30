@@ -3,7 +3,7 @@ import type { Connection, ConnectionContext, WSMessage } from "agents";
 import { z } from "zod";
 import { DerivedChannels } from "./derive.ts";
 import type { AnyDerivation } from "./derive.ts";
-import { applyEvent } from "./feature.ts";
+import { applyEvent, withDefaults } from "./feature.ts";
 import type {
   ActedEvent,
   ActionOf,
@@ -154,6 +154,10 @@ export function featureRoom<T extends FeatureTypes>(feature: Feature<T>): Featur
     #timer: { at: number; handle: ReturnType<typeof setTimeout> } | undefined;
 
     override onStart(): void {
+      const state = withDefaults(feature.initial, this.state);
+      if (state !== this.state) {
+        this.setState(state);
+      }
       this.#setTimer();
     }
 

@@ -3,6 +3,7 @@ import { CursorSettingsSchema, DEFAULT_CURSORS, TouchSchema } from "@workspace/t
 import type { CursorSettings } from "@workspace/touch-canvas";
 import { valence, ValenceSettingsSchema } from "@workspace/valence/feature";
 import type {
+  AxisLabels,
   EmceeAction as ValenceEmceeAction,
   EmceeView as ValenceEmceeView,
   FrontView as ValenceFrontView,
@@ -18,17 +19,41 @@ export { createReporter } from "./report.ts";
 export type { TouchStreams } from "./report.ts";
 export type { Point, Touch } from "@workspace/touch-canvas";
 
+/** The words the corners start with. */
+export const AGREEMENT: AxisLabels = { negative: "disagree", neutral: "pass", positive: "agree" };
+
+/** Everyone's cursors on a canvas where a place is a valence. */
+export interface ValenceCursorSettings extends CursorSettings {
+  /** Whether each cursor has its valence's colour, or else is grey. A phone's own tint stays either way. */
+  colorByValence: boolean;
+}
+
+export const ValenceCursorSettingsSchema = CursorSettingsSchema.extend({
+  colorByValence: z.boolean(),
+}) satisfies z.ZodType<ValenceCursorSettings>;
+
+export const DEFAULT_VALENCE_CURSORS: ValenceCursorSettings = {
+  ...DEFAULT_CURSORS,
+  colorByValence: true,
+};
+
 /** The canvas, as the emcee sets it for every screen. */
-export interface CanvasSettings extends CursorSettings {
+export interface CanvasSettings extends ValenceCursorSettings {
   /** Whether the front shows the canvas, or else valence's display, as the Front tool picks. */
   onFront: boolean;
 }
 
-export const CanvasSettingsSchema = CursorSettingsSchema.extend({
+export const CanvasSettingsSchema = ValenceCursorSettingsSchema.extend({
   onFront: z.boolean(),
 }) satisfies z.ZodType<CanvasSettings>;
 
-export const DEFAULT_CANVAS: CanvasSettings = { ...DEFAULT_CURSORS, onFront: true };
+export const DEFAULT_CANVAS: CanvasSettings = { ...DEFAULT_VALENCE_CURSORS, onFront: true };
+
+/** `canvas`, as a view has it: a room saved before one of its settings gets the default. */
+const canvasView = ({ canvas }: { canvas: CanvasSettings }): CanvasSettings => ({
+  ...DEFAULT_CANVAS,
+  ...canvas,
+});
 
 /** What the emcee can do: set the canvas, and all valence's emcee can. */
 export type EmceeAction = { type: "canvas"; canvas: CanvasSettings } | ValenceEmceeAction;
@@ -87,9 +112,7 @@ function onEmcee(
 export const valenceCanvas: Feature<ValenceCanvasTypes> = {
   name: "valence-canvas",
   initial: {
-    valence: {
-      settings: { axisLabels: { negative: "disagree", neutral: "pass", positive: "agree" } },
-    },
+    valence: { settings: { axisLabels: AGREEMENT } },
     canvas: DEFAULT_CANVAS,
   },
   actions: {
@@ -107,15 +130,15 @@ export const valenceCanvas: Feature<ValenceCanvasTypes> = {
   views: {
     participant: (state, me, room) => ({
       ...valence.views.participant(state.valence, me, room),
-      canvas: state.canvas,
+      canvas: canvasView(state),
     }),
     emcee: (state, room) => ({
       valence: valence.views.emcee(state.valence, room),
-      canvas: state.canvas,
+      canvas: canvasView(state),
     }),
     front: (state, room) => ({
       valence: valence.views.front(state.valence, room),
-      canvas: state.canvas,
+      canvas: canvasView(state),
     }),
   },
   streams: {

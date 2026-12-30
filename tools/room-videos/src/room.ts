@@ -27,9 +27,8 @@ import {
 } from "three";
 import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
 import { COLS, ME, PLACES, seeded } from "./audience.ts";
-import { FRONT_HEIGHT, FRONT_WIDTH } from "./front.ts";
-import { PHONE_HEIGHT, PHONE_WIDTH, drawPhoneScreen } from "./phone-screen.ts";
-import type { Moment, PhoneScreen } from "./story.ts";
+import type { PhoneLook, Shot } from "./film.ts";
+import { FRONT_HEIGHT, FRONT_WIDTH, PHONE_HEIGHT, PHONE_WIDTH } from "./stage.ts";
 
 // Colours are used as written, as in the sketch this look comes from.
 ColorManagement.enabled = false;
@@ -87,11 +86,8 @@ const edgeShape = new BufferGeometry().setFromPoints(
 const DARK_SCREEN = new Color(0x08_08_0a);
 
 const LIT = new Color(DEFAULT_SCRUB.colour.hex);
-/** What little light a keypad gives off. */
-const KEYPAD_LIGHT = new Color(0x8f_9b_c4);
-const KEYPAD_GLOW = 0.09;
-/** The code's light tile gives off more, once it's in the camera's view. */
-const CODE_GLOW = 0.26;
+/** The light of what's on a phone's screen. */
+const SCREEN_LIGHT = [0x8f, 0x9b, 0xc4] as const;
 
 /** What a phone's screen shows, redrawn only when what it says changes. */
 function phoneScreen(pixelsPerPoint: number) {
@@ -110,20 +106,19 @@ function phoneScreen(pixelsPerPoint: number) {
   let drawn = "";
   return {
     mesh,
-    show: (screen: PhoneScreen, opacity: number) => {
-      mesh.visible = opacity > 0;
-      material.opacity = opacity;
-      const says = JSON.stringify(screen);
+    show: ({ says, draw, showing }: PhoneLook) => {
+      mesh.visible = showing > 0;
+      material.opacity = showing;
       if (mesh.visible && says !== drawn) {
         drawn = says;
-        drawPhoneScreen(ctx, screen);
+        draw(ctx);
         map.needsUpdate = true;
       }
     },
   };
 }
 
-type Phone = (moment: Moment) => void;
+type Phone = (shot: Shot) => void;
 
 /** The dark room from the back row: a phone in each seat, the viewer's own up close, and the front screen beyond. */
 export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) {
@@ -157,6 +152,7 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
     haloSprite.scale.setScalar(own ? 0.4 : 0.42);
     haloSprite.renderOrder = -1;
     const shown = phoneScreen(own ? 3 : 1);
+    const light = new Color();
     group.add(new Mesh(bodyShape, body), new LineLoop(edgeShape, edge));
     group.add(screenMesh, haloSprite, shown.mesh);
 
@@ -181,7 +177,7 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
     // Whole cycles, so a clip ends as it starts.
     const cycles = 1 + Math.floor(random() * 2);
     const drift = own ? 0.003 : 0.009;
-    return ({ sway, levels, lowered, showing, screenOf }) => {
+    return ({ sway, lowered, phoneOf }) => {
       const slow = Math.sin(TAU * sway * cycles + phase);
       const other = Math.cos(TAU * sway + phase * 1.7);
       // Held up to be read while mapping, then out of the crowd's way.
@@ -196,13 +192,13 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
         tilt.y + slow * 0.045,
         tilt.z + other * 0.03 + raised * 0.04,
       );
-      const level = levels.get(id) ?? 0;
-      screen.color.copy(DARK_SCREEN).lerp(LIT, level);
-      const phone = screenOf(id);
-      const light = phone.joined * KEYPAD_GLOW + (1 - phone.joined) * (1 - phone.away) * CODE_GLOW;
-      halo.color.copy(LIT).multiplyScalar(level * 0.62);
-      halo.color.add(KEYPAD_LIGHT.clone().multiplyScalar(showing * light));
-      shown.show(phone, showing);
+      const look = phoneOf(id);
+      screen.color.copy(DARK_SCREEN).lerp(LIT, look.level);
+      halo.color.copy(LIT).multiplyScalar(look.level * 0.62);
+      const [r, g, b] = look.colour ?? SCREEN_LIGHT;
+      light.setRGB(r / 255, g / 255, b / 255).multiplyScalar(look.showing * look.light);
+      halo.color.add(light);
+      shown.show(look);
     };
   }
 
@@ -228,16 +224,26 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
   frontHalo.renderOrder = -4;
   scene.add(frontMesh, frontHalo);
 
+  // Right in front of the camera, over everything.
+  const dark = new MeshBasicMaterial({ color: 0, transparent: true, depthTest: false });
+  const curtain = new Mesh(new PlaneGeometry(1, 1), dark);
+  curtain.position.z = -0.1;
+  curtain.renderOrder = 1;
+  camera.add(curtain);
+  scene.add(camera);
+
   const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.setSize(canvas.width, canvas.height, false);
 
   return {
     /** Draws one frame, with the front as it's drawn now. */
-    draw: (moment: Moment) => {
+    draw: (shot: Shot) => {
       for (const phone of phones) {
-        phone(moment);
+        phone(shot);
       }
+      dark.opacity = shot.dark ?? 0;
+      curtain.visible = dark.opacity > 0;
       frontTexture.needsUpdate = true;
       renderer.render(scene, camera);
     },

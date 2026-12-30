@@ -193,7 +193,7 @@ test("the front starts on the canvas; showing one of valence's displays takes it
 
 test("the emcee's avatars reach every screen; an image is refused, as is a phone setting the canvas", async () => {
   const { uuid, emcee, front, a, close } = await room();
-  const canvas = { ...DEFAULT_CANVAS, avatars: "thumbs" } as const;
+  const canvas = { ...DEFAULT_CANVAS, avatars: "thumbs", colorByValence: false } as const;
   await emcee.act({ type: "canvas", canvas });
   for (const other of [front, a]) {
     await until(() => other.getSnapshot().view?.canvas.avatars === "thumbs", "the avatars");
@@ -215,6 +215,13 @@ test("the emcee's avatars reach every screen; an image is refused, as is a phone
   stage.close();
   guest.close();
   close();
+});
+
+test("a room saved before the canvas had colorByValence has it on", () => {
+  const { colorByValence: _, ...canvas } = DEFAULT_CANVAS;
+  const saved = Object.assign({}, valenceCanvas.initial, { canvas });
+  const room = { now: 0, present: new Set<string>() };
+  expect(valenceCanvas.views.front(saved, room).canvas).toEqual(DEFAULT_CANVAS);
 });
 
 test("a touch off the canvas is refused, and the last one on it stands", async () => {

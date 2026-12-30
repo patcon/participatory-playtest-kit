@@ -19,8 +19,6 @@ export const COPY = {
   move: "[Drag or use arrow keys to move]",
   phone: "[Phone]",
   swap: "[Swap roles]",
-  fullSize: "[Show at full size]",
-  phoneSize: "[Show at phone size]",
   minimize: "[Minimize phone]",
   restore: "[Show phone]",
   qr: "[QR]",

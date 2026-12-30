@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
+    "./parts": "./src/parts.ts",
     "./screens": "./src/screens.tsx",
     "./simulation": "./src/simulation/index.ts",
     "./tools": "./src/tools.tsx",

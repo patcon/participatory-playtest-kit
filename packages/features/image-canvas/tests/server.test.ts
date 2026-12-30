@@ -190,6 +190,14 @@ test("a link that isn't https is refused, and one whose site fails says to paste
   }
 });
 
+test("a room saved before cursors had a size has the usual one", () => {
+  const { sizePercent: _, ...cursors } = DEFAULT_CURSORS;
+  const saved = Object.assign({}, imageCanvas.initial, { cursors });
+  const room = { now: 0, present: new Set<string>() };
+  expect(imageCanvas.views.front(saved, room).cursors).toEqual(DEFAULT_CURSORS);
+  expect(imageCanvas.views.emcee(saved, room).cursors).toEqual(DEFAULT_CURSORS);
+});
+
 test("a room starts on Feelings; an added picture joins the grid, and shows once picked", async () => {
   const { uuid, emcee, front, a, b, close } = await room();
   expect(front.getSnapshot().view).toEqual({ picture: "feelings", cursors: DEFAULT_CURSORS });

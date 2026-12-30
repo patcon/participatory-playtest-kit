@@ -1,9 +1,16 @@
-import { FRONT_HEIGHT, FRONT_WIDTH, drawFront } from "./front.ts";
-import { hearFilm, renderFrames, renderVideos } from "./render.ts";
+import type { Film } from "./film.ts";
+import { renderFrames } from "./render.ts";
 import { createRoom } from "./room.ts";
 import { channelsOf, headroom } from "./sound.ts";
+import { FRONT_HEIGHT, FRONT_WIDTH } from "./stage.ts";
 import { FINISHED, STATUS_PATH, failedStatus } from "./status.ts";
-import { SECONDS, storyAt } from "./story.ts";
+
+const query = new URLSearchParams(location.search);
+/** Seat Mapping's, unless the page's address names another. Each is only worked out if it's wanted. */
+const { film }: { film: Film } =
+  query.get("film") === "watch-party"
+    ? await import("./watch-party/film.ts")
+    : await import("./seat-mapping/film.ts");
 
 const canvas = document.querySelector<HTMLCanvasElement>("#video")!;
 const status = document.querySelector<HTMLOutputElement>("#status")!;
@@ -14,9 +21,9 @@ const ctx = front.getContext("2d")!;
 const room = createRoom(canvas, front);
 
 function draw(seconds: number) {
-  const moment = storyAt(seconds);
-  drawFront(ctx, moment);
-  room.draw(moment);
+  const shot = film.shotAt(seconds);
+  shot.drawFront(ctx);
+  room.draw(shot);
 }
 
 const say = (words: string) => {
@@ -27,7 +34,10 @@ const say = (words: string) => {
 let clock = () => performance.now() / 1000;
 
 function play() {
-  draw(clock() % SECONDS);
+  const now = clock() % film.seconds;
+  // What isn't here in time is left out, so the picture keeps to its sound.
+  film.ready?.(now).catch((error: unknown) => say(String(error)));
+  draw(now);
   requestAnimationFrame(play);
 }
 
@@ -35,9 +45,9 @@ function play() {
 async function playWithSound() {
   const context = new AudioContext();
   say("Working out the sound…");
-  const film = await hearFilm();
-  const loudness = new GainNode(context, { gain: headroom(channelsOf(film)) });
-  const source = new AudioBufferSourceNode(context, { buffer: film, loop: true });
+  const sound = await film.hear();
+  const loudness = new GainNode(context, { gain: headroom(channelsOf(sound)) });
+  const source = new AudioBufferSourceNode(context, { buffer: sound, loop: true });
   source.connect(loudness).connect(context.destination);
   const start = context.currentTime + 0.1;
   source.start(start);
@@ -45,7 +55,6 @@ async function playWithSound() {
   say("Playing with sound");
 }
 
-const query = new URLSearchParams(location.search);
 const at = query.get("at");
 const wanted = query.get("render");
 if (wanted !== null) {
@@ -55,9 +64,9 @@ if (wanted !== null) {
   };
   try {
     if (wanted !== "sound") {
-      await renderFrames(canvas, draw, tell);
+      await renderFrames(canvas, film, draw, tell);
     }
-    await renderVideos(tell);
+    await film.makeVideos(tell);
     tell(FINISHED);
   } catch (error) {
     tell(failedStatus(error));
@@ -74,5 +83,6 @@ if (wanted !== null) {
   });
   requestAnimationFrame(play);
 } else {
+  await film.ready?.(Number(at));
   draw(Number(at));
 }
