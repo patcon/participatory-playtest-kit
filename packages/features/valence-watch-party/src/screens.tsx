@@ -12,7 +12,8 @@ import { Button } from "@workspace/ui/components/shadcn/button";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import type { QrPlacement } from "@workspace/ui/lib/floating-qr";
 import { CornerCanvas, useCornerTouch } from "@workspace/valence-canvas/parts";
-import { AllControls, QuickControls } from "./emcee/Controls.tsx";
+import { QuickControls } from "./emcee/QuickControls.tsx";
+import { CanvasTool, TouchTool, VideoTool } from "./emcee/tools.tsx";
 import { LEVELS, valenceWatchParty } from "./feature.ts";
 import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "./feature.ts";
 import { Playhead } from "./front/Playhead.tsx";
@@ -210,7 +211,6 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   const pid = useParticipantId("emcee", previewPid);
   const controls = view && {
     view,
-    streams,
     disabled: status !== "open",
     act: (action: EmceeAction) => void act(action),
   };
@@ -221,9 +221,19 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
       title="Emcee"
       tools={[
         {
-          id: "settings",
-          label: "Settings",
-          content: controls ? <AllControls {...controls} /> : <Spinner />,
+          id: "video",
+          label: "Video",
+          content: controls ? <VideoTool {...controls} /> : <Spinner />,
+        },
+        {
+          id: "touch",
+          label: "Touch",
+          content: controls ? <TouchTool {...controls} /> : <Spinner />,
+        },
+        {
+          id: "canvas",
+          label: "Canvas",
+          content: controls ? <CanvasTool {...controls} /> : <Spinner />,
         },
       ]}
     >
@@ -231,7 +241,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
         {controls ? (
           <>
             <Now streams={streams} view={controls.view} />
-            <QuickControls {...controls} />
+            <QuickControls {...controls} streams={streams} />
           </>
         ) : (
           <Spinner className="self-center" />

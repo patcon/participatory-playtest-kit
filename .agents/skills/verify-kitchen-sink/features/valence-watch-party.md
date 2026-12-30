@@ -15,7 +15,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 - `wp-canvas`: the emcee takes the canvas off the front, and the video grows without loading again.
 - `wp-labels`: the emcee's `Axis labels` changes the words in the corners, on the front and the phones.
 - `wp-video`: the emcee changes the video with a link or an id. Anything else gives an error.
-- `wp-cursors`: `Avatars`, `Cursor size` and `Color cursors by valence`, in the Tools drawer, as valence canvas has them.
+- `wp-cursors`: `Avatars`, `Cursor size` and `Color cursors by valence`, in the drawer's `Canvas` tab, as valence canvas has them.
 - `wp-phones`: the emcee takes everyone else's cursors off phones, and puts them back.
 - `wp-reload`: a reloaded front carries on from the same time.
 - `wp-preview`: the emcee's preview of the front has a still in place of the video.
@@ -25,7 +25,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 
 - Choose `Valence Watch Party` on `/`, or open `/valence-watch-party`.
 - As a participant: `/valence-watch-party/<uuid>/participate`. There's no start screen: touch the canvas.
-- The emcee's page has the quick controls. `Tools`, `Settings` has those, the video and the cursors.
+- The emcee's page has the quick controls. `Tools` has every setting as plain fields, in three tabs: `Video` (the link, speed, captions, skipping), `Touch` (what plays it, and how many must touch) and `Canvas` (on the front or not, its words, and the cursors).
 
 ## Driving it with control.sh
 
@@ -51,7 +51,7 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=f
 
 - The demo page has been clicked by the time it's open, so its front isn't blocked. Only a front opened by itself is.
 - The video is in an iframe from YouTube: a snapshot has little of it, so read its state on the emcee's page, and look at the screenshots.
-- `Touch`, `Play`, `Pause` are on the emcee's page and in the drawer. Scope them.
+- Several controls have the same name on the emcee's page and in the drawer, such as `Speed`, `Axis labels` and `Forward 10 seconds`, and `Touch` is a button and a tab. Scope them.
 - The tools drawer slides in: a control clicked before it settles is refused as covered.
 - Sims lift their fingers at times, so with the threshold high the video stops and starts. `Sims always touching` in the Simulator pane keeps them down, even mid-run.
 - The QR code starts over the canvas. With the canvas off the front, that's over the video.

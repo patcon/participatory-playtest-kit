@@ -23,7 +23,8 @@ vp run @workspace/valence-watch-party#typecheck
 - `src/hooks/effects/usePlayer.ts` — a player for as long as the front is mounted. It keeps how far the video has got in session storage, so a reload carries on from there.
 - `src/videoId.ts` — `parseVideoId`, the video a link is to: watch, youtu.be, shorts, embed and live links on YouTube's own hosts, or a bare id.
 - `src/front/` — `Stage`, the video with the canvas beside it, or under it on a tall screen, and `Playhead` under the video, and `TouchMeter` between it and the canvas: how many are touching against how many must. The emcee's `TouchBar` says the same. Nothing goes over the video.
-- `src/emcee/Controls.tsx` — `QuickControls`, on the emcee's page, and `AllControls`, those and the rest, in the Tools drawer.
+- `src/emcee/QuickControls.tsx` — the emcee's page: large buttons for what's reached for while the video plays.
+- `src/emcee/tools.tsx` — the Tools drawer's tabs, Video, Touch and Canvas: every setting, the page's too, as plain fields.
 - `Front` with `preview`, for the emcee's, shows a still of the video. It makes no player and sends no `player`.
 - `tests/server.test.ts` — the room's behaviour, against `tests/worker`, a Worker that serves only this feature's room. The gate, the controller and the links have unit tests beside them.
 - Lint keeps this package from importing the demo shell or the kitchen sink.

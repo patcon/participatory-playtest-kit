@@ -4,29 +4,24 @@ import { Button } from "@workspace/ui/components/shadcn/button";
 import { CycleButton } from "@workspace/ui/components/cycle-button";
 import { SliderField } from "@workspace/ui/components/slider-field";
 import { SwitchField } from "@workspace/ui/components/switch-field";
-import { ValenceCursorFields } from "@workspace/valence-canvas/parts";
 import { AxisLabelsField } from "@workspace/valence/parts";
-import { SPEEDS, THRESHOLD } from "../feature.ts";
-import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "../feature.ts";
+import { THRESHOLD } from "../feature.ts";
+import type { ValenceWatchPartyTypes } from "../feature.ts";
 import { PlaybackControl } from "../PlaybackControl.tsx";
 import { TouchBar } from "../TouchBar.tsx";
 import { useTouching } from "../useTouching.ts";
 import { JumpButton } from "./JumpButton.tsx";
-import { VideoField } from "./VideoField.tsx";
-
-const SPEED_OPTIONS = SPEEDS.map((speed) => ({ label: `×${speed}`, value: String(speed) }));
+import { SPEED_OPTIONS, speedOf } from "./speeds.ts";
+import type { ToolProps } from "./tools.tsx";
 
 const percent = (value: number) => `${value}%`;
 
-interface ControlsProps {
-  view: HostView;
+interface QuickControlsProps extends ToolProps {
   streams: StreamStore<ChannelsOf<ValenceWatchPartyTypes>>;
-  disabled: boolean;
-  act: (action: EmceeAction) => void;
 }
 
-/** What the emcee reaches for while the video plays. */
-export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
+/** What the emcee reaches for while the video plays, large and quick to press. The tools have each again as a plain field. */
+export function QuickControls({ view, streams, disabled, act }: QuickControlsProps) {
   const touching = useTouching(streams);
   const jump = (seconds: number) => act({ type: "jump", seconds });
   return (
@@ -55,12 +50,7 @@ export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
           <CycleButton
             aria-label="Speed"
             className="h-10 tabular-nums"
-            onValueChange={(value) => {
-              const speed = SPEEDS.find((one) => String(one) === value);
-              if (speed) {
-                act({ type: "speed", speed });
-              }
-            }}
+            onValueChange={(value) => act({ type: "speed", speed: speedOf(value) })}
             options={SPEED_OPTIONS}
             value={String(view.speed)}
           />
@@ -86,24 +76,6 @@ export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
       <AxisLabelsField
         onChange={(axisLabels) => act({ type: "axisLabels", axisLabels })}
         value={view.axisLabels}
-      />
-    </div>
-  );
-}
-
-/** Every setting: the video, `QuickControls`, and everyone's cursors. */
-export function AllControls({ view, streams, disabled, act }: ControlsProps) {
-  return (
-    <div className="flex flex-col gap-6 text-sm">
-      <VideoField
-        disabled={disabled}
-        onChange={(videoId) => act({ type: "video", videoId })}
-        videoId={view.videoId}
-      />
-      <QuickControls act={act} disabled={disabled} streams={streams} view={view} />
-      <ValenceCursorFields
-        cursors={view.cursors}
-        onChange={(cursors) => act({ type: "cursors", cursors })}
       />
     </div>
   );

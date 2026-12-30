@@ -7,7 +7,7 @@ Talked through on 2026-12-29. A room watches one video together, and it plays on
 - The front has a YouTube video, and beside it the canvas with everyone's cursors.
 - A phone is valence canvas's canvas, with agree, pass and disagree in its corners to start. The emcee picks other words from valence's presets.
 - The video plays while enough of the people here have a finger down, and pauses when too few do.
-- The emcee tunes it live: how many must touch, play or pause whoever's touching, jump back and forward, its captions and speed, the canvas on the front or not, and the words in its corners. In the Tools drawer they also change the video, take everyone's cursors off phones, give cursors avatars, and pick whether valence colours them.
+- The emcee tunes it live: how many must touch, play or pause whoever's touching, jump back and forward, its captions and speed, the canvas on the front or not, and the words in its corners. The Tools drawer has all of that as plain fields, in Video, Touch and Canvas tabs. There they also change the video, take everyone's cursors off phones, give cursors avatars, and pick whether valence colours them.
 
 ## Decisions
 
