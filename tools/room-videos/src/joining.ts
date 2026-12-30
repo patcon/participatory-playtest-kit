@@ -86,6 +86,7 @@ export function joining(path: string, opens: number, closes: number) {
   }
 
   return {
+    joinedAt: (id: string) => joins.get(id)!.at,
     joinedBy: (now: number) => PEOPLE.filter(({ id }) => joins.get(id)!.at <= now),
     cameraOf: (id: string, now: number): Camera => {
       const { at, from } = joins.get(id)!;

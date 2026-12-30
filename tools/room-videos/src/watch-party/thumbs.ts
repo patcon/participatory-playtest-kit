@@ -1,0 +1,239 @@
+import { pointFor } from "../../../../packages/features/valence-canvas/src/geometry.ts";
+import { ME, PEOPLE, seeded } from "../audience.ts";
+import { eased } from "../eased.ts";
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** A thumb down on a phone, from one time until another. */
+export interface Press {
+  from: number;
+  to: number;
+}
+
+/** A thumb going somewhere, from wherever its last move got it. */
+interface Move {
+  when: number;
+  seconds: number;
+  to: Point;
+}
+
+/** What someone's thumb does through the film: when it's down, and where it goes, each in order. */
+export interface Script {
+  presses: ReadonlyArray<Press>;
+  moves: ReadonlyArray<Move>;
+  /** How it's never quite still. */
+  phase: number;
+  pace: number;
+}
+
+/** When things happen that thumbs answer to, in the film's seconds. */
+interface Cues {
+  joinedAt: (id: string) => number;
+  /** The emcee's skip to the clip, from when until when. */
+  skips: number;
+  skipped: number;
+  /** When there are enough thumbs down for the clip to start. */
+  enough: number;
+  /** When the film plays a moment of the clip, by its time in the video. */
+  whenPlays: (at: number) => number;
+  /** Who lifts their thumb in the clip, from when until when. */
+  lifts: ReadonlyMap<string, Press>;
+}
+
+/** "...I just struggle", in the opening, whose start is the film's: when those it divides answer it. */
+const STRUGGLE = { from: 5.3, to: 6 };
+const DIVIDED = 10;
+
+/** In the video's seconds, when "a dream" has been said, and then each thing after it that lifts people more. */
+const DREAM = 21 * 60 + 5.9;
+const FAITH = 21 * 60 + 7.2;
+const HOPE = 21 * 60 + 8.2;
+const DRAWS_PEOPLE_HERE = 21 * 60 + 10.2;
+const AMERICA_IS_FRAMED = 21 * 60 + 14.6;
+const JUST_RIGHT = 21 * 60 + 17.4;
+const LIFTING = [FAITH, HOPE, DRAWS_PEOPLE_HERE, AMERICA_IS_FRAMED, JUST_RIGHT];
+
+/** How long after "dream" people answer it: the few most attentive, the last few, and everyone between. */
+const QUICK = { people: 3, from: 0.1, to: 0.3 };
+const SLOW = { people: 4, from: 1.8, to: 2.5 };
+const MOST = { from: 0.5, to: 1.6 };
+/** Someone whose thumb was up has it down this long before they answer. */
+const BACK_FIRST = 0.4;
+/** Who barely answers. */
+const LUKEWARM = 2;
+
+/** These hold off until the skip's done, so there are never enough down to play it before. */
+const LATE = 6;
+/** These never touch. */
+const NEVER = 2;
+
+const random = seeded(58);
+const between = (least: number, most: number) => least + random() * (most - least);
+
+/** Everyone, those who'll play from the start first. The viewer's among them. */
+export const ORDER: ReadonlyArray<string> = [
+  ME,
+  ...PEOPLE.map(({ id }) => ({ id, order: random() }))
+    .filter(({ id }) => id !== ME)
+    .toSorted((a, b) => a.order - b.order)
+    .map(({ id }) => id),
+];
+const TOUCHING = ORDER.slice(0, -NEVER);
+const PLAYERS = TOUCHING.slice(0, -LATE);
+
+const anywhere = (): Point => ({ x: between(0.1, 0.9), y: between(0.1, 0.9) });
+/** Somewhere near neutral's corner, or up the line from it, leaning no more than `lean` either way. */
+const neutral = (lean: number) => pointFor(between(-lean, lean), between(0.05, 0.55));
+
+/** Quick strokes to anywhere, with the thumb up now and then between them, from one time until another. */
+function play(from: number, to: number) {
+  const presses: Array<Press> = [];
+  const moves: Array<Move> = [];
+  let when = from;
+  while (when < to) {
+    const down = when;
+    for (let strokes = 2 + Math.floor(random() * 4); strokes > 0 && when < to; strokes--) {
+      const seconds = between(0.22, 0.6);
+      moves.push({ when, seconds, to: anywhere() });
+      when += seconds + between(0, 0.2);
+    }
+    presses.push({ from: down, to: Math.min(when, to) });
+    const up = between(0.15, 0.45);
+    if (when < to) {
+      moves.push({ when, seconds: up, to: anywhere() });
+    }
+    when += up;
+  }
+  return { presses, moves: moves.filter((move) => move.when < to) };
+}
+
+/** Neutral until "dream", with small drifts now and then. */
+function listen(from: number, until: number): Array<Move> {
+  const moves = [{ when: from, seconds: between(0.8, 1.4), to: neutral(0.1) }];
+  for (let when = from + between(2.5, 5); when < until; when += between(2.5, 5)) {
+    moves.push({ when, seconds: between(0.6, 1.2), to: neutral(random() < 0.2 ? 0.25 : 0.1) });
+  }
+  return moves;
+}
+
+/** A jump up at `jumps`, then a climb after most of what's said, up to agree by the end. */
+function warm(jumps: number, whenPlays: Cues["whenPlays"]): Array<Move> {
+  const first = between(0.3, 0.6);
+  const most = between(0.65, 0.98);
+  const along = between(0.1, 0.8);
+  const climbs = LIFTING.flatMap((at) => {
+    const when = whenPlays(at) + between(0, 1.1);
+    return when > jumps + 0.8 && random() < 0.8 ? [when] : [];
+  });
+  return [
+    { when: jumps, seconds: between(0.35, 0.6), to: pointFor(first, along) },
+    ...climbs.map((when, i) => ({
+      when,
+      seconds: between(0.5, 0.9),
+      to: pointFor(first + ((most - first) * (i + 1)) / climbs.length, along + between(-0.1, 0.1)),
+    })),
+  ];
+}
+
+/** Everyone's script, by whose it is. */
+export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
+  const { joinedAt, skips, skipped, enough, whenPlays, lifts } = cues;
+  /** Those who've had longest to start, alternately for and against. */
+  const divided = PLAYERS.toSorted((a, b) => joinedAt(a) - joinedAt(b)).slice(0, DIVIDED);
+  const dream = whenPlays(DREAM);
+
+  /** All that's before they settle: a player's flicks, with a strong answer to "struggle" from some. */
+  function arrive(id: string, settles: number) {
+    const starts = joinedAt(id) + between(0.3, 0.6);
+    const side = divided.indexOf(id);
+    if (side === -1) {
+      return play(starts, settles);
+    }
+    const answers = between(STRUGGLE.from, STRUGGLE.to);
+    const done = skips + between(0.1, 0.8);
+    const before = play(starts, answers);
+    const after = play(done, settles);
+    const to = pointFor((side % 2 ? -1 : 1) * between(0.85, 1), between(0, 1));
+    return {
+      presses: [...before.presses, { from: answers, to: done }, ...after.presses],
+      moves: [...before.moves, { when: answers, seconds: between(0.22, 0.38), to }, ...after.moves],
+    };
+  }
+
+  /** The late ones come down one by one, the second making enough. */
+  const settlesAt = (id: string) => {
+    const late = TOUCHING.indexOf(id) - PLAYERS.length;
+    return late < 0 ? skipped + between(0, 1.4) : enough + (late - 1) * 0.6;
+  };
+
+  const answering = TOUCHING.map((id) => ({ id, order: lifts.has(id) ? 0.5 : random() }))
+    .toSorted((a, b) => a.order - b.order)
+    .map(({ id }) => id);
+  const jumpsAt = (id: string) => {
+    const place = answering.indexOf(id);
+    const { from, to } =
+      place < QUICK.people ? QUICK : place >= answering.length - SLOW.people ? SLOW : MOST;
+    return Math.max(dream + between(from, to), (lifts.get(id)?.to ?? 0) + BACK_FIRST);
+  };
+  const lukewarm = new Set(TOUCHING.filter((id) => id !== ME).slice(-LUKEWARM));
+
+  return new Map(
+    ORDER.map((id): [string, Script] => {
+      const still = { phase: between(0, 6), pace: between(0.7, 1.3) };
+      if (!TOUCHING.includes(id)) {
+        return [id, { presses: [], moves: [], ...still }];
+      }
+      const settles = settlesAt(id);
+      const arrived = PLAYERS.includes(id) ? arrive(id, settles) : { presses: [], moves: [] };
+      const lift = lifts.get(id);
+      const jumps = jumpsAt(id);
+      return [
+        id,
+        {
+          presses: [
+            ...arrived.presses,
+            { from: settles, to: lift?.from ?? Infinity },
+            ...(lift ? [{ from: lift.to, to: Infinity }] : []),
+          ],
+          moves: [
+            ...arrived.moves,
+            ...listen(settles, dream),
+            ...(lukewarm.has(id)
+              ? [{ when: jumps, seconds: 0.9, to: pointFor(between(0.08, 0.2), 0.3) }]
+              : warm(jumps, whenPlays)),
+          ],
+          ...still,
+        },
+      ];
+    }),
+  );
+}
+
+export const isDown = ({ presses }: Script, now: number) =>
+  presses.some(({ from, to }) => now >= from && now < to);
+
+const onScreen = (along: number) => Math.max(0.03, Math.min(0.97, along));
+
+/** How far its `i`th move has got it. One cut short turns to the next from where it was. */
+function movedTo(moves: Script["moves"], i: number, now: number): Point {
+  const { when, seconds, to } = moves[i];
+  if (i === 0 || now >= when + seconds) {
+    return to;
+  }
+  const from = movedTo(moves, i - 1, when);
+  const moved = eased(when, seconds, now);
+  return { x: from.x + (to.x - from.x) * moved, y: from.y + (to.y - from.y) * moved };
+}
+
+/** Where a thumb is, or would be if it were down. */
+export function placeOf({ moves, phase, pace }: Script, now: number): Point {
+  const latest = moves.findLastIndex(({ when }) => when <= now);
+  const { x, y } = movedTo(moves, Math.max(0, latest), now);
+  return {
+    x: onScreen(x + 0.012 * Math.sin(now * 1.7 * pace + phase)),
+    y: onScreen(y + 0.01 * Math.cos(now * 1.3 * pace + phase * 2)),
+  };
+}
