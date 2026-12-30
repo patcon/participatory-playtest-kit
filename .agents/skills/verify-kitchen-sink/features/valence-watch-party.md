@@ -50,6 +50,7 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=f
 ## Gotchas
 
 - The demo page has been clicked by the time it's open, so its front isn't blocked. Only a front opened by itself is.
+- In `agent-browser`, YouTube stops at about one minute of video with error 5, even on a bare page. Keep each check shorter, and don't report it as our bug.
 - The video is in an iframe from YouTube: a snapshot has little of it, so read its time and `Playing` or `Paused` on the emcee's page, and look at the screenshots.
 - Several controls have the same name on the emcee's page and in the drawer, such as `Speed`, `Axis labels` and `Forward 10 seconds`, and `Touch` is a button and a tab. Scope them.
 - The tools drawer slides in: a control clicked before it settles is refused as covered.
