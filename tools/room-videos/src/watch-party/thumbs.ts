@@ -1,11 +1,8 @@
 import { pointFor } from "../../../../packages/features/valence-canvas/src/geometry.ts";
 import { ME, PEOPLE, seeded } from "../audience.ts";
 import { eased } from "../eased.ts";
-
-export interface Point {
-  x: number;
-  y: number;
-}
+import { thumbArc } from "../thumb-arc.ts";
+import type { Hand, Point } from "../thumb-arc.ts";
 
 /** A thumb down on a phone, from one time until another. */
 export interface Press {
@@ -24,6 +21,9 @@ interface Move {
 export interface Script {
   presses: ReadonlyArray<Press>;
   moves: ReadonlyArray<Move>;
+  /** Whose thumb it is, and how much it bends its paths. */
+  hand: Hand;
+  bend: number;
   /** How it's never quite still. */
   phase: number;
   pace: number;
@@ -71,6 +71,9 @@ const LATE = 6;
 const NEVER = 2;
 
 const random = seeded(58);
+/** Apart from the rest, so that hands can change with nothing else changing. */
+const hands = seeded(7);
+const RIGHT_HANDED = 0.8;
 const between = (least: number, most: number) => least + random() * (most - least);
 
 /** Everyone, those who'll play from the start first. The viewer's among them. */
@@ -208,8 +211,10 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
   return new Map(
     ORDER.map((id): [string, Script] => {
       const still = { phase: between(0, 6), pace: between(0.7, 1.3) };
+      const hand: Hand = hands() < RIGHT_HANDED || id === ME ? "right" : "left";
+      const thumb = { ...still, hand, bend: 0.8 + 0.4 * hands() };
       if (!TOUCHING.includes(id)) {
-        return [id, { presses: [], moves: [], ...still }];
+        return [id, { presses: [], moves: [], ...thumb }];
       }
       const settles = settlesAt(id);
       const arrived = PLAYERS.includes(id) ? arrive(id, settles) : { presses: [], moves: [] };
@@ -230,7 +235,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
               ? [{ when: jumps, seconds: 0.9, to: pointFor(between(0.08, 0.2), 0.3) }]
               : warm(jumps, whenPlays)),
           ],
-          ...still,
+          ...thumb,
         },
       ];
     }),
@@ -243,20 +248,20 @@ export const isDown = ({ presses }: Script, now: number) =>
 const onScreen = (along: number) => Math.max(0.03, Math.min(0.97, along));
 
 /** How far its `i`th move has got it. One cut short turns to the next from where it was. */
-function movedTo(moves: Script["moves"], i: number, now: number): Point {
-  const { when, seconds, to } = moves[i];
+function movedTo(script: Script, i: number, now: number): Point {
+  const { when, seconds, to } = script.moves[i];
   if (i === 0 || now >= when + seconds) {
     return to;
   }
-  const from = movedTo(moves, i - 1, when);
-  const moved = eased(when, seconds, now);
-  return { x: from.x + (to.x - from.x) * moved, y: from.y + (to.y - from.y) * moved };
+  const from = movedTo(script, i - 1, when);
+  return thumbArc(from, to, eased(when, seconds, now), script.hand, script.bend);
 }
 
 /** Where a thumb is, or would be if it were down. */
-export function placeOf({ moves, phase, pace }: Script, now: number): Point {
+export function placeOf(script: Script, now: number): Point {
+  const { moves, phase, pace } = script;
   const latest = moves.findLastIndex(({ when }) => when <= now);
-  const { x, y } = movedTo(moves, Math.max(0, latest), now);
+  const { x, y } = movedTo(script, Math.max(0, latest), now);
   return {
     x: onScreen(x + 0.012 * Math.sin(now * 1.7 * pace + phase)),
     y: onScreen(y + 0.01 * Math.cos(now * 1.3 * pace + phase * 2)),

@@ -30,6 +30,7 @@ With the dev server, for either film:
 | `src/audience.ts`             | Who sits where, their codes, and whose they enter.                                                   |
 | `src/joining.ts`, `src/qr.ts` | Everyone joining by the code on the front, a real one that opens the demo.                           |
 | `src/sound.ts`                | What the viewer hears: the app's own voice for each phone, or a recording from the front's speakers. |
+| `src/thumb-arc.ts`            | The arc a thumb takes from one place on a phone to another, about its base.                          |
 | `src/render.ts`               | Sends frames and sounds, and has videos cut from them.                                               |
 | `src/status.ts`               | What the page tells `scripts/render.ts` as it goes.                                                  |
 | `src/seat-mapping/story.ts`   | What happens when, and the parts to cut.                                                             |

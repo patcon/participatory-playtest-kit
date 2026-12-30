@@ -11,9 +11,10 @@ import { LEVELS } from "../../../../packages/features/valence-watch-party/src/fe
 import { ME, PEOPLE } from "../audience.ts";
 import { eased } from "../eased.ts";
 import { joining } from "../joining.ts";
+import type { Point } from "../thumb-arc.ts";
 import { CLIP, OPENING } from "./footage.ts";
 import { ORDER, isDown, placeOf, scriptsFor } from "./thumbs.ts";
-import type { Point, Press } from "./thumbs.ts";
+import type { Press } from "./thumbs.ts";
 
 /** The app's own to start: how many of the people here must touch, in percent. Of 30, it's 24. */
 export const THRESHOLD_PERCENT = 80;
