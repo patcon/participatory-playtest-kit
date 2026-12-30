@@ -1,13 +1,6 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
-import {
-  CopyIcon,
-  QrCodeIcon,
-  Repeat2Icon,
-  Share2Icon,
-  ZoomInIcon,
-  ZoomOutIcon,
-} from "lucide-react";
+import { CopyIcon, QrCodeIcon, Repeat2Icon, Share2Icon } from "lucide-react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import {
   Card,
@@ -247,13 +240,12 @@ function panesProps(panes: PanesLayout, page: Page): ToolPanesProps | null {
 
 /**
  * A phone's width in CSS px, and the frame's screen's: 17rem less its 10px bezels, at a 16px rem.
- * Zoomed, the screen lays out at a phone's width and shrinks to fit, like a phone at arm's length.
- * Drawers in it then trail the pointer while swiped, at about this factor. Temporary: a toggle to
- * compare both while the views are built.
+ * The screen lays out at a phone's width and shrinks to fit, like a phone at arm's length. Drawers in
+ * it then trail the pointer while swiped, at about this factor.
  */
 const PHONE_ZOOM = (17 * 16 - 20) / 390;
 
-/** The zoomed screen. Zoom shrinks lengths in it, the screen's radius too, so it's scaled back up. `--screen-zoom` tells a view that must undo it, such as tldraw's canvas. */
+/** The frame's screen. Zoom shrinks lengths in it, the screen's radius too, so it's scaled back up. `--screen-zoom` tells a view that must undo it, such as tldraw's canvas. */
 const ZOOMED_SCREEN = {
   zoom: PHONE_ZOOM,
   "--screen-zoom": PHONE_ZOOM,
@@ -270,7 +262,6 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
   const { front, frame, controls } = layout;
   const panes = panesProps(layout.panes, page);
   const drag = useDrag(frameStart);
-  const [zoomed, setZoomed] = useState(true);
   return (
     <div className="relative flex min-h-svh flex-col bg-muted/40">
       {/* First, so Tab reaches the demo's tools before anything else. Fixed, so it's placed apart from this order. */}
@@ -298,7 +289,6 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
               : undefined
           }
         >
-          {frame && <ZoomButton onToggle={() => setZoomed(!zoomed)} zoomed={zoomed} />}
           {controls.swap && (
             <IconButton label={COPY.swap} onClick={() => page.send({ type: "frame.swapped" })}>
               <Repeat2Icon />
@@ -307,7 +297,7 @@ function Stage({ layout, page }: { layout: Extract<Screen, { kind: "stage" }>; p
           <QrButton page={page} qr={controls.qr} />
         </FloatingBar>
         {/* Minimized, the frame is only hidden: its screen stays mounted, so its socket stays open and its role stays in the room. */}
-        {frame && <PhoneFrame drag={drag} frame={frame} page={page} zoomed={zoomed} />}
+        {frame && <PhoneFrame drag={drag} frame={frame} page={page} />}
       </aside>
     </div>
   );
@@ -332,15 +322,6 @@ function StageFront({
         <h1 className="text-4xl font-semibold">{front.name}</h1>
       )}
     </main>
-  );
-}
-
-/** Shows the phone's screen at the frame's size, or at full size. */
-function ZoomButton({ zoomed, onToggle }: { zoomed: boolean; onToggle: () => void }) {
-  return (
-    <IconButton label={zoomed ? COPY.fullSize : COPY.phoneSize} onClick={onToggle}>
-      {zoomed ? <ZoomInIcon /> : <ZoomOutIcon />}
-    </IconButton>
   );
 }
 
@@ -371,16 +352,14 @@ function QrButton({
 
 type StageFrame = NonNullable<Extract<Screen, { kind: "stage" }>["frame"]>;
 
-/** The phone's frame on the stage: dragged by its bezel or label, its screen zoomed to fit or not. Hidden while minimized. */
+/** The phone's frame on the stage: dragged by its bezel or label, its screen shrunk to fit. Hidden while minimized. */
 function PhoneFrame({
   frame,
   drag,
-  zoomed,
   page,
 }: {
   frame: StageFrame;
   drag: ReturnType<typeof useDrag>;
-  zoomed: boolean;
   page: Page;
 }) {
   return (
@@ -403,7 +382,7 @@ function PhoneFrame({
       <Separator />
       <div
         className="grid flex-1 cursor-auto touch-auto place-items-center-safe overflow-auto select-text"
-        style={zoomed ? ZOOMED_SCREEN : undefined}
+        style={ZOOMED_SCREEN}
       >
         <RoleView role={frame.role} page={page} />
       </div>
