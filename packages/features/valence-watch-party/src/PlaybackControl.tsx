@@ -12,20 +12,22 @@ const CHOICES: Array<{ label: string; icon: ReactNode; title: string; override: 
 
 /** What decides whether the video plays: touch, or the emcee or the front saying so. */
 export function PlaybackControl({
+  className,
   override,
   disabled,
   onChange,
 }: {
+  className?: string;
   override: Override;
   disabled: boolean;
   onChange: (override: Override) => void;
 }) {
   return (
-    <ButtonGroup aria-label="Playback">
+    <ButtonGroup aria-label="Playback" className={className}>
       {CHOICES.map((choice) => (
         <Button
           aria-pressed={choice.override === override}
-          className="h-10 px-4"
+          className="h-10 flex-1 px-4"
           disabled={disabled}
           key={choice.label}
           onClick={() => onChange(choice.override)}

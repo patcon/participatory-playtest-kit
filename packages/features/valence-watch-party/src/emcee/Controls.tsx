@@ -1,3 +1,4 @@
+import { RotateCcwIcon, RotateCwIcon } from "lucide-react";
 import { CursorFields } from "@workspace/touch-canvas/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { SliderField } from "@workspace/ui/components/slider-field";
@@ -22,8 +23,9 @@ interface ControlsProps {
 export function QuickControls({ view, disabled, act }: ControlsProps) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <PlaybackControl
+          className="w-full"
           disabled={disabled}
           onChange={(override) => act({ type: "override", override })}
           override={view.override}
@@ -31,21 +33,21 @@ export function QuickControls({ view, disabled, act }: ControlsProps) {
         <div className="flex gap-2">
           <Button
             aria-label={`Back ${JUMP_S} seconds`}
-            className="h-10 tabular-nums"
+            className="h-10 flex-1 tabular-nums"
             disabled={disabled}
             onClick={() => act({ type: "jump", seconds: -JUMP_S })}
             variant="outline"
           >
-            −{JUMP_S}s
+            <RotateCcwIcon />−{JUMP_S}s
           </Button>
           <Button
             aria-label={`Forward ${JUMP_S} seconds`}
-            className="h-10 tabular-nums"
+            className="h-10 flex-1 tabular-nums"
             disabled={disabled}
             onClick={() => act({ type: "jump", seconds: JUMP_S })}
             variant="outline"
           >
-            +{JUMP_S}s
+            <RotateCwIcon />+{JUMP_S}s
           </Button>
         </div>
       </div>
