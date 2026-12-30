@@ -6,8 +6,8 @@ A YouTube video on the front that plays only while enough people keep a finger o
 
 - `wp-touch`: the video plays once enough of the people here touch, and pauses about a second after too few do.
 - `wp-blocked`: a front that hasn't been clicked shows `Start video`, and the emcee reads `The front needs a click to start`.
-- `wp-override`: `Touch`, and above it, between the arrows, a button that always says what the video is doing, `Playing` or `Paused`. From touch, pressing it takes over and changes nothing; each press after that changes it. The front has neither.
-- `wp-jump`: with the arrows either side of that button, the emcee jumps back and forward 10 s, playing or paused, and further and faster while the button is held.
+- `wp-override`: `Touch`, and above it, between rewind and fast-forward, a button that always says what the video is doing, `Playing` or `Paused`. From touch, pressing it takes over and changes nothing; each press after that changes it. The front has neither.
+- `wp-jump`: with the icons either side of that button, the emcee jumps back and forward 10 s, playing or paused, and further and faster while the button is held.
 - `wp-captions`: the emcee's `CC` turns the video's captions on and off, and they stay as they are through pauses and jumps.
 - `wp-speed`: the last button in `Touch`'s row steps the video through ×1, ×1.5 and ×2.
 - `wp-threshold`: the emcee sets how many must touch, from 5% to 100%.
@@ -31,7 +31,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 
 Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=front]'`, and the network, for YouTube.
 
-- **Open.** `url=$($C demo valence-watch-party | tail -1)`. The front has the video, the canvas to its right, and a thin bar between them with no text (its `aria-valuetext` is `0 of 0 touching, needs 1`), and a playhead under the video from `0:00` to its length. The emcee's page reads `0/0 · needs 1`, beside the bar above the threshold's slider, and `Ready · 0:00 / ` with the video's length.
+- **Open.** `url=$($C demo valence-watch-party | tail -1)`. The front has the video, the canvas to its right, and a thin bar between them with no text (its `aria-valuetext` is `0 of 0 touching, needs 1`), and a playhead under the video from `0:00` to its length. The emcee's page reads `0/0 · needs 1`, beside the bar above the threshold's slider, and has the same playhead, from `0:00` to the video's length.
 - **Two people.** `for p in ann bob; do $C ab $p open "${url%demo}participate"; $C ab $p wait '[aria-label=Connected]'; done; $C ab desktop wait --text "0/2 · needs 2"`.
 - **Touch.** `$C ab ann mouse move 300 300; $C ab ann mouse down`. It reads `1/2 · needs 2`, and the video stays still. `$C ab bob mouse move 600 300; $C ab bob mouse down; $C ab desktop wait --text "Playing"`. The video plays, and the emcee's time goes up.
 - **Lift.** `$C ab bob mouse up; $C ab desktop wait --text "Paused"`. It pauses about a second later. Press again and it plays.
@@ -41,7 +41,7 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=f
 - **Threshold.** Set `Touching needed to play` to 50% with the arrow keys. It reads `needs 1`, and one finger plays it.
 - **Canvas off.** `$C ab desktop find role switch click --name "Canvas on front"`. The canvas slides away, the video takes its room, and it plays on from the same time. Switch it back.
 - **Another video.** `$C ab desktop click "$F button[aria-label=Tools]"; sleep 1; $C ab desktop find label "YouTube video" fill https://youtu.be/M7lc1UVf-VE; $C ab desktop find role button click --name Change`. The front loads it. An address elsewhere, such as `https://example.com`, gives `That isn’t a link to a YouTube video.` and changes nothing. The id `aaaaaaaaaaa` gives `YouTube won’t play this video here` on the front and the emcee's page.
-- **Blocked.** In a new browser, `$C ab front open "${url%demo}front"` with two fingers down. It has `Start video` under the video, and the emcee's page has a second line, `The front needs a click to start`. Press it and it plays.
+- **Blocked.** In a new browser, `$C ab front open "${url%demo}front"` with two fingers down. It has `Start video` under the video, and the emcee's page has a second playhead, under `The front needs a click to start`. Press it and it plays.
 - **Reload.** Reload that front. The emcee's line for it carries on from about the same time.
 - **Preview.** On the emcee's page, `Preview`, then step to `Front`. It has a still of the video. The emcee's page still has one line for each real front.
 - **Sims.** `$C ab desktop find role button click --name Start; $C ab desktop wait --text "20/20 connected"`. Cursors wander the canvas, and the count follows.
@@ -50,7 +50,7 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=f
 ## Gotchas
 
 - The demo page has been clicked by the time it's open, so its front isn't blocked. Only a front opened by itself is.
-- The video is in an iframe from YouTube: a snapshot has little of it, so read its state on the emcee's page, and look at the screenshots.
+- The video is in an iframe from YouTube: a snapshot has little of it, so read its time and `Playing` or `Paused` on the emcee's page, and look at the screenshots.
 - Several controls have the same name on the emcee's page and in the drawer, such as `Speed`, `Axis labels` and `Forward 10 seconds`, and `Touch` is a button and a tab. Scope them.
 - The tools drawer slides in: a control clicked before it settles is refused as covered.
 - Sims lift their fingers at times, so with the threshold high the video stops and starts. `Sims always touching` in the Simulator pane keeps them down, even mid-run.

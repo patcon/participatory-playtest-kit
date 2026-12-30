@@ -26,7 +26,7 @@ import { useVideoTitle } from "./hooks/effects/useVideoTitle.ts";
 import type { PlayerReport } from "./player/report.ts";
 import { PlayheadLine } from "./PlayheadLine.tsx";
 import { useTouching } from "./useTouching.ts";
-import { FAILED, playerText } from "./wording.ts";
+import { FAILED, playerNotice } from "./wording.ts";
 
 type Streams = StreamStore<ChannelsOf<ValenceWatchPartyTypes>>;
 
@@ -189,17 +189,32 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   );
 }
 
-/** What each front's player is doing, and where its video is. */
+/** Where one front's video is, or what's keeping it. */
+function FrontPlayer({ report, videoId }: { report: PlayerReport; videoId: string }) {
+  const notice = playerNotice(report, videoId);
+  return (
+    <>
+      {notice !== null && <p>{notice}</p>}
+      {report.videoId === videoId && "seconds" in report && (
+        <div className="flex items-center gap-3">
+          <PlayheadLine report={report} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Where each front's video is. */
 function Now({ view, streams }: { view: HostView; streams: Streams }) {
   const players = [...useStream(streams, "player")];
   return (
-    <div className="flex flex-col gap-2 text-muted-foreground tabular-nums" data-testid="player">
+    <div
+      className="flex flex-col gap-2 text-xs text-muted-foreground tabular-nums"
+      data-testid="player"
+    >
       {players.length === 0 && <p>No front screen is open</p>}
       {players.map(([front, report]) => (
-        <div className="flex flex-col gap-1.5" key={front}>
-          <p>{playerText(report, view.videoId)}</p>
-          <PlayheadLine report={report.videoId === view.videoId ? report : undefined} />
-        </div>
+        <FrontPlayer key={front} report={report} videoId={view.videoId} />
       ))}
     </div>
   );

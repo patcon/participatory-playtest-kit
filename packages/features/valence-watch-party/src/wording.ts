@@ -16,24 +16,16 @@ export function clock(seconds: number): string {
 
 export const FAILED = "YouTube won’t play this video here";
 
-const STATUS: Record<PlayerStatus, string> = {
+const NOTICES: Partial<Record<PlayerStatus, string>> = {
   loading: "Loading",
   failed: FAILED,
-  cued: "Ready",
   blocked: "The front needs a click to start",
-  playing: "Playing",
-  paused: "Paused",
-  buffering: "Buffering",
-  ended: "Ended",
 };
 
-/** What a front's player is doing with the room's `videoId`, for the emcee. One still on the video before is loading. */
-export function playerText(report: PlayerReport, videoId: string): string {
-  if (report.videoId !== videoId) {
-    return STATUS.loading;
-  }
-  const status = STATUS[report.status];
-  return "seconds" in report
-    ? `${status} · ${clock(report.seconds)} / ${clock(report.duration)}`
-    : status;
+/**
+ * What the emcee needs told about a front's player with the room's `videoId`, or null when its time
+ * and the play button say it all. One still on the video before is loading.
+ */
+export function playerNotice(report: PlayerReport, videoId: string): string | null {
+  return NOTICES[report.videoId === videoId ? report.status : "loading"] ?? null;
 }

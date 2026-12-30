@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { FastForwardIcon, RewindIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { useHold } from "../hooks/effects/useHold.ts";
 import { holdStep } from "./hold.ts";
@@ -15,7 +15,7 @@ export function JumpButton({
   direction: -1 | 1;
   disabled: boolean;
   onJump: (seconds: number) => void;
-  /** The default is a large arrow, for quick tapping. The small one says how far it goes. */
+  /** The default is a large icon, for quick tapping. The small one says how far it goes. */
   size?: "default" | "sm";
 }) {
   const hold = useHold((seconds) => onJump(direction * seconds), disabled);
@@ -30,7 +30,7 @@ export function JumpButton({
       title="Hold to go further"
       variant="outline"
     >
-      {back ? <ArrowLeftIcon /> : <ArrowRightIcon />}
+      {back ? <RewindIcon /> : <FastForwardIcon />}
       {size === "sm" && `${back ? "−" : "+"}${TAP_S}s`}
     </Button>
   );
