@@ -12,6 +12,7 @@ export default defineConfig({
       Levels: exports.durableObject({ storage: "sqlite" }),
       Pointers: exports.durableObject({ storage: "sqlite" }),
       Snaps: exports.durableObject({ storage: "sqlite" }),
+      Upgraded: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });
