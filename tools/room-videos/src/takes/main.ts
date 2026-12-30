@@ -1,9 +1,12 @@
+import { qrPath } from "@workspace/ui/lib/qr-path";
 import { AXIS_LABEL_PRESETS } from "../../../../packages/features/valence/src/remote/lib/axisLabels.ts";
 import { PHONE_HEIGHT, PHONE_WIDTH, STAGE } from "../stage.ts";
 import type { Point } from "../thumb-arc.ts";
 import { CLIP } from "../watch-party/footage.ts";
 import { ASKS } from "./asks.ts";
 import type { Ask } from "./asks.ts";
+import { DOES, PHONE_EVENT } from "./link.ts";
+import type { Does, FromPhone, ToPhone } from "./link.ts";
 import { crowdIn, placeIn } from "./take.ts";
 import type { Sample, Take } from "./take.ts";
 
@@ -11,6 +14,8 @@ const WORDS = AXIS_LABEL_PRESETS["attracted-repelled"];
 const DOT = 9;
 /** How much of its way a replay leaves behind it, in seconds. */
 const TRAIL_S = 1.2;
+/** Once it's been still for this long, a pointer is noted as it is, or it'd play back as a slow move. */
+const STILL_MS = 50;
 
 const find = <E extends Element>(selector: string) => document.querySelector<E>(selector)!;
 const asks = find<HTMLElement>("#asks");
@@ -19,6 +24,7 @@ const clip = find<HTMLVideoElement>("#clip");
 const pad = find<HTMLCanvasElement>("#pad");
 const says = find<HTMLElement>("#says");
 const after = find<HTMLElement>("#after");
+const scan = find<HTMLDialogElement>("#scan");
 const ctx = pad.getContext("2d")!;
 
 /** What's going on: waiting for a click, taking one down, or showing one back. `since` is by the page's clock, in ms. */
@@ -32,14 +38,30 @@ let ask: Ask = ASKS[0];
 let doing: Doing = { is: "waiting" };
 /** Where the pointer is on the pad, or null while it's off it, or a finger's up. */
 let pointer: Point | null = null;
+let movedAt = 0;
+/** Whether a phone is the thumb, rather than the pointer here. */
+let linked = false;
 
 const now = () => performance.now();
 const say = (words: string) => {
   // Said again, a status is read out again.
   if (says.textContent !== words) {
     says.textContent = words;
+    tellPhone();
   }
 };
+
+/** Has a phone show what's asked, and what's going on. */
+function tellPhone() {
+  const shown: ToPhone = {
+    ask: ask.ask,
+    says: says.textContent,
+    ready: doing.is === "replaying" || doing.is === "done",
+    starts: doing.is === "waiting" ? ask.starts : undefined,
+    words: WORDS,
+  };
+  void fetch("/takes/shown", { method: "POST", body: JSON.stringify(shown) });
+}
 
 /** Has the video where the ask starts. */
 function rewind() {
@@ -71,7 +93,12 @@ function wait() {
   clip.hidden = ask.from === undefined;
   rewind();
   after.classList.remove("ready");
-  say("Click the pad to start. Your pointer is the thumb, and leaving the pad lifts it.");
+  say(
+    linked
+      ? "Put your thumb down on your phone to start."
+      : "Click the pad to start. Your pointer is the thumb, and leaving the pad lifts it.",
+  );
+  tellPhone();
 }
 
 function choose(chosen: Ask) {
@@ -96,9 +123,14 @@ async function replay(take: Take) {
   after.classList.add("ready");
   rewind();
   doing = { is: "replaying", since: await begin(), take };
+  tellPhone();
 }
 
 const failed = (error: unknown) => {
+  if (error instanceof DOMException && error.name === "NotAllowedError") {
+    say("Click anywhere on the computer's page first, so that it can play sound.");
+    return;
+  }
   // Going on to something else while the video's starting isn't a failure.
   if (!(error instanceof DOMException && error.name === "AbortError")) {
     say(`That didn’t work: ${String(error)}`);
@@ -107,12 +139,16 @@ const failed = (error: unknown) => {
 
 /** Notes where the thumb is now, if it's being recorded. */
 function note(at: number) {
+  movedAt = at;
   if (doing.is === "recording") {
     doing.samples.push({ at: reached(doing.since, at), ...(pointer ?? { up: true as const }) });
   }
 }
 
 function moved(event: PointerEvent) {
+  if (linked) {
+    return;
+  }
   const box = pad.getBoundingClientRect();
   // All the browser had since the last frame, so a flick keeps its shape.
   const all = event.getCoalescedEvents();
@@ -124,6 +160,9 @@ function moved(event: PointerEvent) {
 }
 
 function lifted({ timeStamp }: PointerEvent) {
+  if (linked) {
+    return;
+  }
   pointer = null;
   note(timeStamp);
 }
@@ -192,8 +231,10 @@ function frame() {
     if (doing.is === "recording") {
       const mark = ask.marks?.findLast((one) => one.at <= at);
       say(`Recording, ${Math.ceil(Math.max(0, ask.seconds - at))} s left. ${mark?.says ?? ""}`);
-      // Held still, there's nothing from the pointer, which would play back as a drift.
-      note(now());
+      // A phone says so itself, and what it says takes a while to get here.
+      if (!linked && now() - movedAt > STILL_MS) {
+        note(now());
+      }
       if (pointer) {
         dot(pointer, "#facc15");
       }
@@ -229,24 +270,68 @@ async function keep(take: Take) {
   const next = ASKS[(ASKS.indexOf(ask) + 1) % ASKS.length];
   asks.querySelector(`[data-id="${take.ask}"]`)!.textContent = `✓ ${ask.name}`;
   choose(next);
-  say(`Kept. Next: ${next.name}. Click the pad to start.`);
+  say(`Kept. Next: ${next.name}. ${linked ? "Thumb down" : "Click the pad"} to start.`);
 }
 
 /** The take that's been made, while there is one. */
 const made = () => (doing.is === "replaying" || doing.is === "done" ? doing.take : undefined);
 
-find("#again").addEventListener("click", wait);
-find("#keep").addEventListener("click", () => {
+/** Does what a button says, here or on a phone. */
+function press(does: Does) {
   const take = made();
-  if (take) {
-    keep(take).catch(failed);
+  if (does === "again") {
+    wait();
+  } else if (take) {
+    (does === "keep" ? keep(take) : replay(take)).catch(failed);
   }
-});
-find("#replay").addEventListener("click", () => {
-  const take = made();
-  if (take) {
-    replay(take).catch(failed);
+}
+for (const does of DOES) {
+  find(`#${does}`).addEventListener("click", () => press(does));
+}
+
+function fromPhone(sent: FromPhone) {
+  if (!linked) {
+    linked = true;
+    pointer = null;
+    scan.close();
+    if (doing.is === "waiting") {
+      wait();
+    }
   }
+  if ("does" in sent) {
+    press(sent.does);
+    return;
+  }
+  for (const { when, at } of sent.thumbs) {
+    const down = pointer === null && at !== null;
+    pointer = at;
+    // It's by this computer's clock, but the page has its own.
+    note(when - Date.now() + now());
+    if (down && doing.is === "waiting") {
+      record().catch(failed);
+    }
+  }
+}
+import.meta.hot?.on(PHONE_EVENT, fromPhone);
+
+async function showCode() {
+  const response = await fetch("/takes/phone", { method: "POST" });
+  const address = await response.text();
+  if (!response.ok) {
+    throw new Error(address);
+  }
+  const { d, size } = qrPath(address, 0);
+  const code = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  code.setAttribute("d", d);
+  find("#code").setAttribute("viewBox", `-3 -3 ${size + 6} ${size + 6}`);
+  find("#code").replaceChildren(code);
+  const link = find<HTMLAnchorElement>("#address");
+  link.href = address;
+  link.textContent = address;
+  scan.showModal();
+}
+find("#phone").addEventListener("click", () => {
+  showCode().catch(failed);
 });
 
 for (const one of ASKS) {

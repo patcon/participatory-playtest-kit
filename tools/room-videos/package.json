@@ -12,7 +12,8 @@
     "@fontsource-variable/inter": "catalog:",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",
-    "three": "catalog:"
+    "three": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

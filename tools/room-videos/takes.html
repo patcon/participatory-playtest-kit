@@ -7,7 +7,16 @@
     <link rel="stylesheet" href="/src/takes/style.css" />
   </head>
   <body>
-    <nav id="asks" aria-label="What to show"></nav>
+    <nav>
+      <div id="asks"></div>
+      <button id="phone" type="button">Use your phone</button>
+    </nav>
+    <dialog id="scan" aria-label="Use your phone">
+      <svg id="code" role="img" aria-label="QR code"></svg>
+      <p>Scan this with your phone, on the same Wi-Fi.</p>
+      <a id="address"></a>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
     <main>
       <h1 id="ask"></h1>
       <div id="stage">

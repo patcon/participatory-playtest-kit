@@ -9,13 +9,39 @@ body {
   background: #0c0c0e;
   color: #eee;
 }
-nav {
+nav,
+#asks {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 4px;
+}
+nav {
+  gap: 24px;
   width: 190px;
   padding: 16px;
+}
+dialog {
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #1a1a1e;
+  color: inherit;
+  text-align: center;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+#code {
+  width: 280px;
+  border-radius: 8px;
+  background: #fafafa;
+}
+#address {
+  color: #999;
+  font-size: 13px;
+}
+dialog form {
+  margin-top: 16px;
 }
 button {
   padding: 10px 14px;
