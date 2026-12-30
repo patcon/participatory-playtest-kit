@@ -5,6 +5,7 @@ import { Button } from "@workspace/ui/components/shadcn/button";
 import { CycleButton } from "@workspace/ui/components/cycle-button";
 import { SliderField } from "@workspace/ui/components/slider-field";
 import { SwitchField } from "@workspace/ui/components/switch-field";
+import { AxisLabelsField } from "@workspace/valence/parts";
 import { SPEEDS, THRESHOLD } from "../feature.ts";
 import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "../feature.ts";
 import { PlaybackControl } from "../PlaybackControl.tsx";
@@ -81,6 +82,10 @@ export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
         checked={view.canvasOnFront}
         label="Canvas on front"
         onChange={(canvasOnFront) => act({ type: "canvasOnFront", canvasOnFront })}
+      />
+      <AxisLabelsField
+        onChange={(axisLabels) => act({ type: "axisLabels", axisLabels })}
+        value={view.axisLabels}
       />
     </div>
   );

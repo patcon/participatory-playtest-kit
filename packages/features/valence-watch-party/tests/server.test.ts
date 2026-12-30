@@ -7,6 +7,7 @@ import { sleep, until } from "@workspace/room/testing";
 import { DEFAULT_CURSORS } from "@workspace/touch-canvas";
 import { createReporter } from "@workspace/valence-canvas/feature";
 import type { Touch } from "@workspace/valence-canvas/feature";
+import { AGREEMENT } from "@workspace/valence-canvas/feature";
 import { touchCrowd } from "@workspace/valence-canvas/simulation";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { LEVELS, valenceWatchParty } from "../src/feature.ts";
@@ -35,6 +36,7 @@ const DEFAULTS: HostView = {
   canvasOnFront: true,
   captions: false,
   speed: 1,
+  axisLabels: AGREEMENT,
   cursors: DEFAULT_CURSORS,
   here: 0,
 };
@@ -121,6 +123,19 @@ test("each of the emcee's settings reaches the front", async () => {
   close();
 });
 
+test("the emcee's axis labels reach the front and the phones", async () => {
+  const { uuid, emcee, shows, close } = await room();
+  const guest = await phone(uuid, "a");
+  const axisLabels = { negative: "neg", positive: "pos" };
+  await emcee.act({ type: "axisLabels", axisLabels });
+  await shows({ axisLabels, here: 1 });
+  expect(guest.getSnapshot().view?.axisLabels).toEqual(axisLabels);
+  await emcee.act({ type: "axisLabels", axisLabels: null });
+  await shows({ axisLabels: null, here: 1 });
+  guest.close();
+  close();
+});
+
 test("quick jumps add up", async () => {
   const { emcee, shows, close } = await room();
   await Promise.all([10, 10, -10, 10].map((seconds) => emcee.act({ type: "jump", seconds })));
@@ -153,6 +168,7 @@ test("only the emcee can act, not the front or phones", async () => {
     { type: "canvasOnFront", canvasOnFront: false },
     { type: "captions", captions: true },
     { type: "speed", speed: 2 },
+    { type: "axisLabels", axisLabels: null },
     { type: "cursors", cursors: { cursorsOnPhones: false, avatars: null } },
   ];
   for (const action of actions) {

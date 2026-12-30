@@ -1,4 +1,5 @@
 /** Valence's screens without a room of their own, for a feature whose participants are its phones. */
+export { AxisLabelsField } from "./emcee/AxisLabelsField.tsx";
 export { EmceeScreen } from "./emcee/EmceeScreen.tsx";
 export { Roster } from "./emcee/Roster.tsx";
 export { FrontScreen } from "./front/FrontScreen.tsx";

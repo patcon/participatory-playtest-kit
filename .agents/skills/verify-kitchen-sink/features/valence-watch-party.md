@@ -13,6 +13,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 - `wp-threshold`: the emcee sets how many must touch, from 5% to 100%.
 - `wp-title`: the front's header has the video's title, and a mouse over the video brings up none of YouTube's buttons.
 - `wp-canvas`: the emcee takes the canvas off the front, and the video grows without loading again.
+- `wp-labels`: the emcee's `Axis labels` changes the words in the corners, on the front and the phones.
 - `wp-video`: the emcee changes the video with a link or an id. Anything else gives an error.
 - `wp-phones`: the emcee takes everyone else's cursors off phones, and puts them back.
 - `wp-reload`: a reloaded front carries on from the same time.

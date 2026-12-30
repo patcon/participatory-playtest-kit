@@ -11,7 +11,6 @@ import type { PreviewMode } from "@workspace/ui/components/preview-sheet";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { Spinner } from "@workspace/ui/components/shadcn/spinner";
 import type { QrPlacement } from "@workspace/ui/lib/floating-qr";
-import { AGREEMENT } from "@workspace/valence-canvas/feature";
 import { CornerCanvas, useCornerTouch } from "@workspace/valence-canvas/parts";
 import { AllControls, QuickControls } from "./emcee/Controls.tsx";
 import { LEVELS, valenceWatchParty } from "./feature.ts";
@@ -55,7 +54,7 @@ function LiveScreen({
   const { host, report, start } = usePlayer(wanted, storageKey, onReport);
   return (
     <Stage
-      canvas={<CornerCanvas labels={AGREEMENT} settings={view.cursors} streams={streams} />}
+      canvas={<CornerCanvas labels={view.axisLabels} settings={view.cursors} streams={streams} />}
       canvasShown={view.canvasOnFront}
       meter={<TouchMeter here={here} thresholdPercent={thresholdPercent} touching={touching} />}
       playhead={
@@ -83,7 +82,7 @@ function StillScreen({ view, streams }: FrontScreenProps) {
   const [report] = [...useStream(streams, "player")].map(([, sent]) => sent);
   return (
     <Stage
-      canvas={<CornerCanvas labels={AGREEMENT} settings={view.cursors} streams={streams} />}
+      canvas={<CornerCanvas labels={view.axisLabels} settings={view.cursors} streams={streams} />}
       canvasShown={view.canvasOnFront}
       meter={
         <TouchMeter here={view.here} thresholdPercent={view.thresholdPercent} touching={touching} />
@@ -146,7 +145,7 @@ function Participant({ uuid, pid }: { uuid: string; pid: string }) {
     <PhoneScreen status={status}>
       {view && (
         <CornerCanvas
-          labels={AGREEMENT}
+          labels={view.axisLabels}
           mine={mine}
           onTouch={onTouch}
           settings={view.cursors}
@@ -164,7 +163,7 @@ function Observer({ uuid }: { uuid: string }) {
     <PhoneScreen readOnly status={status}>
       {view && (
         <CornerCanvas
-          labels={AGREEMENT}
+          labels={view.axisLabels}
           settings={view.cursors}
           streams={shared(streams, view.cursors)}
         />

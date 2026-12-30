@@ -1,9 +1,10 @@
 import type { Feature, RoomContext } from "@workspace/room";
 import { CursorSettingsSchema, DEFAULT_CURSORS } from "@workspace/touch-canvas";
 import type { CursorSettings } from "@workspace/touch-canvas";
-import { valenceCanvas } from "@workspace/valence-canvas/feature";
+import { AGREEMENT, valenceCanvas } from "@workspace/valence-canvas/feature";
 import type { TouchStreams } from "@workspace/valence-canvas/feature";
-import { DEFAULT_SETTINGS } from "@workspace/valence/feature";
+import { DEFAULT_SETTINGS, ValenceSettingsSchema } from "@workspace/valence/feature";
+import type { AxisLabels } from "@workspace/valence/feature";
 import { z } from "zod";
 import { PlayerReportSchema } from "./player/report.ts";
 import type { PlayerReport } from "./player/report.ts";
@@ -35,6 +36,8 @@ export interface WatchPartyState {
   /** Whether the video has its captions, if it has any. */
   captions: boolean;
   speed: Speed;
+  /** The words in the canvas's corners, if any. */
+  axisLabels: AxisLabels | null;
   cursors: CursorSettings;
 }
 
@@ -45,6 +48,7 @@ export interface HostView extends WatchPartyState {
 }
 
 export interface ParticipantView {
+  axisLabels: AxisLabels | null;
   cursors: CursorSettings;
 }
 
@@ -58,6 +62,7 @@ export type EmceeAction =
   | { type: "canvasOnFront"; canvasOnFront: boolean }
   | { type: "captions"; captions: boolean }
   | { type: "speed"; speed: Speed }
+  | { type: "axisLabels"; axisLabels: AxisLabels | null }
   | { type: "cursors"; cursors: CursorSettings };
 
 export interface ValenceWatchPartyTypes {
@@ -104,6 +109,7 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
     canvasOnFront: true,
     captions: false,
     speed: 1,
+    axisLabels: AGREEMENT,
     cursors: DEFAULT_CURSORS,
   },
   actions: {
@@ -122,6 +128,10 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
       z.object({ type: z.literal("canvasOnFront"), canvasOnFront: z.boolean() }),
       z.object({ type: z.literal("captions"), captions: z.boolean() }),
       z.object({ type: z.literal("speed"), speed: z.literal(SPEEDS) }),
+      z.object({
+        type: z.literal("axisLabels"),
+        axisLabels: ValenceSettingsSchema.shape.axisLabels,
+      }),
       z.object({ type: z.literal("cursors"), cursors: CursorSettingsSchema }),
     ]),
   },
@@ -129,7 +139,7 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
     state: event.type === "acted" && event.role === "emcee" ? onHost(state, event.action) : state,
   }),
   views: {
-    participant: ({ cursors }) => ({ cursors }),
+    participant: ({ axisLabels, cursors }) => ({ axisLabels, cursors }),
     emcee: hostView,
     front: hostView,
   },

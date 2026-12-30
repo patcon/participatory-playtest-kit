@@ -1,6 +1,6 @@
 # valence-watch-party
 
-A YouTube video on the front that plays only while enough people keep a finger on their phones. Everyone touches [valence canvas](../valence-canvas/README.md)'s canvas, with agree, pass and disagree in its corners, and the emcee sets how many must. A [`room`](../../room/README.md) feature. It deploys nothing itself. Two apps show it: [`apps/valence-watch-party-app`](../../../apps/valence-watch-party-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/valence-watch-party.md) for why, and for how YouTube's player behaves.
+A YouTube video on the front that plays only while enough people keep a finger on their phones. Everyone touches [valence canvas](../valence-canvas/README.md)'s canvas, with the words the emcee picks in its corners, and the emcee sets how many must. A [`room`](../../room/README.md) feature. It deploys nothing itself. Two apps show it: [`apps/valence-watch-party-app`](../../../apps/valence-watch-party-app/README.md) serves the plain screens, and [`apps/kitchen-sink-demo`](../../../apps/kitchen-sink-demo/README.md) shows them inside the demo shell. See [the intent doc](../../../docs/intent/valence-watch-party.md) for why, and for how YouTube's player behaves.
 
 ```sh
 vp run @workspace/valence-watch-party#test       # build the test Worker, then unit tests and the workerd tests in tests/
@@ -15,7 +15,7 @@ vp run @workspace/valence-watch-party#typecheck
 | `@workspace/valence-watch-party/tools`      | `src/tools.tsx`           | `Simulator`, up to 50 sims from one tab, which can be told to keep touching.               |
 | `@workspace/valence-watch-party/styles.css` | `src/styles.css`          | Import it in an app's CSS: it points Tailwind at these screens and the canvas's.           |
 
-- `src/feature.ts` — the emcee's actions are `video`, `threshold`, `override`, `jump`, `canvasOnFront`, `captions`, `speed` and `cursors`. The front and phones have none. The front's and the emcee's views are the whole state, and `here`, how many people are here. A `video` with a new id puts `override` back to null. Each front sends what its player is doing on the host stream `player`, which the emcee reads.
+- `src/feature.ts` — the emcee's actions are `video`, `threshold`, `override`, `jump`, `canvasOnFront`, `captions`, `speed`, `axisLabels` and `cursors`. The front and phones have none. The front's and the emcee's views are the whole state, and `here`, how many people are here. A `video` with a new id puts `override` back to null. Each front sends what its player is doing on the host stream `player`, which the emcee reads.
 - `src/gate.ts` — how many must touch, and whether the video is to play. Enough plays it at once. Too few pause it after a second. An override applies at once.
 - `src/player/controller.ts` — keeps a player doing what's wanted, and reports it. It knows the player only as a `PlayerPort`. `src/player/fakeYouTube.ts` is one that behaves as YouTube's was measured to, for its tests.
 - `src/player/youtube.ts` — the real one: loads YouTube's script once a page, and puts a player in an element.
