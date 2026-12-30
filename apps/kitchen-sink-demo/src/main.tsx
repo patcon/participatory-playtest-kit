@@ -66,6 +66,7 @@ const DEMOS = new Map<string, Demo>([
       description:
         "People enter the codes of those sitting next to them, which builds a map of the room. Then sweeping a pointer over the map makes specific phones light up, play sounds or vibrate.",
       Drawing: SeatMapDrawing,
+      video: "https://x.com/patcon_/status/2138027565805961369",
     },
   ],
   [
