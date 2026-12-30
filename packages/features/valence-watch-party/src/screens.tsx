@@ -21,6 +21,7 @@ import { Strip } from "./front/Strip.tsx";
 import { isEnough, shouldPlay } from "./gate.ts";
 import { useGate } from "./hooks/effects/useGate.ts";
 import { usePlayer } from "./hooks/effects/usePlayer.ts";
+import { useVideoTitle } from "./hooks/effects/useVideoTitle.ts";
 import type { PlayerReport } from "./player/report.ts";
 import { useTouching } from "./useTouching.ts";
 import { FAILED, playerText, touchingText } from "./wording.ts";
@@ -35,7 +36,10 @@ interface FrontScreenProps {
   streams: Streams;
 }
 
-/** The front with its player, which plays while enough people touch, or as the override says. */
+/**
+ * The front with its player, which plays while enough people touch, or as the override says. The
+ * player takes no mouse, so that YouTube's own buttons don't come up as one passes over.
+ */
 function LiveScreen({
   view,
   streams,
@@ -65,7 +69,7 @@ function LiveScreen({
           )}
         </Strip>
       }
-      video={<div className="absolute inset-0" ref={host} />}
+      video={<div className="pointer-events-none absolute inset-0" ref={host} />}
     />
   );
 }
@@ -94,6 +98,7 @@ function StillScreen({ view, streams }: FrontScreenProps) {
 /** /front: the video, and the canvas with everyone's cursors. `preview`, for the emcee's, plays nothing. */
 export function Front({ uuid, preview = false }: { uuid: string; preview?: boolean }) {
   const { status, streams, view, sample } = useRoom(valenceWatchParty, uuid, "front");
+  const title = useVideoTitle(view?.videoId);
   const screen = view && { view, streams };
   return (
     <div className="grid min-h-96 place-self-stretch">
@@ -101,6 +106,7 @@ export function Front({ uuid, preview = false }: { uuid: string; preview?: boole
         qrPlacement={QR_OVER_CANVAS}
         status={status}
         storageKey={`valence-watch-party.front-qr.${uuid}`}
+        title={title}
       >
         {screen &&
           (preview ? (

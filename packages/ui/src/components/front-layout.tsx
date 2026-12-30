@@ -21,7 +21,7 @@ const OVER_ANY_COLOUR =
   "pointer-events-auto bg-black/50 text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/70 hover:text-white aria-expanded:bg-black/70 aria-expanded:text-white dark:hover:bg-black/70";
 
 export interface FrontLayoutProps {
-  /** The screen's name, if it shows one in its header. */
+  /** The screen's name, if it shows one, in the middle of its header. */
   title?: string;
   /** Before the dot: the screen's own controls, as `PhoneHeader` has. */
   controls?: ReactNode;
@@ -88,7 +88,7 @@ export function FrontLayout({
           <QrCodeIcon />
         </Button>
         <div className="min-w-0 flex-1">
-          {title && <h1 className="truncate text-base font-semibold">{title}</h1>}
+          {title && <h1 className="truncate text-center text-base font-semibold">{title}</h1>}
         </div>
         {controls}
         <span className="flex size-8 shrink-0 items-center justify-center">
