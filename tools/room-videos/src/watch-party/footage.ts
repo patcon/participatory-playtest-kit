@@ -2,7 +2,7 @@
 export const VIDEO = {
   url: "https://www.youtube.com/watch?v=HMycIvbhmCU",
   title: "Traditionalism or Progressivism: What are AMERICAN Values? PODCAST Ep 202",
-  seconds: 54 * 60 + 52,
+  seconds: 54 * 60 + 51.5,
   fps: 25,
 };
 

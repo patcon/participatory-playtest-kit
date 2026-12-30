@@ -4,6 +4,8 @@ export interface PhoneLook {
   level: number;
   /** How much light what's on its screen gives off. */
   light: number;
+  /** The colour of that light, 0 to 255 a channel, if not a screen's usual cool white. */
+  colour?: readonly [number, number, number];
   /** How much of what's on its screen shows, from 0 to 1. */
   showing: number;
   /** What's on its screen, in words: it's drawn again only when this changes. */

@@ -38,9 +38,7 @@ With the dev server, for either film:
 | `src/watch-party/footage.ts`  | Which video, which parts of it, and loading them. `scripts/footage.ts` fetches them.                 |
 | `front.ts`, `phone-screen.ts` | In each film's folder: the front screen, and a phone's once it's joined, drawn to a canvas.          |
 
-The map's layout and perspective, the circle, and which phones it lights come from `@workspace/seat-map` and `@workspace/ui`. When enough are touching comes from `packages/features/valence-watch-party`. The fronts and the phones' screens are redrawn here, so a change to how the app's screens look needs making here too.
-
-The watch party's cursors have no avatars or valence colours, and phones show only their own thumb, all of which the emcee can set. The app also tints a phone by its valence, whatever the emcee sets; the film leaves that out.
+The map's layout and perspective, the circle, and which phones it lights come from `@workspace/seat-map` and `@workspace/ui`. The watch party's rule for enough touching, valences, colours and cursors are the app's own code too. The rest of each front and phone screen is redrawn here, so a change to how the app's screens look needs making here too. The watch party's were measured against the app's real screens, in its dark theme at the same sizes. Its emcee has cursors with no avatars, not coloured by valence, and not shown on phones; each phone is still tinted by its own valence, as in the app.
 
 ## Credit
 

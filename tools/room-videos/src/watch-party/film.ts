@@ -3,14 +3,15 @@ import { joiningLight } from "../joining.ts";
 import { cut, keepSound } from "../render.ts";
 import { channelsOf, hearFront } from "../sound.ts";
 import { PARTS, loadSound, loadStill, stillAt } from "./footage.ts";
+import { valenceRgb } from "../../../../packages/features/valence/src/remote/lib/valenceColor.ts";
 import { drawFront } from "./front.ts";
 import { drawPhoneCanvas } from "./phone-screen.ts";
 import { JOINING, SECONDS, STRETCHES, darkAt, storyAt } from "./story.ts";
 
 const NAME = "watch-party";
-/** What little light the canvas gives off, and with a thumb on it, so that a lift can be seen from the back. */
+/** What little light the canvas gives off, and once a thumb has tinted it, so that a lift can be seen from the back. */
 const CANVAS_GLOW = 0.05;
-const THUMB_GLOW = 0.22;
+const TINT_GLOW = 0.5;
 /** How far ahead it loads what it'll show next. */
 const AHEAD_S = 1.5;
 
@@ -50,13 +51,14 @@ export const film: Film = {
       dark: moment.dark,
       phoneOf: (id) => {
         const camera = moment.cameraOf(id);
-        const thumb = moment.thumbOf(id);
+        const finger = moment.fingerOf(id);
         return {
           level: 0,
-          light: joiningLight(camera, thumb ? THUMB_GLOW : CANVAS_GLOW),
+          light: joiningLight(camera, finger ? TINT_GLOW : CANVAS_GLOW),
+          colour: finger ? valenceRgb(finger.drawn) : undefined,
           showing: 1,
-          says: JSON.stringify([camera, thumb]),
-          draw: (ctx) => JOINING.drawPhone(ctx, camera, () => drawPhoneCanvas(ctx, thumb)),
+          says: JSON.stringify([camera, finger]),
+          draw: (ctx) => JOINING.drawPhone(ctx, camera, () => drawPhoneCanvas(ctx, finger)),
         };
       },
     };

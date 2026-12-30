@@ -1,24 +1,41 @@
+import { wordFor } from "../../../../packages/features/valence-canvas/src/geometry.ts";
+import { LEVELS } from "../../../../packages/features/valence-watch-party/src/feature.ts";
+import { valenceColor } from "../../../../packages/features/valence/src/remote/lib/valenceColor.ts";
 import { PHONE_HEIGHT, PHONE_WIDTH } from "../stage.ts";
-import { drawThumb, drawWords } from "./canvas.ts";
-import type { Point } from "./story.ts";
+import { BACKGROUND, drawCanvas, drawConnected, drawQrButton } from "./canvas.ts";
+import type { Finger } from "./story.ts";
 
-/** A phone's own thumb, larger than the front has it. */
-const THUMB = 20;
 const HEADER = 48;
+const NO_ONE = new Map<string, null>();
+const PID = "me";
 
-/** The participant's screen, in the app's dark theme: the canvas, with only their own thumb on it. */
-export function drawPhoneCanvas(ctx: CanvasRenderingContext2D, thumb: Point | null) {
-  ctx.fillStyle = "#0c0c0f";
-  ctx.fillRect(0, 0, PHONE_WIDTH, PHONE_HEIGHT);
-  drawWords(ctx, { width: PHONE_WIDTH, height: PHONE_HEIGHT, size: 18, top: HEADER, mine: thumb });
-
-  // The dot that says it's connected.
+/** One of the header's frosted tiles, which read on any colour. */
+function drawTile(ctx: CanvasRenderingContext2D, [x, y, side, radius]: Array<number>) {
   ctx.beginPath();
-  ctx.arc(PHONE_WIDTH - 24, 24, 5, 0, 2 * Math.PI);
-  ctx.fillStyle = "#10b981";
+  ctx.roundRect(x, y, side, side, radius);
+  ctx.fillStyle = "oklch(0.145 0 0 / 0.7)";
   ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(x - 0.5, y - 0.5, side + 1, side + 1, radius + 0.5);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "oklch(1 0 0 / 0.1)";
+  ctx.stroke();
+}
 
-  if (thumb) {
-    drawThumb(ctx, thumb.x * PHONE_WIDTH, thumb.y * PHONE_HEIGHT, THUMB);
-  }
+/** The participant's screen, in the app's dark theme: the canvas with only their own finger on it, tinted by its valence. */
+export function drawPhoneCanvas(ctx: CanvasRenderingContext2D, finger: Finger | null) {
+  ctx.fillStyle = BACKGROUND;
+  ctx.fillRect(0, 0, PHONE_WIDTH, PHONE_HEIGHT);
+  drawCanvas(ctx, {
+    width: PHONE_WIDTH,
+    height: PHONE_HEIGHT,
+    top: HEADER,
+    touches: NO_ONE,
+    mine: { pid: PID, touch: finger && finger.at },
+    colors: finger ? new Map([[PID, valenceColor(finger.drawn)]]) : undefined,
+    word: finger && wordFor(finger.at, finger.valence, LEVELS),
+  });
+  drawQrButton(ctx, 8, 10, () => drawTile(ctx, [8, 10, 28, 8]));
+  drawTile(ctx, [PHONE_WIDTH - 40, 8, 32, 16]);
+  drawConnected(ctx, PHONE_WIDTH - 24, 24);
 }

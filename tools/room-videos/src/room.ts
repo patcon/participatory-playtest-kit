@@ -87,7 +87,7 @@ const DARK_SCREEN = new Color(0x08_08_0a);
 
 const LIT = new Color(DEFAULT_SCRUB.colour.hex);
 /** The light of what's on a phone's screen. */
-const SCREEN_LIGHT = new Color(0x8f_9b_c4);
+const SCREEN_LIGHT = [0x8f, 0x9b, 0xc4] as const;
 
 /** What a phone's screen shows, redrawn only when what it says changes. */
 function phoneScreen(pixelsPerPoint: number) {
@@ -152,6 +152,7 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
     haloSprite.scale.setScalar(own ? 0.4 : 0.42);
     haloSprite.renderOrder = -1;
     const shown = phoneScreen(own ? 3 : 1);
+    const light = new Color();
     group.add(new Mesh(bodyShape, body), new LineLoop(edgeShape, edge));
     group.add(screenMesh, haloSprite, shown.mesh);
 
@@ -194,7 +195,9 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
       const look = phoneOf(id);
       screen.color.copy(DARK_SCREEN).lerp(LIT, look.level);
       halo.color.copy(LIT).multiplyScalar(look.level * 0.62);
-      halo.color.add(SCREEN_LIGHT.clone().multiplyScalar(look.showing * look.light));
+      const [r, g, b] = look.colour ?? SCREEN_LIGHT;
+      light.setRGB(r / 255, g / 255, b / 255).multiplyScalar(look.showing * look.light);
+      halo.color.add(light);
       shown.show(look);
     };
   }

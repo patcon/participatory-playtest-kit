@@ -5,6 +5,9 @@ import {
   shouldPlay,
   stepGate,
 } from "../../../../packages/features/valence-watch-party/src/gate.ts";
+import { createReporter } from "../../../../packages/features/valence-canvas/src/report.ts";
+import { followStep } from "../../../../packages/features/valence/src/remote/lib/follow.ts";
+import { LEVELS } from "../../../../packages/features/valence-watch-party/src/feature.ts";
 import { ME, PEOPLE, seeded } from "../audience.ts";
 import { eased } from "../eased.ts";
 import { joining } from "../joining.ts";
@@ -43,6 +46,7 @@ const FADE_OUT = 1.4;
 export const SECONDS = CLIP_ENDS + FADE_OUT + 0.2;
 
 const TICKS_PER_SECOND = 60;
+const TICKS = Math.ceil(SECONDS * TICKS_PER_SECOND) + 1;
 const SWAY_SECONDS = 6.4;
 
 /** A thumb down on a phone, from one time until another. */
@@ -149,6 +153,35 @@ function thumbOf(id: string, now: number): Point {
   };
 }
 
+/** A thumb that's down: where, the valence its phone sends for it, and the one its tint has got to. */
+export interface Finger {
+  at: Point;
+  valence: number | null;
+  drawn: number;
+}
+
+/** Someone's finger at each tick, read and followed as the app does, or null while it's up. */
+function runFinger(id: string): ReadonlyArray<Finger | null> {
+  const report = createReporter();
+  let valence: number | null = null;
+  let drawn: number | null = null;
+  return Array.from({ length: TICKS }, (_, tick) => {
+    const now = tick / TICKS_PER_SECOND;
+    const at = pressAt(id, now) >= 0 ? thumbOf(id, now) : null;
+    const { valence: sent } = report(at, LEVELS);
+    valence = sent === undefined ? valence : sent;
+    // A thumb that comes down starts at its own colour, and glides from there.
+    drawn =
+      valence === null || drawn === null
+        ? valence
+        : followStep(drawn, valence, 1000 / TICKS_PER_SECOND);
+    return at && drawn !== null ? { at, valence, drawn } : null;
+  });
+}
+
+const FINGERS = new Map(PEOPLE.map(({ id }) => [id, runFinger(id)]));
+const tickAt = (now: number) => Math.min(TICKS - 1, Math.round(now * TICKS_PER_SECOND));
+
 interface Playback {
   /** How far into the video it is, in seconds. */
   at: number;
@@ -159,7 +192,7 @@ interface Playback {
 function runPlayback(): ReadonlyArray<Playback> {
   let gate = CLOSED;
   let at = OPENING;
-  return Array.from({ length: Math.ceil(SECONDS * TICKS_PER_SECOND) + 1 }, (_, tick) => {
+  return Array.from({ length: TICKS }, (_, tick) => {
     const now = tick / TICKS_PER_SECOND;
     gate = stepGate(gate, isEnough(touchingAt(now), hereAt(now), THRESHOLD_PERCENT), now * 1000);
     const playing = shouldPlay(gate, now < HANDED_OVER ? "play" : null);
@@ -175,9 +208,6 @@ function runPlayback(): ReadonlyArray<Playback> {
 }
 
 const playback = runPlayback();
-const playbackAt = (now: number) =>
-  playback[Math.min(playback.length - 1, Math.round(now * TICKS_PER_SECOND))];
-
 /** A stretch of the video playing: from `at` in it, starting `when` in the film. */
 export interface Stretch {
   when: number;
@@ -217,13 +247,19 @@ const easedOut = (from: number, seconds: number, now: number) =>
 /** Everything on screen at `now`, in seconds, worked out from that alone. */
 export function storyAt(now: number) {
   const here = hereAt(now);
+  const tick = tickAt(now);
   return {
-    ...playbackAt(now),
+    ...playback[tick],
     here,
     touching: glidingTouches(now),
     enough: isEnough(touchingAt(now), here, THRESHOLD_PERCENT),
-    /** Everyone's thumb that's down. */
-    thumbs: PEOPLE.flatMap(({ id }) => (pressAt(id, now) >= 0 ? [thumbOf(id, now)] : [])),
+    /** Everyone's finger that's down, by whose it is. */
+    touches: new Map(
+      [...FINGERS].flatMap(([id, ticks]) => {
+        const finger = ticks[tick];
+        return finger ? [[id, finger.at] as const] : [];
+      }),
+    ),
     /** How much of the canvas is on the front, from 0 to 1. */
     canvas:
       1 - easedOut(CANVAS_GOES, CANVAS_SECONDS, now) + easedOut(CANVAS_BACK, CANVAS_SECONDS, now),
@@ -233,7 +269,7 @@ export function storyAt(now: number) {
     lowered: 0.45 * eased(ENOUGH, 1.6, now),
     dark: darkAt(now),
     cameraOf: (id: string) => JOINING.cameraOf(id, now),
-    thumbOf: (id: string) => (pressAt(id, now) >= 0 ? thumbOf(id, now) : null),
+    fingerOf: (id: string) => FINGERS.get(id)![tick],
   };
 }
 export type Moment = ReturnType<typeof storyAt>;
