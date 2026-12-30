@@ -1,8 +1,11 @@
 import type { Feature, RoomContext } from "@workspace/room";
-import { CursorSettingsSchema, DEFAULT_CURSORS } from "@workspace/touch-canvas";
-import type { CursorSettings } from "@workspace/touch-canvas";
-import { AGREEMENT, valenceCanvas } from "@workspace/valence-canvas/feature";
-import type { TouchStreams } from "@workspace/valence-canvas/feature";
+import {
+  AGREEMENT,
+  DEFAULT_VALENCE_CURSORS,
+  valenceCanvas,
+  ValenceCursorSettingsSchema,
+} from "@workspace/valence-canvas/feature";
+import type { TouchStreams, ValenceCursorSettings } from "@workspace/valence-canvas/feature";
 import { DEFAULT_SETTINGS, ValenceSettingsSchema } from "@workspace/valence/feature";
 import type { AxisLabels } from "@workspace/valence/feature";
 import { z } from "zod";
@@ -38,7 +41,7 @@ export interface WatchPartyState {
   speed: Speed;
   /** The words in the canvas's corners, if any. */
   axisLabels: AxisLabels | null;
-  cursors: CursorSettings;
+  cursors: ValenceCursorSettings;
 }
 
 /** What the front and the emcee see. */
@@ -49,7 +52,7 @@ export interface HostView extends WatchPartyState {
 
 export interface ParticipantView {
   axisLabels: AxisLabels | null;
-  cursors: CursorSettings;
+  cursors: ValenceCursorSettings;
 }
 
 export type EmceeAction =
@@ -63,7 +66,7 @@ export type EmceeAction =
   | { type: "captions"; captions: boolean }
   | { type: "speed"; speed: Speed }
   | { type: "axisLabels"; axisLabels: AxisLabels | null }
-  | { type: "cursors"; cursors: CursorSettings };
+  | { type: "cursors"; cursors: ValenceCursorSettings };
 
 export interface ValenceWatchPartyTypes {
   state: WatchPartyState;
@@ -89,8 +92,15 @@ function onHost(state: WatchPartyState, action: EmceeAction): WatchPartyState {
   }
 }
 
+/** `cursors`, as a view has them: a room saved before one of their settings gets the default. */
+const cursorsView = ({ cursors }: WatchPartyState): ValenceCursorSettings => ({
+  ...DEFAULT_VALENCE_CURSORS,
+  ...cursors,
+});
+
 const hostView = (state: WatchPartyState, { present }: RoomContext): HostView => ({
   ...state,
+  cursors: cursorsView(state),
   here: present.size,
 });
 
@@ -110,7 +120,7 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
     captions: false,
     speed: 1,
     axisLabels: AGREEMENT,
-    cursors: DEFAULT_CURSORS,
+    cursors: DEFAULT_VALENCE_CURSORS,
   },
   actions: {
     participant: z.never(),
@@ -132,14 +142,14 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
         type: z.literal("axisLabels"),
         axisLabels: ValenceSettingsSchema.shape.axisLabels,
       }),
-      z.object({ type: z.literal("cursors"), cursors: CursorSettingsSchema }),
+      z.object({ type: z.literal("cursors"), cursors: ValenceCursorSettingsSchema }),
     ]),
   },
   reduce: (state, event) => ({
     state: event.type === "acted" && event.role === "emcee" ? onHost(state, event.action) : state,
   }),
   views: {
-    participant: ({ axisLabels, cursors }) => ({ axisLabels, cursors }),
+    participant: (state) => ({ axisLabels: state.axisLabels, cursors: cursorsView(state) }),
     emcee: hostView,
     front: hostView,
   },

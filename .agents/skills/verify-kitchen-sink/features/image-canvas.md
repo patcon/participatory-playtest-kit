@@ -31,7 +31,7 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, and the network, f
 - **Refuse.** Fill the field with an `http://` address and submit: `$C ab desktop wait "$F form [role=alert]"`. The grid is unchanged. Do the same with a text file renamed to `.png`.
 - **Reload.** `$C ab desktop reload`, then press `[I can't use a phone right now]`, as the demo opens on its QR screen again. The added pictures are still in the grid, and the one picked still shows.
 - **Cursors off phones.** With Ann still pressing, `$C ab desktop click "$F button[aria-label=Tools]"; sleep 1; $C ab desktop find role switch click --name "Everyone’s cursors on phones"`. Her dot goes from Bob's phone and stays on the front. Press the switch again and it's back.
-- **Avatars.** `$C ab desktop find role combobox click --name Cursors; $C ab desktop find role option click --name Thumbs`. Her dot is a round face on every screen.
+- **Avatars.** `$C ab desktop find role combobox click --name Avatars; $C ab desktop find role option click --name Thumbs`. Her dot is a round face on every screen.
 - **Let go.** `$C ab ann mouse up`. Her cursor goes from every screen.
 - **Sims.** `$C ab desktop find role button click --name Start; $C ab desktop wait --text "20/20 connected"`. Twenty cursors wander between a few spots on the picture.
 - **Proof.** `$C proof desktop image-canvas/touching` and `$C proof bob image-canvas/others` while Ann presses.

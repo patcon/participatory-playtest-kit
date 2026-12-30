@@ -15,6 +15,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 - `wp-canvas`: the emcee takes the canvas off the front, and the video grows without loading again.
 - `wp-labels`: the emcee's `Axis labels` changes the words in the corners, on the front and the phones.
 - `wp-video`: the emcee changes the video with a link or an id. Anything else gives an error.
+- `wp-cursors`: `Avatars` and `Color cursors by valence`, in the Tools drawer, as valence canvas has them.
 - `wp-phones`: the emcee takes everyone else's cursors off phones, and puts them back.
 - `wp-reload`: a reloaded front carries on from the same time.
 - `wp-preview`: the emcee's preview of the front has a still in place of the video.

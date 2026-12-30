@@ -22,6 +22,8 @@ interface CursorsProps<S extends { touch: Touch }> {
    * cursors are grey, and nothing's tinted.
    */
   colorsAfter?: (dt: number) => ReadonlyMap<string, string>;
+  /** Draws cursors grey all the same, so `colorsAfter` only tints. */
+  grey?: boolean;
 }
 
 /** Everyone's cursors, read from the stream every frame rather than through React. */
@@ -31,6 +33,7 @@ function Cursors<S extends { touch: Touch }>({
   me,
   mine,
   colorsAfter,
+  grey = false,
 }: CursorsProps<S> & { mine: RefObject<Touch> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [paint] = useState(createPainter);
@@ -42,6 +45,7 @@ function Cursors<S extends { touch: Touch }>({
       mine: me === undefined ? undefined : { pid: me, touch: mine.current },
       avatars,
       colors: colorsAfter?.(dt),
+      grey,
     });
   });
   return <canvas className="absolute inset-0 size-full" data-testid="cursors" ref={canvas} />;

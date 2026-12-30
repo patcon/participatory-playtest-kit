@@ -2,10 +2,11 @@ import { useState } from "react";
 import type { RefObject } from "react";
 import { readStream } from "@workspace/room/client";
 import type { StreamStore } from "@workspace/room/client";
-import type { CursorSettings, Touch } from "@workspace/touch-canvas";
+import type { Touch } from "@workspace/touch-canvas";
 import { TouchCanvas } from "@workspace/touch-canvas/react";
 import type { AxisLabels, Valence } from "@workspace/valence/feature";
 import { createCursorColors } from "./cursorColors.ts";
+import type { ValenceCursorSettings } from "./feature.ts";
 import type { Corner } from "./geometry.ts";
 
 const NO_VALENCES: ReadonlyMap<string, number | null> = new Map<string, number | null>();
@@ -39,7 +40,7 @@ export interface Mine {
 
 /**
  * The touch canvas with the axis's words in its corners, each cursor in the colour of the valence
- * its phone sends, so at a coarse resolution it's one of a few. Moving a phone's own finger
+ * its phone sends, so at a coarse resolution it's one of a few, or grey if the emcee says so. Moving a phone's own finger
  * re-renders only when another word stands out.
  */
 export function CornerCanvas<S extends { touch: Touch; valence: Valence }>({
@@ -51,7 +52,7 @@ export function CornerCanvas<S extends { touch: Touch; valence: Valence }>({
 }: {
   /** Whose cursors to show; none without. */
   streams: StreamStore<S> | undefined;
-  settings: CursorSettings;
+  settings: ValenceCursorSettings;
   labels: AxisLabels | null;
   mine?: Mine;
   onTouch?: (touch: Touch) => void;
@@ -67,6 +68,7 @@ export function CornerCanvas<S extends { touch: Touch; valence: Valence }>({
         );
       }}
       cursors={settings}
+      grey={!settings.colorByValence}
       me={mine?.pid}
       onTouch={onTouch}
       ratio={null}

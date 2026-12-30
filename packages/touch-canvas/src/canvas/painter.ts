@@ -23,6 +23,8 @@ export interface Scene {
   avatars: AvatarStyle | null;
   /** Cursors' colours now, by pid, a new map whenever one changes. A phone's own also tints its canvas; a cursor without one is grey. */
   colors?: ReadonlyMap<string, string>;
+  /** Draws every cursor grey, and leaves `colors` only the tint. */
+  grey: boolean;
 }
 
 /**
@@ -38,7 +40,7 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
     ctx: CanvasRenderingContext2D,
     pid: string,
     { x, y }: Point,
-    { width, height, avatars, colors }: Scene,
+    { width, height, avatars, colors, grey }: Scene,
     scale: number,
   ) => {
     const size = avatars ? AVATAR : DOT;
@@ -47,7 +49,7 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
     const [cx, cy] = [x * width, y * height];
     ctx.beginPath();
     ctx.arc(cx, cy, sprite ? radius + 2 : radius, 0, 2 * Math.PI);
-    ctx.fillStyle = colors?.get(pid) ?? GREY;
+    ctx.fillStyle = (grey ? undefined : colors?.get(pid)) ?? GREY;
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "black";
@@ -78,10 +80,10 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
   };
 
   return (ctx, dt, scene) => {
-    const { width, height, touches, mine, avatars, colors } = scene;
+    const { width, height, touches, mine, avatars, colors, grey } = scene;
     const aimed = springs.aim(touches);
     const moved = springs.step(dt);
-    const now = [width, height, mine?.touch, avatars, colors, sprites.ready()];
+    const now = [width, height, mine?.touch, avatars, colors, grey, sprites.ready()];
     if (aimed || moved || now.some((value, i) => value !== drawn[i])) {
       drawn = now;
       draw(ctx, scene);

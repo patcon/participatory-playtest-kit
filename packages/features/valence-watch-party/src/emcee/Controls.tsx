@@ -1,10 +1,10 @@
 import type { ChannelsOf } from "@workspace/room";
 import type { StreamStore } from "@workspace/room/client";
-import { CursorFields } from "@workspace/touch-canvas/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { CycleButton } from "@workspace/ui/components/cycle-button";
 import { SliderField } from "@workspace/ui/components/slider-field";
 import { SwitchField } from "@workspace/ui/components/switch-field";
+import { ValenceCursorFields } from "@workspace/valence-canvas/parts";
 import { AxisLabelsField } from "@workspace/valence/parts";
 import { SPEEDS, THRESHOLD } from "../feature.ts";
 import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "../feature.ts";
@@ -101,7 +101,7 @@ export function AllControls({ view, streams, disabled, act }: ControlsProps) {
         videoId={view.videoId}
       />
       <QuickControls act={act} disabled={disabled} streams={streams} view={view} />
-      <CursorFields
+      <ValenceCursorFields
         cursors={view.cursors}
         onChange={(cursors) => act({ type: "cursors", cursors })}
       />

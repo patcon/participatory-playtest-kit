@@ -8,7 +8,7 @@ Talked through on 2026-12-27. A room of people each hold a finger on one shared 
 - Where a finger is is a valence too, so [valence](../../packages/features/valence/README.md)'s displays, groups and sound work with no one switching remotes.
 - The front starts on the canvas, with everyone's cursors. The emcee can switch it to any of valence's displays, and back.
 - The emcee can take everyone else's cursors off phones, for when people should answer for themselves.
-- Cursors can be avatars.
+- Cursors can be avatars, and the emcee picks whether valence colours them. Without it they're grey, and a phone still tints for its own finger.
 
 ## Decisions
 

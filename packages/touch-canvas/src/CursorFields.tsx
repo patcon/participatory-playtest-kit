@@ -3,7 +3,7 @@ import { SwitchField } from "@workspace/ui/components/switch-field";
 import type { AvatarStyle, CursorSettings } from "./cursors.ts";
 
 const AVATARS: Array<{ label: string; value: AvatarStyle | "none" }> = [
-  { label: "Dots", value: "none" },
+  { label: "None", value: "none" },
   { label: "Thumbs", value: "thumbs" },
   { label: "Shapes", value: "shapes" },
   { label: "Pixel art", value: "pixelArt" },
@@ -27,7 +27,7 @@ export function CursorFields({
       />
       <SelectField
         items={AVATARS}
-        label="Cursors"
+        label="Avatars"
         onChange={(style) =>
           onChange({ cursorsOnPhones, avatars: style === "none" ? null : style })
         }

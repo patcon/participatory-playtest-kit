@@ -4,10 +4,9 @@ import { connectRoom, readStream } from "@workspace/room/client";
 import type { RoomConnection } from "@workspace/room/client";
 import type { ChannelsOf, Role } from "@workspace/room";
 import { sleep, until } from "@workspace/room/testing";
-import { DEFAULT_CURSORS } from "@workspace/touch-canvas";
 import { createReporter } from "@workspace/valence-canvas/feature";
 import type { Touch } from "@workspace/valence-canvas/feature";
-import { AGREEMENT } from "@workspace/valence-canvas/feature";
+import { AGREEMENT, DEFAULT_VALENCE_CURSORS } from "@workspace/valence-canvas/feature";
 import { touchCrowd } from "@workspace/valence-canvas/simulation";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { LEVELS, valenceWatchParty } from "../src/feature.ts";
@@ -37,7 +36,7 @@ const DEFAULTS: HostView = {
   captions: false,
   speed: 1,
   axisLabels: AGREEMENT,
-  cursors: DEFAULT_CURSORS,
+  cursors: DEFAULT_VALENCE_CURSORS,
   here: 0,
 };
 
@@ -117,7 +116,7 @@ test("each of the emcee's settings reaches the front", async () => {
   await emcee.act({ type: "captions", captions: true });
   await emcee.act({ type: "speed", speed: 1.5 });
   await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true, speed: 1.5 });
-  const cursors = { cursorsOnPhones: false, avatars: "thumbs" } as const;
+  const cursors = { cursorsOnPhones: false, avatars: "thumbs", colorByValence: false } as const;
   await emcee.act({ type: "cursors", cursors });
   await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true, speed: 1.5, cursors });
   close();
@@ -169,7 +168,7 @@ test("only the emcee can act, not the front or phones", async () => {
     { type: "captions", captions: true },
     { type: "speed", speed: 2 },
     { type: "axisLabels", axisLabels: null },
-    { type: "cursors", cursors: { cursorsOnPhones: false, avatars: null } },
+    { type: "cursors", cursors: { ...DEFAULT_VALENCE_CURSORS, cursorsOnPhones: false } },
   ];
   for (const action of actions) {
     await expect(front.call("act", [action])).rejects.toThrow("This screen can't act.");
@@ -179,6 +178,13 @@ test("only the emcee can act, not the front or phones", async () => {
   front.close();
   guest.close();
   close();
+});
+
+test("a room saved before cursors had colorByValence has it on", () => {
+  const { colorByValence: _, ...cursors } = DEFAULT_VALENCE_CURSORS;
+  const saved = Object.assign({}, valenceWatchParty.initial, { cursors });
+  const room = { now: 0, present: new Set<string>() };
+  expect(valenceWatchParty.views.front(saved, room).cursors).toEqual(DEFAULT_VALENCE_CURSORS);
 });
 
 test("what isn't a video's id, a threshold or a jump is refused", async () => {
@@ -193,7 +199,7 @@ test("what isn't a video's id, a threshold or a jump is refused", async () => {
     { type: "threshold", thresholdPercent: 50.5 },
     { type: "jump", seconds: "10" },
     { type: "override", override: "stop" },
-    { type: "cursors", cursors: { ...DEFAULT_CURSORS, colour: "red" } },
+    { type: "cursors", cursors: { ...DEFAULT_VALENCE_CURSORS, colour: "red" } },
   ]) {
     await expect(emcee.call("act", [action])).rejects.toThrow(/emcee action/);
   }
@@ -228,7 +234,10 @@ test("a finger reaches the front and the other phones, until the emcee takes cur
     expect(read(other, "valence").a).toBe(1);
   }
 
-  await emcee.act({ type: "cursors", cursors: { cursorsOnPhones: false, avatars: null } });
+  await emcee.act({
+    type: "cursors",
+    cursors: { ...DEFAULT_VALENCE_CURSORS, cursorsOnPhones: false },
+  });
   await until(() => Object.keys(read(b, "touch")).length === 0, "no cursors on b");
   expect(b.getSnapshot().view?.cursors.cursorsOnPhones).toBe(false);
   a.touch(null);
@@ -236,7 +245,7 @@ test("a finger reaches the front and the other phones, until the emcee takes cur
   await sleep(100);
   expect(read(b, "touch")).toEqual({});
 
-  await emcee.act({ type: "cursors", cursors: DEFAULT_CURSORS });
+  await emcee.act({ type: "cursors", cursors: DEFAULT_VALENCE_CURSORS });
   await until(() => "a" in read(b, "touch"), "a back on b");
   a.close();
   b.close();
