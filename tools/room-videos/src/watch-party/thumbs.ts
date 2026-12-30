@@ -88,22 +88,47 @@ const anywhere = (): Point => ({ x: between(0.1, 0.9), y: between(0.1, 0.9) });
 /** Somewhere near neutral's corner, or up the line from it, leaning no more than `lean` either way. */
 const neutral = (lean: number) => pointFor(between(-lean, lean), between(0.05, 0.55));
 
-/** Quick strokes to anywhere, with the thumb up now and then between them, from one time until another. */
-function play(from: number, to: number) {
+/** How far one rush goes, as a share of the screen, and how long the thumb then stays. Most are small. */
+const SMALL = { share: 0.6, least: 0.04, most: 0.14 };
+const LARGE = { least: 0.35, most: 0.75 };
+const STAYS = { least: 0.12, most: 0.9 };
+
+/** Where a rush from `from` gets to: any way that keeps it on the screen. */
+function rushFrom(from: Point): Point {
+  const { least, most } = random() < SMALL.share ? SMALL : LARGE;
+  for (;;) {
+    // Another distance each time too, as from the middle there's no way far enough for the longest.
+    const far = between(least, most);
+    const way = between(0, 2 * Math.PI);
+    const to = { x: from.x + far * Math.cos(way), y: from.y + far * Math.sin(way) };
+    if (Math.min(to.x, to.y) > 0.06 && Math.max(to.x, to.y) < 0.94) {
+      return to;
+    }
+  }
+}
+
+/** A thumb played with from one time until another: it rushes, stays, and rushes again, up now and then between. */
+function play(from: number, to: number, starts = anywhere()) {
   const presses: Array<Press> = [];
   const moves: Array<Move> = [];
   let when = from;
+  let at = starts;
   while (when < to) {
     const down = when;
-    for (let strokes = 2 + Math.floor(random() * 4); strokes > 0 && when < to; strokes--) {
-      const seconds = between(0.22, 0.6);
-      moves.push({ when, seconds, to: anywhere() });
-      when += seconds + between(0, 0.2);
+    for (let rushes = 3 + Math.floor(random() * 4); rushes > 0 && when < to; rushes--) {
+      const next = rushFrom(at);
+      // A long one is faster, but still takes longer.
+      const seconds = 0.09 + 0.2 * Math.hypot(next.x - at.x, next.y - at.y) + between(0, 0.05);
+      moves.push({ when, seconds, to: next });
+      at = next;
+      // Squared, so most stays are short and a few are long.
+      when += seconds + STAYS.least + (STAYS.most - STAYS.least) * random() ** 2;
     }
     presses.push({ from: down, to: Math.min(when, to) });
-    const up = between(0.15, 0.45);
+    const up = between(0.15, 0.4);
     if (when < to) {
-      moves.push({ when, seconds: up, to: anywhere() });
+      at = anywhere();
+      moves.push({ when, seconds: up, to: at });
     }
     when += up;
   }
@@ -112,9 +137,9 @@ function play(from: number, to: number) {
 
 /** Neutral until "dream", with small drifts now and then. */
 function listen(from: number, until: number): Array<Move> {
-  const moves = [{ when: from, seconds: between(0.8, 1.4), to: neutral(0.1) }];
+  const moves = [{ when: from, seconds: between(0.35, 0.6), to: neutral(0.1) }];
   for (let when = from + between(2.5, 5); when < until; when += between(2.5, 5)) {
-    moves.push({ when, seconds: between(0.6, 1.2), to: neutral(random() < 0.2 ? 0.25 : 0.1) });
+    moves.push({ when, seconds: between(0.25, 0.5), to: neutral(random() < 0.2 ? 0.25 : 0.1) });
   }
   return moves;
 }
@@ -155,18 +180,18 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
     const answers = between(STRUGGLE.from, STRUGGLE.to);
     const done = skips + between(0.1, 0.8);
     const before = play(starts, answers);
-    const after = play(done, settles);
     const to = pointFor((side % 2 ? -1 : 1) * between(0.85, 1), between(0, 1));
+    const after = play(done, settles, to);
     return {
       presses: [...before.presses, { from: answers, to: done }, ...after.presses],
       moves: [...before.moves, { when: answers, seconds: between(0.22, 0.38), to }, ...after.moves],
     };
   }
 
-  /** The late ones come down one by one, the second making enough. */
+  /** Players are neutral before the skip's done, so it isn't whoever it lands on that settles them. The late ones come down one by one after it, the second making enough. */
   const settlesAt = (id: string) => {
     const late = TOUCHING.indexOf(id) - PLAYERS.length;
-    return late < 0 ? skipped + between(0, 1.4) : enough + (late - 1) * 0.6;
+    return late < 0 ? skipped - between(0.7, 1.4) : enough + (late - 1) * 0.6;
   };
 
   const answering = TOUCHING.map((id) => ({ id, order: lifts.has(id) ? 0.5 : random() }))

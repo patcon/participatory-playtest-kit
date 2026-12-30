@@ -25,10 +25,10 @@ export const JOINING = joining("valence-watch-party", 1.8, EVERYONE_IN);
 /** The emcee has touch decide, which pauses it, once "struggle having conversations about" is said, and skips to the clip. */
 const HANDED_OVER = EVERYONE_IN + 1.1;
 const SKIPS = HANDED_OVER + 0.5;
-const SKIP_SECONDS = 2.6;
+const SKIP_SECONDS = 3.4;
 const SKIPPED = SKIPS + SKIP_SECONDS;
-/** Thumbs settle once it's skipped, and enough are down a while after. */
-const ENOUGH = SKIPPED + 2.2;
+/** Thumbs settle as the skip ends, and enough are down soon after. */
+const ENOUGH = SKIPPED + 1.2;
 
 /** How far into the clip it pauses, for too few thumbs: just before "dream". They're short the app's second before. */
 const PAUSES_AT = 15.2;
