@@ -27,6 +27,7 @@ With the dev server, for either film:
 | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `src/film.ts`                 | What a film is: a shot for any time, worked out from that alone, its sound, and the videos to make.  |
 | `src/room.ts`                 | The room, in three.js: the phones, their glow, the front screen and the camera.                      |
+| `src/backdrop.ts`             | What makes the front a projector's: its lifted blacks, and the curtain its picture lights.           |
 | `src/audience.ts`             | Who sits where, their codes, and whose they enter.                                                   |
 | `src/joining.ts`, `src/qr.ts` | Everyone joining by the code on the front, a real one that opens the demo.                           |
 | `src/sound.ts`                | What the viewer hears: the app's own voice for each phone, or a recording from the front's speakers. |
