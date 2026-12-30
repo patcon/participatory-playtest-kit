@@ -8,6 +8,8 @@ export interface PlayerPort {
   pause(): void;
   /** Paused, it stays paused, and `time` says the old time until it plays. Not yet played, or ended, it would play: `cue` instead. */
   seek(seconds: number): void;
+  /** Turned off, they come back each time it plays. */
+  captions(on: boolean): void;
   time(): number;
   /** 0 until the video is cued. */
   duration(): number;
@@ -33,6 +35,7 @@ export interface Wanted {
   videoId: string;
   /** Every jump so far, in seconds, added up. */
   jumped: number;
+  captions: boolean;
   playing: boolean;
 }
 
@@ -70,7 +73,7 @@ export function createController({
   startAt: number;
   onReport: (report: PlayerReport) => void;
 }): Controller {
-  let { videoId, jumped, playing } = wanted;
+  let { videoId, jumped, captions, playing } = wanted;
   let port: PlayerPort | undefined;
   let status: PlayerStatus = "loading";
   /** Where the video is meant to be, from when it's loaded or jumped until it has played for a while; the player's own time isn't to be believed before. */
@@ -125,6 +128,9 @@ export function createController({
 
   const enter = (next: PlayerStatus) => {
     status = next;
+    if (status === "playing" && !captions) {
+      port?.captions(false);
+    }
     settle();
     converge();
     report();
@@ -214,8 +220,12 @@ export function createController({
     },
     follow: (next) => {
       const by = next.jumped - jumped;
+      const captioned = next.captions !== captions;
       const another = next.videoId !== videoId;
-      ({ videoId, jumped, playing } = next);
+      ({ videoId, jumped, captions, playing } = next);
+      if (captioned) {
+        port?.captions(captions);
+      }
       if (another) {
         load(0);
         return;

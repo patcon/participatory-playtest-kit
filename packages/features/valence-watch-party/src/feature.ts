@@ -27,6 +27,8 @@ export interface WatchPartyState {
   /** Every jump so far, in seconds, added up: each front applies what's been added since it last looked, so quick taps all count. */
   jumped: number;
   canvasOnFront: boolean;
+  /** Whether the video has its captions, if it has any. */
+  captions: boolean;
   cursors: CursorSettings;
 }
 
@@ -48,6 +50,7 @@ export type EmceeAction =
   /** Moves the video on by `seconds`, or back when it's below 0. */
   | { type: "jump"; seconds: number }
   | { type: "canvasOnFront"; canvasOnFront: boolean }
+  | { type: "captions"; captions: boolean }
   | { type: "cursors"; cursors: CursorSettings };
 
 export interface ValenceWatchPartyTypes {
@@ -92,6 +95,7 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
     override: null,
     jumped: 0,
     canvasOnFront: true,
+    captions: false,
     cursors: DEFAULT_CURSORS,
   },
   actions: {
@@ -108,6 +112,7 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
       }),
       z.object({ type: z.literal("jump"), seconds: z.number().int() }),
       z.object({ type: z.literal("canvasOnFront"), canvasOnFront: z.boolean() }),
+      z.object({ type: z.literal("captions"), captions: z.boolean() }),
       z.object({ type: z.literal("cursors"), cursors: CursorSettingsSchema }),
     ]),
   },

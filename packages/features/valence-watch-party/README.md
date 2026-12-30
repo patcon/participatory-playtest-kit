@@ -15,7 +15,7 @@ vp run @workspace/valence-watch-party#typecheck
 | `@workspace/valence-watch-party/tools`      | `src/tools.tsx`           | `Simulator`, up to 50 sims from one tab, which can be told to keep touching.               |
 | `@workspace/valence-watch-party/styles.css` | `src/styles.css`          | Import it in an app's CSS: it points Tailwind at these screens and the canvas's.           |
 
-- `src/feature.ts` — the emcee's actions are `video`, `threshold`, `override`, `jump`, `canvasOnFront` and `cursors`. The front and phones have none. The front's and the emcee's views are the whole state, and `here`, how many people are here. A `video` with a new id puts `override` back to null. Each front sends what its player is doing on the host stream `player`, which the emcee reads.
+- `src/feature.ts` — the emcee's actions are `video`, `threshold`, `override`, `jump`, `canvasOnFront`, `captions` and `cursors`. The front and phones have none. The front's and the emcee's views are the whole state, and `here`, how many people are here. A `video` with a new id puts `override` back to null. Each front sends what its player is doing on the host stream `player`, which the emcee reads.
 - `src/gate.ts` — how many must touch, and whether the video is to play. Enough plays it at once. Too few pause it after a second. An override applies at once.
 - `src/player/controller.ts` — keeps a player doing what's wanted, and reports it. It knows the player only as a `PlayerPort`. `src/player/fakeYouTube.ts` is one that behaves as YouTube's was measured to, for its tests.
 - `src/player/youtube.ts` — the real one: loads YouTube's script once a page, and puts a player in an element.

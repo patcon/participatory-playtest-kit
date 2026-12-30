@@ -55,6 +55,17 @@ export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
           >
             <RotateCwIcon />+{JUMP_S}s
           </Button>
+          <Button
+            aria-label="Captions"
+            aria-pressed={view.captions}
+            className="h-10 px-4"
+            disabled={disabled}
+            onClick={() => act({ type: "captions", captions: !view.captions })}
+            title="Captions"
+            variant={view.captions ? "default" : "outline"}
+          >
+            CC
+          </Button>
         </div>
       </div>
       <div className="flex flex-col gap-3">

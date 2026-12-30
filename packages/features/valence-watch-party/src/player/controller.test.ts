@@ -30,7 +30,7 @@ function front({
 }: { clicked?: boolean; startAt?: number } & Partial<Wanted> = {}) {
   const youtube = fakeYouTube({ [FILM]: 100, [OTHER]: 50 });
   const reports: Array<PlayerReport> = [];
-  let wanted: Wanted = { videoId: FILM, jumped: 0, playing: false, ...first };
+  let wanted: Wanted = { videoId: FILM, jumped: 0, captions: false, playing: false, ...first };
   const controller = createController({
     wanted,
     startAt,
@@ -234,6 +234,24 @@ test("a player that breaks down over a jump, or while paused, keeps its place", 
   expect(screen.now).toMatchObject({ status: "cued", seconds: 50 });
 });
 
+test("captions stay off through pauses and jumps, until they're turned on, and off again", () => {
+  const screen = front({ playing: true });
+  wait(2000);
+  expect(screen.youtube.captions).toBe(false);
+  screen.want({ playing: false });
+  wait(500);
+  screen.want({ playing: true, jumped: 10 });
+  wait(2000);
+  expect(screen.youtube.captions).toBe(false);
+  screen.want({ captions: true });
+  expect(screen.youtube.captions).toBe(true);
+  screen.want({ jumped: 20 });
+  wait(2000);
+  expect(screen.youtube.captions).toBe(true);
+  screen.want({ captions: false });
+  expect(screen.youtube.captions).toBe(false);
+});
+
 test("a new video starts from its beginning, playing or still as the last was", () => {
   const screen = front({ playing: true });
   wait(20_000);
@@ -260,13 +278,13 @@ test("what's wanted before the player has loaded is done once it has", () => {
   const youtube = fakeYouTube({ [FILM]: 100, [OTHER]: 50 });
   youtube.clickPage();
   const controller = createController({
-    wanted: { videoId: FILM, jumped: 0, playing: false },
+    wanted: { videoId: FILM, jumped: 0, captions: false, playing: false },
     startAt: 0,
     onReport: () => {},
   });
   open.push(controller);
-  controller.follow({ videoId: OTHER, jumped: 0, playing: true });
-  controller.follow({ videoId: OTHER, jumped: 10, playing: true });
+  controller.follow({ videoId: OTHER, jumped: 0, captions: false, playing: true });
+  controller.follow({ videoId: OTHER, jumped: 10, captions: false, playing: true });
   youtube.load(controller.events);
   wait(1000);
   expect(youtube.videoId).toBe(OTHER);

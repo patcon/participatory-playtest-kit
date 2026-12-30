@@ -8,6 +8,9 @@ interface YouTubePlayer {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number | undefined;
   getDuration(): number | undefined;
+  /** Undocumented, so they may go: only these turn captions on and off while a video plays. */
+  loadModule?(module: "captions"): void;
+  unloadModule?(module: "captions"): void;
   destroy(): void;
 }
 
@@ -45,8 +48,11 @@ const STATES = new Map<number, PortState>([
   [5, "cued"],
 ]);
 
-/** No controls, as the room has its own, and no keys, as they'd fight it. */
-const PLAYER_VARS = { controls: 0, disablekb: 1, playsinline: 1, rel: 0 };
+/**
+ * No controls, as the room has its own, and no keys, as they'd fight it. Captions are on, whatever this
+ * browser prefers, as otherwise they can't be turned on later.
+ */
+const PLAYER_VARS = { cc_load_policy: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0 };
 
 /** YouTube's error for a fault in its player. The others are about the video, and stay true of it. */
 const PLAYER_BROKE = 5;
@@ -110,6 +116,8 @@ export function openPlayer(
             play: () => opened.playVideo(),
             pause: () => opened.pauseVideo(),
             seek: (seconds) => opened.seekTo(seconds, true),
+            captions: (on) =>
+              on ? opened.loadModule?.("captions") : opened.unloadModule?.("captions"),
             time: () => opened.getCurrentTime() ?? 0,
             duration: () => opened.getDuration() ?? 0,
           }),

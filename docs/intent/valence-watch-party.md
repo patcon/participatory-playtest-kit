@@ -32,6 +32,7 @@ Measured in Chrome 159 on 2026-12-29, as [its reference](https://developers.goog
 - `seekTo` on a video that's cued and has never played starts it. `cueVideoById` with `startSeconds` loads it at a time and stays still, so jumps before the first play, or after the end, use that.
 - Clicking the video pauses it, even with no controls. The controller puts it back.
 - A missing video gives `onError` 150, not 100.
+- Captions can be turned off and on while a video plays only with `unloadModule` and `loadModule`, which YouTube doesn't document. Turned off, they come back each time it plays, so the front turns them off again. `loadModule` does nothing in a browser whose own preference is off, unless the player was made with `cc_load_policy: 1`.
 - A jump while playing can stall and then give `onError` 5, a fault in the player rather than the video. The front loads the video again where it was. Any other error is final until a new video.
 - After the end, `pauseVideo` changes nothing and `playVideo` would start it over. So it holds still until a jump back or a new video.
 

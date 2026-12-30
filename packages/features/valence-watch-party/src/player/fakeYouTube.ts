@@ -6,7 +6,8 @@ const LAG_MS = 20;
 /**
  * A stand-in for YouTube's player that behaves as the real one was measured to in Chrome 159: it won't
  * play before the page is clicked, says the old time after a jump while paused, plays when it's jumped
- * before its first play, and starts over when it's played after the end. For fake timers.
+ * before its first play, starts over when it's played after the end, and has its captions back whenever
+ * it plays. For fake timers.
  */
 export function fakeYouTube(videos: Record<string, number>) {
   let events: PlayerEvents | undefined;
@@ -20,6 +21,7 @@ export function fakeYouTube(videos: Record<string, number>) {
   let next: ReturnType<typeof setTimeout> | undefined;
   /** How often it's been told to play. */
   let plays = 0;
+  let captions = true;
 
   const length = () => videos[videoId] ?? 0;
   const now = () => (state === "playing" ? head + (Date.now() - playedAt) / 1000 : said);
@@ -39,6 +41,7 @@ export function fakeYouTube(videos: Record<string, number>) {
     become("buffering");
     later(() => {
       playedAt = Date.now();
+      captions = true;
       become("playing");
       later(
         () => {
@@ -99,6 +102,9 @@ export function fakeYouTube(videos: Record<string, number>) {
             run();
           }
         },
+        captions: (on) => {
+          captions = on;
+        },
         time: now,
         duration: length,
       });
@@ -133,6 +139,9 @@ export function fakeYouTube(videos: Record<string, number>) {
     /** Where the video really is. */
     get at() {
       return state === "playing" ? now() : head;
+    },
+    get captions() {
+      return captions;
     },
     get plays() {
       return plays;
