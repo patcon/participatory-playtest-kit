@@ -6,7 +6,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 
 - `wp-touch`: the video plays once enough of the people here touch, and pauses about a second after too few do.
 - `wp-blocked`: a front that hasn't been clicked shows `Start video`, and the emcee reads `The front needs a click to start`.
-- `wp-override`: `Touch`, `Play` and `Pause`, on the front and on the emcee's page, stay the same on both.
+- `wp-override`: `Touch`, `Play` and `Pause` on the emcee's page. The front has none of them.
 - `wp-jump`: the emcee jumps back and forward 10 s, playing or paused.
 - `wp-threshold`: the emcee sets how many must touch, from 5% to 100%.
 - `wp-canvas`: the emcee takes the canvas off the front, and the video grows without loading again.
@@ -26,11 +26,11 @@ A YouTube video on the front that plays only while enough people keep a finger o
 
 Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=front]'`, and the network, for YouTube.
 
-- **Open.** `url=$($C demo valence-watch-party | tail -1)`. The front has the video, the canvas to its right, and a strip that reads `0 of 0 touching, needs 1`. The emcee's page reads the same, and `Ready · 0:00 / ` with the video's length.
+- **Open.** `url=$($C demo valence-watch-party | tail -1)`. The front has the video, the canvas to its right, and a strip with a bar and `0 touching`, `needs 1`, `0 connected`. The emcee's page reads `0 of 0 touching, needs 1`, has the bar above the threshold's slider, and `Ready · 0:00 / ` with the video's length.
 - **Two people.** `for p in ann bob; do $C ab $p open "${url%demo}participate"; $C ab $p wait '[aria-label=Connected]'; done; $C ab desktop wait --text "0 of 2 touching, needs 2"`.
 - **Touch.** `$C ab ann mouse move 300 300; $C ab ann mouse down`. It reads `1 of 2 touching, needs 2`, and the video stays still. `$C ab bob mouse move 600 300; $C ab bob mouse down; $C ab desktop wait --text "Playing"`. The video plays, and the emcee's time goes up.
 - **Lift.** `$C ab bob mouse up; $C ab desktop wait --text "Paused"`. It pauses about a second later. Press again and it plays.
-- **Override.** `$C ab desktop click "$S [aria-label=Playback] button:nth-of-type(3)"`. It pauses at once, with both fingers down, and `Pause` is the one pressed on the emcee's page too. The emcee's second button there plays it, and the first hands it back to touch.
+- **Override.** `$C ab desktop click "$F [aria-label=Playback] button:nth-of-type(3)"`. It pauses at once, with both fingers down. The second button plays it, and the first hands it back to touch.
 - **Jump.** `$C ab desktop find role button click --name "Forward 10 seconds"`, twice quickly. The emcee's time is 20 s on. Do it while paused as well: it stays paused, and plays from there.
 - **Threshold.** Set `Touching needed to play` to 50% with the arrow keys. It reads `needs 1`, and one finger plays it.
 - **Canvas off.** `$C ab desktop find role switch click --name "Canvas on front"`. The canvas slides away, the video takes its room, and it plays on from the same time. Switch it back.
@@ -45,7 +45,7 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=f
 
 - The demo page has been clicked by the time it's open, so its front isn't blocked. Only a front opened by itself is.
 - The video is in an iframe from YouTube: a snapshot has little of it, so read its state on the emcee's page, and look at the screenshots.
-- `Touch`, `Play`, `Pause` are on the front and the emcee's page, and in the drawer. Scope them.
+- `Touch`, `Play`, `Pause` are on the emcee's page and in the drawer. Scope them.
 - The tools drawer slides in: a control clicked before it settles is refused as covered.
 - Sims lift their fingers at times, so with the threshold high the video stops and starts.
 - The QR code starts over the canvas. With the canvas off the front, that's over the video.

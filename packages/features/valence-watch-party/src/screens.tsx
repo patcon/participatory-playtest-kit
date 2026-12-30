@@ -15,13 +15,12 @@ import { AGREEMENT } from "@workspace/valence-canvas/feature";
 import { CornerCanvas, useCornerTouch } from "@workspace/valence-canvas/parts";
 import { AllControls, QuickControls } from "./emcee/Controls.tsx";
 import { LEVELS, valenceWatchParty } from "./feature.ts";
-import type { EmceeAction, HostView, OverrideAction, ValenceWatchPartyTypes } from "./feature.ts";
+import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "./feature.ts";
 import { Stage } from "./front/Stage.tsx";
 import { Strip } from "./front/Strip.tsx";
 import { isEnough, shouldPlay } from "./gate.ts";
 import { useGate } from "./hooks/effects/useGate.ts";
 import { usePlayer } from "./hooks/effects/usePlayer.ts";
-import { PlaybackControl } from "./PlaybackControl.tsx";
 import type { PlayerReport } from "./player/report.ts";
 import { useTouching } from "./useTouching.ts";
 import { FAILED, playerText, touchingText } from "./wording.ts";
@@ -34,17 +33,12 @@ const QR_OVER_CANVAS: QrPlacement = { left: 1, top: 0.64, size: 1 / 4 };
 interface FrontScreenProps {
   view: HostView;
   streams: Streams;
-  /** False until the room answers. */
-  connected: boolean;
-  act: (action: OverrideAction) => void;
 }
 
 /** The front with its player, which plays while enough people touch, or as the override says. */
 function LiveScreen({
   view,
   streams,
-  connected,
-  act,
   storageKey,
   onReport,
 }: FrontScreenProps & { storageKey: string; onReport: (report: PlayerReport) => void }) {
@@ -58,22 +52,7 @@ function LiveScreen({
       canvas={<CornerCanvas labels={AGREEMENT} settings={view.cursors} streams={streams} />}
       canvasShown={view.canvasOnFront}
       strip={
-        <Strip
-          control={
-            <PlaybackControl
-              disabled={!connected}
-              onChange={(next) => {
-                act({ type: "override", override: next });
-                // This click is what a blocked player was waiting for.
-                if (next !== "pause") {
-                  start();
-                }
-              }}
-              override={override}
-            />
-          }
-          touching={touchingText(touching, here, thresholdPercent)}
-        >
+        <Strip here={here} thresholdPercent={thresholdPercent} touching={touching}>
           {report.status === "blocked" && (
             <Button className="h-10" onClick={start}>
               Start video
@@ -92,23 +71,14 @@ function LiveScreen({
 }
 
 /** The front without a player, for the emcee's preview: a still of the video in its place. */
-function StillScreen({ view, streams, connected, act }: FrontScreenProps) {
+function StillScreen({ view, streams }: FrontScreenProps) {
   const touching = useTouching(streams);
   return (
     <Stage
       canvas={<CornerCanvas labels={AGREEMENT} settings={view.cursors} streams={streams} />}
       canvasShown={view.canvasOnFront}
       strip={
-        <Strip
-          control={
-            <PlaybackControl
-              disabled={!connected}
-              onChange={(override) => act({ type: "override", override })}
-              override={view.override}
-            />
-          }
-          touching={touchingText(touching, view.here, view.thresholdPercent)}
-        />
+        <Strip here={view.here} thresholdPercent={view.thresholdPercent} touching={touching} />
       }
       video={
         <img
@@ -123,13 +93,8 @@ function StillScreen({ view, streams, connected, act }: FrontScreenProps) {
 
 /** /front: the video, and the canvas with everyone's cursors. `preview`, for the emcee's, plays nothing. */
 export function Front({ uuid, preview = false }: { uuid: string; preview?: boolean }) {
-  const { status, streams, view, act, sample } = useRoom(valenceWatchParty, uuid, "front");
-  const screen = view && {
-    view,
-    streams,
-    connected: status === "open",
-    act: (action: OverrideAction) => void act(action),
-  };
+  const { status, streams, view, sample } = useRoom(valenceWatchParty, uuid, "front");
+  const screen = view && { view, streams };
   return (
     <div className="grid min-h-96 place-self-stretch">
       <FrontLayout
@@ -238,6 +203,7 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
   const pid = useParticipantId("emcee", previewPid);
   const controls = view && {
     view,
+    streams,
     disabled: status !== "open",
     act: (action: EmceeAction) => void act(action),
   };

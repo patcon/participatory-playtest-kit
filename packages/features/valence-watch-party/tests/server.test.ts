@@ -124,24 +124,25 @@ test("quick jumps add up", async () => {
   close();
 });
 
-test("the emcee and the front both override touch, and a new video has touch decide again", async () => {
-  const { emcee, front, shows, close } = await room();
+test("the emcee overrides touch, and a new video has touch decide again", async () => {
+  const { emcee, shows, close } = await room();
   await emcee.act({ type: "override", override: "play" });
   await shows({ override: "play" });
-  await front.act({ type: "override", override: "pause" });
+  await emcee.act({ type: "override", override: "pause" });
   await shows({ override: "pause" });
   await emcee.act({ type: "video", videoId: "M7lc1UVf-VE" });
   await shows({ videoId: "M7lc1UVf-VE", override: null });
   close();
 });
 
-test("the front can do nothing else, and phones nothing at all", async () => {
+test("only the emcee can act, not the front or phones", async () => {
   const { uuid, shows, close } = await room();
   const [front, guest] = [
     stray(uuid, { role: "front" }),
     stray(uuid, { role: "participant", pid: "a" }),
   ];
   const actions: Array<EmceeAction> = [
+    { type: "override", override: "play" },
     { type: "video", videoId: "M7lc1UVf-VE" },
     { type: "threshold", thresholdPercent: 50 },
     { type: "jump", seconds: 10 },
@@ -152,9 +153,6 @@ test("the front can do nothing else, and phones nothing at all", async () => {
     await expect(front.call("act", [action])).rejects.toThrow(/front action/);
     await expect(guest.call("act", [action])).rejects.toThrow(/participant action/);
   }
-  await expect(guest.call("act", [{ type: "override", override: "play" }])).rejects.toThrow(
-    /participant action/,
-  );
   await shows({ here: 1 });
   front.close();
   guest.close();

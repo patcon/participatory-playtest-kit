@@ -1,11 +1,15 @@
 import { RotateCcwIcon, RotateCwIcon } from "lucide-react";
+import type { ChannelsOf } from "@workspace/room";
+import type { StreamStore } from "@workspace/room/client";
 import { CursorFields } from "@workspace/touch-canvas/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { SliderField } from "@workspace/ui/components/slider-field";
 import { SwitchField } from "@workspace/ui/components/switch-field";
 import { THRESHOLD } from "../feature.ts";
-import type { EmceeAction, HostView } from "../feature.ts";
+import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "../feature.ts";
 import { PlaybackControl } from "../PlaybackControl.tsx";
+import { TouchBar } from "../TouchBar.tsx";
+import { useTouching } from "../useTouching.ts";
 import { VideoField } from "./VideoField.tsx";
 
 /** How far a jump goes, in seconds. */
@@ -15,12 +19,14 @@ const percent = (value: number) => `${value}%`;
 
 interface ControlsProps {
   view: HostView;
+  streams: StreamStore<ChannelsOf<ValenceWatchPartyTypes>>;
   disabled: boolean;
   act: (action: EmceeAction) => void;
 }
 
 /** What the emcee reaches for while the video plays. */
-export function QuickControls({ view, disabled, act }: ControlsProps) {
+export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
+  const touching = useTouching(streams);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -51,15 +57,18 @@ export function QuickControls({ view, disabled, act }: ControlsProps) {
           </Button>
         </div>
       </div>
-      <SliderField
-        {...THRESHOLD}
-        disabled={disabled}
-        format={percent}
-        label="Touching needed to play"
-        onChange={(thresholdPercent) => act({ type: "threshold", thresholdPercent })}
-        step={1}
-        value={view.thresholdPercent}
-      />
+      <div className="flex flex-col gap-3">
+        <TouchBar here={view.here} thresholdPercent={view.thresholdPercent} touching={touching} />
+        <SliderField
+          {...THRESHOLD}
+          disabled={disabled}
+          format={percent}
+          label="Touching needed to play"
+          onChange={(thresholdPercent) => act({ type: "threshold", thresholdPercent })}
+          step={1}
+          value={view.thresholdPercent}
+        />
+      </div>
       <SwitchField
         checked={view.canvasOnFront}
         label="Canvas on front"
@@ -70,7 +79,7 @@ export function QuickControls({ view, disabled, act }: ControlsProps) {
 }
 
 /** Every setting: the video, `QuickControls`, and everyone's cursors. */
-export function AllControls({ view, disabled, act }: ControlsProps) {
+export function AllControls({ view, streams, disabled, act }: ControlsProps) {
   return (
     <div className="flex flex-col gap-6 text-sm">
       <VideoField
@@ -78,7 +87,7 @@ export function AllControls({ view, disabled, act }: ControlsProps) {
         onChange={(videoId) => act({ type: "video", videoId })}
         videoId={view.videoId}
       />
-      <QuickControls act={act} disabled={disabled} view={view} />
+      <QuickControls act={act} disabled={disabled} streams={streams} view={view} />
       <CursorFields
         cursors={view.cursors}
         onChange={(cursors) => act({ type: "cursors", cursors })}

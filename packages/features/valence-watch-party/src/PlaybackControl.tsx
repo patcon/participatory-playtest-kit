@@ -10,7 +10,7 @@ const CHOICES: Array<{ label: string; icon: ReactNode; title: string; override: 
   { label: "Pause", icon: <PauseIcon />, title: "Pause whoever’s touching", override: "pause" },
 ];
 
-/** What decides whether the video plays: touch, or the emcee or the front saying so. */
+/** What decides whether the video plays: touch, or the emcee saying so. */
 export function PlaybackControl({
   className,
   override,

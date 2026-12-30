@@ -15,14 +15,14 @@ vp run @workspace/valence-watch-party#typecheck
 | `@workspace/valence-watch-party/tools`      | `src/tools.tsx`           | `Simulator`, up to 50 sims from one tab.                                                   |
 | `@workspace/valence-watch-party/styles.css` | `src/styles.css`          | Import it in an app's CSS: it points Tailwind at these screens and the canvas's.           |
 
-- `src/feature.ts` — the emcee's actions are `video`, `threshold`, `override`, `jump`, `canvasOnFront` and `cursors`. The front has `override` only, and phones none. The front's and the emcee's views are the whole state, and `here`, how many people are here. A `video` with a new id puts `override` back to null. Each front sends what its player is doing on the host stream `player`, which the emcee reads.
+- `src/feature.ts` — the emcee's actions are `video`, `threshold`, `override`, `jump`, `canvasOnFront` and `cursors`. The front and phones have none. The front's and the emcee's views are the whole state, and `here`, how many people are here. A `video` with a new id puts `override` back to null. Each front sends what its player is doing on the host stream `player`, which the emcee reads.
 - `src/gate.ts` — how many must touch, and whether the video is to play. Enough plays it at once. Too few pause it after a second. An override applies at once.
 - `src/player/controller.ts` — keeps a player doing what's wanted, and reports it. It knows the player only as a `PlayerPort`. `src/player/fakeYouTube.ts` is one that behaves as YouTube's was measured to, for its tests.
 - `src/player/youtube.ts` — the real one: loads YouTube's script once a page, and puts a player in an element.
 - `src/player/report.ts` — `PlayerReport`, what a front says its player is doing.
 - `src/hooks/effects/usePlayer.ts` — a player for as long as the front is mounted. It keeps how far the video has got in session storage, so a reload carries on from there.
 - `src/videoId.ts` — `parseVideoId`, the video a link is to: watch, youtu.be, shorts, embed and live links on YouTube's own hosts, or a bare id.
-- `src/front/` — `Stage`, the video with the canvas beside it, or under it on a tall screen, and `Strip`, which is under both. Nothing goes over the video.
+- `src/front/` — `Stage`, the video with the canvas beside it, or under it on a tall screen, and `Strip`, which is under both and has `TouchBar`, how many are touching against how many must. The emcee has the bar too. Nothing goes over the video.
 - `src/emcee/Controls.tsx` — `QuickControls`, on the emcee's page, and `AllControls`, those and the rest, in the Tools drawer.
 - `Front` with `preview`, for the emcee's, shows a still of the video. It makes no player and sends no `player`.
 - `tests/server.test.ts` — the room's behaviour, against `tests/worker`, a Worker that serves only this feature's room. The gate, the controller and the links have unit tests beside them.

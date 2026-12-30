@@ -15,7 +15,7 @@ export const LEVELS = DEFAULT_SETTINGS.levels;
 /** The least and the most the emcee can ask for, in percent of the people here. */
 export const THRESHOLD = { min: 5, max: 100 };
 
-/** What the emcee or the front has the video do whoever's touching, or null for touch to decide. */
+/** What the emcee has the video do whoever's touching, or null for touch to decide. */
 export type Override = "play" | "pause" | null;
 
 export interface WatchPartyState {
@@ -40,14 +40,8 @@ export interface ParticipantView {
   cursors: CursorSettings;
 }
 
-/** All the front can do: its own Play and Pause. */
-export interface OverrideAction {
-  type: "override";
-  override: Override;
-}
-
 export type EmceeAction =
-  | OverrideAction
+  | { type: "override"; override: Override }
   /** Shows another video, with touch deciding again. */
   | { type: "video"; videoId: string }
   | { type: "threshold"; thresholdPercent: number }
@@ -58,7 +52,7 @@ export type EmceeAction =
 
 export interface ValenceWatchPartyTypes {
   state: WatchPartyState;
-  actions: { participant: never; emcee: EmceeAction; front: OverrideAction };
+  actions: { participant: never; emcee: EmceeAction };
   views: { participant: ParticipantView; emcee: HostView; front: HostView };
   streams: TouchStreams;
   /** What each front's player is doing. */
@@ -85,11 +79,6 @@ const hostView = (state: WatchPartyState, { present }: RoomContext): HostView =>
   here: present.size,
 });
 
-const OverrideSchema = z.object({
-  type: z.literal("override"),
-  override: z.enum(["play", "pause"]).nullable(),
-});
-
 /**
  * One YouTube video on the front that plays only while enough people keep a finger on their phones'
  * corner canvas. The room keeps what the emcee sets; whether to play is the front's to work out, as
@@ -108,7 +97,10 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
   actions: {
     participant: z.never(),
     emcee: z.discriminatedUnion("type", [
-      OverrideSchema,
+      z.object({
+        type: z.literal("override"),
+        override: z.enum(["play", "pause"]).nullable(),
+      }),
       z.object({ type: z.literal("video"), videoId: z.string().regex(VIDEO_ID) }),
       z.object({
         type: z.literal("threshold"),
@@ -118,11 +110,9 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
       z.object({ type: z.literal("canvasOnFront"), canvasOnFront: z.boolean() }),
       z.object({ type: z.literal("cursors"), cursors: CursorSettingsSchema }),
     ]),
-    front: OverrideSchema,
   },
   reduce: (state, event) => ({
-    state:
-      event.type === "acted" && event.role !== "participant" ? onHost(state, event.action) : state,
+    state: event.type === "acted" && event.role === "emcee" ? onHost(state, event.action) : state,
   }),
   views: {
     participant: ({ cursors }) => ({ cursors }),

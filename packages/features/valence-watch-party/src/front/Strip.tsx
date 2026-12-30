@@ -1,26 +1,33 @@
 import type { ReactNode } from "react";
+import { neededTouches } from "../gate.ts";
+import { TouchBar } from "../TouchBar.tsx";
 
-/** The strip under the front's video, always the same height: how many are touching, the playback control, and at the end, `children`, anything the player needs said. */
+/** The strip under the front's video, always the same height: how many are touching of how many must, and at the end, `children`, anything the player needs said. */
 export function Strip({
   touching,
-  control,
+  here,
+  thresholdPercent,
   children,
 }: {
-  touching: string;
-  control: ReactNode;
+  touching: number;
+  here: number;
+  thresholdPercent: number;
   children?: ReactNode;
 }) {
   return (
-    <div className="@container shrink-0 border-t">
-      <div className="grid h-24 grid-cols-2 items-center gap-x-4 px-4 @3xl:h-16 @3xl:grid-cols-[1fr_auto_1fr]">
-        <p className="truncate font-medium tabular-nums @3xl:text-xl" data-testid="touching">
-          {touching}
-        </p>
-        <div className="order-last col-span-2 justify-self-center @3xl:order-none @3xl:col-span-1">
-          {control}
+    <div className="flex h-20 shrink-0 items-center gap-4 border-t px-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div
+          className="grid grid-cols-3 font-medium whitespace-nowrap tabular-nums sm:text-xl"
+          data-testid="touching"
+        >
+          <span>{touching} touching</span>
+          <span className="text-center">needs {neededTouches(here, thresholdPercent)}</span>
+          <span className="text-right">{here} connected</span>
         </div>
-        <div className="min-w-0 justify-self-end text-right text-sm">{children}</div>
+        <TouchBar here={here} thresholdPercent={thresholdPercent} touching={touching} />
       </div>
+      {children}
     </div>
   );
 }
