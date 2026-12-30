@@ -8,7 +8,8 @@ One canvas everyone's finger is on. Each finger is a cursor on the front and on 
 - `vc-valence`: top right is +1, bottom left −1 and bottom right 0; the emcee's list and mean follow, and the phone's nearest word stands out.
 - `vc-phones`: the emcee takes everyone else's cursors off phones, and puts them back.
 - `vc-front`: the front starts on the canvas; the emcee switches it to valence's displays and back.
-- `vc-avatars`: cursors as avatars, in four styles.
+- `vc-avatars`: cursors as avatars, in four styles, or plain dots as large (`None`).
+- `vc-size`: the emcee's `Cursor size` slider, 50% to 300%, on every screen.
 - `vc-color`: the emcee's `Color cursors by valence`, on to start; off, cursors are grey and a phone's own tint stays.
 - `vc-sims`: simulated phones touching the canvas.
 

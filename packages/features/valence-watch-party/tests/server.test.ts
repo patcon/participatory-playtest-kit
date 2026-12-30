@@ -116,7 +116,12 @@ test("each of the emcee's settings reaches the front", async () => {
   await emcee.act({ type: "captions", captions: true });
   await emcee.act({ type: "speed", speed: 1.5 });
   await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true, speed: 1.5 });
-  const cursors = { cursorsOnPhones: false, avatars: "thumbs", colorByValence: false } as const;
+  const cursors = {
+    cursorsOnPhones: false,
+    avatars: "thumbs",
+    sizePercent: 200,
+    colorByValence: false,
+  } as const;
   await emcee.act({ type: "cursors", cursors });
   await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true, speed: 1.5, cursors });
   close();
@@ -200,6 +205,7 @@ test("what isn't a video's id, a threshold or a jump is refused", async () => {
     { type: "jump", seconds: "10" },
     { type: "override", override: "stop" },
     { type: "cursors", cursors: { ...DEFAULT_VALENCE_CURSORS, colour: "red" } },
+    { type: "cursors", cursors: { ...DEFAULT_VALENCE_CURSORS, sizePercent: 1000 } },
   ]) {
     await expect(emcee.call("act", [action])).rejects.toThrow(/emcee action/);
   }

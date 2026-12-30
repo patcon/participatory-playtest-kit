@@ -55,7 +55,11 @@ function onEmcee(state: State, action: EmceeAction): State {
   }
 }
 
-const screenView = ({ picture, cursors }: State): ScreenView => ({ picture, cursors });
+/** A room saved before cursors had one of their settings gets the default. */
+const screenView = ({ picture, cursors }: State): ScreenView => ({
+  picture,
+  cursors: { ...DEFAULT_CURSORS, ...cursors },
+});
 
 /**
  * Everyone's finger on one picture: live on the front and, unless the emcee says otherwise, on every
@@ -79,7 +83,11 @@ export const imageCanvas: Feature<ImageCanvasTypes> = {
   views: {
     participant: screenView,
     front: screenView,
-    emcee: (state, { present }: RoomContext) => ({ ...state, here: present.size }),
+    emcee: (state, { present }: RoomContext) => ({
+      ...screenView(state),
+      added: state.added,
+      here: present.size,
+    }),
   },
   streams: { touch: TouchSchema },
   participantStreams: ({ cursors }) => (cursors.cursorsOnPhones ? ["touch"] : []),

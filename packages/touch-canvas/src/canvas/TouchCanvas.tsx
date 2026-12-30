@@ -29,7 +29,7 @@ interface CursorsProps<S extends { touch: Touch }> {
 /** Everyone's cursors, read from the stream every frame rather than through React. */
 function Cursors<S extends { touch: Touch }>({
   streams,
-  cursors: { avatars },
+  cursors: { avatars, sizePercent },
   me,
   mine,
   colorsAfter,
@@ -44,6 +44,7 @@ function Cursors<S extends { touch: Touch }>({
       touches: streams ? readStream(streams, "touch") : NO_TOUCHES,
       mine: me === undefined ? undefined : { pid: me, touch: mine.current },
       avatars,
+      sizePercent,
       colors: colorsAfter?.(dt),
       grey,
     });
