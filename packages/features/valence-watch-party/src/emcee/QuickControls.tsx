@@ -7,8 +7,8 @@ import { SliderField } from "@workspace/ui/components/slider-field";
 import { SwitchField } from "@workspace/ui/components/switch-field";
 import { AxisLabelsField } from "@workspace/valence/parts";
 import { THRESHOLD } from "../feature.ts";
-import type { ValenceWatchPartyTypes } from "../feature.ts";
-import { PlaybackControl } from "../PlaybackControl.tsx";
+import type { Override, ValenceWatchPartyTypes } from "../feature.ts";
+import { PlayButton, TouchButton } from "../PlaybackControl.tsx";
 import { TouchBar } from "../TouchBar.tsx";
 import { useTouching } from "../useTouching.ts";
 import { JumpButton } from "./JumpButton.tsx";
@@ -29,19 +29,21 @@ export function QuickControls({ view, streams, disabled, act }: QuickControlsPro
       videoId === view.videoId && (status === "playing" || status === "buffering"),
   );
   const jump = (seconds: number) => act({ type: "jump", seconds });
+  const playback = {
+    override: view.override,
+    disabled,
+    onChange: (override: Override) => act({ type: "override", override }),
+  };
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <PlaybackControl
-          className="w-full"
-          disabled={disabled}
-          onChange={(override) => act({ type: "override", override })}
-          override={view.override}
-          playing={playing}
-        />
-        <div className="flex gap-2">
+        <div aria-label="Playback" className="flex gap-2" role="group">
           <JumpButton direction={-1} disabled={disabled} onJump={jump} />
+          <PlayButton {...playback} playing={playing} />
           <JumpButton direction={1} disabled={disabled} onJump={jump} />
+        </div>
+        <div className="flex gap-2">
+          <TouchButton {...playback} />
           <Button
             aria-label="Captions"
             aria-pressed={view.captions}

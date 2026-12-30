@@ -1,4 +1,4 @@
-import { RotateCcwIcon, RotateCwIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { useHold } from "../hooks/effects/useHold.ts";
 import { holdStep } from "./hold.ts";
@@ -15,7 +15,7 @@ export function JumpButton({
   direction: -1 | 1;
   disabled: boolean;
   onJump: (seconds: number) => void;
-  /** The default is large, for quick tapping, and fills its row. */
+  /** The default is a large arrow, for quick tapping. The small one says how far it goes. */
   size?: "default" | "sm";
 }) {
   const hold = useHold((seconds) => onJump(direction * seconds), disabled);
@@ -24,15 +24,14 @@ export function JumpButton({
     <Button
       {...hold}
       aria-label={`${back ? "Back" : "Forward"} ${TAP_S} seconds`}
-      className={`touch-manipulation tabular-nums select-none [-webkit-touch-callout:none] ${size === "default" ? "h-10 flex-1" : ""}`}
+      className={`touch-manipulation tabular-nums select-none [-webkit-touch-callout:none] ${size === "default" ? "h-10 w-16" : ""}`}
       size={size}
       disabled={disabled}
       title="Hold to go further"
       variant="outline"
     >
-      {back ? <RotateCcwIcon /> : <RotateCwIcon />}
-      {back ? "−" : "+"}
-      {TAP_S}s
+      {back ? <ArrowLeftIcon /> : <ArrowRightIcon />}
+      {size === "sm" && `${back ? "−" : "+"}${TAP_S}s`}
     </Button>
   );
 }
