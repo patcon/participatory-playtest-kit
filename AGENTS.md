@@ -41,3 +41,7 @@ The two needn't share components. The page has large buttons made for fast press
 When you need to know how a finger should move, such as for a simulation, an animation or a film, don't guess or ask for it in words. Look in `tools/motion-takes/takes/` for a take that fits. If there's none, ask the user to record one: start `vp run @workspace/motion-takes#dev`, give them http://localhost:5200 (`/?v=<YouTube id>` if it's a reaction to a video), and say what to show and what to name it. See `tools/motion-takes/README.md` for the format.
 
 Takes are ignored by git, so another worktree or clone has none. Commit any that code comes to depend on.
+
+# Videos
+
+A new film in `tools/room-videos` fades in, has people join by scanning the QR code, and fades out at the end, unless asked for otherwise. See its README, "What every film does".
