@@ -38,8 +38,16 @@ export interface Camera {
 export const joiningLight = ({ away, joined }: Camera, glow: number) =>
   joined * glow + (1 - joined) * (1 - away) * CODE_GLOW;
 
-/** Everyone joining by a code on the front, which opens the demo at `path` and comes out at `opens` and goes away at `closes`, in seconds. */
-export function joining(path: string, opens: number, closes: number) {
+/** How long after the code opens someone joins, in seconds, given chance's next numbers. */
+type Pace = (id: string, random: () => number) => number;
+
+const allAtOnce: Pace = (id, random) => (id === ME ? MINE : FIRST + random() * ARRIVING);
+
+/**
+ * Everyone joining by a code on the front, which opens the demo at `path` and comes out at `opens` and goes away
+ * at `closes`, in seconds. They join within a few seconds of each other, unless `pace` says otherwise.
+ */
+export function joining(path: string, opens: number, closes: number, pace: Pace = allAtOnce) {
   const drawQr = qrTo(path);
   const arrivals = seeded(41);
   /** When each phone has read the code and joined, and the way the code slid into its camera, as an angle. */
@@ -47,7 +55,7 @@ export function joining(path: string, opens: number, closes: number) {
     PEOPLE.map(({ id }) => [
       id,
       {
-        at: opens + (id === ME ? MINE : FIRST + arrivals() * ARRIVING),
+        at: opens + pace(id, arrivals),
         from: arrivals() * 2 * Math.PI,
       },
     ]),

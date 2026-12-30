@@ -1,7 +1,6 @@
 import { boxOf } from "@workspace/ui/lib/floating-qr";
 import { neededTouches } from "../../../../packages/features/valence-watch-party/src/gate.ts";
 import { clock } from "../../../../packages/features/valence-watch-party/src/wording.ts";
-import { FRONT_HEIGHT, FRONT_SCALE, FRONT_WIDTH, STAGE } from "../stage.ts";
 import {
   BACKGROUND,
   EMERALD,
@@ -9,10 +8,11 @@ import {
   FOREGROUND,
   MUTED,
   MUTED_FOREGROUND,
-  drawCanvas,
   drawConnected,
   drawQrButton,
-} from "./canvas.ts";
+} from "../chrome.ts";
+import { FRONT_HEIGHT, FRONT_SCALE, FRONT_WIDTH, STAGE } from "../stage.ts";
+import { drawCanvas } from "./canvas.ts";
 import { VIDEO, drawnStill, stillAt } from "./footage.ts";
 import { JOINING, THRESHOLD_PERCENT } from "./story.ts";
 import type { Moment } from "./story.ts";
