@@ -6,6 +6,7 @@ import type { AvatarStyle, CursorSettings } from "./cursors.ts";
 
 const AVATARS: Array<{ label: string; value: AvatarStyle | "none" }> = [
   { label: "None", value: "none" },
+  { label: "Colors", value: "colors" },
   { label: "Thumbs", value: "thumbs" },
   { label: "Shapes", value: "shapes" },
   { label: "Pixel art", value: "pixelArt" },

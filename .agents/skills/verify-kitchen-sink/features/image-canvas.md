@@ -9,7 +9,7 @@ Everyone's finger on one picture. Each finger is a grey cursor on the front and 
 - `ic-add`: the emcee adds a picture by pasting an image, by an https link, or by choosing a file. It joins the grid, and doesn't show until it's tapped.
 - `ic-refuse`: what isn't a picture, or is over 10 MB, and a link that isn't https or whose site refuses, each give a message.
 - `ic-phones`: the emcee takes everyone else's cursors off phones, and puts them back.
-- `ic-avatars`: cursors as avatars, in four styles, or plain dots as large (`None`).
+- `ic-avatars`: cursors as avatars, in four styles, a colour of each person's own (`Colors`), or plain dots as large (`None`).
 - `ic-size`: the emcee's `Cursor size` slider, 50% to 300%, on every screen.
 - `ic-sims`: simulated phones touching the picture.
 

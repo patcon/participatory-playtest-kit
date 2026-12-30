@@ -1,6 +1,7 @@
 import type { AvatarStyle } from "../cursors.ts";
 import type { Point, Touch } from "../point.ts";
 import { createAvatarSprites } from "./avatarSprites.ts";
+import { personColor } from "./personColor.ts";
 import { createSprings } from "./springs.ts";
 
 /** A cursor without a colour of its own. */
@@ -38,6 +39,25 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
   const sprites = createAvatarSprites();
   let drawn: ReadonlyArray<unknown> = [];
 
+  const drawAvatar = (
+    ctx: CanvasRenderingContext2D,
+    style: AvatarStyle,
+    pid: string,
+    [cx, cy, radius]: [number, number, number],
+  ) => {
+    if (style === "colors") {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = personColor(pid);
+      ctx.fill();
+      return;
+    }
+    const sprite = sprites.get(style, pid);
+    if (sprite) {
+      ctx.drawImage(sprite, cx - radius, cy - radius, 2 * radius, 2 * radius);
+    }
+  };
+
   const drawCursor = (
     ctx: CanvasRenderingContext2D,
     pid: string,
@@ -50,7 +70,6 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
     const color = grey ? undefined : colors?.get(pid);
     // A plain dot has it too, so it's as large as an avatar.
     const border = color ? BORDER.coloured * radius : BORDER.grey;
-    const sprite = avatars ? sprites.get(avatars, pid) : undefined;
     const [cx, cy] = [x * width, y * height];
     ctx.beginPath();
     ctx.arc(cx, cy, radius + border, 0, 2 * Math.PI);
@@ -59,8 +78,8 @@ export function createPainter(): (ctx: CanvasRenderingContext2D, dt: number, sce
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "black";
     ctx.stroke();
-    if (sprite) {
-      ctx.drawImage(sprite, cx - radius, cy - radius, 2 * radius, 2 * radius);
+    if (avatars) {
+      drawAvatar(ctx, avatars, pid, [cx, cy, radius]);
     }
   };
 

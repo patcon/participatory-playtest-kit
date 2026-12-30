@@ -1,7 +1,12 @@
 import { z } from "zod";
 
-/** The avatars on offer: DiceBear styles in the public domain (CC0), so a canvas needs no credits. */
-export const AVATAR_STYLES = ["thumbs", "shapes", "pixelArt", "lorelei"] as const;
+/** The avatars that are pictures: DiceBear styles in the public domain (CC0), so a canvas needs no credits. */
+export const PICTURE_STYLES = ["thumbs", "shapes", "pixelArt", "lorelei"] as const;
+
+export type PictureStyle = (typeof PICTURE_STYLES)[number];
+
+/** The avatars on offer: a colour of each person's own, or a picture. */
+export const AVATAR_STYLES = ["colors", ...PICTURE_STYLES] as const;
 
 export type AvatarStyle = (typeof AVATAR_STYLES)[number];
 
