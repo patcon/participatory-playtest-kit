@@ -3,9 +3,10 @@ import type { ChannelsOf } from "@workspace/room";
 import type { StreamStore } from "@workspace/room/client";
 import { CursorFields } from "@workspace/touch-canvas/react";
 import { Button } from "@workspace/ui/components/shadcn/button";
+import { CycleButton } from "@workspace/ui/components/cycle-button";
 import { SliderField } from "@workspace/ui/components/slider-field";
 import { SwitchField } from "@workspace/ui/components/switch-field";
-import { THRESHOLD } from "../feature.ts";
+import { SPEEDS, THRESHOLD } from "../feature.ts";
 import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "../feature.ts";
 import { PlaybackControl } from "../PlaybackControl.tsx";
 import { TouchBar } from "../TouchBar.tsx";
@@ -14,6 +15,8 @@ import { VideoField } from "./VideoField.tsx";
 
 /** How far a jump goes, in seconds. */
 const JUMP_S = 10;
+
+const SPEED_OPTIONS = SPEEDS.map((speed) => ({ label: `×${speed}`, value: String(speed) }));
 
 const percent = (value: number) => `${value}%`;
 
@@ -66,6 +69,18 @@ export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
           >
             CC
           </Button>
+          <CycleButton
+            aria-label="Speed"
+            className="h-10 tabular-nums"
+            onValueChange={(value) => {
+              const speed = SPEEDS.find((one) => String(one) === value);
+              if (speed) {
+                act({ type: "speed", speed });
+              }
+            }}
+            options={SPEED_OPTIONS}
+            value={String(view.speed)}
+          />
         </div>
       </div>
       <div className="flex flex-col gap-3">

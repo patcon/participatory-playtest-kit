@@ -17,7 +17,7 @@ export function usePlayer(
   storageKey: string,
   onReport: (report: PlayerReport) => void,
 ) {
-  const { videoId, jumped, captions, playing } = wanted;
+  const { videoId, jumped, captions, speed, playing } = wanted;
   const host = useRef<HTMLDivElement>(null);
   const controller = useRef<Controller>(null);
   const [report, setReport] = useState<PlayerReport>({ status: "loading", videoId });
@@ -48,8 +48,8 @@ export function usePlayer(
   useEffect(() => (host.current ? open(host.current) : undefined), []);
 
   useEffect(() => {
-    controller.current?.follow({ videoId, jumped, captions, playing });
-  }, [videoId, jumped, captions, playing]);
+    controller.current?.follow({ videoId, jumped, captions, speed, playing });
+  }, [videoId, jumped, captions, speed, playing]);
 
   return { host, report, start: () => controller.current?.start() };
 }

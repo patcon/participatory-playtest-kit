@@ -15,6 +15,11 @@ export const LEVELS = DEFAULT_SETTINGS.levels;
 /** The least and the most the emcee can ask for, in percent of the people here. */
 export const THRESHOLD = { min: 5, max: 100 };
 
+/** How many times its own speed the video can play at, in the order the emcee steps through them. */
+export const SPEEDS = [1, 1.5, 2] as const;
+
+export type Speed = (typeof SPEEDS)[number];
+
 /** What the emcee has the video do whoever's touching, or null for touch to decide. */
 export type Override = "play" | "pause" | null;
 
@@ -29,6 +34,7 @@ export interface WatchPartyState {
   canvasOnFront: boolean;
   /** Whether the video has its captions, if it has any. */
   captions: boolean;
+  speed: Speed;
   cursors: CursorSettings;
 }
 
@@ -51,6 +57,7 @@ export type EmceeAction =
   | { type: "jump"; seconds: number }
   | { type: "canvasOnFront"; canvasOnFront: boolean }
   | { type: "captions"; captions: boolean }
+  | { type: "speed"; speed: Speed }
   | { type: "cursors"; cursors: CursorSettings };
 
 export interface ValenceWatchPartyTypes {
@@ -96,6 +103,7 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
     jumped: 0,
     canvasOnFront: true,
     captions: false,
+    speed: 1,
     cursors: DEFAULT_CURSORS,
   },
   actions: {
@@ -113,6 +121,7 @@ export const valenceWatchParty: Feature<ValenceWatchPartyTypes> = {
       z.object({ type: z.literal("jump"), seconds: z.number().int() }),
       z.object({ type: z.literal("canvasOnFront"), canvasOnFront: z.boolean() }),
       z.object({ type: z.literal("captions"), captions: z.boolean() }),
+      z.object({ type: z.literal("speed"), speed: z.literal(SPEEDS) }),
       z.object({ type: z.literal("cursors"), cursors: CursorSettingsSchema }),
     ]),
   },

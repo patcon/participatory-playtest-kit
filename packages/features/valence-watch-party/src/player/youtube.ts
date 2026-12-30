@@ -6,6 +6,7 @@ interface YouTubePlayer {
   playVideo(): void;
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
+  setPlaybackRate(rate: number): void;
   getCurrentTime(): number | undefined;
   getDuration(): number | undefined;
   /** Undocumented, so they may go: only these turn captions on and off while a video plays. */
@@ -118,6 +119,7 @@ export function openPlayer(
             seek: (seconds) => opened.seekTo(seconds, true),
             captions: (on) =>
               on ? opened.loadModule?.("captions") : opened.unloadModule?.("captions"),
+            speed: (times) => opened.setPlaybackRate(times),
             time: () => opened.getCurrentTime() ?? 0,
             duration: () => opened.getDuration() ?? 0,
           }),

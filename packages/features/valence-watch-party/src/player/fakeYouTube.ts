@@ -6,8 +6,8 @@ const LAG_MS = 20;
 /**
  * A stand-in for YouTube's player that behaves as the real one was measured to in Chrome 159: it won't
  * play before the page is clicked, says the old time after a jump while paused, plays when it's jumped
- * before its first play, starts over when it's played after the end, and has its captions back whenever
- * it plays. For fake timers.
+ * before its first play, starts over when it's played after the end, has its captions back whenever it
+ * plays, and is back at its own speed whenever it's cued. For fake timers.
  */
 export function fakeYouTube(videos: Record<string, number>) {
   let events: PlayerEvents | undefined;
@@ -22,9 +22,10 @@ export function fakeYouTube(videos: Record<string, number>) {
   /** How often it's been told to play. */
   let plays = 0;
   let captions = true;
+  let speed = 1;
 
   const length = () => videos[videoId] ?? 0;
-  const now = () => (state === "playing" ? head + (Date.now() - playedAt) / 1000 : said);
+  const now = () => (state === "playing" ? head + ((Date.now() - playedAt) / 1000) * speed : said);
   const later = (run: () => void, ms = LAG_MS) => {
     clearTimeout(next);
     next = setTimeout(run, ms);
@@ -37,20 +38,23 @@ export function fakeYouTube(videos: Record<string, number>) {
     state = to;
     events?.state(to);
   };
+  const endLater = () => {
+    later(
+      () => {
+        become("ended");
+        head = length();
+        said = head;
+      },
+      ((length() - head) / speed) * 1000,
+    );
+  };
   const run = () => {
     become("buffering");
     later(() => {
       playedAt = Date.now();
       captions = true;
       become("playing");
-      later(
-        () => {
-          become("ended");
-          head = length();
-          said = head;
-        },
-        (length() - head) * 1000,
-      );
+      endLater();
     });
   };
   const play = () => {
@@ -83,6 +87,7 @@ export function fakeYouTube(videos: Record<string, number>) {
         cue: (id, seconds) => {
           become("unstarted");
           videoId = id;
+          speed = 1;
           head = seconds;
           said = seconds;
           later(() => (id in videos ? become("cued") : events?.failed()));
@@ -104,6 +109,15 @@ export function fakeYouTube(videos: Record<string, number>) {
         },
         captions: (on) => {
           captions = on;
+        },
+        speed: (times) => {
+          const playing = state === "playing";
+          head = playing ? now() : head;
+          playedAt = Date.now();
+          speed = times;
+          if (playing) {
+            endLater();
+          }
         },
         time: now,
         duration: length,
@@ -142,6 +156,9 @@ export function fakeYouTube(videos: Record<string, number>) {
     },
     get captions() {
       return captions;
+    },
+    get speed() {
+      return speed;
     },
     get plays() {
       return plays;

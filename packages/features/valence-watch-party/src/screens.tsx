@@ -47,10 +47,10 @@ function LiveScreen({
   storageKey,
   onReport,
 }: FrontScreenProps & { storageKey: string; onReport: (report: PlayerReport) => void }) {
-  const { videoId, thresholdPercent, override, jumped, captions, here } = view;
+  const { videoId, thresholdPercent, override, jumped, captions, speed, here } = view;
   const touching = useTouching(streams);
   const gate = useGate(isEnough(touching, here, thresholdPercent));
-  const wanted = { videoId, jumped, captions, playing: shouldPlay(gate, override) };
+  const wanted = { videoId, jumped, captions, speed, playing: shouldPlay(gate, override) };
   const { host, report, start } = usePlayer(wanted, storageKey, onReport);
   return (
     <Stage

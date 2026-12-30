@@ -34,6 +34,7 @@ const DEFAULTS: HostView = {
   jumped: 0,
   canvasOnFront: true,
   captions: false,
+  speed: 1,
   cursors: DEFAULT_CURSORS,
   here: 0,
 };
@@ -112,10 +113,11 @@ test("each of the emcee's settings reaches the front", async () => {
   await shows({ thresholdPercent: 7 });
   await emcee.act({ type: "canvasOnFront", canvasOnFront: false });
   await emcee.act({ type: "captions", captions: true });
-  await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true });
+  await emcee.act({ type: "speed", speed: 1.5 });
+  await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true, speed: 1.5 });
   const cursors = { cursorsOnPhones: false, avatars: "thumbs" } as const;
   await emcee.act({ type: "cursors", cursors });
-  await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true, cursors });
+  await shows({ thresholdPercent: 7, canvasOnFront: false, captions: true, speed: 1.5, cursors });
   close();
 });
 
@@ -150,6 +152,7 @@ test("only the emcee can act, not the front or phones", async () => {
     { type: "jump", seconds: 10 },
     { type: "canvasOnFront", canvasOnFront: false },
     { type: "captions", captions: true },
+    { type: "speed", speed: 2 },
     { type: "cursors", cursors: { cursorsOnPhones: false, avatars: null } },
   ];
   for (const action of actions) {

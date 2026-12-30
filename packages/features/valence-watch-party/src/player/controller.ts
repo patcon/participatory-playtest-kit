@@ -10,6 +10,8 @@ export interface PlayerPort {
   seek(seconds: number): void;
   /** Turned off, they come back each time it plays. */
   captions(on: boolean): void;
+  /** How many times its own speed the video plays at. `cue` puts it back to 1. */
+  speed(times: number): void;
   time(): number;
   /** 0 until the video is cued. */
   duration(): number;
@@ -36,6 +38,7 @@ export interface Wanted {
   /** Every jump so far, in seconds, added up. */
   jumped: number;
   captions: boolean;
+  speed: number;
   playing: boolean;
 }
 
@@ -73,7 +76,7 @@ export function createController({
   startAt: number;
   onReport: (report: PlayerReport) => void;
 }): Controller {
-  let { videoId, jumped, captions, playing } = wanted;
+  let { videoId, jumped, captions, speed, playing } = wanted;
   let port: PlayerPort | undefined;
   let status: PlayerStatus = "loading";
   /** Where the video is meant to be, from when it's loaded or jumped until it has played for a while; the player's own time isn't to be believed before. */
@@ -128,6 +131,9 @@ export function createController({
 
   const enter = (next: PlayerStatus) => {
     status = next;
+    if (status === "cued") {
+      port?.speed(speed);
+    }
     if (status === "playing" && !captions) {
       port?.captions(false);
     }
@@ -220,9 +226,13 @@ export function createController({
     },
     follow: (next) => {
       const by = next.jumped - jumped;
+      const paced = next.speed !== speed;
       const captioned = next.captions !== captions;
       const another = next.videoId !== videoId;
-      ({ videoId, jumped, captions, playing } = next);
+      ({ videoId, jumped, captions, speed, playing } = next);
+      if (paced) {
+        port?.speed(speed);
+      }
       if (captioned) {
         port?.captions(captions);
       }

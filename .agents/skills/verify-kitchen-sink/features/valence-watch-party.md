@@ -9,6 +9,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 - `wp-override`: `Touch`, `Play` and `Pause` on the emcee's page. The front has none of them.
 - `wp-jump`: the emcee jumps back and forward 10 s, playing or paused.
 - `wp-captions`: the emcee's `CC` turns the video's captions on and off, and they stay as they are through pauses and jumps.
+- `wp-speed`: the emcee's last button in the jumps' row steps the video through ×1, ×1.5 and ×2.
 - `wp-threshold`: the emcee sets how many must touch, from 5% to 100%.
 - `wp-title`: the front's header has the video's title, and a mouse over the video brings up none of YouTube's buttons.
 - `wp-canvas`: the emcee takes the canvas off the front, and the video grows without loading again.
