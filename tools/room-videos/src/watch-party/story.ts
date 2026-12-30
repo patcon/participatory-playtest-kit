@@ -31,8 +31,8 @@ const SKIPPED = SKIPS + SKIP_SECONDS;
 /** Thumbs settle as the skip ends, and enough are down soon after. */
 const ENOUGH = SKIPPED + 1.2;
 
-/** How far into the clip it pauses, for too few thumbs: just before "dream". They're short the app's second before. */
-const PAUSES_AT = 15.2;
+/** How far into the clip it pauses, for too few thumbs: halfway through "really", a little before "dream", so that it's heard to stop. They're short the app's second before. */
+const PAUSES_AT = 14.25;
 const SHORT = ENOUGH + PAUSES_AT - GRACE_MS / 1000;
 const PAUSED_SECONDS = 1.3;
 const ENOUGH_AGAIN = SHORT + GRACE_MS / 1000 + PAUSED_SECONDS;
