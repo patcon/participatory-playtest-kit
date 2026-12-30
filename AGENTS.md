@@ -29,3 +29,7 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+# Emcee controls
+
+The emcee's page is quick access to the current step. The Tools drawer is the full configuration, so a control is never on the page alone. See `docs/intent/feature-room.md`.
