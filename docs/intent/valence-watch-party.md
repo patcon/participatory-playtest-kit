@@ -30,7 +30,7 @@ Measured in Chrome 159 on 2026-12-29, as [its reference](https://developers.goog
 
 - Before any click on the page, `playVideo()` gives states -1, 3 and -1, then `onAutoplayBlocked`. After a click anywhere on the page, it works from a script. So a blocked front shows a `Start video` button, and isn't asked again until something changes.
 - `seekTo` while paused stays paused, but `getCurrentTime` says the old time until it plays again. So the controller goes by its own time after a jump, until the player has played for a second.
-- `seekTo` on a video that's cued and has never played starts it. `cueVideoById` with `startSeconds` loads it at a time and stays still, so jumps before the first play, or after the end, use that.
+- `seekTo` on a video that's cued and has never played starts it. `cueVideoById` with `startSeconds` stays still, but loads the video again, with no time or length meanwhile. So a jump before the first play, or after the end, only moves the front's own time, and `seekTo` starts the video there once it's to play.
 - Clicking the video pauses it, even with no controls. The controller puts it back.
 - A missing video gives `onError` 150, not 100.
 - Captions can be turned off and on while a video plays only with `unloadModule` and `loadModule`, which YouTube doesn't document. Turned off, they come back each time it plays, so the front turns them off again. `loadModule` does nothing in a browser whose own preference is off, unless the player was made with `cc_load_policy: 1`.

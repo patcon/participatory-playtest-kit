@@ -144,6 +144,40 @@ test("a jump before the first play doesn't start it, and it plays from there", (
   expect(screen.youtube.at).toBeCloseTo(32, 0);
 });
 
+test("jumps before the first play move the time at once, and never lose it", () => {
+  const screen = front();
+  const before = screen.reports.length;
+  for (const jumped of [10, 20, 10]) {
+    screen.want({ jumped });
+    expect(screen.now).toEqual({ status: "cued", videoId: FILM, seconds: jumped, duration: 100 });
+    wait(100);
+  }
+  expect(screen.reports).toHaveLength(before + 3);
+});
+
+test("a jump while the browser won't let it play is where a click starts it", () => {
+  const screen = front({ clicked: false, playing: true });
+  screen.want({ playing: false });
+  screen.want({ jumped: 30 });
+  expect(screen.now).toMatchObject({ status: "blocked", seconds: 30 });
+  screen.want({ playing: true });
+  wait(1000);
+  expect(screen.now).toMatchObject({ status: "blocked", seconds: 30 });
+  screen.youtube.clickPage();
+  screen.start();
+  wait(2000);
+  expect(screen.youtube.at).toBeCloseTo(32, 0);
+});
+
+test("a jump to the end before the first play ends it, and one back plays from there", () => {
+  const screen = front();
+  screen.want({ jumped: 500 });
+  expect(screen.now).toMatchObject({ status: "ended", seconds: 100 });
+  screen.want({ jumped: 480, playing: true });
+  wait(2000);
+  expect(screen.youtube.at).toBeCloseTo(82, 0);
+});
+
 test("jumps stop at the start and at the end", () => {
   const screen = front({ playing: true });
   wait(5000);

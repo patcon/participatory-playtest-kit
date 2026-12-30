@@ -6,7 +6,7 @@ export interface PlayerPort {
   cue(videoId: string, seconds: number): void;
   play(): void;
   pause(): void;
-  /** Paused, it stays paused, and `time` says the old time until it plays. Not yet played, or ended, it would play: `cue` instead. */
+  /** Paused, it stays paused, and `time` says the old time until it plays. Not yet played, or ended, it plays. */
   seek(seconds: number): void;
   /** Turned off, they come back each time it plays. */
   captions(on: boolean): void;
@@ -57,6 +57,8 @@ const SETTLE_MS = 1000;
 const RELOAD_MS = 1000;
 /** How often its time is looked at, to report each second as it comes. */
 const POLL_MS = 250;
+/** What a video that's under way is doing: a jump leaves it playing or paused, as it was. */
+const STARTED: ReadonlySet<PlayerStatus> = new Set(["playing", "paused", "buffering"]);
 /** Nearer the end than this, a video that's just been loaded has ended: playing it could start it over. */
 const END_S = 1;
 
@@ -81,6 +83,8 @@ export function createController({
   let status: PlayerStatus = "loading";
   /** Where the video is meant to be, from when it's loaded or jumped until it has played for a while; the player's own time isn't to be believed before. */
   let target: number | null = startAt;
+  /** Whether it's been jumped while still, before its first play or after its end: the player hasn't been told, and is once it's to play. */
+  let moved = false;
   let settling: ReturnType<typeof setTimeout> | undefined;
   let reloading: ReturnType<typeof setTimeout> | undefined;
   /** The last time it was at, as a player that breaks down forgets. */
@@ -120,10 +124,12 @@ export function createController({
     }
   };
 
+  const play = () => (moved ? port?.seek(position()) : port?.play());
+
   /** Puts the player back to what's wanted, if it can be. */
   const converge = () => {
     if (playing && (status === "cued" || status === "paused")) {
-      port?.play();
+      play();
     } else if (!playing && status === "playing") {
       port?.pause();
     }
@@ -133,6 +139,9 @@ export function createController({
     status = next;
     if (status === "cued") {
       port?.speed(speed);
+    }
+    if (status === "playing" || status === "paused") {
+      moved = false;
     }
     if (status === "playing" && !captions) {
       port?.captions(false);
@@ -145,8 +154,17 @@ export function createController({
   const load = (seconds: number) => {
     clearTimeout(reloading);
     target = seconds;
+    moved = false;
     port?.cue(videoId, seconds);
     enter("loading");
+  };
+
+  /** Jumps a loaded video that's still. Loading it again at `to` would lose its time and length meanwhile, and flash its picture. */
+  const move = (to: number) => {
+    const ended = duration() - to < END_S;
+    target = ended ? null : to;
+    moved = !ended;
+    enter(ended ? "ended" : status === "ended" ? "cued" : status);
   };
 
   const jump = (by: number) => {
@@ -160,13 +178,15 @@ export function createController({
     if (to === from) {
       return;
     }
-    if (status === "playing" || status === "paused" || status === "buffering") {
+    if (STARTED.has(status)) {
       target = to;
       port?.seek(to);
       settle();
       report();
-    } else {
+    } else if (status === "loading") {
       load(to);
+    } else {
+      move(to);
     }
   };
 
