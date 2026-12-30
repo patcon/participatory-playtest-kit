@@ -2186,6 +2186,9 @@ importers:
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.3.1
+      '@workspace/arrivals':
+        specifier: workspace:*
+        version: link:../../packages/features/arrivals
       '@workspace/seat-map':
         specifier: workspace:*
         version: link:../../packages/features/seat-map

@@ -4,6 +4,7 @@ import type { IncomingMessage } from "node:http";
 import { dirname, resolve } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { promisify } from "node:util";
+import { arrivalsAssets } from "@workspace/arrivals/vite";
 import type { Plugin } from "vite-plus";
 import { defineConfig } from "vite-plus";
 
@@ -100,12 +101,18 @@ const renderer: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [renderer],
+  // Arrivals' too, for the jungle's sounds.
+  plugins: [renderer, arrivalsAssets()],
   // Not cached, as its videos would be missing from a replay.
   run: {
     tasks: {
       render: { command: "vpx scripts/render.ts seat-mapping", cache: false },
       "render-watch-party": { command: "vpx scripts/render.ts watch-party", cache: false },
+      "render-arrivals": {
+        command:
+          "vpx scripts/render.ts arrivals-deep-note && vpx scripts/render.ts arrivals-jungle",
+        cache: false,
+      },
       footage: { command: "vpx scripts/footage.ts", cache: false },
     },
   },

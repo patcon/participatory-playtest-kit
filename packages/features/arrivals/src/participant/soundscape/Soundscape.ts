@@ -24,7 +24,8 @@ export class Soundscape implements ArrivalSound {
   #quietUntil = 0;
   #disposed = false;
 
-  constructor(ctx: AudioContext, program: SoundProgram) {
+  /** `sounds` are the program's files, for whoever plays it many times over and loads them once. */
+  constructor(ctx: AudioContext, program: SoundProgram, sounds = loadSounds(ctx, program)) {
     this.#ctx = ctx;
     this.#program = program;
     const limiter = new DynamicsCompressorNode(ctx, {
@@ -43,7 +44,7 @@ export class Soundscape implements ArrivalSound {
     this.#animals.connect(this.#bus);
     this.#lingering = new GainNode(ctx);
     this.#lingering.connect(this.#bus);
-    void this.#load();
+    void this.#load(sounds);
   }
 
   follow(fill: number, soundBeforeJoin: boolean): void {
@@ -124,8 +125,8 @@ export class Soundscape implements ArrivalSound {
     this.#master.disconnect();
   }
 
-  async #load(): Promise<void> {
-    const sounds = await loadSounds(this.#ctx, this.#program);
+  async #load(loading: Promise<Map<string, AudioBuffer>>): Promise<void> {
+    const sounds = await loading;
     if (this.#disposed) {
       return;
     }
