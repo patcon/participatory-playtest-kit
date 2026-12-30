@@ -1,0 +1,141 @@
+import type { PlayerEvents, PortState } from "./controller.ts";
+
+/** How long the fake takes over each thing. */
+const LAG_MS = 20;
+
+/**
+ * A stand-in for YouTube's player that behaves as the real one was measured to in Chrome 159: it won't
+ * play before the page is clicked, says the old time after a jump while paused, plays when it's jumped
+ * before its first play, and starts over when it's played after the end. For fake timers.
+ */
+export function fakeYouTube(videos: Record<string, number>) {
+  let events: PlayerEvents | undefined;
+  let state: PortState = "unstarted";
+  let videoId = "";
+  let head = 0;
+  /** The time it says while it isn't playing. */
+  let said = 0;
+  let playedAt = 0;
+  let clicked = false;
+  let next: ReturnType<typeof setTimeout> | undefined;
+  /** How often it's been told to play. */
+  let plays = 0;
+
+  const length = () => videos[videoId] ?? 0;
+  const now = () => (state === "playing" ? head + (Date.now() - playedAt) / 1000 : said);
+  const later = (run: () => void, ms = LAG_MS) => {
+    clearTimeout(next);
+    next = setTimeout(run, ms);
+  };
+  const become = (to: PortState) => {
+    if (state === "playing" && to !== "playing") {
+      head = now();
+      said = head;
+    }
+    state = to;
+    events?.state(to);
+  };
+  const run = () => {
+    become("buffering");
+    later(() => {
+      playedAt = Date.now();
+      become("playing");
+      later(
+        () => {
+          become("ended");
+          head = length();
+          said = head;
+        },
+        (length() - head) * 1000,
+      );
+    });
+  };
+  const play = () => {
+    if (!(videoId in videos)) {
+      events?.failed();
+    } else if (!clicked) {
+      become("unstarted");
+      become("buffering");
+      later(() => {
+        become("unstarted");
+        events?.blocked();
+      });
+    } else if (state !== "playing") {
+      head = state === "ended" ? 0 : head;
+      run();
+    }
+  };
+  const pause = () => {
+    if (state === "playing" || state === "buffering") {
+      clearTimeout(next);
+      become("paused");
+    }
+  };
+
+  return {
+    /** The player has loaded, and says so. */
+    load(to: PlayerEvents) {
+      events = to;
+      events.ready({
+        cue: (id, seconds) => {
+          become("unstarted");
+          videoId = id;
+          head = seconds;
+          said = seconds;
+          later(() => (id in videos ? become("cued") : events?.failed()));
+        },
+        play: () => {
+          plays += 1;
+          play();
+        },
+        pause,
+        seek: (seconds) => {
+          const still = state === "paused";
+          if (state === "playing") {
+            become("buffering");
+          }
+          head = seconds;
+          if (!still) {
+            run();
+          }
+        },
+        time: now,
+        duration: length,
+      });
+    },
+    /** Its player breaks down, forgetting where it was. */
+    breakDown() {
+      clearTimeout(next);
+      become("unstarted");
+      head = 0;
+      said = 0;
+      events?.broke();
+    },
+    /** Someone clicks elsewhere on the page. */
+    clickPage() {
+      clicked = true;
+    },
+    /** Someone clicks the video itself, which plays or pauses it. */
+    clickVideo() {
+      clicked = true;
+      if (state === "playing") {
+        pause();
+      } else {
+        play();
+      }
+    },
+    get state() {
+      return state;
+    },
+    get videoId() {
+      return videoId;
+    },
+    /** Where the video really is. */
+    get at() {
+      return state === "playing" ? now() : head;
+    },
+    get plays() {
+      return plays;
+    },
+  };
+}

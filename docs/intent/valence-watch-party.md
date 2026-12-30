@@ -1,0 +1,42 @@
+# Intent: valence watch party
+
+Talked through on 2026-12-29. A room watches one video together, and it plays only while enough people keep a finger on their phones. Implementation: `packages/features/valence-watch-party`, on [valence canvas](valence-canvas.md)'s canvas. Prior art: the reaction canvas (`polislike-partykit-reaction-canvas`), for what it does, not its architecture.
+
+## Outcome
+
+- The front has a YouTube video, and beside it the canvas with everyone's cursors.
+- A phone is valence canvas's canvas, with agree, pass and disagree in its corners.
+- The video plays while enough of the people here have a finger down, and pauses when too few do.
+- The emcee tunes it live: how many must touch, play or pause whoever's touching, jump back and forward, and the canvas on the front or not. In the Tools drawer they also change the video, and take everyone's cursors off phones.
+
+## Decisions
+
+- **The front alone decides whether to play.** It has everyone's touches and owns the player, so nothing has to agree with it. The room keeps only what the emcee sets, and `packages/room` didn't change.
+- **Enough is a share of the people here, rounded up, and at least one.** The emcee sets it from 5% to 100%, 80% to start. It's a whole number of percent, as a share such as 0.07 of 100 people comes out just over 7, and would ask for 8.
+- **Enough plays at once, and too few pause after a second.** People lift a finger to move it, and the video shouldn't stutter each time.
+- **Touch, Play and Pause are one control, on the front and the emcee's page both.** Play and Pause hold whoever's touching, at once, and Touch hands it back. A new video goes back to Touch.
+- **Jumps are kept as a running total.** Each front applies what's been added since it last looked, so two quick taps both count. A front that opens takes the total so far as already done.
+- **The front says what its player is really doing**, as a host stream, and the emcee's page shows that rather than what was asked for. So the emcee can tell when no front is open, when the front needs a click, and when YouTube won't play the video there. With two fronts open, each has a line.
+- **Nothing covers the video.** YouTube [forbids it](https://developers.google.com/youtube/terms/required-minimum-functionality). So the canvas is beside the video, never over it, and everything the front has to say is in a strip under both. The QR code starts on the canvas's side. Someone can still drag it over the video, and with the canvas off the front the video is under where the code starts.
+- **Taking the canvas off the front only resizes the video.** Moving an iframe in the page loads it again.
+- **The emcee's preview of the front has a still, not a player.** A second player would sound over the first, and report over it too.
+- **A reload carries on from where the video was.** The tab keeps the time. The room doesn't, as each front has its own player.
+- **Phones send valence at its default resolution**, and valence's sound, groups, displays and data are left out.
+
+## How YouTube's player behaves
+
+Measured in Chrome 159 on 2026-12-29, as [its reference](https://developers.google.com/youtube/iframe_api_reference) doesn't say all of it. The controller relies on these.
+
+- Before any click on the page, `playVideo()` gives states -1, 3 and -1, then `onAutoplayBlocked`. After a click anywhere on the page, it works from a script. So a blocked front shows a `Start video` button, and isn't asked again until something changes.
+- `seekTo` while paused stays paused, but `getCurrentTime` says the old time until it plays again. So the controller goes by its own time after a jump, until the player has played for a second.
+- `seekTo` on a video that's cued and has never played starts it. `cueVideoById` with `startSeconds` loads it at a time and stays still, so jumps before the first play, or after the end, use that.
+- Clicking the video pauses it, even with no controls. The controller puts it back.
+- A missing video gives `onError` 150, not 100.
+- A jump while playing can stall and then give `onError` 5, a fault in the player rather than the video. The front loads the video again where it was. Any other error is final until a new video.
+- After the end, `pauseVideo` changes nothing and `playVideo` would start it over. So it holds still until a jump back or a new video.
+
+## Not doing
+
+- Keeping two fronts in time with each other.
+- Playlists, captions, volume or a scrub bar.
+- Recording what people felt when.

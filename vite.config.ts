@@ -148,6 +148,11 @@ export default defineConfig({
         rules: onlySimImports(["!@workspace/valence/simulation"]),
       },
       {
+        // Its phones touch the valence canvas's own canvas, so its sims are that canvas's.
+        files: ["packages/features/valence-watch-party/src/simulation/**"],
+        rules: onlySimImports(["!@workspace/valence-canvas/simulation"]),
+      },
+      {
         // Its canvas isn't a `room` feature, so its sims join through their own client.
         files: ["packages/features/tldraw/src/simulation/**"],
         rules: onlySimImports(["!../headless.ts"]),
