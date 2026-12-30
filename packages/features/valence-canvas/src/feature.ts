@@ -3,6 +3,7 @@ import { CursorSettingsSchema, DEFAULT_CURSORS, TouchSchema } from "@workspace/t
 import type { CursorSettings } from "@workspace/touch-canvas";
 import { valence, ValenceSettingsSchema } from "@workspace/valence/feature";
 import type {
+  AxisLabels,
   EmceeAction as ValenceEmceeAction,
   EmceeView as ValenceEmceeView,
   FrontView as ValenceFrontView,
@@ -17,6 +18,9 @@ export { pointFor } from "./geometry.ts";
 export { createReporter } from "./report.ts";
 export type { TouchStreams } from "./report.ts";
 export type { Point, Touch } from "@workspace/touch-canvas";
+
+/** The words the corners start with. */
+export const AGREEMENT: AxisLabels = { negative: "disagree", neutral: "pass", positive: "agree" };
 
 /** The canvas, as the emcee sets it for every screen. */
 export interface CanvasSettings extends CursorSettings {
@@ -87,9 +91,7 @@ function onEmcee(
 export const valenceCanvas: Feature<ValenceCanvasTypes> = {
   name: "valence-canvas",
   initial: {
-    valence: {
-      settings: { axisLabels: { negative: "disagree", neutral: "pass", positive: "agree" } },
-    },
+    valence: { settings: { axisLabels: AGREEMENT } },
     canvas: DEFAULT_CANVAS,
   },
   actions: {

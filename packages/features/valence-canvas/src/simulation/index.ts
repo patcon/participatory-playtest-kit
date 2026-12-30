@@ -50,13 +50,23 @@ export function toucher(scene: Scene, levels: () => Levels | undefined): SimPoli
   };
 }
 
+export interface TouchCrowdOptions extends SimTarget {
+  /** Whose room they join: the valence canvas's own, or that of a feature whose phones touch the same canvas. */
+  feature?: { name: string };
+  /** The resolution they touch at, in a room whose phones all have the one; else the emcee's, from each sim's view. */
+  levels?: Levels;
+}
+
 /** Sims for session `uuid`'s room. Each start watches a new scene. */
-export function touchCrowd(uuid: string, target: SimTarget = {}) {
-  let levels: Levels | undefined;
+export function touchCrowd(
+  uuid: string,
+  { feature = valenceCanvas, levels: fixed, ...target }: TouchCrowdOptions = {},
+) {
+  let levels = fixed;
   const newPolicy = () => toucher(sharedScene(seededRng(newSeed())), () => levels);
   let policy = newPolicy();
   const crowd = streamCrowd({
-    connect: connectSims(valenceCanvas, uuid, { ...target, views: true }),
+    connect: connectSims(feature, uuid, { ...target, views: fixed === undefined }),
     policy: (random, id) => policy(random, id),
     onMessage: (data) => {
       const message = parseServerMessage(data);
@@ -76,20 +86,26 @@ export function touchCrowd(uuid: string, target: SimTarget = {}) {
   };
 }
 
-/** This page's sims for each session. They outlive the pane that shows them, until stopped. */
-const sessionCrowd = crowdsByKey(
-  "valence-canvas",
-  (uuid) => touchCrowd(uuid),
-  ({ crowd }) => crowd.stop(),
-);
-
-/** The session's sims: reading them doesn't own them, so hiding the pane leaves them running. */
-export function useTouchSims(uuid: string) {
-  const session = sessionCrowd(uuid);
-  const state = useCrowd(session.crowd);
-  return {
-    ...state,
-    start: (size: number) => session.start(size),
-    stop: () => session.crowd.stop(),
+/**
+ * A hook for a session's sims, one crowd for each session on this page, `name` theirs alone. They
+ * outlive the pane that shows them, until stopped: reading them doesn't own them.
+ */
+export function touchSims(name: string, options?: TouchCrowdOptions) {
+  const sessionCrowd = crowdsByKey(
+    name,
+    (uuid) => touchCrowd(uuid, options),
+    ({ crowd }) => crowd.stop(),
+  );
+  return function useSessionSims(uuid: string) {
+    const session = sessionCrowd(uuid);
+    const state = useCrowd(session.crowd);
+    return {
+      ...state,
+      start: (size: number) => session.start(size),
+      stop: () => session.crowd.stop(),
+    };
   };
 }
+
+/** The session's sims. */
+export const useTouchSims = touchSims("valence-canvas");
