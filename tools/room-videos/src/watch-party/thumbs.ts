@@ -1,21 +1,9 @@
 import { pointFor } from "../../../../packages/features/valence-canvas/src/geometry.ts";
 import { ME, PEOPLE, seeded } from "../audience.ts";
-import { eased } from "../eased.ts";
+import { restless } from "../restless.ts";
+import type { Move, Press } from "../restless.ts";
 import { thumbArc } from "../thumb-arc.ts";
 import type { Hand, Point } from "../thumb-arc.ts";
-
-/** A thumb down on a phone, from one time until another. */
-export interface Press {
-  from: number;
-  to: number;
-}
-
-/** A thumb going somewhere, from wherever its last move got it. */
-interface Move {
-  when: number;
-  seconds: number;
-  to: Point;
-}
 
 /** What someone's thumb does through the film: when it's down, and where it goes, each in order. */
 export interface Script {
@@ -76,6 +64,8 @@ const random = seeded(58);
 /** Apart from the rest, so that hands can change with nothing else changing. */
 const hands = seeded(7);
 const RIGHT_HANDED = 0.8;
+/** Everyone's restless their own way, apart from the rest too. */
+const RESTLESS_SEED = 4001;
 const between = (least: number, most: number) => least + random() * (most - least);
 
 /** Everyone, those who'll play from the start first. The viewer's among them. */
@@ -89,59 +79,11 @@ export const ORDER: ReadonlyArray<string> = [
 const TOUCHING = ORDER.slice(0, -NEVER);
 const PLAYERS = TOUCHING.slice(0, -LATE);
 
-const anywhere = (): Point => ({ x: between(0.1, 0.9), y: between(0.1, 0.9) });
 /**
  * Somewhere neutral, leaning no more than `lean` either way: mostly around midway between the ends,
  * and for some out towards neutral's own corner.
  */
 const neutral = (lean: number) => pointFor(between(-lean, lean), between(0.1, 1.4));
-
-/** How far one rush goes, as a share of the screen, and how long the thumb then stays. Most are small. */
-const SMALL = { share: 0.6, least: 0.04, most: 0.14 };
-const LARGE = { least: 0.35, most: 0.75 };
-const STAYS = { least: 0.12, most: 0.9 };
-
-/** Where a rush from `from` gets to: any way that keeps it on the screen. */
-function rushFrom(from: Point): Point {
-  const { least, most } = random() < SMALL.share ? SMALL : LARGE;
-  for (;;) {
-    // Another distance each time too, as from the middle there's no way far enough for the longest.
-    const far = between(least, most);
-    const way = between(0, 2 * Math.PI);
-    const to = { x: from.x + far * Math.cos(way), y: from.y + far * Math.sin(way) };
-    if (Math.min(to.x, to.y) > 0.06 && Math.max(to.x, to.y) < 0.94) {
-      return to;
-    }
-  }
-}
-
-/** A thumb played with from one time until another: it rushes, stays, and rushes again, up now and then between. */
-function play(from: number, to: number, starts = anywhere()) {
-  const presses: Array<Press> = [];
-  const moves: Array<Move> = [];
-  let when = from;
-  let at = starts;
-  while (when < to) {
-    const down = when;
-    for (let rushes = 3 + Math.floor(random() * 4); rushes > 0 && when < to; rushes--) {
-      const next = rushFrom(at);
-      // A long one is faster, but still takes longer.
-      const seconds = 0.09 + 0.2 * Math.hypot(next.x - at.x, next.y - at.y) + between(0, 0.05);
-      moves.push({ when, seconds, to: next });
-      at = next;
-      // Squared, so most stays are short and a few are long.
-      when += seconds + STAYS.least + (STAYS.most - STAYS.least) * random() ** 2;
-    }
-    presses.push({ from: down, to: Math.min(when, to) });
-    const up = between(0.15, 0.4);
-    if (when < to) {
-      at = anywhere();
-      moves.push({ when, seconds: up, to: at });
-    }
-    when += up;
-  }
-  return { presses, moves: moves.filter((move) => move.when < to) };
-}
 
 /** Where someone neutral rests: a few lean a little more. */
 const resting = () => neutral(random() < 0.3 ? 0.3 : 0.17);
@@ -199,7 +141,7 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
   const dream = whenPlays(DREAM);
 
   /** All that's before they settle: a player's flicks, with a strong answer to "struggle" from some. */
-  function arrive(id: string, settles: number) {
+  function arrive(id: string, settles: number, play: ReturnType<typeof restless>) {
     const starts = joinedAt(id) + between(0.3, 0.6);
     const side = divided.indexOf(id);
     if (side === -1) {
@@ -242,7 +184,9 @@ export function scriptsFor(cues: Cues): ReadonlyMap<string, Script> {
         return [id, { presses: [], moves: [], ...thumb }];
       }
       const settles = settlesAt(id);
-      const arrived = PLAYERS.includes(id) ? arrive(id, settles) : { presses: [], moves: [] };
+      const arrived = PLAYERS.includes(id)
+        ? arrive(id, settles, restless(RESTLESS_SEED + ORDER.indexOf(id), hand))
+        : { presses: [], moves: [] };
       const lift = lifts.get(id);
       const jumps = jumpsAt(id);
       const listened = listen(settles, dream);
@@ -273,14 +217,18 @@ export const isDown = ({ presses }: Script, now: number) =>
 
 const onScreen = (along: number) => Math.max(0.03, Math.min(0.97, along));
 
+/** How far along a reach is, from 0 to 1: as smoothly as it can be done, which is how people's hands do it. */
+const reaching = (part: number) => part ** 3 * (10 - 15 * part + 6 * part ** 2);
+
 /** How far its `i`th move has got it. One cut short turns to the next from where it was. */
 function movedTo(script: Script, i: number, now: number): Point {
-  const { when, seconds, to } = script.moves[i];
+  const { when, seconds, to, bend = 1 } = script.moves[i];
   if (i === 0 || now >= when + seconds) {
     return to;
   }
   const from = movedTo(script, i - 1, when);
-  return thumbArc(from, to, eased(when, seconds, now), script.hand, script.bend);
+  const along = reaching(Math.max(0, now - when) / seconds);
+  return thumbArc(from, to, along, script.hand, script.bend * bend);
 }
 
 /** Where a thumb is, or would be if it were down. */
