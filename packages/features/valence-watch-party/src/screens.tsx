@@ -16,8 +16,9 @@ import { CornerCanvas, useCornerTouch } from "@workspace/valence-canvas/parts";
 import { AllControls, QuickControls } from "./emcee/Controls.tsx";
 import { LEVELS, valenceWatchParty } from "./feature.ts";
 import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "./feature.ts";
+import { Playhead } from "./front/Playhead.tsx";
 import { Stage } from "./front/Stage.tsx";
-import { Strip } from "./front/Strip.tsx";
+import { TouchMeter } from "./front/TouchMeter.tsx";
 import { isEnough, shouldPlay } from "./gate.ts";
 import { useGate } from "./hooks/effects/useGate.ts";
 import { usePlayer } from "./hooks/effects/usePlayer.ts";
@@ -28,7 +29,7 @@ import { FAILED, playerText, touchingText } from "./wording.ts";
 
 type Streams = StreamStore<ChannelsOf<ValenceWatchPartyTypes>>;
 
-/** On the canvas's side and above the strip, whether the canvas is beside the video or under it. */
+/** On the canvas's side, whether the canvas is beside the video or under it. */
 const QR_OVER_CANVAS: QrPlacement = { left: 1, top: 0.64, size: 1 / 4 };
 
 interface FrontScreenProps {
@@ -55,10 +56,11 @@ function LiveScreen({
     <Stage
       canvas={<CornerCanvas labels={AGREEMENT} settings={view.cursors} streams={streams} />}
       canvasShown={view.canvasOnFront}
-      strip={
-        <Strip here={here} thresholdPercent={thresholdPercent} touching={touching}>
+      meter={<TouchMeter here={here} thresholdPercent={thresholdPercent} touching={touching} />}
+      playhead={
+        <Playhead report={report}>
           {report.status === "blocked" && (
-            <Button className="h-10" onClick={start}>
+            <Button onClick={start} size="sm">
               Start video
             </Button>
           )}
@@ -67,23 +69,25 @@ function LiveScreen({
               {FAILED}
             </p>
           )}
-        </Strip>
+        </Playhead>
       }
       video={<div className="pointer-events-none absolute inset-0" ref={host} />}
     />
   );
 }
 
-/** The front without a player, for the emcee's preview: a still of the video in its place. */
+/** The front without a player, for the emcee's preview: a still of the video in its place, and the playhead of a real front. */
 function StillScreen({ view, streams }: FrontScreenProps) {
   const touching = useTouching(streams);
+  const [report] = [...useStream(streams, "player")].map(([, sent]) => sent);
   return (
     <Stage
       canvas={<CornerCanvas labels={AGREEMENT} settings={view.cursors} streams={streams} />}
       canvasShown={view.canvasOnFront}
-      strip={
-        <Strip here={view.here} thresholdPercent={view.thresholdPercent} touching={touching} />
+      meter={
+        <TouchMeter here={view.here} thresholdPercent={view.thresholdPercent} touching={touching} />
       }
+      playhead={<Playhead report={report} />}
       video={
         <img
           alt="A still of the video"
