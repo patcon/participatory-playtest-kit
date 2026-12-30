@@ -47,6 +47,6 @@ Preconditions: the baseline, `F='[data-testid=phone-frame]'`, `S='[data-testid=f
 - The video is in an iframe from YouTube: a snapshot has little of it, so read its state on the emcee's page, and look at the screenshots.
 - `Touch`, `Play`, `Pause` are on the emcee's page and in the drawer. Scope them.
 - The tools drawer slides in: a control clicked before it settles is refused as covered.
-- Sims lift their fingers at times, so with the threshold high the video stops and starts.
+- Sims lift their fingers at times, so with the threshold high the video stops and starts. `Sims always touching` in the Simulator pane keeps them down, even mid-run.
 - The QR code starts over the canvas. With the canvas off the front, that's over the video.
 - Sound as heard, and a real finger, aren't reachable from here.

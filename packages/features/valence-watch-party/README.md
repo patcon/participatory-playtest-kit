@@ -12,7 +12,7 @@ vp run @workspace/valence-watch-party#typecheck
 | `@workspace/valence-watch-party/feature`    | `src/feature.ts`          | The feature: the video, how many must touch, the override and jumps, and each role's view. |
 | `@workspace/valence-watch-party/screens`    | `src/screens.tsx`         | `Front`, `Participate` and `Emcee`.                                                        |
 | `@workspace/valence-watch-party/simulation` | `src/simulation/index.ts` | `useTouchSims(uuid)`: valence canvas's sims, in this feature's room.                       |
-| `@workspace/valence-watch-party/tools`      | `src/tools.tsx`           | `Simulator`, up to 50 sims from one tab.                                                   |
+| `@workspace/valence-watch-party/tools`      | `src/tools.tsx`           | `Simulator`, up to 50 sims from one tab, which can be told to keep touching.               |
 | `@workspace/valence-watch-party/styles.css` | `src/styles.css`          | Import it in an app's CSS: it points Tailwind at these screens and the canvas's.           |
 
 - `src/feature.ts` — the emcee's actions are `video`, `threshold`, `override`, `jump`, `canvasOnFront` and `cursors`. The front and phones have none. The front's and the emcee's views are the whole state, and `here`, how many people are here. A `video` with a new id puts `override` back to null. Each front sends what its player is doing on the host stream `player`, which the emcee reads.

@@ -22,12 +22,18 @@ export interface TouchSample {
 /**
  * A sim touching the canvas as one of valence's people, watching `scene` with everyone else: at
  * the valence they'd have, wandering slowly among the places on the canvas that have it, its
- * finger lifted while they'd have none. It sends nothing until `levels()` is known.
+ * finger lifted while they'd have none, unless `alwaysTouching()`, when it stays at the last they
+ * had. It sends nothing until `levels()` is known.
  */
-export function toucher(scene: Scene, levels: () => Levels | undefined): SimPolicy<TouchSample> {
+export function toucher(
+  scene: Scene,
+  levels: () => Levels | undefined,
+  alwaysTouching: () => boolean = () => false,
+): SimPolicy<TouchSample> {
   return (random) => {
     const person = sharedPerson(random, scene);
     const report = createReporter();
+    let last = 0;
     const [slow, quick] = [
       { hz: 0.03 + 0.05 * random(), phase: random() },
       { hz: 0.12 + 0.1 * random(), phase: random() },
@@ -41,7 +47,9 @@ export function toucher(scene: Scene, levels: () => Levels | undefined): SimPoli
         if (now === undefined) {
           return [];
         }
-        const valence = person.valenceAt(crowdMs);
+        const felt = person.valenceAt(crowdMs);
+        last = felt ?? last;
+        const valence = alwaysTouching() ? last : felt;
         const along = 0.5 + 0.35 * wave(slow, crowdMs) + 0.1 * wave(quick, crowdMs);
         const samples = report(valence === null ? null : pointFor(valence, along), now);
         return Object.entries(samples).map(([channel, value]) => ({ channel, value }));
@@ -63,7 +71,13 @@ export function touchCrowd(
   { feature = valenceCanvas, levels: fixed, ...target }: TouchCrowdOptions = {},
 ) {
   let levels = fixed;
-  const newPolicy = () => toucher(sharedScene(seededRng(newSeed())), () => levels);
+  let alwaysTouching = false;
+  const newPolicy = () =>
+    toucher(
+      sharedScene(seededRng(newSeed())),
+      () => levels,
+      () => alwaysTouching,
+    );
   let policy = newPolicy();
   const crowd = streamCrowd({
     connect: connectSims(feature, uuid, { ...target, views: fixed === undefined }),
@@ -82,6 +96,10 @@ export function touchCrowd(
     start(size: number) {
       policy = newPolicy();
       crowd.start(size);
+    },
+    /** Whether the sims keep their fingers down from now on, those already here too. */
+    setAlwaysTouching(on: boolean) {
+      alwaysTouching = on;
     },
   };
 }
@@ -103,6 +121,7 @@ export function touchSims(name: string, options?: TouchCrowdOptions) {
       ...state,
       start: (size: number) => session.start(size),
       stop: () => session.crowd.stop(),
+      setAlwaysTouching: (on: boolean) => session.setAlwaysTouching(on),
     };
   };
 }
