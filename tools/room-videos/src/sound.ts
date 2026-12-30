@@ -168,6 +168,46 @@ export async function hear(
   return context.startRendering();
 }
 
+/** A piece of a recording, to be heard `when` in a film: `seconds` of `sound`, `from` in it. */
+export interface Played {
+  sound: AudioBuffer;
+  when: number;
+  from: number;
+  seconds: number;
+}
+
+/** Long enough that a recording doesn't click as it starts and stops. */
+const CLICK_S = 0.012;
+/** How often the loudness changes. */
+const LOUDNESS_S = 0.02;
+
+/** What the viewer hears for `seconds` of recordings from the front's speakers, as loud as `loudnessAt` says at each moment. */
+export async function hearFront(
+  seconds: number,
+  loudnessAt: (now: number) => number,
+  load: (context: BaseAudioContext) => Promise<ReadonlyArray<Played>>,
+): Promise<AudioBuffer> {
+  const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+  const room = echo(context);
+  room.connect(new GainNode(context, { gain: ECHO_GAIN })).connect(context.destination);
+  const loudness = new GainNode(context);
+  loudness.connect(frontSpeakers(context, room));
+  for (let now = 0; now < seconds; now += LOUDNESS_S) {
+    loudness.gain.setValueAtTime(loudnessAt(now), now);
+  }
+  for (const { sound, when, from, seconds: length } of await load(context)) {
+    const smooth = new GainNode(context, { gain: 0 });
+    smooth.gain.setValueAtTime(0, when);
+    smooth.gain.linearRampToValueAtTime(1, when + CLICK_S);
+    smooth.gain.setValueAtTime(1, when + length - CLICK_S);
+    smooth.gain.linearRampToValueAtTime(0, when + length);
+    const source = new AudioBufferSourceNode(context, { buffer: sound });
+    source.connect(smooth).connect(loudness);
+    source.start(when, from, length);
+  }
+  return context.startRendering();
+}
+
 /** Its samples, left and right. */
 export const channelsOf = (sound: AudioBuffer) => [0, 1].map((side) => sound.getChannelData(side));
 

@@ -105,6 +105,8 @@ export default defineConfig({
   run: {
     tasks: {
       render: { command: "vpx scripts/render.ts seat-mapping", cache: false },
+      "render-watch-party": { command: "vpx scripts/render.ts watch-party", cache: false },
+      footage: { command: "vpx scripts/footage.ts", cache: false },
     },
   },
   server: { host: "127.0.0.1", port: 5199, strictPort: true },

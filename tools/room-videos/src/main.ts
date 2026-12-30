@@ -6,7 +6,11 @@ import { FRONT_HEIGHT, FRONT_WIDTH } from "./stage.ts";
 import { FINISHED, STATUS_PATH, failedStatus } from "./status.ts";
 
 const query = new URLSearchParams(location.search);
-const { film }: { film: Film } = await import("./seat-mapping/film.ts");
+/** Seat Mapping's, unless the page's address names another. Each is only worked out if it's wanted. */
+const { film }: { film: Film } =
+  query.get("film") === "watch-party"
+    ? await import("./watch-party/film.ts")
+    : await import("./seat-mapping/film.ts");
 
 const canvas = document.querySelector<HTMLCanvasElement>("#video")!;
 const status = document.querySelector<HTMLOutputElement>("#status")!;

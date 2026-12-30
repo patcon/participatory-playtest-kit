@@ -1,38 +1,53 @@
 # @workspace/room-videos
 
-Renders Seat Mapping being used by 30 people in a dark room, seen from the back row: they scan a code to join, link up, the map spreads out, and a circle sweeps light over their phones. No app or package imports this.
+Renders videos of demos being used by 30 people in a dark room, seen from the back row. No app or package imports this. There are two films:
+
+- **Seat Mapping**: they scan a code to join, link up, the map spreads out, and a circle sweeps light over their phones.
+- **Valence Watch Party**: a video plays as they scan a code to join. The emcee skips to a clip, which plays once enough thumbs are down, pauses when too few are, and has the whole front for a moment.
 
 ```sh
-vp run @workspace/room-videos#render   # makes the videos, in out/, with no window
-vp run @workspace/room-videos#dev      # then open http://localhost:5199
+vp run @workspace/room-videos#render               # makes Seat Mapping's videos, in out/, with no window
+vp run @workspace/room-videos#footage              # once, before the watch party: fetches the video it plays
+vp run @workspace/room-videos#render-watch-party   # makes out/watch-party.mp4
+vp run @workspace/room-videos#dev                  # then open http://localhost:5199, or /?film=watch-party
 ```
 
-`render` opens `/?render`, below, in headless Chrome, which must be installed (`CHROME` says where, if it isn't found), as must `ffmpeg`. It runs beside a dev server. On `main`, [`room-videos.yml`](../../.github/workflows/room-videos.yml) runs it when what it draws from changes, and keeps the videos as an artifact, `room-videos`, on the run's page.
+`render` opens `/?film=seat-mapping&render`, below, in headless Chrome, which must be installed (`CHROME` says where, if it isn't found), as must `ffmpeg`. It runs beside a dev server. On `main`, [`room-videos.yml`](../../.github/workflows/room-videos.yml) runs it when what it draws from changes, and keeps the videos as an artifact, `room-videos`, on the run's page. CI doesn't make the watch party, as it has no footage.
 
-With the dev server:
+`footage` needs `uvx`, for `yt-dlp`, and `ffmpeg`. The video belongs to someone else, so `footage/` is ignored by git.
+
+With the dev server, for either film:
 
 - `/` plays it live. `Play with sound` starts it again with its sound, after a few seconds to work it out.
 - `/?at=12.5` shows one moment, in seconds.
 - `/?render=sound` makes the sounds and videos again from the frames already in `out/`, which is quicker.
-- `/?render` makes the videos, in `out/` (ignored by git): the whole, `seat-mapping.mp4`, with crickets, and each part, with scrubbing as a loop in each of six sounds. It needs `ffmpeg`. Each frame is sent to the dev server, so a slow computer takes longer but never drops one. It clears `out/` first.
+- `/?render` makes the videos, in `out/` (ignored by git). For Seat Mapping, that's the whole, `seat-mapping.mp4`, with crickets, and each part, with scrubbing as a loop in each of six sounds. It needs `ffmpeg`. Each frame is sent to the dev server, so a slow computer takes longer but never drops one.
 
-| File                               | What                                                                                                     |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/seat-mapping/story.ts`        | What happens when, and the parts to cut. Every frame is worked out from its time alone.                  |
-| `src/seat-mapping/thumb.ts`        | The way the emcee's thumb sweeps over the front, and its pace.                                           |
-| `src/sound.ts`                     | What the viewer hears: the app's own voice for each phone, rendered offline, and panned wider than life. |
-| `src/render.ts`                    | What to make: frames, sounds and videos.                                                                 |
-| `src/status.ts`                    | What the page tells `scripts/render.ts` as it goes.                                                      |
-| `src/audience.ts`                  | Who sits where, their codes, and whose they enter.                                                       |
-| `src/room.ts`                      | The room, in three.js: the phones, their glow, the front screen and the camera.                          |
-| `src/seat-mapping/front.ts`        | The front screen, drawn to a canvas.                                                                     |
-| `src/seat-mapping/phone-screen.ts` | A phone's screen while joining and mapping, drawn to a canvas: its camera, then the keypad.              |
-| `src/qr.ts`                        | The code they scan, a real one that opens the demo.                                                      |
+| File                          | What                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/film.ts`                 | What a film is: a shot for any time, worked out from that alone, its sound, and the videos to make.  |
+| `src/room.ts`                 | The room, in three.js: the phones, their glow, the front screen and the camera.                      |
+| `src/audience.ts`             | Who sits where, their codes, and whose they enter.                                                   |
+| `src/joining.ts`, `src/qr.ts` | Everyone joining by the code on the front, a real one that opens the demo.                           |
+| `src/sound.ts`                | What the viewer hears: the app's own voice for each phone, or a recording from the front's speakers. |
+| `src/render.ts`               | Sends frames and sounds, and has videos cut from them.                                               |
+| `src/status.ts`               | What the page tells `scripts/render.ts` as it goes.                                                  |
+| `src/seat-mapping/story.ts`   | What happens when, and the parts to cut.                                                             |
+| `src/seat-mapping/thumb.ts`   | The way the emcee's thumb sweeps over the front, and its pace.                                       |
+| `src/watch-party/story.ts`    | What happens when: whose thumb is down, and so, by the app's own rule, whether the video plays.      |
+| `src/watch-party/footage.ts`  | Which video, which parts of it, and loading them. `scripts/footage.ts` fetches them.                 |
+| `front.ts`, `phone-screen.ts` | In each film's folder: the front screen, and a phone's once it's joined, drawn to a canvas.          |
 
-The map's layout and perspective, the circle, and which phones it lights come from `@workspace/seat-map` and `@workspace/ui`. The front and the keypad are redrawn here, so a change to how the app's screens look needs making here too.
+The map's layout and perspective, the circle, and which phones it lights come from `@workspace/seat-map` and `@workspace/ui`. When enough are touching comes from `packages/features/valence-watch-party`. The fronts and the phones' screens are redrawn here, so a change to how the app's screens look needs making here too.
+
+The watch party's cursors have no avatars or valence colours, and phones show only their own thumb, all of which the emcee can set. The app also tints a phone by its valence, whatever the emcee sets; the film leaves that out.
 
 ## Credit
 
 The crickets' recording is [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), so wherever a video with them is published, credit it:
 
 > Crickets: [BioAcoustica 432 2 Gryllus campestris 656r1b](https://commons.wikimedia.org/wiki/File:BioAcoustica_432_2_Gryllus_campestris_656r1b.flac), via [BioAcoustica](http://bio.acousti.ca/node/9706), CC BY 3.0. Cut and cleaned up.
+
+The watch party plays about 40 seconds of a podcast that isn't ours. Wherever that video is published, credit it, and check first that its makers are happy with it:
+
+> [Traditionalism or Progressivism: What are AMERICAN Values? PODCAST Ep 202](https://www.youtube.com/watch?v=HMycIvbhmCU), Living Room Conversations.
