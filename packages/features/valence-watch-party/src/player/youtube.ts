@@ -87,13 +87,15 @@ function loadPlayer(): Promise<PlayerClass> {
 }
 
 /**
- * Puts a YouTube player in `host`, filling it, and tells `events` what it does. Returns what takes it
+ * Puts a YouTube player in `host`, filling it, and tells `events` what it does. `playerVars` are the room's own
+ * unless given: https://developers.google.com/youtube/player_parameters. Returns what takes it
  * out again, which can be before the player has loaded.
  */
 export function openPlayer(
   host: HTMLElement,
   videoId: string,
   { ready, state, blocked, broke, failed }: PlayerEvents,
+  playerVars: Record<string, number> = PLAYER_VARS,
 ): () => void {
   let closed = false;
   let player: YouTubePlayer | undefined;
@@ -109,7 +111,7 @@ export function openPlayer(
       videoId,
       width: "100%",
       height: "100%",
-      playerVars: PLAYER_VARS,
+      playerVars,
       events: {
         onReady: () =>
           ready({
