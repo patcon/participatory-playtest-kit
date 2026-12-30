@@ -24,6 +24,7 @@ import { useGate } from "./hooks/effects/useGate.ts";
 import { usePlayer } from "./hooks/effects/usePlayer.ts";
 import { useVideoTitle } from "./hooks/effects/useVideoTitle.ts";
 import type { PlayerReport } from "./player/report.ts";
+import { PlayheadLine } from "./PlayheadLine.tsx";
 import { useTouching } from "./useTouching.ts";
 import { FAILED, playerText, touchingText } from "./wording.ts";
 
@@ -197,10 +198,13 @@ function Now({ view, streams }: { view: HostView; streams: Streams }) {
       <p className="text-2xl font-semibold tabular-nums" data-testid="touching">
         {touchingText(touching, view.here, view.thresholdPercent)}
       </p>
-      <div className="text-muted-foreground tabular-nums" data-testid="player">
+      <div className="flex flex-col gap-2 text-muted-foreground tabular-nums" data-testid="player">
         {players.length === 0 && <p>No front screen is open</p>}
         {players.map(([front, report]) => (
-          <p key={front}>{playerText(report, view.videoId)}</p>
+          <div className="flex flex-col gap-1.5" key={front}>
+            <p>{playerText(report, view.videoId)}</p>
+            <PlayheadLine report={report.videoId === view.videoId ? report : undefined} />
+          </div>
         ))}
       </div>
     </div>
