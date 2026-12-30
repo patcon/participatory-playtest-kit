@@ -112,6 +112,7 @@ const DEMOS = new Map<string, Demo>([
       description:
         "A video on the front screen plays only while enough people keep a finger on their phones.",
       Drawing: ValenceWatchPartyDrawing,
+      video: "https://x.com/patcon_/status/2138144447850303811",
     },
   ],
   [
