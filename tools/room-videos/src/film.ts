@@ -32,8 +32,8 @@ export interface Film {
   /** Loads what the shot at `now` needs, for a film with footage. */
   ready?: (now: number) => Promise<void>;
   shotAt: (now: number) => Shot;
-  /** All its sound. */
-  hear: () => Promise<AudioBuffer>;
+  /** All its sound. One that takes a while tells `onProgress` how far it's got, from 0 to 1. */
+  hear: (onProgress?: (part: number) => void) => Promise<AudioBuffer>;
   /** Makes its sounds, and its videos from them and the frames already sent. */
   makeVideos: (say: (status: string) => void) => Promise<void>;
 }

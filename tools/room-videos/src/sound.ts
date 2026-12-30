@@ -4,11 +4,11 @@ import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
 import { VOICES } from "../../../packages/features/seat-map/src/sound/voices.ts";
 import { ME, PLACES, seeded } from "./audience.ts";
 
-const RATE = 48_000;
+export const RATE = 48_000;
 /** How often the phones hear where the circle is: a whole number of the 128 samples audio is made in. */
 const STEP_S = 512 / RATE;
 /** How often the loudness changes. */
-const LOUDNESS_S = 0.02;
+export const LOUDNESS_S = 0.02;
 /** As the app's phones follow the circle, and limit themselves. */
 const FOLLOW_S = Math.max(0.02, DEFAULT_SCRUB.glideMs / 1000 / 3);
 const LIMITER = { attack: 0.003, knee: 0, ratio: 20, release: 0.25, threshold: -3 };
@@ -130,8 +130,7 @@ function frontSpeakers(context: OfflineAudioContext, ears: AudioNode, room: Audi
 /** The viewer's ears for `seconds`, in the back row of the echoing room. */
 export function listen(seconds: number) {
   const context = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
-  const ears = new GainNode(context);
-  ears.connect(context.destination);
+  const ears = context.destination;
   const room = echo(context);
   room.connect(new GainNode(context, { gain: ECHO_GAIN })).connect(ears);
   return {
@@ -139,15 +138,9 @@ export function listen(seconds: number) {
     front: frontSpeakers(context, ears, room),
     /** What `id`'s phone plays into. */
     phone: (id: string) => placed(context, id, [ears, room]),
-    /** Has all of it be as loud as `loudnessAt` says at each moment. */
-    follow: (loudnessAt: (now: number) => number) => {
-      for (let now = 0; now < seconds; now += LOUDNESS_S) {
-        ears.gain.setValueAtTime(loudnessAt(now), now);
-      }
-    },
-    /** Works it out, calling `step` as often as the phones hear from the room. */
-    render: (step: (now: number) => void) => {
-      for (let now = STEP_S; now < seconds - STEP_S; now += STEP_S) {
+    /** Works it out, calling `step` as often as the phones hear from the room, which is `every` so many seconds. */
+    render: (step: (now: number) => void, every = STEP_S) => {
+      for (let now = every; now < seconds - every; now += every) {
         void context.suspend(now).then(() => {
           step(context.currentTime);
           return context.resume();

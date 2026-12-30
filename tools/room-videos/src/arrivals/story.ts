@@ -1,5 +1,6 @@
 import type { Visual } from "../../../../packages/features/arrivals/src/feature.ts";
 import {
+  ACTIVITY_FADE_IN_MS,
   FINALE_MS,
   NUMBERS_FADE_MS,
   climbAt,
@@ -61,12 +62,11 @@ const FULL = TAPS[THRESHOLD - 1];
 const CLIMB: Climb = { from: THRESHOLD - 1, to: THRESHOLD, startedAtMs: FULL * 1000 };
 const FINALE = (finaleEnd(CLIMB) - FINALE_MS) / 1000;
 
-/** It fades out in the finale, before the app's activity shows, and the last of the sound rings out in the dark. */
-const FADES_OUT = FINALE + 1.9;
-const FADE_OUT = 1.5;
-const HUSHES = FINALE + 3.2;
-const HUSH = 2.2;
-export const SECONDS = HUSHES + HUSH;
+/** The app's placeholder for an activity follows, for long enough to be read, as the sound rings out under it. */
+const ACTIVITY = finaleEnd(CLIMB) / 1000;
+const FADES_OUT = ACTIVITY + 3;
+const FADE_OUT = 1.4;
+export const SECONDS = FADES_OUT + FADE_OUT + 0.2;
 
 const SWAY_SECONDS = 6.4;
 const PRESS_SECONDS = 0.16;
@@ -158,8 +158,9 @@ export function canvasOf(visual: Visual): (now: number) => Canvas {
   });
 }
 
-/** How loud it all is, as the film fades in, and as the last of its sound goes. */
-export const loudnessAt = (now: number) => eased(0, FADE_IN, now) * (1 - eased(HUSHES, HUSH, now));
+/** How dark it is, as the film fades in and out. */
+export const darkAt = (now: number) =>
+  Math.max(1 - eased(0, FADE_IN, now), eased(FADES_OUT, FADE_OUT, now));
 
 /** Everything but the screens' colours at `now`, in seconds, worked out from that alone. */
 export function storyAt(now: number) {
@@ -168,7 +169,9 @@ export function storyAt(now: number) {
     sway: (now / SWAY_SECONDS) % 1,
     /** The viewer's phone comes down a little once it's counted, but its count stays in sight. */
     lowered: 0.6 * eased(tappedAt(ME) + 0.9, 1.6, now),
-    dark: Math.max(1 - eased(0, FADE_IN, now), eased(FADES_OUT, FADE_OUT, now)),
+    dark: darkAt(now),
+    /** How much of the activity's card is showing, on every screen. */
+    activity: eased(ACTIVITY, ACTIVITY_FADE_IN_MS / 1000, now),
     cameraOf: (id: string) => JOINING.cameraOf(id, now),
     startedOf: (id: string) => now >= tappedAt(id),
     pressedOf: (id: string) => now >= tappedAt(id) - PRESS_SECONDS,

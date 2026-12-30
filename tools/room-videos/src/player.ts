@@ -42,7 +42,9 @@ export async function openFilm(film: Film, query: URLSearchParams) {
   async function playWithSound() {
     const context = new AudioContext();
     say("Working out the sound…");
-    const sound = await film.hear();
+    const sound = await film.hear((part) => {
+      say(`Working out the sound… ${Math.floor(part * 100)}%`);
+    });
     const loudness = new GainNode(context, { gain: headroom(channelsOf(sound)) });
     const source = new AudioBufferSourceNode(context, { buffer: sound, loop: true });
     source.connect(loudness).connect(context.destination);

@@ -15,26 +15,27 @@ const START_GLOW = 0.09;
 const SCREEN_GLOW = 0.62;
 const COUNT_GLOW = 14;
 
-/** The colour of the light off a screen. */
-function glowOf({ background, flash }: Canvas): Rgb {
+/** The colour of the light off a screen, down to the count's own once the activity has covered it. */
+function glowOf({ background, flash }: Canvas, activity: number): Rgb {
   const glow = (channel: 0 | 1 | 2) =>
-    COUNT_GLOW + SCREEN_GLOW * (background[channel] + (255 - background[channel]) * flash);
+    COUNT_GLOW +
+    (1 - activity) * SCREEN_GLOW * (background[channel] + (255 - background[channel]) * flash);
   return [glow(0), glow(1), glow(2)];
 }
 
 /** Arrivals: each phone that joins adds its light and sound to the room, until everyone's here. */
 function arrivals(name: string, visual: Visual, sound: Sound): Film {
   const canvasAt = canvasOf(visual);
-  const hear = () => hearArrivals(sound);
+  const hear: Film["hear"] = (onProgress) => hearArrivals(sound, onProgress);
   return {
     name,
     seconds: SECONDS,
     shotAt: (now) => {
       const moment = storyAt(now);
       const canvas = canvasAt(now);
-      const glow = glowOf(canvas);
+      const glow = glowOf(canvas, moment.activity);
       return {
-        drawFront: (ctx) => drawFront(ctx, canvas, moment.code),
+        drawFront: (ctx) => drawFront(ctx, canvas, moment),
         sway: moment.sway,
         lowered: moment.lowered,
         dark: moment.dark,
@@ -47,10 +48,10 @@ function arrivals(name: string, visual: Visual, sound: Sound): Film {
             light: started ? 1 : joiningLight(camera, START_GLOW),
             colour: started ? glow : undefined,
             showing: 1,
-            says: JSON.stringify([camera, started ? canvas : pressed]),
+            says: JSON.stringify([camera, started ? [canvas, moment.activity] : pressed]),
             draw: (ctx) =>
               JOINING.drawPhone(ctx, camera, () =>
-                started ? drawPhone(ctx, canvas) : drawStart(ctx, pressed),
+                started ? drawPhone(ctx, canvas, moment.activity) : drawStart(ctx, pressed),
               ),
           };
         },

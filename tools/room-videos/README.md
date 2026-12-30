@@ -4,7 +4,7 @@ Renders videos of demos being used by 30 people in a dark room, seen from the ba
 
 - **Seat Mapping**: they scan a code to join, link up, the map spreads out, and a circle sweeps light over their phones.
 - **Valence Watch Party**: a video plays as they scan a code to join. The emcee skips to a clip, which plays once enough thumbs are down, pauses when too few are, and has the whole front for a moment.
-- **Arrivals: THX Deep Note** and **Arrivals: Jungle**: each person who joins adds to the count, and to every screen's colour and sound, until all 30 are in and the finale lands. The first goes from black to white, and the second from sunset to night, with lightning.
+- **Arrivals: THX Deep Note** and **Arrivals: Jungle**: each person who joins adds to the count, and to every screen's colour and sound, until all 30 are in, the finale lands, and the app's placeholder for an activity shows. The first goes from black to white, and the second from sunset to night, with lightning.
 
 ## What every film does
 
