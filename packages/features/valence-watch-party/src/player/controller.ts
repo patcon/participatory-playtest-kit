@@ -124,7 +124,13 @@ export function createController({
     }
   };
 
-  const play = () => (moved ? port?.seek(position()) : port?.play());
+  const play = () => {
+    if (moved) {
+      port?.seek(position());
+    }
+    // As well as the jump, which doesn't start a player that's been blocked.
+    port?.play();
+  };
 
   /** Puts the player back to what's wanted, if it can be. */
   const converge = () => {

@@ -18,6 +18,8 @@ export function fakeYouTube(videos: Record<string, number>) {
   let said = 0;
   let playedAt = 0;
   let clicked = false;
+  /** Whether the browser has refused to let it play, and it hasn't since: a jump doesn't start it then. */
+  let refused = false;
   let next: ReturnType<typeof setTimeout> | undefined;
   /** How often it's been told to play. */
   let plays = 0;
@@ -53,6 +55,7 @@ export function fakeYouTube(videos: Record<string, number>) {
     later(() => {
       playedAt = Date.now();
       captions = true;
+      refused = false;
       become("playing");
       endLater();
     });
@@ -65,6 +68,7 @@ export function fakeYouTube(videos: Record<string, number>) {
       become("buffering");
       later(() => {
         become("unstarted");
+        refused = true;
         events?.blocked();
       });
     } else if (state !== "playing") {
@@ -103,10 +107,8 @@ export function fakeYouTube(videos: Record<string, number>) {
             become("buffering");
           }
           head = seconds;
-          if (!still && clicked) {
+          if (!still && clicked && !refused) {
             run();
-          } else if (!still) {
-            play();
           }
         },
         captions: (on) => {
