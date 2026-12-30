@@ -16,18 +16,18 @@ With the dev server:
 - `/?render=sound` makes the sounds and videos again from the frames already in `out/`, which is quicker.
 - `/?render` makes the videos, in `out/` (ignored by git): the whole, `seat-mapping.mp4`, with crickets, and each part, with scrubbing as a loop in each of six sounds. It needs `ffmpeg`. Each frame is sent to the dev server, so a slow computer takes longer but never drops one. It clears `out/` first.
 
-| File                  | What                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/story.ts`        | What happens when, and the parts to cut. Every frame is worked out from its time alone.                  |
-| `src/thumb.ts`        | The way the emcee's thumb sweeps over the front, and its pace.                                           |
-| `src/sound.ts`        | What the viewer hears: the app's own voice for each phone, rendered offline, and panned wider than life. |
-| `src/render.ts`       | What to make: frames, sounds and videos.                                                                 |
-| `src/status.ts`       | What the page tells `scripts/render.ts` as it goes.                                                      |
-| `src/audience.ts`     | Who sits where, their codes, and whose they enter.                                                       |
-| `src/room.ts`         | The room, in three.js: the phones, their glow, the front screen and the camera.                          |
-| `src/front.ts`        | The front screen, drawn to a canvas.                                                                     |
-| `src/phone-screen.ts` | A phone's screen while joining and mapping, drawn to a canvas: its camera, then the keypad.              |
-| `src/qr.ts`           | The code they scan, a real one that opens the demo.                                                      |
+| File                               | What                                                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/seat-mapping/story.ts`        | What happens when, and the parts to cut. Every frame is worked out from its time alone.                  |
+| `src/seat-mapping/thumb.ts`        | The way the emcee's thumb sweeps over the front, and its pace.                                           |
+| `src/sound.ts`                     | What the viewer hears: the app's own voice for each phone, rendered offline, and panned wider than life. |
+| `src/render.ts`                    | What to make: frames, sounds and videos.                                                                 |
+| `src/status.ts`                    | What the page tells `scripts/render.ts` as it goes.                                                      |
+| `src/audience.ts`                  | Who sits where, their codes, and whose they enter.                                                       |
+| `src/room.ts`                      | The room, in three.js: the phones, their glow, the front screen and the camera.                          |
+| `src/seat-mapping/front.ts`        | The front screen, drawn to a canvas.                                                                     |
+| `src/seat-mapping/phone-screen.ts` | A phone's screen while joining and mapping, drawn to a canvas: its camera, then the keypad.              |
+| `src/qr.ts`                        | The code they scan, a real one that opens the demo.                                                      |
 
 The map's layout and perspective, the circle, and which phones it lights come from `@workspace/seat-map` and `@workspace/ui`. The front and the keypad are redrawn here, so a change to how the app's screens look needs making here too.
 

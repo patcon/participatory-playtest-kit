@@ -1,5 +1,5 @@
 /**
- * Makes the videos with no window: serves the page, opens `/?render` in headless Chrome, and waits for
+ * Makes the videos with no window: serves the page, opens `/?film=<name>&render` in headless Chrome, and waits for
  * it to finish. It has its own server, port and cache, so a dev server can keep running. Chrome starts
  * with a new, empty profile, and is only sent to the page. `CHROME` says where Chrome is, if it isn't found.
  */
@@ -18,6 +18,7 @@ const MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 const CHROME = process.env.CHROME ?? (existsSync(MAC_CHROME) ? MAC_CHROME : "google-chrome");
 /** With nothing from the page for this long, it's taken to be stuck. */
 const STUCK_MS = 5 * 60_000;
+const [film] = process.argv.slice(2);
 /** Frames are only reported this often. */
 const REPORT_MS = 10_000;
 
@@ -85,7 +86,7 @@ const chrome = spawn(
     "--disable-background-networking",
     // Draws without a graphics card, where there's none, as on CI.
     "--enable-unsafe-swiftshader",
-    `http://127.0.0.1:${port}/?render`,
+    `http://127.0.0.1:${port}/?film=${film}&render`,
   ],
   { stdio: ["ignore", "ignore", "pipe"] },
 );
