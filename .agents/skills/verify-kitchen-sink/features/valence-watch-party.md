@@ -7,7 +7,7 @@ A YouTube video on the front that plays only while enough people keep a finger o
 - `wp-touch`: the video plays once enough of the people here touch, and pauses about a second after too few do.
 - `wp-blocked`: a front that hasn't been clicked shows `Start video`, and the emcee reads `The front needs a click to start`.
 - `wp-override`: `Touch`, `Play` and `Pause` on the emcee's page. The front has none of them.
-- `wp-jump`: the emcee jumps back and forward 10 s, playing or paused.
+- `wp-jump`: the emcee jumps back and forward 10 s, playing or paused, and further and faster while the button is held.
 - `wp-captions`: the emcee's `CC` turns the video's captions on and off, and they stay as they are through pauses and jumps.
 - `wp-speed`: the emcee's last button in the jumps' row steps the video through ×1, ×1.5 and ×2.
 - `wp-threshold`: the emcee sets how many must touch, from 5% to 100%.

@@ -1,4 +1,3 @@
-import { RotateCcwIcon, RotateCwIcon } from "lucide-react";
 import type { ChannelsOf } from "@workspace/room";
 import type { StreamStore } from "@workspace/room/client";
 import { CursorFields } from "@workspace/touch-canvas/react";
@@ -11,10 +10,8 @@ import type { EmceeAction, HostView, ValenceWatchPartyTypes } from "../feature.t
 import { PlaybackControl } from "../PlaybackControl.tsx";
 import { TouchBar } from "../TouchBar.tsx";
 import { useTouching } from "../useTouching.ts";
+import { JumpButton } from "./JumpButton.tsx";
 import { VideoField } from "./VideoField.tsx";
-
-/** How far a jump goes, in seconds. */
-const JUMP_S = 10;
 
 const SPEED_OPTIONS = SPEEDS.map((speed) => ({ label: `×${speed}`, value: String(speed) }));
 
@@ -30,6 +27,7 @@ interface ControlsProps {
 /** What the emcee reaches for while the video plays. */
 export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
   const touching = useTouching(streams);
+  const jump = (seconds: number) => act({ type: "jump", seconds });
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -40,24 +38,8 @@ export function QuickControls({ view, streams, disabled, act }: ControlsProps) {
           override={view.override}
         />
         <div className="flex gap-2">
-          <Button
-            aria-label={`Back ${JUMP_S} seconds`}
-            className="h-10 flex-1 tabular-nums"
-            disabled={disabled}
-            onClick={() => act({ type: "jump", seconds: -JUMP_S })}
-            variant="outline"
-          >
-            <RotateCcwIcon />−{JUMP_S}s
-          </Button>
-          <Button
-            aria-label={`Forward ${JUMP_S} seconds`}
-            className="h-10 flex-1 tabular-nums"
-            disabled={disabled}
-            onClick={() => act({ type: "jump", seconds: JUMP_S })}
-            variant="outline"
-          >
-            <RotateCwIcon />+{JUMP_S}s
-          </Button>
+          <JumpButton direction={-1} disabled={disabled} onJump={jump} />
+          <JumpButton direction={1} disabled={disabled} onJump={jump} />
           <Button
             aria-label="Captions"
             aria-pressed={view.captions}
