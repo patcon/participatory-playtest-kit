@@ -17,8 +17,6 @@ export const PARTS = [
 export const STILL_EVERY = 25;
 
 export const stillPath = (still: number) => `footage/stills/${still}.jpg`;
-/** The clip as a video, for `takes.html`. */
-export const CLIP_PATH = "footage/clip.mp4";
 export const soundPath = (from: number) => `footage/sound-${from}.wav`;
 
 /** The still for `at` seconds into the video, by its frame's number there. */

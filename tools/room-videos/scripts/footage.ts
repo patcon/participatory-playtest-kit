@@ -9,7 +9,6 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import {
   CLIP,
-  CLIP_PATH,
   PARTS,
   STILL_EVERY,
   VIDEO,
@@ -56,20 +55,6 @@ for (const part of PARTS) {
   );
   await ffmpeg(...from(part.from), ...length, "-vn", resolve(ROOT, soundPath(part.from)));
 }
-say("Cutting the clip");
-// A picture every half second that needs no other, so that it goes anywhere in it at once.
-const seekable = ["-vf", "scale=960:-2", "-c:v", "libx264", "-crf", "23", "-g", "12"];
-const clipLength = ["-t", String(PARTS[1].seconds)];
-await ffmpeg(
-  ...from(CLIP.from),
-  ...clipLength,
-  ...seekable,
-  "-c:a",
-  "aac",
-  "-movflags",
-  "+faststart",
-  resolve(ROOT, CLIP_PATH),
-);
 say("Cutting the stills between");
 for (let at = PARTS[0].seconds; at < CLIP.from; at += STILL_EVERY) {
   const still = stillAt(at);

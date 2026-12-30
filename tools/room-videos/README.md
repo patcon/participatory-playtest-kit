@@ -16,8 +16,6 @@ vp run @workspace/room-videos#dev                  # then open http://localhost:
 
 `footage` needs `uvx`, for `yt-dlp`, and `ffmpeg`. The video belongs to someone else, so `footage/` is ignored by git.
 
-`http://localhost:5199/takes.html` asks to be shown how thumbs should move, over the video where it matters, and keeps each take in `takes/`, for whoever tunes `thumbs.ts` to copy. What it asks is in `src/takes/asks.ts`.
-
 With the dev server, for either film:
 
 - `/` plays it live. `Play with sound` starts it again with its sound, after a few seconds to work it out.
