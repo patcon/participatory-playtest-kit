@@ -155,11 +155,11 @@ function listen(from: number, until: number): Array<Move> {
   return moves;
 }
 
-/** A jump up at `jumps`, a little more after most of what's said, and most of the way at the second "dream". */
+/** A jump up at `jumps`, a climb after most of what's said, and at the second "dream", a last push into the corner. */
 function warm(jumps: number, whenPlays: Cues["whenPlays"]): Array<Move> {
-  const first = between(0.25, 0.45);
-  const more = between(0.08, 0.2);
-  const along = between(0.2, 1);
+  const first = between(0.3, 0.6);
+  const most = between(0.65, 0.98);
+  const along = between(0.1, 0.8);
   const climbs = LIFTING.flatMap((at) => {
     const when = whenPlays(at) + between(0, 1.1);
     return when > jumps + 0.8 && random() < 0.8 ? [when] : [];
@@ -169,12 +169,12 @@ function warm(jumps: number, whenPlays: Cues["whenPlays"]): Array<Move> {
     ...climbs.map((when, i) => ({
       when,
       seconds: between(0.5, 0.9),
-      to: pointFor(first + (more * (i + 1)) / climbs.length, along + between(-0.1, 0.1)),
+      to: pointFor(first + ((most - first) * (i + 1)) / climbs.length, along + between(-0.1, 0.1)),
     })),
     {
       when: whenPlays(between(DREAM_AGAIN.from, DREAM_AGAIN.to)),
       seconds: between(0.3, 0.5),
-      to: pointFor(between(0.86, 1), between(0, 1)),
+      to: pointFor(Math.max(most, between(0.94, 1)), between(0, 1)),
     },
   ];
 }
