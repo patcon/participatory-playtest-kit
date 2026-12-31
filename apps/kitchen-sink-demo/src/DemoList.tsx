@@ -9,13 +9,19 @@ import {
 } from "@workspace/ui/components/shadcn/card";
 import roomOfPhones from "./assets/room-of-phones.webp";
 
+/** A video of a demo in use, on another site. */
+interface DemoVideo {
+  href: string;
+  /** What it shows, for a demo with more than one. */
+  label?: string;
+}
+
 export interface Demo {
   manifest: DemoManifest;
   /** One plain sentence: what people do, and what comes of it. */
   description: string;
   Drawing: ComponentType;
-  /** A video of it in use, on another site, if there is one. */
-  video?: string;
+  videos?: ReadonlyArray<DemoVideo>;
 }
 
 /** How a demo is laid out, and where its activity fits in events and playtests. */
@@ -59,10 +65,10 @@ function GitHubMark() {
 }
 
 /** Opens a demo's video in a new tab, from over its card's own link. */
-function VideoLink({ name, href }: { name: string; href: string }) {
+function VideoLink({ name, href, label }: DemoVideo & { name: string }) {
   return (
     <a
-      aria-label={`Video of ${name}, in a new tab`}
+      aria-label={`Video of ${name}${label ? `: ${label}` : ""}, in a new tab`}
       className="relative z-10 -m-2 flex items-center gap-1.5 rounded-lg p-2 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       href={href}
       rel="noreferrer"
@@ -80,7 +86,7 @@ function VideoLink({ name, href }: { name: string; href: string }) {
         <circle cx="12" cy="12" r="10" />
         <path d="m10 8 6 4-6 4z" />
       </svg>
-      Video
+      {label ?? "Video"}
     </a>
   );
 }
@@ -131,22 +137,24 @@ export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }
         </div>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {demos.map(([name, { manifest, description, Drawing, video }]) => (
+        {demos.map(([name, { manifest, description, Drawing, videos }]) => (
           <li key={name}>
             <Card className="relative h-full pt-0 transition-shadow has-[h2>a:focus-visible]:ring-3 has-[h2>a:focus-visible]:ring-ring/50 has-[h2>a:hover]:ring-foreground/30">
               <Drawing />
               <CardHeader>
                 <CardTitle>
                   <h2>
-                    {/* Its `after` covers the card, so all of it is the link, apart from the video's. */}
+                    {/* Its `after` covers the card, so all of it is the link, apart from its videos'. */}
                     <a className="outline-none after:absolute after:inset-0" href={`/${name}`}>
                       {manifest.name}
                     </a>
                   </h2>
                 </CardTitle>
-                {video && (
-                  <CardAction className="row-span-1">
-                    <VideoLink href={video} name={manifest.name} />
+                {videos && (
+                  <CardAction className="row-span-1 flex gap-5">
+                    {videos.map((video) => (
+                      <VideoLink key={video.href} name={manifest.name} {...video} />
+                    ))}
                   </CardAction>
                 )}
                 <CardDescription className="col-span-full">{description}</CardDescription>
