@@ -26,10 +26,10 @@ export const LINKS: Record<Linking, Sound> = {
       }
     },
   },
-  /** Two magnets clicking together. */
+  /** Two magnets clicking together: clicks and a low knock, with no note, so it stands apart from arrivals. */
   snap: {
-    gain: 0.77,
-    play: (context, out, at, step) => {
+    gain: 0.83,
+    play: (context, out, at) => {
       const attackS = 0.001;
       const shut = at + 0.055;
       noise(context, out, at, {
@@ -47,7 +47,6 @@ export const LINKS: Record<Linking, Sound> = {
         decayS: 0.03,
       });
       tone(context, out, shut, { from: 260, to: 170, gain: 0.4, attackS: 0.002, decayS: 0.16 });
-      tone(context, out, shut, { from: hz(step + 5), gain: 0.18, attackS: 0.002, decayS: 0.2 });
     },
   },
   /** Two plucks on a harp. */
