@@ -27,6 +27,7 @@
     "@workspace/valence-statements": "workspace:*",
     "@workspace/valence-watch-party": "workspace:*",
     "agents": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
