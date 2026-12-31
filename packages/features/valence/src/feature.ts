@@ -28,7 +28,7 @@ export type Valence = number | null;
 
 /** How every phone runs the remote, as the emcee sets it. */
 export interface ValenceSettings {
-  /** Words for the axis's ends (and middle) on every screen, or none: −1 and +1. */
+  /** Words for the axis's ends (and middle) wherever a screen has the axis, or none: −1 and +1. */
   axisLabels: AxisLabels | null;
   /** The detection every phone uses, its picker hidden; null lets each phone pick its own. */
   detection: Detection | null;
