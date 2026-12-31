@@ -50,4 +50,17 @@ describe("what happens in a room", () => {
     expect(watcher.nextLook()).toBeUndefined();
     expect(watcher.look(room("ab"), 100 + AWAY_MS)).toEqual([]);
   });
+
+  it("is nothing for a link that goes and comes back with someone, unless they had left", () => {
+    const watcher = roomWatcher();
+    watcher.look(room("ab", ["ab"]), 0);
+    watcher.look(room("a"), 100);
+    expect(watcher.look(room("ab", ["ab"]), 2000)).toEqual([]);
+    watcher.look(room("a"), 3000);
+    watcher.look(room("a"), 3000 + AWAY_MS);
+    expect(watcher.look(room("ab", ["ab"]), 9000)).toEqual([
+      { what: "arriving", who: ["b"] },
+      { what: "linking", who: ["a", "b"] },
+    ]);
+  });
 });

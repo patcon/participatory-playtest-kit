@@ -26,7 +26,8 @@ export const AWAY_MS = 5000;
  * first look didn't just happen.
  */
 export function roomWatcher() {
-  let known: ReadonlySet<string> | undefined;
+  /** The links seen, by key, and any that went with someone who's away for a moment. */
+  let known: ReadonlyMap<string, SeenLink> | undefined;
   /** Everyone who has arrived and not left, those away for a moment included. */
   const here = new Set<string>();
   /** Since when each of those has been away. */
@@ -54,7 +55,6 @@ export function roomWatcher() {
     /** What happened since the last look, at `now` in milliseconds. */
     look({ people, links }: Seen, now: number): Array<Happening> {
       const before = known;
-      known = new Set(links.map(({ key }) => key));
       const happened = [...left(now), ...arrived(people)];
       const present = new Set(people);
       for (const id of here) {
@@ -62,6 +62,10 @@ export function roomWatcher() {
           away.set(id, now);
         }
       }
+      const waiting = [...(before?.values() ?? [])].filter(({ who }) =>
+        who.some((id) => away.has(id)),
+      );
+      known = new Map([...waiting, ...links].map((link) => [link.key, link]));
       return before
         ? [
             ...happened,
