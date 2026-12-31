@@ -1503,6 +1503,9 @@ importers:
       '@workspace/room':
         specifier: workspace:*
         version: link:../../room
+      '@workspace/room-sounds':
+        specifier: workspace:*
+        version: link:../../room-sounds
       '@workspace/simulator':
         specifier: workspace:*
         version: link:../../simulator
@@ -1937,6 +1940,31 @@ importers:
         specifier: 'catalog:'
         version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
 
+  packages/room-sounds:
+    dependencies:
+      '@workspace/ui':
+        specifier: workspace:*
+        version: link:../ui
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
+
   packages/room/tests/worker:
     devDependencies:
       '@cloudflare/vite-plugin':
@@ -2192,6 +2220,9 @@ importers:
       '@workspace/arrivals':
         specifier: workspace:*
         version: link:../../packages/features/arrivals
+      '@workspace/room-sounds':
+        specifier: workspace:*
+        version: link:../../packages/room-sounds
       '@workspace/seat-map':
         specifier: workspace:*
         version: link:../../packages/features/seat-map

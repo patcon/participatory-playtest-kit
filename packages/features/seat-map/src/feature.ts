@@ -9,6 +9,8 @@ import type {
   RoomContext,
   RoomEvent,
 } from "@workspace/room";
+import { DEFAULT_SOUNDS, SoundChoicesSchema } from "@workspace/room-sounds/settings";
+import type { SoundChoices } from "@workspace/room-sounds/settings";
 import { DEFAULT_SCRUB, PointerSchema, ScrubSchema, StepSchema } from "./scrub.ts";
 import type { Pointer, Scrub, Step } from "./scrub.ts";
 import { findCorners, flipped, placesOf, sameCorners, turned } from "./spread.ts";
@@ -53,6 +55,8 @@ export interface SeatMapState {
   step?: Step;
   /** `DEFAULT_SCRUB` until the emcee changes it. */
   scrub?: Scrub;
+  /** `DEFAULT_SOUNDS` until the emcee changes it. */
+  sounds?: SoundChoices;
 }
 
 export const CodeSchema = z.string().regex(/^\d{4}$/);
@@ -78,6 +82,7 @@ export const EmceeActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("clear") }),
   z.object({ type: z.literal("step"), step: StepSchema }),
   z.object({ type: z.literal("scrub"), scrub: ScrubSchema }),
+  z.object({ type: z.literal("sounds"), sounds: SoundChoicesSchema }),
   ...ArrangeActionSchema.options,
 ]);
 export type ParticipantAction = z.infer<typeof ParticipantActionSchema>;
@@ -104,6 +109,8 @@ export interface FrontView {
   found: Corners | undefined;
   /** Only while scrubbing. */
   scrub?: Scrub;
+  /** The sounds for what happens in the room. */
+  sounds: SoundChoices;
 }
 
 export interface EmceeView {
@@ -114,6 +121,7 @@ export interface EmceeView {
   inactive: number;
   step: Step;
   scrub: Scrub;
+  sounds: SoundChoices;
 }
 
 export interface SeatMapTypes {
@@ -259,6 +267,8 @@ function byEmcee(
       return { state: { ...state, step: action.step } };
     case "scrub":
       return { state: { ...state, scrub: action.scrub } };
+    case "sounds":
+      return { state: { ...state, sounds: action.sounds } };
     default:
       return { state: arrange(state, action) };
   }
@@ -302,6 +312,7 @@ function frontView(state: SeatMapState, room: RoomContext): FrontView {
     links: shownLinks(state),
     corners: state.corners,
     found: state.found,
+    sounds: state.sounds ?? DEFAULT_SOUNDS,
     ...(state.step === "scrubbing" && { scrub: scrubOf(state) }),
   };
 }
@@ -384,6 +395,7 @@ export const seatMap: Feature<SeatMapTypes> = {
       inactive: Object.keys(state.codes).filter((id) => inactive(state, room, id)).length,
       step: state.step ?? "mapping",
       scrub: scrubOf(state),
+      sounds: state.sounds ?? DEFAULT_SOUNDS,
     }),
   },
 };

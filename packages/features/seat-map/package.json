@@ -6,7 +6,6 @@
   "type": "module",
   "exports": {
     "./feature": "./src/feature.ts",
-    "./link-sound": "./src/sound/link.ts",
     "./perspective": "./src/front/perspective.ts",
     "./screens": "./src/screens.tsx",
     "./scrub": "./src/scrub.ts",
@@ -23,6 +22,7 @@
   "dependencies": {
     "@workspace/datasets": "workspace:*",
     "@workspace/room": "workspace:*",
+    "@workspace/room-sounds": "workspace:*",
     "@workspace/simulator": "workspace:*",
     "@workspace/touch-canvas": "workspace:*",
     "@workspace/ui": "workspace:*",

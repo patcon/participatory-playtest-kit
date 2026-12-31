@@ -6,7 +6,7 @@ Everyone's phone shows a four-digit code. Entering a neighbour's code links the 
 
 - `seat-code`: each phone has a code of its own.
 - `seat-link`: entering someone's code links both people, on every screen.
-- `seat-link-sound`: with the front's sound button on, each new link plays two soft notes there, but not in the emcee's preview.
+- `seat-room-sounds`: with the front's sound button on, someone arriving, someone away for 5 seconds and each new link have a sound there, but not in the emcee's preview. The tools drawer's `Audio` picks each, or `None`.
 - `seat-refuse`: your own code, an unknown one, or one already linked says so and adds nothing.
 - `seat-sims`: sims seated around the person in the room chosen in the `Simulator` pane (a theatre, a staggered one or loose rows, with a share of empty chairs) enter codes over time, with toasts naming the codes nearby. The pane's `Room view`, closed at first, draws the room from above, to compare the front's map with.
 - `seat-spread`: the front or the emcee spreads the largest group out as a room seen in perspective, narrower and smaller toward the top, then flips or turns it to match the room.

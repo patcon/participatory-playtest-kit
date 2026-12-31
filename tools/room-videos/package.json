@@ -11,6 +11,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "catalog:",
     "@workspace/arrivals": "workspace:*",
+    "@workspace/room-sounds": "workspace:*",
     "@workspace/seat-map": "workspace:*",
     "@workspace/ui": "workspace:*",
     "three": "catalog:"

@@ -9,6 +9,7 @@ on:
     paths:
       - "tools/room-videos/**"
       - "packages/features/seat-map/**"
+      - "packages/room-sounds/**"
       - "packages/ui/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/room-videos.yml"

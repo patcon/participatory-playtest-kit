@@ -1,0 +1,22 @@
+# room-sounds
+
+Short sounds for what happens in a room: someone arriving, someone leaving, and people linking. All are made in Web Audio, with no recordings. It knows nothing of the room or any feature: the caller passes who's there and what links there are. For sound that goes on and follows a value, see [`valence-audio`](../valence-audio/README.md).
+
+```sh
+vp run @workspace/room-sounds#test
+vp run @workspace/room-sounds#typecheck
+```
+
+| Import                            | File              | What                                                                                                                                                      |
+| --------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@workspace/room-sounds`          | `src/index.ts`    | `useRoomSounds`, which plays them on a screen; `useSoundSwitch` and `SoundButton`, to turn that screen's sound on; `SoundFields`, the emcee's Audio tool. |
+| `@workspace/room-sounds/settings` | `src/settings.ts` | `SoundChoices` and `SoundChoicesSchema`, for a feature's state, and `DEFAULT_SOUNDS`: Wood and Meet. No React or Web Audio, for a server to load.         |
+| `@workspace/room-sounds/play`     | `src/play.ts`     | `playSound`, for one sound into any audio context, such as a video's.                                                                                     |
+
+It's in three parts, so that where sounds play can change without the rest ([why](../../docs/intent/room-sounds.md)):
+
+- **What happened.** `src/watch.ts` compares each look at the room with the last, and gives `Happening`s: what, and to whom, never on which screen. What's there at the first look didn't just happen. Someone has left once they've been away 5 seconds, so a reload or a lost connection is silent. Pure and tested.
+- **What it sounds like.** `SoundChoices` names a sound, or none, for each occasion. `src/sounds/` has them. A sound for leaving answers the one of the same name for arriving. Each has a `gain` that makes it about as loud as the others for its occasion, measured by its loudest 100 ms; those for leaving are 3 dB quieter. All use one scale, so any that overlap are in tune.
+- **Who plays it.** `useRoomSounds` plays what happens in what its screen passes it. `src/crowd.ts` keeps a rush bearable: those that happen together sound one after another, any that would wait more than 0.4 seconds are left out (so 4 of many at once sound), and each is quieter the more there are.
+
+To add a sound, add its name to `src/settings.ts`, its label to `src/SoundFields.tsx`, and the sound to `src/sounds/`. The types fail until it's in each.
