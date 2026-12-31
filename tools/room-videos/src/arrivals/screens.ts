@@ -11,6 +11,7 @@ import {
   drawQrButton,
 } from "../chrome.ts";
 import { FRONT_SCALE, PHONE_HEIGHT, PHONE_WIDTH, STAGE } from "../stage.ts";
+import { drawParagraph, linesOf } from "../start-screen.ts";
 import { JOINING, THRESHOLD } from "./story.ts";
 import type { Canvas } from "./story.ts";
 
@@ -73,35 +74,6 @@ export function drawFront(
   ctx.restore();
 }
 
-/** Draws `words` in lines of 24 round `middle`, as wide as they fit, down from `y`, and returns where they end. */
-function drawParagraph(
-  ctx: CanvasRenderingContext2D,
-  words: string,
-  { middle, y, width }: { middle: number; y: number; width: number },
-): number {
-  ctx.font = `400 16px ${FONT}`;
-  ctx.fillStyle = MUTED_FOREGROUND;
-  const lines = linesOf(ctx, words, width);
-  for (const [i, line] of lines.entries()) {
-    ctx.fillText(line, middle, y + i * 24 + 12);
-  }
-  return y + lines.length * 24;
-}
-
-/** `words` in lines no wider than `width`, in the font that's set. */
-function linesOf(ctx: CanvasRenderingContext2D, words: string, width: number): Array<string> {
-  const lines = [""];
-  for (const word of words.split(" ")) {
-    const longer = `${lines.at(-1)} ${word}`.trim();
-    if (ctx.measureText(longer).width > width) {
-      lines.push(word);
-    } else {
-      lines[lines.length - 1] = longer;
-    }
-  }
-  return lines;
-}
-
 const ACTIVITY = "Everyone’s here. This is where the activity the room gathered for would begin.";
 /** The card's height without its paragraph: its padding, its two titles, and the gaps between. */
 const CARD_REST = 2 * 24 + 16 + 32 + 2 * 12;
@@ -139,36 +111,13 @@ function drawActivity(ctx: CanvasRenderingContext2D, { width, height }: Area, sh
   ctx.restore();
 }
 
-const INSTRUCTION =
-  "Turn your sound up. Your screen will brighten, and the sound swell, as the room fills.";
-const BUTTON = { width: 128, height: 36 };
-const GAP = 24;
-
-/** The screen a phone opens on, in the app's dark theme, with its button held down or not. */
-export function drawStart(ctx: CanvasRenderingContext2D, pressed: boolean) {
-  ctx.fillStyle = BACKGROUND;
-  ctx.fillRect(0, 0, PHONE_WIDTH, PHONE_HEIGHT);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const middle = PHONE_WIDTH / 2;
-  const width = PHONE_WIDTH - 64;
-  ctx.font = `400 16px ${FONT}`;
-  const paragraph = linesOf(ctx, INSTRUCTION, width).length * 24;
-  let y = (PHONE_HEIGHT - 32 - paragraph - BUTTON.height - 2 * GAP) / 2;
-  ctx.font = `600 24px ${FONT}`;
-  ctx.fillStyle = FOREGROUND;
-  ctx.fillText("Arrivals Demo", middle, y + 16);
-  y = drawParagraph(ctx, INSTRUCTION, { middle, y: y + 32 + GAP, width });
-  y += GAP + (pressed ? 1 : 0);
-  ctx.beginPath();
-  ctx.roundRect(middle - BUTTON.width / 2, y, BUTTON.width, BUTTON.height, 10);
-  ctx.fillStyle = pressed ? "oklch(0.75 0 0)" : "oklch(0.922 0 0)";
-  ctx.fill();
-  ctx.font = `500 14px ${FONT}`;
-  ctx.fillStyle = "oklch(0.205 0 0)";
-  ctx.fillText("Ready for Demo", middle, y + BUTTON.height / 2 + 0.5);
-  drawPhoneHeader(ctx);
-}
+/** What its start screen says. */
+export const START = {
+  title: "Arrivals Demo",
+  instruction:
+    "Turn your sound up. Your screen will brighten, and the sound swell, as the room fills.",
+  start: { label: "Ready for Demo", width: 128 },
+};
 
 /** What a screen past its start shows under its header: the count, then the activity. */
 function drawScreen(ctx: CanvasRenderingContext2D, area: Area, canvas: Canvas, activity: number) {

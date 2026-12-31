@@ -1,7 +1,7 @@
 import type { Film } from "../film.ts";
 import { joiningLight } from "../joining.ts";
-import { cut, keepSound } from "../render.ts";
-import { channelsOf, hearFront } from "../sound.ts";
+import { makeWhole } from "../render.ts";
+import { hearFront } from "../sound.ts";
 import { PARTS, loadSound, loadStill, stillAt } from "./footage.ts";
 import { valenceRgb } from "../../../../packages/features/valence/src/remote/lib/valenceColor.ts";
 import { drawFront } from "./front.ts";
@@ -64,9 +64,5 @@ export const film: Film = {
     };
   },
   hear: hearFilm,
-  makeVideos: async (say) => {
-    say("Making the film");
-    await keepSound(NAME, "film", channelsOf(await hearFilm()));
-    await cut({ film: NAME, name: NAME, from: 0, to: SECONDS, sound: "film" });
-  },
+  makeVideos: makeWhole({ name: NAME, seconds: SECONDS, hear: hearFilm }),
 };

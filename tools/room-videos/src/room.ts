@@ -26,19 +26,14 @@ import {
   WebGLRenderer,
 } from "three";
 import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
-import { COLS, ME, PLACES, seeded } from "./audience.ts";
+import { ME, PLACES } from "./audience.ts";
 import { createBackdrop } from "./backdrop.ts";
 import type { PhoneLook, Shot } from "./film.ts";
+import { poseOf, scaleOf } from "./poses.ts";
 import { FRONT_HEIGHT, FRONT_WIDTH, PHONE_HEIGHT, PHONE_WIDTH } from "./stage.ts";
 
 // Colours are used as written, as in the sketch this look comes from.
 ColorManagement.enabled = false;
-
-const SEAT_GAP = 0.44;
-const ROW_GAP = 0.9;
-/** How far away the viewer's own row is. */
-const NEAR = 1.05;
-const TAU = 2 * Math.PI;
 
 function roundedRect(w: number, h: number, r: number): Shape {
   const shape = new Shape();
@@ -136,12 +131,9 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
   const glow = glowTexture();
   const body = new MeshLambertMaterial({ color: 0x2a_2a_31 });
   const edge = new LineBasicMaterial({ color: 0x4a_4a_55 });
-  const random = seeded(11);
-  const either = (most: number) => (random() * 2 - 1) * most;
 
   function addPhone(id: string): Phone {
     const own = id === ME;
-    const { x, y } = PLACES.get(id)!;
     const group = new Group();
     const screen = new MeshBasicMaterial();
     const halo = new SpriteMaterial({ map: glow, blending: AdditiveBlending, depthWrite: false });
@@ -157,43 +149,14 @@ export function createRoom(canvas: HTMLCanvasElement, front: HTMLCanvasElement) 
     group.add(new Mesh(bodyShape, body), new LineLoop(edgeShape, edge));
     group.add(screenMesh, haloSprite, shown.mesh);
 
-    const back = 1 - y;
-    const tilt = { x: -0.9 + either(0.16), y: either(0.28), z: either(0.13) };
-    if (own) {
-      group.position.set(0.05, -0.168, -0.43);
-      Object.assign(tilt, { x: -0.92, y: -0.08, z: -0.12 });
-    } else {
-      const myColumn = PLACES.get(ME)!.x;
-      group.scale.setScalar(1.45);
-      group.position.set(
-        (x - myColumn) * (COLS - 1) * SEAT_GAP + either(0.045),
-        (back === 0 ? -0.5 : -0.78) + either(0.035),
-        -(NEAR + back * 4 * ROW_GAP) + either(0.07),
-      );
-    }
+    group.scale.setScalar(scaleOf(id));
     scene.add(group);
 
-    const rest = group.position.clone();
-    const phase = random() * TAU;
-    // Whole cycles, so a clip ends as it starts.
-    const cycles = 1 + Math.floor(random() * 2);
-    const drift = own ? 0.003 : 0.009;
     return ({ sway, lowered, phoneOf }) => {
-      const slow = Math.sin(TAU * sway * cycles + phase);
-      const other = Math.cos(TAU * sway + phase * 1.7);
-      // Held up to be read while mapping, then out of the crowd's way.
-      const raised = own ? 1 - lowered : 0;
-      group.position.set(
-        rest.x + slow * drift + raised * 0.03,
-        rest.y + other * drift + raised * 0.04,
-        rest.z + raised * 0.03,
-      );
-      group.rotation.set(
-        tilt.x + other * 0.03 + raised * 0.34,
-        tilt.y + slow * 0.045,
-        tilt.z + other * 0.03 + raised * 0.04,
-      );
       const look = phoneOf(id);
+      const { position, turn } = poseOf(id, { sway, lowered, flip: look.flip });
+      group.position.copy(position);
+      group.quaternion.copy(turn);
       screen.color.copy(DARK_SCREEN).lerp(LIT, look.level);
       halo.color.copy(LIT).multiplyScalar(look.level * 0.62);
       const [r, g, b] = look.colour ?? SCREEN_LIGHT;

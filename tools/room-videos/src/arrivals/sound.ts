@@ -6,7 +6,7 @@ import { Soundscape } from "../../../../packages/features/arrivals/src/participa
 import { JUNGLE } from "../../../../packages/features/arrivals/src/participant/soundscape/jungle.ts";
 import { loadSounds } from "../../../../packages/features/arrivals/src/participant/soundscape/loadSounds.ts";
 import { PEOPLE } from "../audience.ts";
-import { LOUDNESS_S, RATE, fakeClock, listen } from "../sound.ts";
+import { RATE, fakeClock, followingLoudness, listen } from "../sound.ts";
 import { SECONDS, darkAt, fillAt, playbackAt, tappedAt } from "./story.ts";
 
 /** The front's speakers are this much louder than a phone, and carry the sound while few have joined. */
@@ -101,11 +101,8 @@ const EVENED = { threshold: -80, ratio: 2, knee: 0, attack: 0.003, release: 0.3 
 /** All the groups together, evened out if it's the jungle, and fading in and out with the film. */
 function mix(sound: Sound, groups: ReadonlyArray<AudioBuffer>): Promise<AudioBuffer> {
   const context = new OfflineAudioContext(2, groups[0].length, RATE);
-  const loudness = new GainNode(context);
+  const loudness = followingLoudness(context, SECONDS, (now) => 1 - darkAt(now));
   loudness.connect(context.destination);
-  for (let now = 0; now < SECONDS; now += LOUDNESS_S) {
-    loudness.gain.setValueAtTime(1 - darkAt(now), now);
-  }
   const together = sound === "jungle" ? new DynamicsCompressorNode(context, EVENED) : null;
   together?.connect(loudness);
   for (const buffer of groups) {

@@ -1,3 +1,5 @@
+import type { Flip } from "./poses.ts";
+
 /** How one phone looks at a moment. */
 export interface PhoneLook {
   /** How lit up its whole screen is, from 0 to 1. */
@@ -11,6 +13,8 @@ export interface PhoneLook {
   /** What's on its screen, in words: it's drawn again only when this changes. */
   says: string;
   draw: (ctx: CanvasRenderingContext2D) => void;
+  /** How it's held, in a film whose phones flip. */
+  flip?: Flip;
 }
 
 /** Everything in the room at a moment. */

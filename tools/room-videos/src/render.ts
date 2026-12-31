@@ -1,5 +1,5 @@
 import type { Film } from "./film.ts";
-import { wavOf } from "./sound.ts";
+import { channelsOf, wavOf } from "./sound.ts";
 import { frameStatus } from "./status.ts";
 
 const FPS = 30;
@@ -22,13 +22,16 @@ interface Cut {
   soundFrom?: number;
   /** What fades out at the end: the sound, or the picture too. */
   fade?: "none" | "sound" | "all";
+  /** How loud to make the sound, in LUFS: as it is without. */
+  loudness?: number;
 }
 
 /** Makes a video from the frames and sounds already sent. */
-export async function cut({ film, name, from, to, sound = "", soundFrom = 0, fade = "none" }: Cut) {
+export async function cut(video: Cut) {
+  const { film, name, from, to, sound = "", soundFrom = 0, fade = "none", loudness = "" } = video;
   const first = Math.round(from * FPS);
   const count = Math.round(to * FPS) - first;
-  const query = { fps: FPS, first, count, sound, start: soundFrom, fade };
+  const query = { fps: FPS, first, count, sound, start: soundFrom, fade, loudness };
   const search = Object.entries(query).map(([key, value]) => `${key}=${value}`);
   await post(`/render/video/${film}/${name}?${search.join("&")}`);
 }
@@ -36,6 +39,15 @@ export async function cut({ film, name, from, to, sound = "", soundFrom = 0, fad
 /** Keeps a film's sound, by its name, to cut videos with. */
 export const keepSound = (film: string, name: string, channels: ReadonlyArray<Float32Array>) =>
   post(`/render/sound/${film}/${name}`, wavOf(channels));
+
+/** Makes the one video of a film that's cut from nothing, with all its sound. */
+export const makeWhole =
+  ({ name, seconds, hear }: Pick<Film, "name" | "seconds" | "hear">): Film["makeVideos"] =>
+  async (say) => {
+    say("Making the film");
+    await keepSound(name, "film", channelsOf(await hear()));
+    await cut({ film: name, name, from: 0, to: seconds, sound: "film" });
+  };
 
 /** Sends every frame to the dev server. Slow frames can't make the video stutter. */
 export async function renderFrames(

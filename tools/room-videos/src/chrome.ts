@@ -1,5 +1,5 @@
 import "@fontsource-variable/inter";
-import { PHONE_WIDTH } from "./stage.ts";
+import { PHONE_WIDTH, STAGE } from "./stage.ts";
 
 export const FONT = '"Inter Variable", sans-serif';
 /** The app's colours in its dark theme. */
@@ -51,14 +51,36 @@ export function drawConnected(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fill();
 }
 
-/** One of the header's frosted tiles, which read on any colour. */
-function drawTile(ctx: CanvasRenderingContext2D, [x, y, side, radius]: Array<number>) {
+/** A front's header, on the page's own colour: its QR code button, lit as much as its code is showing, and its dot. */
+export function drawFrontHeader(ctx: CanvasRenderingContext2D, code: number) {
+  drawQrButton(ctx, 8, 10, () => {
+    ctx.save();
+    ctx.globalAlpha = code;
+    ctx.beginPath();
+    ctx.roundRect(8, 10, 28, 28, 8);
+    ctx.fillStyle = MUTED;
+    ctx.fill();
+    ctx.restore();
+  });
+  drawConnected(ctx, STAGE.width - 24, 24);
+}
+
+interface Tile {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+}
+
+/** One of the app's frosted tiles, which read on any colour. */
+export function drawTile(ctx: CanvasRenderingContext2D, { x, y, width, height, radius }: Tile) {
   ctx.beginPath();
-  ctx.roundRect(x, y, side, side, radius);
+  ctx.roundRect(x, y, width, height, radius);
   ctx.fillStyle = "oklch(0.145 0 0 / 0.7)";
   ctx.fill();
   ctx.beginPath();
-  ctx.roundRect(x - 0.5, y - 0.5, side + 1, side + 1, radius + 0.5);
+  ctx.roundRect(x - 0.5, y - 0.5, width + 1, height + 1, radius + 0.5);
   ctx.lineWidth = 1;
   ctx.strokeStyle = "oklch(1 0 0 / 0.1)";
   ctx.stroke();
@@ -66,7 +88,7 @@ function drawTile(ctx: CanvasRenderingContext2D, [x, y, side, radius]: Array<num
 
 /** A phone's header over a screen that's all colour: its QR code button and its dot, on their tiles. */
 export function drawPhoneHeader(ctx: CanvasRenderingContext2D) {
-  drawQrButton(ctx, 8, 10, () => drawTile(ctx, [8, 10, 28, 8]));
-  drawTile(ctx, [PHONE_WIDTH - 40, 8, 32, 16]);
+  drawQrButton(ctx, 8, 10, () => drawTile(ctx, { x: 8, y: 10, width: 28, height: 28, radius: 8 }));
+  drawTile(ctx, { x: PHONE_WIDTH - 40, y: 8, width: 32, height: 32, radius: 16 });
   drawConnected(ctx, PHONE_WIDTH - 24, 24);
 }

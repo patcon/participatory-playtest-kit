@@ -10,7 +10,9 @@ import { followStep } from "../../../../packages/features/valence/src/remote/lib
 import { LEVELS } from "../../../../packages/features/valence-watch-party/src/feature.ts";
 import { ME, PEOPLE } from "../audience.ts";
 import { eased } from "../eased.ts";
+import { fading } from "../fading.ts";
 import { joining } from "../joining.ts";
+import { swayAt } from "../poses.ts";
 import type { Press } from "../restless.ts";
 import type { Point } from "../thumb-arc.ts";
 import { CLIP, OPENING } from "./footage.ts";
@@ -19,7 +21,6 @@ import { ORDER, isDown, placeOf, scriptsFor } from "./thumbs.ts";
 /** The app's own to start: how many of the people here must touch, in percent. Of 30, it's 24. */
 export const THRESHOLD_PERCENT = 80;
 
-const FADE_IN = 1.6;
 /** The video plays from the start, by the emcee, while everyone joins by the code. */
 const EVERYONE_IN = 6.2;
 export const JOINING = joining("valence-watch-party", 1.8, EVERYONE_IN);
@@ -51,12 +52,10 @@ const CANVAS_SECONDS = 0.5;
 
 /** It plays past the clip's end, for what the last "dream" does to be seen, and until she takes a breath. */
 const CLIP_ENDS = whenPlays(CLIP.to + 3.2);
-const FADE_OUT = 1.4;
-export const SECONDS = CLIP_ENDS + FADE_OUT + 0.2;
+export const { seconds: SECONDS, darkAt } = fading(CLIP_ENDS);
 
 const TICKS_PER_SECOND = 60;
 const TICKS = Math.ceil(SECONDS * TICKS_PER_SECOND) + 1;
-const SWAY_SECONDS = 6.4;
 
 /**
  * Whose thumbs lift, and when. The viewer's is the one that leaves too few, and coming back, the one
@@ -155,10 +154,6 @@ export const STRETCHES: ReadonlyArray<Stretch> = playback.flatMap(({ at, playing
   return [{ when: tick / TICKS_PER_SECOND, at, seconds: ticks / TICKS_PER_SECOND }];
 });
 
-/** How dark it is, as the film fades in and out. */
-export const darkAt = (now: number) =>
-  Math.max(1 - eased(0, FADE_IN, now), eased(CLIP_ENDS, FADE_OUT, now));
-
 const METER_SECONDS = 0.3;
 const METER_SAMPLES = 8;
 
@@ -194,7 +189,7 @@ export function storyAt(now: number) {
     canvas:
       1 - easedOut(CANVAS_GOES, CANVAS_SECONDS, now) + easedOut(CANVAS_BACK, CANVAS_SECONDS, now),
     code: JOINING.codeAt(now),
-    sway: (now / SWAY_SECONDS) % 1,
+    sway: swayAt(now),
     /** The viewer's phone comes down a little once their thumb's on it, but stays in sight. */
     lowered: 0.45 * eased(ENOUGH, 1.6, now),
     dark: darkAt(now),

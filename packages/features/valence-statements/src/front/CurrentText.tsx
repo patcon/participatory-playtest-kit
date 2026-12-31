@@ -27,8 +27,10 @@ function Countdown({ seconds }: { seconds: number }) {
 
 /**
  * The current item's text, still near the top of the front's display, above where the
- * neighbourhoods' dots gather (between the corners' labels on a wide screen, else under them), and letting every press through, and the countdown to its capture. Nothing once every
- * item is saved. `ref` is on a box from the display's top to the text's bottom, for its height.
+ * neighbourhoods' dots gather, and letting every press through, and the countdown to its capture.
+ * It's between the phones' count and mean on a wide screen, else under them and the bars' axis.
+ * Nothing once every item is saved. `ref` is on a box from the display's top to the text's bottom,
+ * for its height.
  */
 export function CurrentText({
   text,

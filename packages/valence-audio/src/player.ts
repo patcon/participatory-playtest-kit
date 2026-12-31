@@ -28,7 +28,8 @@ export interface Player {
 
 /** Time constants, in seconds: about three of each to get there. */
 const FADE_OUT = 1;
-const FADE_IN = 0.5;
+/** For a sound that comes in once someone has a valence. */
+export const FADE_IN = 0.5;
 const SWAP = 0.1;
 
 interface Engine {

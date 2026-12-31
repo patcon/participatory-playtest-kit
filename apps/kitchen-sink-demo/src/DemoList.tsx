@@ -1,12 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import type { DemoManifest } from "@workspace/demo-shell/react";
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/shadcn/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/shadcn/card";
 import { VideoDialog } from "./VideoDialog";
 import type { DemoVideo } from "./VideoDialog";
 import roomOfPhones from "./assets/room-of-phones.webp";
@@ -110,21 +104,24 @@ export function DemoList({ demos }: { demos: Array<[name: string, demo: Demo]> }
             <Card className="relative h-full pt-0 transition-shadow has-[h2>a:focus-visible]:ring-3 has-[h2>a:focus-visible]:ring-ring/50 has-[h2>a:hover]:ring-foreground/30">
               <Drawing />
               <CardHeader>
-                <CardTitle>
-                  <h2>
-                    {/* Its `after` covers the card, so all of it is the link, apart from its videos' buttons. */}
-                    <a className="outline-none after:absolute after:inset-0" href={`/${name}`}>
-                      {manifest.name}
-                    </a>
-                  </h2>
-                </CardTitle>
-                {videos && (
-                  <CardAction className="row-span-1 flex gap-5">
-                    {videos.map((video) => (
-                      <VideoDialog key={video.id} name={manifest.name} {...video} />
-                    ))}
-                  </CardAction>
-                )}
+                {/* The videos go under a name that leaves them no room beside it. */}
+                <div className="col-span-full flex flex-wrap justify-between gap-x-5 gap-y-2">
+                  <CardTitle>
+                    <h2>
+                      {/* Its `after` covers the card, so all of it is the link, apart from its videos' buttons. */}
+                      <a className="outline-none after:absolute after:inset-0" href={`/${name}`}>
+                        {manifest.name}
+                      </a>
+                    </h2>
+                  </CardTitle>
+                  {videos && (
+                    <div className="flex gap-5">
+                      {videos.map((video) => (
+                        <VideoDialog key={video.id} name={manifest.name} {...video} />
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <CardDescription className="col-span-full">{description}</CardDescription>
               </CardHeader>
             </Card>

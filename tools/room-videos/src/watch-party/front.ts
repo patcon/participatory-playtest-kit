@@ -8,8 +8,7 @@ import {
   FOREGROUND,
   MUTED,
   MUTED_FOREGROUND,
-  drawConnected,
-  drawQrButton,
+  drawFrontHeader,
 } from "../chrome.ts";
 import { FRONT_HEIGHT, FRONT_SCALE, FRONT_WIDTH, STAGE } from "../stage.ts";
 import { drawCanvas } from "./canvas.ts";
@@ -29,22 +28,13 @@ const qr = boxOf({ left: 1, top: 0.64, size: 1 / 4 }, { width: STAGE.width, heig
 const CODE = { ...qr, top: qr.top + HEADER };
 
 function drawHeader(ctx: CanvasRenderingContext2D, code: number) {
-  drawQrButton(ctx, 8, 10, () => {
-    ctx.save();
-    ctx.globalAlpha = code;
-    ctx.beginPath();
-    ctx.roundRect(8, 10, 28, 28, 8);
-    ctx.fillStyle = MUTED;
-    ctx.fill();
-    ctx.restore();
-  });
+  drawFrontHeader(ctx, code);
   ctx.fillStyle = FOREGROUND;
   ctx.font = `600 16px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   // Between its button and its dot, which aren't as wide as each other.
   ctx.fillText(VIDEO.title, 478, HEADER / 2 + 0.5);
-  drawConnected(ctx, STAGE.width - 24, HEADER / 2);
 }
 
 /** The video in its box, as large as fits. */
