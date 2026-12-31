@@ -13,7 +13,7 @@ Every phone is a remote sending a value from −1 to +1, by tilt or by touch. Th
 
 ## How to get to it (user POV)
 
-- Choose `Valence Gyroscope` on `/`, or open `/valence`.
+- Choose `Valence Gyro` on `/`, or open `/valence`.
 - As a participant: `/valence/<uuid>/participate`; `?detection=touch` starts in touch mode.
 
 ## Driving it with control.sh

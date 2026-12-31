@@ -40,9 +40,6 @@ import {
 
 import "./index.css";
 
-/** A video on YouTube, opened in the playlist of them all. */
-const inPlaylist = (id: string) => `https://www.youtube.com/watch?v=${id}&list=PLMF6WzJQ6_nE`;
-
 /** Each feature's demo, mounted at `/<feature name>`, where it starts its own sessions, and its card on `/`. */
 const DEMOS = new Map<string, Demo>([
   [
@@ -61,8 +58,8 @@ const DEMOS = new Map<string, Demo>([
       description: "Counts people as they join, and starts the activity once enough are ready.",
       Drawing: ArrivalsDrawing,
       videos: [
-        { href: inPlaylist("3vYRhipi8cQ"), label: "Deep Note" },
-        { href: inPlaylist("9yf2GOCJGaM"), label: "Jungle" },
+        { id: "3vYRhipi8cQ", label: "Deep Note" },
+        { id: "9yf2GOCJGaM", label: "Jungle" },
       ],
     },
   ],
@@ -73,7 +70,7 @@ const DEMOS = new Map<string, Demo>([
       description:
         "People enter the codes of those sitting next to them, which builds a map of the room. Then sweeping a pointer over the map makes specific phones light up, play sounds or vibrate.",
       Drawing: SeatMapDrawing,
-      videos: [{ href: inPlaylist("5dyC_nBrnPw") }],
+      videos: [{ id: "5dyC_nBrnPw" }],
     },
   ],
   [
@@ -119,7 +116,7 @@ const DEMOS = new Map<string, Demo>([
       description:
         "A video on the front screen plays only while enough people keep a finger on their phones.",
       Drawing: ValenceWatchPartyDrawing,
-      videos: [{ href: inPlaylist("MCpWAGEG3EI") }],
+      videos: [{ id: "MCpWAGEG3EI" }],
     },
   ],
   [
