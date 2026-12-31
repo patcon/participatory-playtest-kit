@@ -20,12 +20,17 @@ interface Waiting {
   apart: number;
 }
 
-/** How far the first is from the nearest of the rest, or undefined if any isn't drawn. */
+/** How far the one furthest from the rest is from the nearest of them, or undefined if any isn't drawn. */
 function apartOf(who: ReadonlyArray<string>, { dots }: Drawn): number | undefined {
-  const [first, ...rest] = who.flatMap((id) => dots.get(id) ?? []);
-  return rest.length < who.length - 1
-    ? undefined
-    : Math.min(...rest.map(({ x, y }) => Math.hypot(x - first.x, y - first.y)));
+  const at = who.flatMap((id) => dots.get(id) ?? []);
+  if (at.length < who.length) {
+    return undefined;
+  }
+  return Math.max(
+    ...at.map((a) =>
+      Math.min(...at.flatMap((b) => (a === b ? [] : [Math.hypot(a.x - b.x, a.y - b.y)]))),
+    ),
+  );
 }
 
 /** Whether they're all drawn on the stage, rather than on their way in from outside it. */
@@ -37,7 +42,7 @@ const onStage = (who: ReadonlyArray<string>, { dots, stage }: Drawn) =>
 
 /**
  * Holds back what happened until it's seen to: an arrival until its dot is on the stage, and a link
- * until the first it names has met any of the rest, or is as near as they'll get. So a sound is in time with the
+ * until those it links have met, or are as near as they'll get. So a sound is in time with the
  * picture however fast that moves.
  */
 export function untilDrawn() {
