@@ -4,7 +4,7 @@ import { Data, Simulator } from "@workspace/valence-statements/tools";
 
 /** Valence statements in the demo shell: which screen plays each role (none a stand-in), and the tool panes. */
 export const demo: DemoManifest = {
-  name: "Valence Statements",
+  name: "Valence Gyro (Statements)",
   front: { view: Front },
   participate: { view: Participate },
   emcee: { view: Emcee },

@@ -13,7 +13,7 @@ Valence with a playlist: the front shows one statement at a time, people answer 
 
 ## How to get to it (user POV)
 
-- Choose `Valence Statements` on `/`, or open `/valence-statements`.
+- Choose `Valence Gyro (Statements)` on `/`, or open `/valence-statements`.
 - As a participant: `/valence-statements/<uuid>/participate`, the same remote as [Valence](./valence.md).
 - Export from Demo Tools' `Data` tab, or the emcee's `Tools`, `Responses` tab.
 

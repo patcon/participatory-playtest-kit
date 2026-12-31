@@ -24,11 +24,17 @@ function Dots({ at }: { at: Array<Point> }) {
   return at.map(([x, y]) => <circle key={`${x},${y}`} cx={x} cy={y} fill="currentColor" r={4} />);
 }
 
-/** A row for each value, to the left of a centre line when it's negative and to the right when not. */
+/**
+ * A row for each value, to the left of a centre line when it's negative and to the right when not, with
+ * a minus, a neutral circle and a plus under them.
+ */
 function Bars({ top, values }: { top: number; values: Array<number> }) {
+  const bottom = top + values.length * 10;
   return (
     <>
-      <path d={`M80 ${top - 6}V${top + values.length * 12}`} />
+      <path d={`M80 ${top - 6}V${bottom}`} />
+      <path d={`M39 ${bottom + 12}h10M111 ${bottom + 12}h10M116 ${bottom + 7}v10`} />
+      <circle cx={80} cy={bottom + 12} r={4} />
       {values.map((value, row) => (
         <rect
           key={value}
@@ -37,7 +43,7 @@ function Bars({ top, values }: { top: number; values: Array<number> }) {
           rx={1}
           width={Math.abs(value)}
           x={80 + Math.min(value, 0)}
-          y={top + row * 12}
+          y={top + row * 10}
         />
       ))}
     </>
@@ -111,7 +117,7 @@ export function MatchmakingDrawing() {
 export function ValenceDrawing() {
   return (
     <Frame>
-      <Bars top={18} values={[-38, 26, 48, -16, 36]} />
+      <Bars top={14} values={[-38, 26, 48, -16, 36]} />
     </Frame>
   );
 }
@@ -119,9 +125,9 @@ export function ValenceDrawing() {
 export function ValenceStatementsDrawing() {
   return (
     <Frame>
-      <rect height={26} rx={4} width={100} x={30} y={8} />
-      <path d="M40 17h80M40 25h48" />
-      <Bars top={46} values={[34, -22, 46]} />
+      <rect height={22} rx={4} width={100} x={30} y={5} />
+      <path d="M40 13h80M40 20h48" />
+      <Bars top={38} values={[34, -22, 46]} />
     </Frame>
   );
 }

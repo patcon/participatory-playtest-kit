@@ -8,7 +8,7 @@ import { Data, Participants, ResetDemo, Simulator } from "@workspace/matchmaking
  * next round's config is the emcee's Configuration tool.
  */
 export const demo: DemoManifest = {
-  name: "Matchmaking",
+  name: "Group Matchmaking",
   front: { view: Front },
   participate: { view: Participate },
   emcee: { view: Emcee },
