@@ -7,18 +7,15 @@ import type { useDrag } from "./drag.ts";
 import { COPY } from "./placeholders.tsx";
 
 /**
- * Where a floating bar starts on the desktop stage: level with the front's header row
- * (`FrontLayout`: a 1.75rem QR button 0.5rem in, centred in a 3rem row under the stage's 2.25rem label
- * (`RoleLabel`, badge or not) and its 1px border), `inset` from the window's side, which
- * clears that row's QR button on the left and its connection dot on the right. In rem, since it
- * runs before anything is laid out.
+ * Where a floating bar starts on the desktop stage: under the front's header row, so it covers none
+ * of its controls. That's a 3rem row (`FrontLayout`) under the stage's 2.25rem label (`RoleLabel`,
+ * badge or not) and its 1px border. `inset` is from the window's side, as the header's own padding is.
+ * In rem, since it runs before anything is laid out.
  */
-export function headerRowStart() {
+export function belowHeaderStart() {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const rowMiddle = 2.25 * rem + 1 + 1.5 * rem;
-  // an outline icon button's height (`size-8`)
-  const bar = 2 * rem;
-  return { y: rowMiddle - bar / 2, inset: 3 * rem, rem };
+  const inset = 0.5 * rem;
+  return { y: (2.25 + 3) * rem + 1 + inset, inset, rem };
 }
 
 /**

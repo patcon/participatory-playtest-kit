@@ -31,7 +31,7 @@ import type {
 } from "../machine.ts";
 import { useDrag } from "./drag.ts";
 import { useShownTheme } from "./hooks/effects/useShownTheme.ts";
-import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
+import { belowHeaderStart, FloatingBar, IconButton } from "./floating-bar.tsx";
 import { COPY, DemoBadge } from "./placeholders.tsx";
 import { Messages, tapWebSockets } from "./messages.tsx";
 import { useDemoSession } from "./session.ts";
@@ -220,7 +220,7 @@ function RoleView({ role, page }: { role: Role; page: Page }) {
   ) : null;
 }
 
-/** A role's label row, 2.25rem tall with its `[demo]` badge or without, so what sits under it lines up in every app (`headerRowStart`). */
+/** A role's label row, 2.25rem tall with its `[demo]` badge or without, so what sits under it lines up in every app (`belowHeaderStart`). */
 function RoleLabel({ role, demo }: { role: Role; demo: boolean }) {
   return (
     <p className="flex h-9 shrink-0 items-center justify-center gap-2 text-xs text-muted-foreground">
@@ -252,9 +252,9 @@ const ZOOMED_SCREEN = {
   "--screen-radius": `calc((1.5rem - 10px) / ${PHONE_ZOOM})`,
 } as CSSProperties;
 
-/** Top right: its button group beside the front's connection dot, the frame hanging below. */
+/** Top right, under the front's header: its button group, the frame hanging below. */
 function frameStart() {
-  const { y, inset, rem } = headerRowStart();
+  const { y, inset, rem } = belowHeaderStart();
   return { x: Math.max(window.innerWidth - inset - 17 * rem, 0), y };
 }
 
