@@ -4,7 +4,7 @@ Talked through on 2026-12-30 and 31. The front can have a sound for someone arri
 
 ## Outcome
 
-- The emcee's tools drawer has an Audio tab with a select for each of Arriving, Leaving and Linking. Each offers None and six sounds. Wood for arriving, None for leaving and Snap for linking are the defaults.
+- The emcee's tools drawer has an Audio tab with a select for each of Arriving, Leaving and Linking. Each offers None and six sounds. Wood for arriving, None for leaving and Meet for linking are the defaults.
 - The front plays them once its sound button has been pressed. The emcee's preview of the front never plays.
 
 ## Decisions
@@ -14,7 +14,6 @@ Talked through on 2026-12-30 and 31. The front can have a sound for someone arri
 - **Arriving and leaving are picked apart,** so there can be one without the other, though each pair of sounds is made to match.
 - **Someone has left after 5 seconds away.** Phones lock and reload, and a sound each time would say people were leaving when they weren't.
 - **A sound plays exactly as its event happens, or not at all.** The user's rule, 2026-12-31, after hearing near-simultaneous sounds wait their turn: the delay and the stacking sounded strange. The number of sounds needn't match the number of events.
-- **The drawing sets off the sound.** The user's ask, 2026-12-31: sound and animation stay in sync, and linking sounds as the dots snap together. Measured on the layout, a pair takes about 6 frames to meet and someone joining a group 10 or more, and a new dot is off the stage for its first 3 to 8, so neither the event nor a fixed delay after it matches. A sound for leaving still waits for the 5 seconds.
 - **Matchmaking has one link sound for each person who joins others found in their group,** not one for each pair, which would be six for a group of four.
 - **Apart from `valence-audio`,** whose sounds go on and follow a value. These are short, and set off by something happening.
 

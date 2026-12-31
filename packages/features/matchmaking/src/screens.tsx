@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
-import { SoundButton, SoundFields, useSoundSwitch } from "@workspace/room-sounds";
+import { SoundButton, SoundFields, useRoomSounds, useSoundSwitch } from "@workspace/room-sounds";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
@@ -14,6 +14,7 @@ import type { EmceeAction } from "./feature.ts";
 import { DataLegend } from "@workspace/ui/components/data-legend";
 import { frontColours } from "./front/frontColours.ts";
 import { FoundField } from "./front/FoundField.tsx";
+import { joinings } from "./front/foundLinks.ts";
 import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
 
 /**
@@ -26,6 +27,16 @@ export function Front({ uuid, quiet = false }: { uuid: string; quiet?: boolean }
   const { view, status } = useRoom(matchmaking, uuid, "front");
   const colours = view && frontColours(view);
   const sound = useSoundSwitch();
+  useRoomSounds(
+    view && {
+      seen: {
+        people: view.participants.map(({ id }) => id),
+        links: joinings(view.participants),
+      },
+      choices: view.sounds,
+      on: sound.on && !quiet,
+    },
+  );
   return (
     <div className="grid min-h-64 place-self-stretch">
       <FrontLayout
@@ -35,14 +46,7 @@ export function Front({ uuid, quiet = false }: { uuid: string; quiet?: boolean }
       >
         <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so the people already here appear in place rather than fly in. */}
-          {view && (
-            <FoundField
-              audible={sound.on && !quiet}
-              fills={colours?.fills}
-              participants={view.participants}
-              sounds={view.sounds}
-            />
-          )}
+          {view && <FoundField fills={colours?.fills} participants={view.participants} />}
         </div>
         {colours && (
           <div className="pointer-events-none absolute right-2 bottom-2 rounded-lg bg-background/80 px-2 py-1.5 backdrop-blur-sm">

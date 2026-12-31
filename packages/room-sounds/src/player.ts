@@ -1,7 +1,5 @@
 import { unlockedAudio } from "@workspace/ui/lib/audio";
 import { crowd } from "./crowd.ts";
-import { untilDrawn } from "./drawn.ts";
-import type { Drawn } from "./drawn.ts";
 import { playSound } from "./play.ts";
 import type { Occasion, SoundChoices } from "./settings.ts";
 import { roomWatcher } from "./watch.ts";
@@ -47,8 +45,6 @@ const OCCASIONS: ReadonlyArray<Occasion> = ["arriving", "leaving", "linking"];
 export interface Wanted {
   seen: Seen;
   choices: SoundChoices;
-  /** Where this screen draws them, for each sound to be in time with. */
-  drawn: Drawn;
   /** Whether to play. It keeps watching while off, so turning it on doesn't play what was missed. */
   on: boolean;
 }
@@ -56,8 +52,6 @@ export interface Wanted {
 /** One screen's sounds for what it sees happen in a room. */
 export function createRoomPlayer() {
   const watcher = roomWatcher();
-  const seenIn = untilDrawn();
-  let lastSeen: Seen | undefined;
   const crowds = { arriving: crowd(), leaving: crowd(), linking: crowd() };
   let out: AudioNode | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -80,10 +74,7 @@ export function createRoomPlayer() {
   function look(wanted: Wanted): void {
     clearTimeout(timer);
     const now = Date.now();
-    // Called for each drawing, which is seldom when anything in the room has changed.
-    const due = wanted.seen !== lastSeen || now >= (watcher.nextLook() ?? Infinity);
-    lastSeen = wanted.seen;
-    const happened = seenIn(due ? watcher.look(wanted.seen, now) : [], wanted.drawn, now);
+    const happened = watcher.look(wanted.seen, now);
     if (wanted.on) {
       play(happened, wanted.choices);
     }
@@ -92,7 +83,7 @@ export function createRoomPlayer() {
   }
 
   return {
-    /** Takes what's in the room, drawn and wanted now, and plays what's newly seen to have happened. */
+    /** Takes what's seen and wanted now, and plays what has happened since. */
     look,
     stop: () => clearTimeout(timer),
   };

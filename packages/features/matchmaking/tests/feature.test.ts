@@ -514,7 +514,7 @@ describe("data inputs", () => {
 describe("the room's sounds", () => {
   it("are the defaults until the emcee picks others, which a reset keeps", () => {
     expect(snapshot(EMPTY).sounds).toEqual(DEFAULT_SOUNDS);
-    const sounds = { ...DEFAULT_SOUNDS, arriving: "none", linking: "meet" } as const;
+    const sounds = { ...DEFAULT_SOUNDS, arriving: "none", linking: "snap" } as const;
     const room = run([{ type: "sounds", sounds }, { type: "reset" }]);
     expect(snapshot(room).sounds).toEqual(sounds);
   });

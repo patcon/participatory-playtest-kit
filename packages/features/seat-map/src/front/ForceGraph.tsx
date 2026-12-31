@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useRoomSounds } from "@workspace/room-sounds";
 import { useElementSize } from "@workspace/ui/hooks/use-element-size";
 import { linkKey } from "../feature.ts";
 import type { Corners, FrontView } from "../feature.ts";
@@ -9,10 +8,8 @@ import { placesOf } from "../spread.ts";
 import { ScrubLayer } from "./ScrubLayer.tsx";
 import { inPerspective } from "./perspective.ts";
 import { fadesOut, useForceLayout } from "@workspace/ui/hooks/effects/use-force-layout";
-import { linkDistance, nodeRadius } from "@workspace/ui/lib/force-layout";
+import { nodeRadius } from "@workspace/ui/lib/force-layout";
 
-/** Two this many times as far apart as linked people rest look as if they've met. */
-const MET = 1.5;
 const FLASH_MS = 1500;
 const FADE_MS = 500;
 
@@ -35,7 +32,7 @@ function fadeIn(circle: SVGCircleElement | null) {
  * gone from the view; and a line for each link, which flashes as it's made. Once there are corners,
  * their group is spread out between them, as a room seen from the back of the audience, and glides as
  * they change. While scrubbing, everyone is grey, each circle, this screen's `own` and the `others`, lies on that floor, and those
- * under it light up. While `audible`, `sounds` play as each is seen to happen. Anyone poking turns amber, with a faint halo, on top of everyone. It fills what holds it.
+ * under it light up. Anyone poking turns amber, with a faint halo, on top of everyone. It fills what holds it.
  */
 export function ForceGraph({
   nodes,
@@ -47,10 +44,7 @@ export function ForceGraph({
   others,
   pokes,
   onFace,
-  sounds,
-  audible,
 }: FrontView & {
-  audible: boolean;
   own: Pointer;
   others: ReadonlyMap<string, Pointer>;
   pokes: ReadonlyMap<string, boolean>;
@@ -62,16 +56,6 @@ export function ForceGraph({
   const map = corners && placesOf(links, corners);
   const places = map && inPerspective(map);
   const positions = useForceLayout(nodes, links, size, places);
-  const seen = {
-    people: nodes.flatMap((node) => (node.present ? [node.id] : [])),
-    links: links.map((link) => ({ key: linkKey(link), who: link })),
-  };
-  useRoomSounds({
-    seen,
-    drawn: { dots: positions, stage: size, near: MET * linkDistance(size) },
-    choices: sounds,
-    on: audible,
-  });
   useFacing(found, positions, size, onFace);
   const radius = nodeRadius(size);
   const [atFirstView] = useState(() => new Set(links.map(linkKey)));

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useParticipantId, useRoom, useStream } from "@workspace/room/react";
 import type { RoomStatus } from "@workspace/room/client";
-import { SoundButton, SoundFields, useSoundSwitch } from "@workspace/room-sounds";
+import { SoundButton, SoundFields, useRoomSounds, useSoundSwitch } from "@workspace/room-sounds";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import { EmceeLayout, PhoneHeader } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
@@ -22,7 +22,7 @@ import { unlockAudio } from "@workspace/ui/lib/audio";
 import { ArrangeControls } from "./ArrangeControls.tsx";
 import { MappingControls } from "./emcee/MappingControls.tsx";
 import { ScrubControls, ScrubSettings } from "./emcee/ScrubControls.tsx";
-import { seatMap } from "./feature.ts";
+import { linkKey, seatMap } from "./feature.ts";
 import type {
   EmceeAction,
   EmceeView,
@@ -78,6 +78,16 @@ export function Front({ uuid, quiet = false }: { uuid: string; quiet?: boolean }
   const shared = useStream(streams, "pointer");
   const scrubbing = view?.scrub !== undefined;
   const sound = useSoundSwitch();
+  useRoomSounds(
+    view && {
+      seen: {
+        people: view.nodes.flatMap((node) => (node.present ? [node.id] : [])),
+        links: view.links.map((link) => ({ key: linkKey(link), who: link })),
+      },
+      choices: view.sounds,
+      on: sound.on && !quiet,
+    },
+  );
   const { pointer, handlers } = useScrubPointer(scrubbing, (next) => sample("pointer", next));
   // This screen's own is drawn from here, at once, rather than as it comes back from the room.
   const others = new Map([...shared].filter(([from]) => from !== id));
@@ -108,7 +118,6 @@ export function Front({ uuid, quiet = false }: { uuid: string; quiet?: boolean }
           {view && (
             <ForceGraph
               {...view}
-              audible={sound.on && !quiet}
               onFace={(corners) => void act({ type: "face", corners })}
               others={others}
               own={pointer}
