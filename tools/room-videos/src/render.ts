@@ -22,13 +22,16 @@ interface Cut {
   soundFrom?: number;
   /** What fades out at the end: the sound, or the picture too. */
   fade?: "none" | "sound" | "all";
+  /** How loud to make the sound, in LUFS: as it is without. */
+  loudness?: number;
 }
 
 /** Makes a video from the frames and sounds already sent. */
-export async function cut({ film, name, from, to, sound = "", soundFrom = 0, fade = "none" }: Cut) {
+export async function cut(video: Cut) {
+  const { film, name, from, to, sound = "", soundFrom = 0, fade = "none", loudness = "" } = video;
   const first = Math.round(from * FPS);
   const count = Math.round(to * FPS) - first;
-  const query = { fps: FPS, first, count, sound, start: soundFrom, fade };
+  const query = { fps: FPS, first, count, sound, start: soundFrom, fade, loudness };
   const search = Object.entries(query).map(([key, value]) => `${key}=${value}`);
   await post(`/render/video/${film}/${name}?${search.join("&")}`);
 }

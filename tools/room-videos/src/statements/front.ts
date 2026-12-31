@@ -7,14 +7,7 @@ import { drawDots, stepDots } from "../../../../packages/features/valence/src/fr
 import type { Dots } from "../../../../packages/features/valence/src/front/dots.ts";
 import { formatValence } from "../../../../packages/features/valence/src/remote/lib/valenceColor.ts";
 import { seeded } from "../audience.ts";
-import {
-  BACKGROUND,
-  FONT,
-  FOREGROUND,
-  MUTED_FOREGROUND,
-  drawFrontHeader,
-  drawTile,
-} from "../chrome.ts";
+import { BACKGROUND, FONT, FOREGROUND, drawFrontHeader, drawTile } from "../chrome.ts";
 import { FRONT_SCALE, STAGE } from "../stage.ts";
 import { pictureOf } from "./icons.ts";
 import { JOINING, STATEMENTS, TICKS, TICKS_PER_SECOND, rowsAt, statementAt } from "./story.ts";
@@ -67,7 +60,7 @@ function drawNumber(
   ctx.fillText(label, x, y);
 }
 
-/** How many phones there are and their mean, over the axis's ends. */
+/** How many phones there are and their mean. */
 function drawHeading(ctx: CanvasRenderingContext2D, { phones }: Moment) {
   const summary = phoneSummary(phones);
   const right = AREA.width - PADDING;
@@ -86,12 +79,6 @@ function drawHeading(ctx: CanvasRenderingContext2D, { phones }: Moment) {
       y: PADDING + 17,
     });
   }
-  ctx.font = `400 20px ${FONT}`;
-  ctx.fillStyle = MUTED_FOREGROUND;
-  ctx.textAlign = "left";
-  ctx.fillText("−1", PADDING, PADDING + 63);
-  ctx.textAlign = "right";
-  ctx.fillText("+1", right, PADDING + 63);
 }
 
 const speaker = await pictureOf(createElement(Volume2Icon, { size: "100%" }), FOREGROUND);

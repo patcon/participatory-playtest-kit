@@ -1,15 +1,19 @@
 import { DEFAULT_AUDIO } from "../../../../packages/features/valence/src/audio.ts";
 import { FADE_IN } from "../../../../packages/valence-audio/src/player.ts";
 import { play } from "../../../../packages/valence-audio/src/voices.ts";
+import type { AudioChoice } from "@workspace/valence-audio/settings";
 import { phoneSummary } from "@workspace/valence/phones";
 import { fakeClock, followingLoudness, listen } from "../sound.ts";
 import { SECONDS, darkAt, rowsAt, tickAt } from "./story.ts";
 
 /**
- * What the viewer hears: the app's own sound, the one it starts with, from the front's speakers. It follows the
- * mean of the room's valences, and is silent until there's one. The same every time.
+ * What the viewer hears: `choice` of the app's own sounds, as loud as the app starts with, from the front's
+ * speakers. It follows the mean of the room's valences, and is silent until there's one. The same every time.
  */
-export function hearStatements(onProgress?: (part: number) => void): Promise<AudioBuffer> {
+export function hearStatements(
+  choice: AudioChoice,
+  onProgress?: (part: number) => void,
+): Promise<AudioBuffer> {
   const { context, front, render } = listen(SECONDS);
   const loudness = followingLoudness(
     context,
@@ -23,7 +27,7 @@ export function hearStatements(onProgress?: (part: number) => void): Promise<Aud
   // The sound only uses what every audio context has.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions
   const live = context as unknown as AudioContext;
-  const sound = clock.within(() => play(live, out, DEFAULT_AUDIO.choice));
+  const sound = clock.within(() => play(live, out, choice));
   let heard: number | null = null;
   return render((now) => {
     onProgress?.(now / SECONDS);

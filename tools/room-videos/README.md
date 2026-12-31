@@ -5,7 +5,7 @@ Renders videos of demos being used by 30 people in a dark room, seen from the ba
 - **Seat Mapping**: they scan a code to join, link up, the map spreads out, and a circle sweeps light over their phones.
 - **Valence Watch Party**: a video plays as they scan a code to join. The emcee skips to a clip, which plays once enough thumbs are down, pauses when too few are, and has the whole front for a moment.
 - **Arrivals: THX Deep Note** and **Arrivals: Jungle**: each person who joins adds to the count, and to every screen's colour and sound, until all 30 are in, the finale lands, and the app's placeholder for an activity shows. The first goes from black to white, and the second from sunset to night, with lightning.
-- **Valence Gyro (Statements)**: the front shows the app's four stock statements, one at a time. People answer by turning their phones face up to agree, face down to disagree, or on edge to pass, and the emcee captures each set of answers after a countdown. The room splits on each as real voters did.
+- **Valence Gyro (Statements)**: the front shows the app's four stock statements, one at a time. People answer by turning their phones face up to agree, face down to disagree, or on edge to pass, and the emcee captures each set of answers after a countdown. The room splits on each as real voters did. It's made with three of the app's sounds, as loud as each other, to compare: Blade Runner, and Ambient's upbeat and melancholic presets.
 
 ## What every film does
 
@@ -24,7 +24,7 @@ vp run @workspace/room-videos#render               # makes Seat Mapping's videos
 vp run @workspace/room-videos#footage              # once, before the watch party: fetches the video it plays
 vp run @workspace/room-videos#render-watch-party   # makes out/watch-party.mp4
 vp run @workspace/room-videos#render-arrivals      # makes out/arrivals-deep-note.mp4 and out/arrivals-jungle.mp4
-vp run @workspace/room-videos#render-statements    # makes out/statements.mp4
+vp run @workspace/room-videos#render-statements    # makes out/statements-*.mp4, one a sound
 vp run @workspace/room-videos#dev                  # then open http://localhost:5199, which lists the films
 ```
 
@@ -71,7 +71,7 @@ With the dev server, `/` links to each film. For any of them, such as `/?film=ar
 | `src/statements/story.ts`      | What happens when, and the valence each phone reads from the way it's drawn being held.              |
 | `src/statements/words.ts`      | The statement and the countdown on the front.                                                        |
 | `src/statements/icons.ts`      | The app's own icons, drawn to a canvas.                                                              |
-| `src/statements/sound.ts`      | The app's own sound on the front, following the room's mean.                                         |
+| `src/statements/sound.ts`      | Any of the app's own sounds on the front, following the room's mean.                                 |
 | `front.ts`, `phone-screen.ts`  | In the other films' folders: the front screen, and a phone's once it's joined, drawn to a canvas.    |
 
 The map's layout and perspective, the circle, and which phones it lights come from `@workspace/seat-map` and `@workspace/ui`. The watch party's rule for enough touching, valences, colours and cursors are the app's own code too. Arrivals' colours, finale and sounds are the app's own as well. So are the statements' dots, how a phone's tilt becomes a valence, the picture on the phones and the sound. The rest of each front and phone screen is redrawn here, so a change to how the app's screens look needs making here too. The watch party's were measured against the app's real screens, in its dark theme at the same sizes. The statements' were too. The watch party's emcee has cursors with no avatars, not coloured by valence, and not shown on phones; each phone is still tinted by its own valence, as in the app.

@@ -12,9 +12,9 @@ const OUT = resolve(import.meta.dirname, "out");
 /** Only `scripts/render.ts` listens to this. */
 const STATUS = /^\/render\/status\?/;
 const FRAME = /^\/render\/frame\/([a-z-]+)\/(\d+)$/;
-const SOUND = /^\/render\/sound\/([a-z-]+)\/([a-z]+)$/;
+const SOUND = /^\/render\/sound\/([a-z-]+)\/([a-z-]+)$/;
 const VIDEO =
-  /^\/render\/video\/([a-z-]+)\/([\w-]+)\?fps=(\d+)&first=(\d+)&count=(\d+)&sound=([a-z]*)&start=([\d.]+)&fade=(none|sound|all)$/;
+  /^\/render\/video\/([a-z-]+)\/([\w-]+)\?fps=(\d+)&first=(\d+)&count=(\d+)&sound=([a-z-]*)&start=([\d.]+)&fade=(none|sound|all)&loudness=(-?[\d.]*)$/;
 /** How long the whole fades for, and the sound alone. */
 const FADE_S = { none: 0, sound: 0.3, all: 1 };
 
@@ -34,9 +34,20 @@ async function saveFrame(request: IncomingMessage, film: string, frame: string) 
   await writeFile(resolve(framesOf(film), `${frame.padStart(5, "0")}.png`), await buffer(request));
 }
 
-/** Makes a video of `count` frames from `first` on, with a sound if it's named, from `start` in it, and the fade it names. */
+const run = promisify(execFile);
+
+/** How many dB louder to make a sound for it to be `loudness`, in LUFS, all through. */
+async function louder(file: string, loudness: string): Promise<number> {
+  const args = ["-hide_banner", "-nostats", "-i", file, "-af", "ebur128", "-f", "null", "-"];
+  const { stderr } = await run("ffmpeg", args);
+  const summary = stderr.slice(stderr.lastIndexOf("Integrated loudness"));
+  return Number(loudness) - Number(/I:\s+(-?[\d.]+) LUFS/.exec(summary)![1]);
+}
+
+/** Makes a video of `count` frames from `first` on, with a sound if it's named, from `start` in it, the fade it names, and as loud as it says. */
 async function makeVideo(video: ReadonlyArray<string>) {
   const [film, name, fps, first, count, sound, start] = video;
+  const loudness = video[8];
   const fade = video[7] === "all" || video[7] === "sound" ? video[7] : "none";
   const seconds = Number(count) / Number(fps);
   const input = `-y -loglevel error -framerate ${fps} -start_number ${first} -i`.split(" ");
@@ -44,11 +55,15 @@ async function makeVideo(video: ReadonlyArray<string>) {
   const encoding = "-c:v libx264 -preset slow -crf 16 -movflags +faststart".split(" ");
   const fading = `=t=out:st=${seconds - FADE_S[fade]}:d=${FADE_S[fade]}`;
   const picture = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
-  await promisify(execFile)("ffmpeg", [
+  const filters = [
+    ...(sound && fade !== "none" ? [`afade${fading}`] : []),
+    ...(loudness ? [`volume=${await louder(soundFile(film, sound), loudness)}dB`] : []),
+  ];
+  await run("ffmpeg", [
     ...input,
     resolve(framesOf(film), "%05d.png"),
     ...(sound ? ["-ss", start, "-i", soundFile(film, sound), "-c:a", "aac", "-b:a", "256k"] : []),
-    ...(sound && fade !== "none" ? ["-af", `afade${fading}`] : []),
+    ...(filters.length > 0 ? ["-af", filters.join(",")] : []),
     "-t",
     String(seconds),
     "-vf",
