@@ -3,15 +3,13 @@ import { createRoomPlayer } from "../../player.ts";
 import type { Wanted } from "../../player.ts";
 
 /**
- * Plays the emcee's choice of sound for what happens from now on in what this screen sees, while `on`.
- * `wanted` is undefined until the first view.
+ * Plays the emcee's choice of sound for what happens in the room from now on, while `on`, each as this
+ * screen draws it. Call it where the drawing is, so that each new one is looked at as it's painted.
  */
-export function useRoomSounds(wanted: Wanted | undefined): void {
+export function useRoomSounds(wanted: Wanted): void {
   const [player] = useState(createRoomPlayer);
   useEffect(() => {
-    if (wanted) {
-      player.look(wanted);
-    }
+    player.look(wanted);
     return player.stop;
   }, [player, wanted]);
 }

@@ -83,6 +83,9 @@ export const edgeMargin = (stage: Bounds) => nodeRadius(stage) + 4;
 const sizeOf = ({ width, height }: Bounds) =>
   Math.min(1.5, Math.max(0.35, Math.min(width, height) / 800));
 
+/** How far apart two linked nodes rest, in pixels, if nothing else pushes them. */
+export const linkDistance = (stage: Bounds) => 60 * sizeOf(stage);
+
 function hash(id: string): number {
   let h = 2_166_136_261;
   for (let i = 0; i < id.length; i++) {
@@ -195,7 +198,7 @@ export function forceLayout(bounds: Bounds) {
   const collide = forceCollide<LayoutNode>();
   const size = () => {
     const k = sizeOf(stage);
-    link.distance(60 * k);
+    link.distance(linkDistance(stage));
     const room = Math.max(14 * k, nodeRadius(stage) + 2);
     charge.strength((node) => -120 * (k * node.targetScale) ** 2);
     collide.radius((node) => room * node.targetScale);

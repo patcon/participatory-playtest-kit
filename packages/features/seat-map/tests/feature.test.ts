@@ -442,7 +442,7 @@ describe("scrubbing", () => {
 describe("the room's sounds", () => {
   it("are the defaults until the emcee picks others, which a reset keeps", () => {
     expect(front(EMPTY).sounds).toEqual(DEFAULT_SOUNDS);
-    const sounds = { ...DEFAULT_SOUNDS, arriving: "none", linking: "snap" } as const;
+    const sounds = { ...DEFAULT_SOUNDS, arriving: "none", linking: "meet" } as const;
     const pick: Event = {
       type: "acted",
       role: "emcee",

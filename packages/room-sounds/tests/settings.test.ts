@@ -2,8 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_SOUNDS, SoundChoicesSchema } from "../src/settings.ts";
 
 describe("the emcee's choices", () => {
-  it("can be a sound or none for each, and starts with Wood, None and Meet", () => {
-    expect(DEFAULT_SOUNDS).toEqual({ arriving: "wood", leaving: "none", linking: "meet" });
+  it("can be a sound or none for each, and starts with Wood, None and Snap", () => {
+    expect(DEFAULT_SOUNDS).toEqual({ arriving: "wood", leaving: "none", linking: "snap" });
     const none = { arriving: "none", leaving: "none", linking: "none" };
     expect(SoundChoicesSchema.parse(none)).toEqual(none);
   });
