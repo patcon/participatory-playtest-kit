@@ -2,9 +2,9 @@ import type { Sound, Visual } from "../../../../packages/features/arrivals/src/f
 import type { Rgb } from "../../../../packages/features/arrivals/src/participant/visualLook.ts";
 import type { Film } from "../film.ts";
 import { joiningLight } from "../joining.ts";
-import { cut, keepSound } from "../render.ts";
-import { channelsOf } from "../sound.ts";
-import { drawFront, drawPhone, drawStart } from "./screens.ts";
+import { makeWhole } from "../render.ts";
+import { drawStart } from "../start-screen.ts";
+import { START, drawFront, drawPhone } from "./screens.ts";
 import { hearArrivals } from "./sound.ts";
 import { JOINING, SECONDS, canvasOf, storyAt } from "./story.ts";
 import type { Canvas } from "./story.ts";
@@ -51,18 +51,14 @@ function arrivals(name: string, visual: Visual, sound: Sound): Film {
             says: JSON.stringify([camera, started ? [canvas, moment.activity] : pressed]),
             draw: (ctx) =>
               JOINING.drawPhone(ctx, camera, () =>
-                started ? drawPhone(ctx, canvas, moment.activity) : drawStart(ctx, pressed),
+                started ? drawPhone(ctx, canvas, moment.activity) : drawStart(ctx, START, pressed),
               ),
           };
         },
       };
     },
     hear,
-    makeVideos: async (say) => {
-      say("Making the film");
-      await keepSound(name, "film", channelsOf(await hear()));
-      await cut({ film: name, name, from: 0, to: SECONDS, sound: "film" });
-    },
+    makeVideos: makeWhole({ name, seconds: SECONDS, hear }),
   };
 }
 

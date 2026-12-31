@@ -9,7 +9,7 @@ export const RATE = 48_000;
 /** How often the phones hear where the circle is: a whole number of the 128 samples audio is made in. */
 const STEP_S = 512 / RATE;
 /** How often the loudness changes. */
-export const LOUDNESS_S = 0.02;
+const LOUDNESS_S = 0.02;
 /** As the app's phones follow the circle, and limit themselves. */
 const FOLLOW_S = Math.max(0.02, DEFAULT_SCRUB.glideMs / 1000 / 3);
 const LIMITER = { attack: 0.003, knee: 0, ratio: 20, release: 0.25, threshold: -3 };
@@ -197,6 +197,19 @@ export async function hear(
   });
 }
 
+/** A gain that's as loud as `loudnessAt` says at each moment of `seconds`. */
+export function followingLoudness(
+  context: BaseAudioContext,
+  seconds: number,
+  loudnessAt: (now: number) => number,
+): GainNode {
+  const loudness = new GainNode(context);
+  for (let now = 0; now < seconds; now += LOUDNESS_S) {
+    loudness.gain.setValueAtTime(loudnessAt(now), now);
+  }
+  return loudness;
+}
+
 /** A piece of a recording, to be heard `when` in a film: `seconds` of `sound`, `from` in it. */
 export interface Played {
   sound: AudioBuffer;
@@ -215,11 +228,8 @@ export async function hearFront(
   load: (context: BaseAudioContext) => Promise<ReadonlyArray<Played>>,
 ): Promise<AudioBuffer> {
   const { context, front } = listen(seconds);
-  const loudness = new GainNode(context);
+  const loudness = followingLoudness(context, seconds, loudnessAt);
   loudness.connect(front);
-  for (let now = 0; now < seconds; now += LOUDNESS_S) {
-    loudness.gain.setValueAtTime(loudnessAt(now), now);
-  }
   for (const { sound, when, from, seconds: length } of await load(context)) {
     const smooth = new GainNode(context, { gain: 0 });
     smooth.gain.setValueAtTime(0, when);

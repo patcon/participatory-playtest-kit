@@ -134,3 +134,18 @@ export function joining(path: string, opens: number, closes: number, pace: Pace 
     },
   };
 }
+
+const PRESS_SECONDS = 0.16;
+
+/** Everyone tapping the button on an app's start screen, by `random`, once they've joined and read what it says. */
+export function starting(joinedAt: (id: string) => number, random: () => number) {
+  const taps = new Map(
+    PEOPLE.map(({ id }) => [id, joinedAt(id) + (id === ME ? 1.1 : 0.7 + random() * 0.6)]),
+  );
+  const tappedAt = (id: string) => taps.get(id)!;
+  return {
+    tappedAt,
+    startedBy: (id: string, now: number) => now >= tappedAt(id),
+    pressedBy: (id: string, now: number) => now >= tappedAt(id) - PRESS_SECONDS,
+  };
+}

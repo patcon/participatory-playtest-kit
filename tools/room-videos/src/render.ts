@@ -1,5 +1,5 @@
 import type { Film } from "./film.ts";
-import { wavOf } from "./sound.ts";
+import { channelsOf, wavOf } from "./sound.ts";
 import { frameStatus } from "./status.ts";
 
 const FPS = 30;
@@ -36,6 +36,15 @@ export async function cut({ film, name, from, to, sound = "", soundFrom = 0, fad
 /** Keeps a film's sound, by its name, to cut videos with. */
 export const keepSound = (film: string, name: string, channels: ReadonlyArray<Float32Array>) =>
   post(`/render/sound/${film}/${name}`, wavOf(channels));
+
+/** Makes the one video of a film that's cut from nothing, with all its sound. */
+export const makeWhole =
+  ({ name, seconds, hear }: Pick<Film, "name" | "seconds" | "hear">): Film["makeVideos"] =>
+  async (say) => {
+    say("Making the film");
+    await keepSound(name, "film", channelsOf(await hear()));
+    await cut({ film: name, name, from: 0, to: seconds, sound: "film" });
+  };
 
 /** Sends every frame to the dev server. Slow frames can't make the video stutter. */
 export async function renderFrames(

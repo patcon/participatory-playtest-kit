@@ -18,12 +18,13 @@ import type { Rgb } from "../../../../packages/features/arrivals/src/participant
 import { arrivalFraction } from "../../../../packages/features/arrivals/src/simulation/arrivalSchedule.ts";
 import { ME, PEOPLE, seeded } from "../audience.ts";
 import { eased } from "../eased.ts";
-import { joining } from "../joining.ts";
+import { fading } from "../fading.ts";
+import { joining, starting } from "../joining.ts";
+import { swayAt } from "../poses.ts";
 
 /** Everyone in the room has to arrive. */
 export const THRESHOLD = PEOPLE.length;
 
-const FADE_IN = 1.6;
 const OPENS = 1.8;
 /** From the code opening to the first phone joining, and from then to the last. */
 const FIRST = 1.5;
@@ -50,12 +51,10 @@ const paceOf = (id: string) =>
 /** The code goes once the last phone has read it. */
 export const JOINING = joining("arrivals", OPENS, OPENS + FIRST + ARRIVING + 0.1, paceOf);
 
-/** When each of them taps "Ready for Demo", having read what the start screen says. */
-const TAPPED = new Map(
-  PEOPLE.map(({ id }) => [id, JOINING.joinedAt(id) + (id === ME ? 1.1 : 0.7 + random() * 0.6)]),
-);
-const TAPS = [...TAPPED.values()].toSorted((a, b) => a - b);
-export const tappedAt = (id: string) => TAPPED.get(id)!;
+/** When each of them taps "Ready for Demo". */
+const STARTING = starting(JOINING.joinedAt, random);
+export const { tappedAt } = STARTING;
+const TAPS = PEOPLE.map(({ id }) => tappedAt(id)).toSorted((a, b) => a - b);
 
 /** The last tap fills the room, and the app's finale follows. */
 const FULL = TAPS[THRESHOLD - 1];
@@ -64,12 +63,7 @@ const FINALE = (finaleEnd(CLIMB) - FINALE_MS) / 1000;
 
 /** The app's placeholder for an activity follows, for long enough to be read, as the sound rings out under it. */
 const ACTIVITY = finaleEnd(CLIMB) / 1000;
-const FADES_OUT = ACTIVITY + 3;
-const FADE_OUT = 1.4;
-export const SECONDS = FADES_OUT + FADE_OUT + 0.2;
-
-const SWAY_SECONDS = 6.4;
-const PRESS_SECONDS = 0.16;
+export const { seconds: SECONDS, darkAt } = fading(ACTIVITY + 3);
 
 /** The stage every screen is at, and the count on it, by the app's own clock for its finale. */
 export function playbackAt(now: number): Playback {
@@ -158,22 +152,18 @@ export function canvasOf(visual: Visual): (now: number) => Canvas {
   });
 }
 
-/** How dark it is, as the film fades in and out. */
-export const darkAt = (now: number) =>
-  Math.max(1 - eased(0, FADE_IN, now), eased(FADES_OUT, FADE_OUT, now));
-
 /** Everything but the screens' colours at `now`, in seconds, worked out from that alone. */
 export function storyAt(now: number) {
   return {
     code: JOINING.codeAt(now),
-    sway: (now / SWAY_SECONDS) % 1,
+    sway: swayAt(now),
     /** The viewer's phone comes down a little once it's counted, but its count stays in sight. */
     lowered: 0.6 * eased(tappedAt(ME) + 0.9, 1.6, now),
     dark: darkAt(now),
     /** How much of the activity's card is showing, on every screen. */
     activity: eased(ACTIVITY, ACTIVITY_FADE_IN_MS / 1000, now),
     cameraOf: (id: string) => JOINING.cameraOf(id, now),
-    startedOf: (id: string) => now >= tappedAt(id),
-    pressedOf: (id: string) => now >= tappedAt(id) - PRESS_SECONDS,
+    startedOf: (id: string) => STARTING.startedBy(id, now),
+    pressedOf: (id: string) => STARTING.pressedBy(id, now),
   };
 }
