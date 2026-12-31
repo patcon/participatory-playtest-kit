@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test": "vp test --run"
   },
   "dependencies": {
     "@fontsource-variable/inter": "catalog:",
