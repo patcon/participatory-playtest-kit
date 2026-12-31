@@ -41,6 +41,8 @@ With the dev server, `/` links to each film. For any of them, such as `/?film=ar
 - `/?film=…&render=sound` makes the sounds and videos again from the frames already in `out/`, which is quicker.
 - `/?film=…&render` makes the videos, in `out/` (ignored by git). For Seat Mapping, that's the whole, `seat-mapping.mp4`, with crickets, and each part, with scrubbing as a loop in each of six sounds. It needs `ffmpeg`. Each frame is sent to the dev server, so a slow computer takes longer but never drops one.
 
+No video in `out/` is ever lost to a new one: making it again moves the last to `out/past/`, named by when it was made, once the new one's finished.
+
 | File                           | What                                                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------- |
 | `src/main.ts`, `src/player.ts` | The list of films, and playing or rendering one.                                                     |
