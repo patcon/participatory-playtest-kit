@@ -26,12 +26,15 @@ export const LINKS: Record<Linking, Sound> = {
       }
     },
   },
-  /** Two magnets clicking together: clicks and a low knock, with no note, so it stands apart from arrivals. */
+  /**
+   * Two magnets snapping together: a faint click as they let go, then a click and a low knock about when
+   * the front's dots meet. No note, so it stands apart from arrivals.
+   */
   snap: {
     gain: 0.83,
     play: (context, out, at) => {
       const attackS = 0.001;
-      const shut = at + 0.055;
+      const shut = at + 0.1;
       noise(context, out, at, {
         filter: "highpass",
         from: 2500,

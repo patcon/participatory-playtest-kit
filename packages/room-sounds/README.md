@@ -10,7 +10,7 @@ vp run @workspace/room-sounds#typecheck
 | Import                            | File              | What                                                                                                                                                                                      |
 | --------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@workspace/room-sounds`          | `src/index.ts`    | `useRoomSounds`, which plays them on a screen; `useSoundSwitch` and `SoundButton`, to turn that screen's sound on; `SoundFields`, the emcee's Audio tool.                                 |
-| `@workspace/room-sounds/settings` | `src/settings.ts` | `SoundChoices` and `SoundChoicesSchema`, for a feature's state, and `DEFAULT_SOUNDS`: Wood for arriving, none for leaving, Meet for linking. No React or Web Audio, for a server to load. |
+| `@workspace/room-sounds/settings` | `src/settings.ts` | `SoundChoices` and `SoundChoicesSchema`, for a feature's state, and `DEFAULT_SOUNDS`: Wood for arriving, none for leaving, Snap for linking. No React or Web Audio, for a server to load. |
 | `@workspace/room-sounds/play`     | `src/play.ts`     | `playSound`, for one sound into any audio context, such as a video's.                                                                                                                     |
 
 It's in three parts, so that where sounds play can change without the rest ([why](../../docs/intent/room-sounds.md)):

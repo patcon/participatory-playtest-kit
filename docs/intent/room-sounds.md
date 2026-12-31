@@ -4,7 +4,7 @@ Talked through on 2026-12-30 and 31. The front can have a sound for someone arri
 
 ## Outcome
 
-- The emcee's tools drawer has an Audio tab with a select for each of Arriving, Leaving and Linking. Each offers None and six sounds. Wood for arriving, None for leaving and Meet for linking are the defaults.
+- The emcee's tools drawer has an Audio tab with a select for each of Arriving, Leaving and Linking. Each offers None and six sounds. Wood for arriving, None for leaving and Snap for linking are the defaults.
 - The front plays them once its sound button has been pressed. The emcee's preview of the front never plays.
 
 ## Decisions
@@ -19,4 +19,5 @@ Talked through on 2026-12-30 and 31. The front can have a sound for someone arri
 
 ## Tried and left out
 
+- **The drawing setting off the sound**, so that a link sounds just as its dots meet. It stayed within a millisecond, but each screen then had to say where it draws everyone, which a phone doesn't, for a gap of about 100 ms. Instead Snap is shaped like the movement: a faint click as the link is made, then the snap 100 ms later, about when a pair meets (6 frames, measured on the layout). Someone joining a group takes 10 or more, so they can land a little after it. If that needs fixing, give the movement a fixed time, and leave the sound alone.
 - **Sounds that follow progress toward a total**, such as each link higher than the last, or a chord that fills out, and a flourish at the end. The user left them out for now. Matchmaking has a total (people found, of those in groups). The seat map doesn't: the room doesn't know how many neighbours each person has.
