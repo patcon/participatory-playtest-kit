@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { DEFAULT_SOUNDS } from "@workspace/room-sounds/settings";
 import type { RoomSnapshot } from "../src/feature.ts";
 import { progressOf } from "../src/emcee/progressOf.ts";
 
@@ -10,6 +11,7 @@ describe("progressOf", () => {
   it("counts who is ready in the lobby", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      sounds: DEFAULT_SOUNDS,
       inputs: [],
       groups: [],
       participants: [
@@ -27,6 +29,7 @@ describe("progressOf", () => {
   it("counts people found one by one", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      sounds: DEFAULT_SOUNDS,
       inputs: [],
       groups: [
         { cue: red, found: 2, size: 3 },

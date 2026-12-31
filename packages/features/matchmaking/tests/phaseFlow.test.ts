@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { DEFAULT_SOUNDS } from "@workspace/room-sounds/settings";
 import type { RoomSnapshot } from "../src/feature.ts";
 import { groupColour, phaseFlow } from "../src/emcee/phaseFlow.ts";
 
@@ -7,6 +8,7 @@ describe("phaseFlow", () => {
   it("puts everyone in the stage for their status, with late joiners among those waiting", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      sounds: DEFAULT_SOUNDS,
       inputs: [],
       groups: [],
       participants: [
@@ -33,6 +35,7 @@ describe("phaseFlow", () => {
 function round(groups: RoomSnapshot["groups"]): RoomSnapshot {
   return {
     config: DEFAULT_CONFIG,
+    sounds: DEFAULT_SOUNDS,
     inputs: [],
     groups,
     participants: [],
@@ -46,6 +49,7 @@ describe("phaseFlow ordering", () => {
   it("keeps each group's members together, and puts late joiners after those waiting", () => {
     const snapshot: RoomSnapshot = {
       config: DEFAULT_CONFIG,
+      sounds: DEFAULT_SOUNDS,
       inputs: [],
       groups: [],
       participants: [

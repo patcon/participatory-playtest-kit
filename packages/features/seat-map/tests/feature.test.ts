@@ -1,5 +1,6 @@
 import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
+import { DEFAULT_SOUNDS } from "@workspace/room-sounds/settings";
 import { describe, expect, it } from "vite-plus/test";
 import { nthCode, seatMap } from "../src/feature.ts";
 import type {
@@ -136,6 +137,7 @@ describe("entering a code", () => {
   it("keeps links in the order made, and shows absent people greyed, not gone", () => {
     const room = run([enter("c", codeOf(ab, "b")), enter("a", codeOf(ab, "c")), left("b")], ab);
     expect(seatMap.views.front(room.state, room)).toEqual({
+      sounds: DEFAULT_SOUNDS,
       nodes: [
         { id: "a", present: true },
         { id: "b", present: false },
@@ -161,6 +163,7 @@ describe("reset", () => {
     expect(next.prune).toBe(true);
     const after = { state: next.state, present: before.present, now: 0, latest: {} };
     expect(seatMap.views.front(after.state, after)).toEqual({
+      sounds: DEFAULT_SOUNDS,
       nodes: [
         { id: "a", present: true },
         { id: "b", present: true },
@@ -178,6 +181,7 @@ describe("reset", () => {
     expect(linked.state.links).toHaveLength(1);
     const after = run([left("b"), pruned], linked);
     expect(seatMap.views.front(after.state, after)).toEqual({
+      sounds: DEFAULT_SOUNDS,
       nodes: [{ id: "a", present: true }],
       links: [],
     });
@@ -432,5 +436,20 @@ describe("scrubbing", () => {
     ]) {
       expect(accepts(wrong)).toBe(false);
     }
+  });
+});
+
+describe("the room's sounds", () => {
+  it("are the defaults until the emcee picks others, which a reset keeps", () => {
+    expect(front(EMPTY).sounds).toEqual(DEFAULT_SOUNDS);
+    const sounds = { ...DEFAULT_SOUNDS, arriving: "none", linking: "meet" } as const;
+    const pick: Event = {
+      type: "acted",
+      role: "emcee",
+      from: "emcee",
+      action: { type: "sounds", sounds },
+    };
+    const room = run([pick, reset]);
+    expect([front(room).sounds, emcee(room).sounds]).toEqual([sounds, sounds]);
   });
 });

@@ -1,0 +1,30 @@
+{
+  "name": "@workspace/room-sounds",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Short sounds for what happens in a room, such as someone arriving, leaving or linking: the sounds, the emcee's choice of them, and a screen that plays them.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./play": "./src/play.ts",
+    "./settings": "./src/settings.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vp test --run"
+  },
+  "dependencies": {
+    "@workspace/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

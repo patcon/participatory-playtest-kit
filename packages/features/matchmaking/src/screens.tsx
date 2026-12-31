@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParticipantId, useRoom } from "@workspace/room/react";
+import { SoundButton, SoundFields, useRoomSounds, useSoundSwitch } from "@workspace/room-sounds";
 import { EmceeLayout } from "@workspace/ui/components/emcee-layout";
 import { FrontLayout } from "@workspace/ui/components/front-layout";
 import { PreviewSheet } from "@workspace/ui/components/preview-sheet";
@@ -13,18 +14,36 @@ import type { EmceeAction } from "./feature.ts";
 import { DataLegend } from "@workspace/ui/components/data-legend";
 import { frontColours } from "./front/frontColours.ts";
 import { FoundField } from "./front/FoundField.tsx";
+import { joinings } from "./front/foundLinks.ts";
 import { ObserverPhone, PhoneFlow } from "./participant/PhoneFlow.tsx";
 
 /**
  * The room for everyone to see: a dot per person, the dots of a group drawn together as its people
  * find each other, coloured by a data column if the emcee picked one, with its legend in the bottom right corner, clear of the QR code's bottom left.
+ * Someone arriving, leaving or joining their group has the sound the emcee chose, once a press has let the
+ * page play it. `quiet`, for a preview, has none.
  */
-export function Front({ uuid }: { uuid: string }) {
+export function Front({ uuid, quiet = false }: { uuid: string; quiet?: boolean }) {
   const { view, status } = useRoom(matchmaking, uuid, "front");
   const colours = view && frontColours(view);
+  const sound = useSoundSwitch();
+  useRoomSounds(
+    view && {
+      seen: {
+        people: view.participants.map(({ id }) => id),
+        links: joinings(view.participants),
+      },
+      choices: view.sounds,
+      on: sound.on && !quiet,
+    },
+  );
   return (
     <div className="grid min-h-64 place-self-stretch">
-      <FrontLayout status={status} storageKey={`matchmaking.front-qr.${uuid}`}>
+      <FrontLayout
+        controls={!quiet && <SoundButton {...sound} />}
+        status={status}
+        storageKey={`matchmaking.front-qr.${uuid}`}
+      >
         <div className="absolute inset-0 overflow-hidden">
           {/* Absent until the first view, so the people already here appear in place rather than fly in. */}
           {view && <FoundField fills={colours?.fills} participants={view.participants} />}
@@ -66,7 +85,7 @@ function Preview({ uuid, pid }: { uuid: string; pid: string }) {
   return (
     <PreviewSheet mode={mode} onModeChange={setMode}>
       {mode === "front" ? (
-        <Front uuid={uuid} />
+        <Front quiet uuid={uuid} />
       ) : mode === "participate" ? (
         <Participant pid={pid} uuid={uuid} />
       ) : (
@@ -95,6 +114,18 @@ export function Emcee({ uuid, previewPid }: { uuid: string; previewPid?: string 
           id: "front",
           label: "Front",
           content: view ? <FrontPanel act={send} snapshot={view} /> : <Spinner />,
+        },
+        {
+          id: "audio",
+          label: "Audio",
+          content: view ? (
+            <SoundFields
+              onChange={(sounds) => send({ type: "sounds", sounds })}
+              sounds={view.sounds}
+            />
+          ) : (
+            <Spinner />
+          ),
         },
       ]}
     >

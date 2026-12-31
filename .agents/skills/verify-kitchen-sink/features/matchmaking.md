@@ -8,7 +8,8 @@ The emcee splits everyone who's ready into groups. Each phone gets a cue its gro
 - `match-round`: starting gives each group its own cue.
 - `match-found`: people mark their group found, and the front and progress follow.
 - `match-activity`: the emcee starts and ends the activity, back to the lobby.
-- `match-config`: the emcee's `Tools`: `Configuration` (algorithm, cue) and `Front` (colours).
+- `match-config`: the emcee's `Tools`: `Configuration` (algorithm, cue), `Front` (colours) and `Audio` (the front's sounds).
+- `match-room-sounds`: with the front's sound button on, someone arriving, someone away for 5 seconds (once `Leaving` has a sound; it starts on `None`) and each person who joins others found in their group have a sound there, but not in the emcee's preview.
 
 ## How to get to it (user POV)
 

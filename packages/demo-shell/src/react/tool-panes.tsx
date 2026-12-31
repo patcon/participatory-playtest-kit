@@ -11,7 +11,7 @@ import { useTheme } from "@workspace/ui/components/emcee-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/shadcn/tabs";
 import type { DemoShellEvent, PanesLayout } from "../machine.ts";
 import { useDrag } from "./drag.ts";
-import { FloatingBar, headerRowStart, IconButton } from "./floating-bar.tsx";
+import { belowHeaderStart, FloatingBar, IconButton } from "./floating-bar.tsx";
 import { COPY } from "./placeholders.tsx";
 import type { DemoView } from "./types.ts";
 
@@ -103,9 +103,9 @@ function MinimizeButton({ panes, send }: Pick<ToolPanesProps, "panes" | "send">)
   );
 }
 
-/** Top left, beside the front's QR button. */
+/** Top left, under the front's header. */
 function panesStart() {
-  const { y, inset } = headerRowStart();
+  const { y, inset } = belowHeaderStart();
   return { x: inset, y };
 }
 

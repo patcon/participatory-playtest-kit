@@ -20,6 +20,7 @@
     "@dicebear/core": "catalog:",
     "@workspace/datasets": "workspace:*",
     "@workspace/room": "workspace:*",
+    "@workspace/room-sounds": "workspace:*",
     "@workspace/simulator": "workspace:*",
     "@workspace/ui": "workspace:*",
     "agents": "catalog:",

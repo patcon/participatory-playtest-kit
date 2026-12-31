@@ -1,5 +1,6 @@
 import type { SoundKind } from "@workspace/seat-map/scrub";
-import { linkSound } from "@workspace/seat-map/link-sound";
+import { playSound } from "@workspace/room-sounds/play";
+import { DEFAULT_SOUNDS } from "@workspace/room-sounds/settings";
 import { DEFAULT_SCRUB } from "@workspace/seat-map/scrub";
 import { VOICES } from "../../../packages/features/seat-map/src/sound/voices.ts";
 import { ME, PLACES, seeded } from "./audience.ts";
@@ -181,7 +182,9 @@ export async function hear(
     clock.advance(now * 1000);
     while (coming.length > 0 && coming[0] <= now) {
       coming.shift();
-      clock.within(() => linkSound(context, front));
+      clock.within(() =>
+        playSound("linking", DEFAULT_SOUNDS, { context, out: front, at: context.currentTime }),
+      );
     }
     const levels = levelsAt(now);
     for (const phone of voices) {
