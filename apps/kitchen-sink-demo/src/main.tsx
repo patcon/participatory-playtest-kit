@@ -61,8 +61,8 @@ const DEMOS = new Map<string, Demo>([
       description: "Counts people as they join, and starts the activity once enough are ready.",
       Drawing: ArrivalsDrawing,
       videos: [
-        { href: inPlaylist("zVzfE9cnw-E"), label: "Deep Note" },
-        { href: inPlaylist("Yzy365jB_DM"), label: "Jungle" },
+        { href: inPlaylist("3vYRhipi8cQ"), label: "Deep Note" },
+        { href: inPlaylist("9yf2GOCJGaM"), label: "Jungle" },
       ],
     },
   ],
