@@ -98,6 +98,10 @@ const DEMOS = new Map<string, Demo>([
       description:
         "People respond to a list of statements, one at a time, and the emcee saves everyone's answers to each.",
       Drawing: ValenceStatementsDrawing,
+      videos: [
+        { id: "k4WZ2pM1qFc", label: "Upbeat" },
+        { id: "H4yDj2HmWbg", label: "Blade Runner" },
+      ],
     },
   ],
   [
