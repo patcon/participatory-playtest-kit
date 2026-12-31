@@ -26,4 +26,4 @@ export const SoundChoicesSchema = z.object({
   linking: z.enum(["none", ...LINKING]),
 }) satisfies z.ZodType<SoundChoices>;
 
-export const DEFAULT_SOUNDS: SoundChoices = { arriving: "wood", leaving: "wood", linking: "meet" };
+export const DEFAULT_SOUNDS: SoundChoices = { arriving: "wood", leaving: "none", linking: "meet" };

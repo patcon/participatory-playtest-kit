@@ -4,7 +4,7 @@ Talked through on 2026-12-30 and 31. The front can have a sound for someone arri
 
 ## Outcome
 
-- The emcee's tools drawer has an Audio tab with a select for each of Arriving, Leaving and Linking. Each offers None and six sounds. Wood, Wood and Meet are the defaults.
+- The emcee's tools drawer has an Audio tab with a select for each of Arriving, Leaving and Linking. Each offers None and six sounds. Wood for arriving, None for leaving and Meet for linking are the defaults.
 - The front plays them once its sound button has been pressed. The emcee's preview of the front never plays.
 
 ## Decisions
