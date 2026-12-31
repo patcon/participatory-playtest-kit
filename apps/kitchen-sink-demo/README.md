@@ -14,8 +14,8 @@ Dev serves https on every interface, so a phone on the same network can open the
 
 This app holds only its landing page, routes, Worker and config. The manifests come from [`@workspace/demos`](../../packages/demos/README.md), and everything they show from the features; fix them there.
 
-- `src/main.tsx` — `DEMOS`, each feature's manifest, description, drawing and, if there's one on another site, `video`, keyed by its name. The path's first segment picks one and renders `<DemoApp base="/<name>">`; `/` renders `DemoList`; anything else is not found.
-- `src/DemoList.tsx` — the landing page: the header (a picture, and `CONTEXT`'s three parts) and a grid of cards, in the order of `DEMOS`. The footer says who is behind the kit, with their links (`PROFILES`). Each card is a plain link, so each demo loads fresh, and one with a `video` has a second link, to that.
+- `src/main.tsx` — `DEMOS`, each feature's manifest, description, drawing and, if there are any on another site, `videos`, keyed by its name. The path's first segment picks one and renders `<DemoApp base="/<name>">`; `/` renders `DemoList`; anything else is not found.
+- `src/DemoList.tsx` — the landing page: the header (a picture, and `CONTEXT`'s three parts) and a grid of cards, in the order of `DEMOS`. The footer says who is behind the kit, with their links (`PROFILES`). Each card is a plain link, so each demo loads fresh, and one with `videos` has a link to each.
 - `src/drawings.tsx` — the cards' placeholder drawings, one static SVG for each feature, in the theme's greys.
 - `src/assets/room-of-phones.webp` — the picture in the landing page's header, and at the top of the repo's README.
 - `src/index.css` — the styles: `@workspace/ui`'s, each feature's `styles.css`, and `@workspace/demos/styles.css`.
