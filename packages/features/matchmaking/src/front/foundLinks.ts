@@ -26,11 +26,17 @@ export function foundLinks(participants: ReadonlyArray<ParticipantSummary>): Arr
 }
 
 /**
- * What the front has a sound for: one link for each person who joins those of their group already
- * found, not one for every two. So a group of 4 has 3, whoever comes first.
+ * What the front has a sound for: one link for each person, to those of their group found, once there
+ * are any, not one for every two. The first two to find each other link at the same moment, so they
+ * have one sound between them.
  */
 export function joinings(participants: ReadonlyArray<ParticipantSummary>): Array<SeenLink> {
-  return [...foundByGroup(participants)].flatMap(([group, who]) =>
-    who.slice(1).map((_, i) => ({ key: `${group}|${i}`, who })),
+  return [...foundByGroup(participants)].flatMap(([group, ids]) =>
+    ids.length < 2
+      ? []
+      : ids.map((id) => ({
+          key: `${group}|${id}`,
+          who: [id, ...ids.filter((other) => other !== id)],
+        })),
   );
 }

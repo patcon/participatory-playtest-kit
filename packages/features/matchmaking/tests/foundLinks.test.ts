@@ -41,27 +41,23 @@ describe("foundLinks", () => {
   });
 });
 
-const keys = (...people: Array<ParticipantSummary>) => joinings(people).map(({ key }) => key);
+/** The joinings in a group of three with these found. */
+const found = (...ids: Array<string>) =>
+  joinings(["a", "b", "c"].map((id) => person(id, ids.includes(id) ? "found" : "matched", 0)));
 
 describe("joinings", () => {
-  it("has none for the first in a group to be found, and one for each who joins them", () => {
-    const ids = ["a", "b", "c", "d"];
-    const counts = [0, 1, 2, 3, 4].map(
-      (found) =>
-        joinings(ids.map((id, i) => person(id, i < found ? "found" : "matched", 0))).length,
-    );
-    expect(counts).toEqual([0, 0, 1, 2, 3]);
+  it("has none for one found alone, then one for each of those found, first the one it's for", () => {
+    expect(found("b")).toEqual([]);
+    expect(found("b", "c").map(({ who }) => who)).toEqual([
+      ["b", "c"],
+      ["c", "b"],
+    ]);
   });
 
-  it("keeps those there as another joins, whatever order they're listed in", () => {
-    const before = keys(
-      person("a", "matched", 0),
-      person("b", "found", 0),
-      person("c", "found", 0),
-    );
-    const after = keys(person("a", "found", 0), person("b", "found", 0), person("c", "found", 0));
-    expect(after).toHaveLength(2);
-    expect(after).toEqual(expect.arrayContaining(before));
+  it("has only the one who joins as new, whatever order they're listed in", () => {
+    const before = new Set(found("b", "c").map(({ key }) => key));
+    const fresh = found("a", "b", "c").filter(({ key }) => !before.has(key));
+    expect(fresh.map(({ who }) => who[0])).toEqual(["a"]);
   });
 
   it("keeps groups apart", () => {
@@ -69,9 +65,11 @@ describe("joinings", () => {
       person(`a${g}`, "found", g),
       person(`b${g}`, "found", g),
     ]);
-    expect(joinings(people).map(({ who }) => who)).toEqual([
-      ["a0", "b0"],
-      ["a1", "b1"],
+    expect(joinings(people).map(({ who }) => who.join(""))).toEqual([
+      "a0b0",
+      "b0a0",
+      "a1b1",
+      "b1a1",
     ]);
   });
 });

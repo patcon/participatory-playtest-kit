@@ -64,9 +64,10 @@ export function createRoomPlayer() {
 
   function play(happened: ReadonlyArray<Happening>, choices: SoundChoices): void {
     const context = unlockedAudio();
-    if (happened.length === 0 || context?.state !== "running") {
+    if (context?.state !== "running") {
       return;
     }
+    // Made before there's anything to play, as the echo takes long enough to make the first sound late.
     out ??= output(context);
     for (const occasion of OCCASIONS) {
       const at = context.currentTime;

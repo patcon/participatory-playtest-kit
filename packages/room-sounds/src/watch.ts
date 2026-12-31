@@ -9,6 +9,7 @@ export interface Happening {
 export interface SeenLink {
   /** The same for as long as the link lasts. */
   key: string;
+  /** The first is the one it's for, if any: someone who joins the rest. */
   who: ReadonlyArray<string>;
 }
 

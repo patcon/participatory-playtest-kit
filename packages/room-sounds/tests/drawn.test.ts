@@ -43,9 +43,14 @@ describe("what's seen to happen", () => {
 
   it("is someone joining a group once they reach any of it", () => {
     const seen = untilDrawn();
-    const joining: Happening = { what: "linking", who: ["a", "b", "c"] };
+    const joining: Happening = { what: "linking", who: ["c", "a", "b"] };
     expect(seen([joining], drawn({ a: 0, b: 60, c: 500 }), 0)).toEqual([]);
     expect(seen([], drawn({ a: 0, b: 60, c: 140 }), 16)).toEqual([joining]);
+  });
+
+  it("doesn't wait for another who is still on their way to the group", () => {
+    const joining: Happening = { what: "linking", who: ["c", "a", "b"] };
+    expect(untilDrawn()([joining], drawn({ a: 0, b: 900, c: 60 }), 0)).toEqual([joining]);
   });
 
   it("is nothing for what wasn't drawn in time", () => {
