@@ -13,6 +13,7 @@ Talked through on 2026-12-30 and 31. The front can have a sound for someone arri
 - **No routing yet.** A "Play on" select, as valence's Audio tool has, comes with the first second place to play.
 - **Arriving and leaving are picked apart,** so there can be one without the other, though each pair of sounds is made to match.
 - **Someone has left after 5 seconds away.** Phones lock and reload, and a sound each time would say people were leaving when they weren't.
+- **A sound plays exactly as its event happens, or not at all.** The user's rule, 2026-12-31, after hearing near-simultaneous sounds wait their turn: the delay and the stacking sounded strange. The number of sounds needn't match the number of events.
 - **Matchmaking has one link sound for each person who joins others found in their group,** not one for each pair, which would be six for a group of four.
 - **Apart from `valence-audio`,** whose sounds go on and follow a value. These are short, and set off by something happening.
 

@@ -63,9 +63,10 @@ export function createRoomPlayer() {
     }
     out ??= output(context);
     for (const occasion of OCCASIONS) {
-      const count = happened.filter(({ what }) => what === occasion).length;
-      for (const { at, gain } of crowds[occasion](count, context.currentTime)) {
-        playSound(occasion, choices, { context, out, at, times: gain });
+      const at = context.currentTime;
+      const times = happened.some(({ what }) => what === occasion) ? crowds[occasion](at) : 0;
+      if (times > 0) {
+        playSound(occasion, choices, { context, out, at, times });
       }
     }
   }

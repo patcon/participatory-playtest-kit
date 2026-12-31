@@ -1,30 +1,20 @@
-/** The least time from one sound to the next, so that each is heard. */
-export const NEXT_S = 0.12;
-/** The longest a sound waits its turn. One that would wait longer is left out, as it'd be late for what it's for. */
-const LONGEST_WAIT_S = 0.4;
+/** Nearer than this, two sounds are heard as one, so the second is left out. */
+const NEAREST_S = 0.06;
 const RUSH_S = 1;
 
-export interface Turn {
-  at: number;
-  /** How loud, from 1 for a sound by itself. */
-  gain: number;
-}
-
 /**
- * Says when each of `count` that happened at once sounds, from `now` in seconds, and how loudly, given
- * those before: one after another, and in a rush each quieter, so it isn't much louder than one alone.
+ * Says how loud a sound at `now`, in seconds, is, given those before: 1 by itself, and quieter in a
+ * rush, so it isn't much louder than one alone. It's 0 for one almost on top of the last: a sound
+ * plays as its event happens or not at all, since a late one doesn't match what's seen.
  */
 export function crowd() {
-  let turns: ReadonlyArray<number> = [];
-  return (count: number, now: number): Array<Turn> => {
-    turns = turns.filter((at) => at > now - RUSH_S);
-    return Array.from({ length: count }).flatMap(() => {
-      const at = Math.max(now, (turns.at(-1) ?? -Infinity) + NEXT_S);
-      if (at - now > LONGEST_WAIT_S) {
-        return [];
-      }
-      turns = [...turns, at];
-      return [{ at, gain: 1 / Math.sqrt(Math.max(1, turns.length / 2)) }];
-    });
+  let recent: ReadonlyArray<number> = [];
+  return (now: number): number => {
+    recent = recent.filter((at) => at > now - RUSH_S);
+    if (now - (recent.at(-1) ?? -Infinity) < NEAREST_S) {
+      return 0;
+    }
+    recent = [...recent, now];
+    return 1 / Math.sqrt(Math.max(1, recent.length / 2));
   };
 }
