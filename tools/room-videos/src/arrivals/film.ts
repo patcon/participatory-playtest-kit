@@ -3,14 +3,12 @@ import type { Rgb } from "../../../../packages/features/arrivals/src/participant
 import type { Film } from "../film.ts";
 import { joiningLight } from "../joining.ts";
 import { makeWhole } from "../render.ts";
-import { drawStart } from "../start-screen.ts";
+import { START_GLOW, drawStart } from "../start-screen.ts";
 import { START, drawFront, drawPhone } from "./screens.ts";
 import { hearArrivals } from "./sound.ts";
 import { JOINING, SECONDS, canvasOf, storyAt } from "./story.ts";
 import type { Canvas } from "./story.ts";
 
-/** What little light the start screen gives off. */
-const START_GLOW = 0.09;
 /** How much light a white screen gives off, and what little its count does, even on black. */
 const SCREEN_GLOW = 0.62;
 const COUNT_GLOW = 14;

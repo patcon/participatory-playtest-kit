@@ -3,7 +3,7 @@ import { PHONE_HEIGHT, PHONE_WIDTH } from "./stage.ts";
 
 /** `words` in lines no wider than `width`, in the font that's set. */
 export function linesOf(
-  ctx: CanvasRenderingContext2D,
+  ctx: Pick<CanvasRenderingContext2D, "measureText">,
   words: string,
   width: number,
 ): Array<string> {
@@ -33,6 +33,9 @@ export function drawParagraph(
   }
   return y + lines.length * 24;
 }
+
+/** What little light it gives off. */
+export const START_GLOW = 0.09;
 
 const BUTTON_HEIGHT = 36;
 const GAP = 24;

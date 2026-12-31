@@ -30,6 +30,13 @@ const FILMS = new Map<string | null, Listed>([
     "arrivals-jungle",
     { title: "Arrivals: Jungle", load: async () => (await import("./arrivals/film.ts")).jungle },
   ],
+  [
+    "statements",
+    {
+      title: "Valence Gyro (Statements)",
+      load: async () => (await import("./statements/film.ts")).film,
+    },
+  ],
 ]);
 
 /** A link to each film, in place of the page. */

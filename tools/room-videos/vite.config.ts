@@ -113,6 +113,7 @@ export default defineConfig({
           "vpx scripts/render.ts arrivals-deep-note && vpx scripts/render.ts arrivals-jungle",
         cache: false,
       },
+      "render-statements": { command: "vpx scripts/render.ts statements", cache: false },
       footage: { command: "vpx scripts/footage.ts", cache: false },
     },
   },

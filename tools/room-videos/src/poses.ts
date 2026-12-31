@@ -54,8 +54,11 @@ interface Hold {
 
 const random = seeded(11);
 const either = (most: number) => (random() * 2 - 1) * most;
-/** Its own chance, so that no film's phones rest anywhere else for it. */
-const flipping = seeded(29);
+/**
+ * Its own chance, so that no film's phones rest anywhere else for it. By this seed, none of the crowd's pass
+ * through each other as they turn, which `statements/story.test.ts` checks.
+ */
+const flipping = seeded(53);
 const between = (least: number, most: number) => least + flipping() * (most - least);
 const degrees = (angle: number) => (angle * Math.PI) / 180;
 
@@ -83,7 +86,7 @@ function holdOf(id: string): Hold {
     phase: random() * TAU,
     cycles: 1 + Math.floor(random() * 2),
     drift: own ? 0.003 : 0.009,
-    corner: own ? new Vector3(-0.015, -0.03, 0) : new Vector3(0, -0.04, 0.06),
+    corner: own ? new Vector3(0.005, -0.05, 0) : new Vector3(0, -0.04, 0.06),
     wrist: degrees(own ? 50 : between(30, 70)),
     lean: own ? 0.2 : 0.22 + between(-0.12, 0.12),
   };
