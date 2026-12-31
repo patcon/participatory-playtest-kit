@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { Feature, Next, ParticipantId, RoomEvent } from "@workspace/room";
+import { DEFAULT_SOUNDS, SoundChoicesSchema } from "@workspace/room-sounds/settings";
+import type { SoundChoices } from "@workspace/room-sounds/settings";
 import { DEFAULT_CONFIG, MatchConfigSchema } from "./config.ts";
 import type { MatchConfig } from "./config.ts";
 import { assignCues, CUE_TYPES } from "./cues/cueTypes.ts";
@@ -60,6 +62,8 @@ export interface MatchmakingState {
   groups: Array<Cue>;
   /** The data a diversity algorithm picks its fields from. Kept through a reset. */
   inputs: Array<DataInput>;
+  /** `DEFAULT_SOUNDS` until the emcee changes it. Kept through a reset. */
+  sounds?: SoundChoices;
 }
 
 /** How many are in a group now, and how many of them have ticked "Found them". */
@@ -104,6 +108,8 @@ export interface RoomSnapshot {
   participants: Array<ParticipantSummary>;
   groups: Array<GroupSummary>;
   inputs: Array<DataInput>;
+  /** The sounds for what happens in the room. */
+  sounds: SoundChoices;
 }
 
 export const ParticipantActionSchema = z.discriminatedUnion("type", [
@@ -126,6 +132,7 @@ export const EmceeActionSchema = z.discriminatedUnion("type", [
       .max(2 ** 32 - 1),
   }),
   z.object({ type: z.literal("inputs"), inputs: DataInputsSchema }),
+  z.object({ type: z.literal("sounds"), sounds: SoundChoicesSchema }),
   z.object({ type: z.enum(["moveOn", "back", "reset"]) }),
 ]);
 export type EmceeAction = z.infer<typeof EmceeActionSchema>;
@@ -269,6 +276,8 @@ function emcee(
       return { state: { ...state, config: action.config } };
     case "inputs":
       return { state: { ...state, inputs: action.inputs } };
+    case "sounds":
+      return { state: { ...state, sounds: action.sounds } };
     case "start":
       return { state: start(state, action.seed, present) };
     case "moveOn":
@@ -373,6 +382,7 @@ export function snapshotOf(state: MatchmakingState, present: Present): RoomSnaps
     phase: state.phase,
     round: state.round,
     roundConfig: state.roundConfig,
+    sounds: state.sounds ?? DEFAULT_SOUNDS,
   };
 }
 

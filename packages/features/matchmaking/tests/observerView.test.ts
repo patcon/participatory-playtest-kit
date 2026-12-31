@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { DEFAULT_SOUNDS } from "@workspace/room-sounds/settings";
 import type { RoomSnapshot } from "../src/feature.ts";
 import { observerView } from "../src/participant/observerView.ts";
 
@@ -9,6 +10,7 @@ const snapshot = (over: Partial<RoomSnapshot>): RoomSnapshot => ({
   phase: "lobby",
   round: 0,
   config: DEFAULT_CONFIG,
+  sounds: DEFAULT_SOUNDS,
   inputs: [],
   roundConfig: null,
   participants: [],

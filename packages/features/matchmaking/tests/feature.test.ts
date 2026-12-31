@@ -1,6 +1,7 @@
 import type { DataInput, Dataset } from "@workspace/datasets";
 import { applyEvent } from "@workspace/room";
 import type { ParticipantId, RoomEvent } from "@workspace/room";
+import { DEFAULT_SOUNDS } from "@workspace/room-sounds/settings";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { MatchConfig } from "../src/config.ts";
@@ -507,5 +508,14 @@ describe("data inputs", () => {
       START,
     ]);
     expect(room.state.phase).toBe("round");
+  });
+});
+
+describe("the room's sounds", () => {
+  it("are the defaults until the emcee picks others, which a reset keeps", () => {
+    expect(snapshot(EMPTY).sounds).toEqual(DEFAULT_SOUNDS);
+    const sounds = { ...DEFAULT_SOUNDS, arriving: "none", linking: "snap" } as const;
+    const room = run([{ type: "sounds", sounds }, { type: "reset" }]);
+    expect(snapshot(room).sounds).toEqual(sounds);
   });
 });
