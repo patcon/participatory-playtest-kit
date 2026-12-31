@@ -13,7 +13,7 @@ Talked through on 2026-12-27. A room of people each hold a finger on one shared 
 ## Decisions
 
 - **It's its own feature, built from valence's parts**, as [valence statements](valence-statements.md) is. Valence changed only to let a feature put its own display on the front and leave out phone settings it doesn't use.
-- **The corners are fixed**: positive top right, negative bottom left, neutral bottom right. Their words are valence's axis labels, so the emcee picks them from the same presets, and the front's bars and traces say the same words.
+- **The corners are fixed**: positive top right, negative bottom left, neutral bottom right. Their words are valence's axis labels, so the emcee picks them from the same presets, and the front's bars say the same words.
 - **The phone works out its valence.** It sends its finger's place and the valence of that place together. The room's groups read what phones send, so a valence worked out anywhere later wouldn't reach them.
 - **Whether phones show cursors is one setting in the room's state**, and the room acts on it: with it off, cursors aren't sent to phones at all. This is what `participantStreams` was added to the room for.
 - **Showing one of valence's displays takes the canvas off the front.** Picking a display is asking to see it, so there's no second switch to find.

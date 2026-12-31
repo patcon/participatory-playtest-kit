@@ -35,7 +35,7 @@ function Heading({ summary }: { summary: PhoneSummary }) {
   );
 }
 
-/** The axis's ends in the emcee's words, and its middle when they have one; −1 and +1 without. */
+/** The bars' axis: its ends in the emcee's words, and its middle when they have one; −1 and +1 without. */
 function AxisEnds({ labels }: { labels: AxisLabels | null }) {
   return (
     <div className="flex justify-between text-xl text-muted-foreground">
@@ -50,9 +50,8 @@ function AxisEnds({ labels }: { labels: AxisLabels | null }) {
  * Every phone, live, with no names, and the room's mean: as a bar towards −1 or +1, a trace from
  * `ring`, or a dot among its neighbourhood, as the emcee picks. Traces and neighbourhoods fill the
  * whole screen under the header, with what's over them letting drags through, so trails aren't cut
- * off at a box's edge. Bars and traces have the axis's ends under the heading; neighbourhoods don't,
- * as left and right mean nothing there. `controls` sit in the bottom right: before the traces' view
- * and geometry buttons, or below the bars.
+ * off at a box's edge. Only bars have the axis's ends, as only there are left and right its two ways.
+ * `controls` sit in the bottom right: before the traces' view and geometry buttons, or below the bars.
  */
 function Phones({
   streams,
@@ -70,7 +69,6 @@ function Phones({
   const phones = usePhones(streams);
   const display = view?.display;
   const heading = <Heading summary={phoneSummary(phones)} />;
-  const axisEnds = <AxisEnds labels={view?.axisLabels ?? null} />;
   if (display?.kind === "neighbourhoods") {
     return (
       <div className="relative size-full">
@@ -102,17 +100,14 @@ function Phones({
             streams={streams}
           />
         </Suspense>
-        <div className="pointer-events-none relative flex flex-col gap-4 p-8">
-          {heading}
-          {axisEnds}
-        </div>
+        <div className="pointer-events-none relative p-8">{heading}</div>
       </div>
     );
   }
   return (
     <div className="@container flex size-full flex-col gap-4 p-8">
       {heading}
-      {axisEnds}
+      <AxisEnds labels={view?.axisLabels ?? null} />
       <PhoneBars phones={phones} />
       <div className="flex justify-end">{controls}</div>
     </div>
